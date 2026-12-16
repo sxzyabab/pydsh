@@ -1,0 +1,15 @@
+{
+    "client-module-metadata":"客户端模块元信息",
+    "connection-page-peer":"连接页面对端",
+    "cordis-root-and-intercept-metadata":"cordis根与拦截元数据",
+    "cua-agents-without-preset":"无预设cua智能体",
+    "cua-macos-provider":"cua的macos提供方",
+    "cua-partial-observations":"cua部分观察",
+    "deepseek-files-timeout":"deepseek文件超时",
+    "experimental-tool-error-codes":"实验工具错误码",
+    "package-export-cleanup":"包导出清理",
+    "python-ptc-removal":"python的ptc移除",
+    "session-status-package":"会话状态包",
+    "shared-search-filter":"共享搜索过滤",
+    "shell-fs-tool-error-codes":"shell与文件系统工具错误码"
+}

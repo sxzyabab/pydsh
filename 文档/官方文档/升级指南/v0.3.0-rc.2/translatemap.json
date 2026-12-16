@@ -1,0 +1,13 @@
+{
+    "agent-testing-register":"智能体测试注册",
+    "chat-session-stats":"聊天会话统计",
+    "chat-tools":"聊天工具与工作目录",
+    "computer-use-skill":"计算机操作默认技能",
+    "cua-default-enabled":"cua默认启用",
+    "cua-native-cleanup":"cua原生清理",
+    "pi-ai-1-10-model-catalog":"pi的ai1.10模型目录",
+    "pi-image-dimensions":"pi图片尺寸",
+    "session-fork-origin-removed":"会话fork移除来源",
+    "session-fork-stored-cut":"会话fork存储切点",
+    "session-persistence-fork-continuation":"会话持久化fork续写"
+}

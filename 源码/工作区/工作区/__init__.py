@@ -1,0 +1,660 @@
+'''工作区是一份规范目录上的会话账本，实体只由注册表构造。挂起变更是创建或删除写到一半的标记，下次启动由注册表收尾。'''
+import os,re,threading,uuid
+from dataclasses import dataclass as 数据类
+from datetime import datetime,timedelta,timezone
+from zoneinfo import ZoneInfo
+from ...依赖.cordis import 服务
+from .实体 import 工作区实体,投影工作区列表,工作区列表变了
+from .异常 import 工作区错误,工作区移动无效错误,工作区未知会话错误,工作区顺序无效错误,工作区活动会话错误,工作区已归档会话钉住错误
+from .路径 import 规范化真实路径
+from .规格 import 工作区域规格,工作区记录,工作区域状态
+
+_创建时刻=re.compile(
+    r'^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]+))?(Z|([+-])([0-9]{2}):([0-9]{2}))\Z',
+    re.ASCII,
+)#写死轮廓，不用 fromisoformat
+
+def _同id列表(左标识列,右标识列):
+    '两份 id 列表是否同序同值'
+    return list(左标识列)==list(右标识列)
+
+
+默认工作区目录名='default-workspace'#语言中立的叶目录名
+
+@数据类(frozen=True)
+class 路径组项:
+    '引导时归到同一目录的会话头。最新时刻决定组间先后'
+    路径:str
+    会话头列:list
+    最新时刻:float
+
+
+def _无活动(*_忽略位置参数):
+    '活动瀑布的最内层：没人报告活动就是没有活动'
+    return []
+
+
+def 解析默认工作区目录():
+    '首次使用工作区的候选路径：系统文档目录下的 deepseek-harness/default-workspace。问不到就空'
+    import sys
+    from ....工具.原生命令 import 运行原生命令
+    平台=sys.platform
+    if 平台=='darwin':
+        输出=运行原生命令('osascript',[
+            '-e','POSIX path of (path to documents folder from user domain without folder creation)',
+        ],None)
+    elif 平台=='win32':
+        输出=运行原生命令('powershell.exe',[
+            '-NoLogo','-NoProfile','-NonInteractive','-Command',
+            '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); '
+            +'[Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments, '
+            +'[Environment+SpecialFolderOption]::DoNotVerify)',
+        ],None)
+    elif 平台=='linux':
+        输出=运行原生命令('xdg-user-dir',['DOCUMENTS'],None)
+    else:
+        return None
+    文档=输出['stdout']
+    while 文档.endswith('\n') or 文档.endswith('\r'):
+        文档=文档[:-1]
+    家=os.path.expanduser('~')
+    if 文档=='' or os.path.normpath(文档)==os.path.normpath(家):
+        return None
+    return os.path.join(文档,'deepseek-harness',默认工作区目录名)
+
+def _读取会话头时间(会话头):
+    """会话头 createdAt，缺键当 0。
+    会话头是 dict
+    """
+    return 会话头['createdAt'] if 'createdAt' in 会话头 else 0#纪元毫秒或秒
+
+def _会话头排序键(会话头):
+    '会话头排序：新者优先，再按 id'
+    return (-_读取会话头时间(会话头),str(会话头['id'] if 'id' in 会话头 else ''))
+
+def _解析创建时刻(文本):
+    '把记录 createdAt 从写死的 ISO-8601（Z 或数字偏移）解析成 POSIX 秒'
+    匹配=_创建时刻.match(文本)
+    if 匹配 is None:
+        raise ValueError('非法的 createdAt')
+    年,月,日=int(匹配.group(1)),int(匹配.group(2)),int(匹配.group(3))
+    时,分,秒=int(匹配.group(4)),int(匹配.group(5)),int(匹配.group(6))
+    小数=匹配.group(7) if 匹配.group(7) is not None else ''
+    微秒=int((小数+'000000')[:6]) if 小数!='' else 0
+    if 匹配.group(8)=='Z':
+        时区=ZoneInfo('UTC')
+    else:
+        偏移=timedelta(hours=int(匹配.group(10)),minutes=int(匹配.group(11)))
+        if 匹配.group(9)=='-':
+            偏移=-偏移
+        时区=timezone(偏移)
+    return datetime(年,月,日,时,分,秒,微秒,tzinfo=时区).timestamp()
+
+class 工作区注册表(服务):
+    """耐久工作区注册表。
+    启动等待 sessionPersistence 并完成一次性历史引导
+    """
+    依赖=['storageDomain','sessionPersistence']
+    可选依赖=['sessions']#活会话索引用；没有就退回持久化列出的头
+
+    def __init__(自身,上下文):
+        '登记服务并接线实体宿主机械'
+        super().__init__(上下文,'workspaceRegistry')
+        自身._域表=None
+        自身._全局=None
+        自身._状态=None
+        自身._实体={}
+        自身._会话头={}
+        自身._会话路径={}
+        自身._无效会话路径={}
+        自身._写锁=threading.Lock()
+        自身.__dict__[服务.初始化]=自身._初始化
+
+    def 读列表(自身):
+        '界面的工作区列表视图。注册表就是权威，读发生在渲染提交时'
+        return 投影工作区列表(自身)
+
+    def 通知列表(自身):
+        '注册表变了就广播。订阅方醒来用 读列表 取'
+        自身.ctx.广播(工作区列表变了)
+
+    def 工作区表(自身):
+        '实体写链用的工作区表'
+        return 自身._要求表()
+
+    def 会话路径(自身,会话号):
+        '已记住的会话目录。还没记过则是 None'
+        return 自身._会话路径[会话号] if 会话号 in 自身._会话路径 else None
+
+    def 记住会话路径(自身,会话号,路径):
+        '记下有效目录，并清掉先前的无效记录'
+        自身._会话路径[会话号]=路径
+        自身._无效会话路径.pop(会话号,None)
+
+    def 读取会话头(自身,会话号):
+        '读会话头'
+        return 自身._读取会话头(会话号)
+
+    def _初始化(自身):
+        '打开域、恢复挂起、引导历史并重建实体缓存'
+        域=自身.所属上下文.storageDomain.open(工作区域规格)
+        def 关域():
+            '卸载关域'
+            域.close()
+        yield 关域
+        自身._域表=域.table('workspaces')
+        自身._全局=getattr(域,'global')
+        自身._状态=自身._全局.get()
+        自身._恢复挂起变更()
+        自身._校验已存状态(自身._状态)
+        if 自身._状态['initialized'] is not True:
+            会话头列表=自身.所属上下文.sessionPersistence.列出()
+            自身._替换头索引(会话头列表)
+            自身._引导(会话头列表)
+        elif 自身._域表.size>0:
+            自身._替换头索引(自身.所属上下文.sessionPersistence.列出())
+        自身._索引活会话()
+        自身._校验已存状态(自身._要求状态())
+        自身._重建实体()
+        自身._报告过滤候选()
+
+    def 创建(自身,路径,标题=None):
+        '创建或复用工作区'
+        规范=规范化真实路径(路径)
+        if not os.path.isdir(规范):
+            raise 工作区错误("无法创建工作区：路径不是目录")
+        def 创建作业():
+            '串行创建'
+            return 自身._按规范创建(规范,标题)
+        return 自身._入队写操作(创建作业)
+
+    def 获取(自身,标识):
+        '按 id 取实体'
+        return 自身._实体[标识] if 标识 in 自身._实体 else None
+
+    def 列出(自身):
+        '按耐久顺序列出'
+        结果=[]
+        for 标识 in 自身._要求状态()['workspaceIds']:
+            if 标识 not in 自身._实体:
+                raise 工作区错误("工作区登记顺序引用了不存在的工作区")
+            结果.append(自身._实体[标识])
+        return 结果
+
+    def 删除(自身,标识):
+        '删除登记'
+        def 删除作业():
+            '串行删除'
+            return 自身._删除已知(标识)
+        return 自身._入队写操作(删除作业)
+
+    def 插入到前面(自身,标识,锚标识=None):
+        '按锚重排工作区顺序'
+        def 操作():
+            '写操作'
+            状态=自身._要求状态()
+            if 标识 not in 状态['workspaceIds']:
+                raise 工作区顺序无效错误(标识)
+            if 锚标识 is not None and 锚标识 not in 状态['workspaceIds']:
+                raise 工作区顺序无效错误(锚标识)
+            if 锚标识==标识:
+                return 状态['workspaceIds']
+            去掉=[顺序项 for 顺序项 in 状态['workspaceIds'] if 顺序项!=标识]
+            位置=len(去掉) if 锚标识 is None else 去掉.index(锚标识)
+            新顺序=去掉[:位置]+[标识]+去掉[位置:]
+            if _同id列表(新顺序,状态['workspaceIds']):
+                return 状态['workspaceIds']
+            自身._写入状态({**状态,'workspaceIds':新顺序})
+            return 新顺序
+        return 自身._入队写操作(操作)
+
+    @property
+    def 归档会话标识列(自身):
+        '已归档会话'
+        return 自身._要求状态()['archivedSessionIds']
+
+    def 归档会话(自身,会话号,选项=None):
+        '''归档会话。不带 stopActivity 时先问活动瀑布，有活动就拒绝；
+        带 stopActivity 时不问，写完归档集再请提供方停掉工作。
+        归档与钉住互斥：同一次写入里把钉去掉'''
+        选项={} if 选项 is None else 选项
+        def 操作():
+            '写操作'
+            if 会话号 in 自身._要求状态()['archivedSessionIds']:
+                return#已归档，不写不广播
+            if 自身._会话已知(会话号) is not True:
+                raise 工作区未知会话错误(会话号)
+            if 选项.get('stopActivity') is not True:
+                活动=自身.所属上下文.链式拦截(
+                    'workspace/session-activity',{'sessionId':会话号},_无活动)
+                if len(活动)>0:
+                    raise 工作区活动会话错误(活动)
+            状态=自身._要求状态()
+            自身._写入状态({
+                **状态,
+                'archivedSessionIds':[*状态['archivedSessionIds'],会话号],
+                'pinnedSessionIds':[会话项 for 会话项 in 状态['pinnedSessionIds'] if 会话项!=会话号],
+            })
+            if 选项.get('stopActivity') is True:
+                自身.所属上下文.并发广播('workspace/session-stop',{'sessionId':会话号})
+        return 自身._入队写操作(操作)
+
+    def 取消归档会话(自身,会话号):
+        '取消归档'
+        def 操作():
+            '写操作'
+            状态=自身._要求状态()
+            if 会话号 not in 状态['archivedSessionIds']:
+                return
+            自身._写入状态({**状态,'archivedSessionIds':[会话项 for 会话项 in 状态['archivedSessionIds'] if 会话项!=会话号]})
+        return 自身._入队写操作(操作)
+
+    @property
+    def 钉住会话标识列(自身):
+        '已钉住的会话'
+        return 自身._要求状态()['pinnedSessionIds']
+
+    def 钉住会话(自身,会话号):
+        '钉住会话。已归档的会话拒绝钉住'
+        def 操作():
+            '写操作'
+            if 会话号 in 自身._要求状态()['pinnedSessionIds']:
+                return
+            if 自身._会话已知(会话号) is not True:
+                raise 工作区未知会话错误(会话号)
+            if 会话号 in 自身._要求状态()['archivedSessionIds']:
+                raise 工作区已归档会话钉住错误(会话号)
+            状态=自身._要求状态()
+            自身._写入状态({**状态,'pinnedSessionIds':[*状态['pinnedSessionIds'],会话号]})
+        return 自身._入队写操作(操作)
+
+    def 取消钉住会话(自身,会话号):
+        '取消钉住'
+        def 操作():
+            '写操作'
+            状态=自身._要求状态()
+            if 会话号 not in 状态['pinnedSessionIds']:
+                return
+            自身._写入状态({**状态,'pinnedSessionIds':[会话项 for 会话项 in 状态['pinnedSessionIds'] if 会话项!=会话号]})
+        return 自身._入队写操作(操作)
+
+    def resolveByPath(自身,路径):
+        '按规范路径解析工作区'
+        规范=规范化真实路径(路径)
+        for 实体 in 自身._实体.values():
+            if 实体.路径==规范:
+                return 实体
+        return None
+
+    def _按规范创建(自身,规范,标题=None):
+        '内部创建或复用'
+        #同一规范路径已有实体就直接复用
+        for 实体 in 自身._实体.values():
+            if 实体.路径==规范:
+                return 实体
+        #先放入缓存并写下创建挂起，记录写失败就撤掉
+        域表=自身._要求表()
+        状态=自身._要求状态()
+        标识=str(uuid.uuid4())
+        现在=datetime.now(ZoneInfo('UTC')).isoformat()
+        展示=标题 if 标题 is not None and 标题!='' else os.path.basename(规范)#空串标题回落基名
+        记录={'path':规范,'title':展示,'sessionIds':[],'createdAt':现在,'updatedAt':现在}
+        实体=工作区实体(自身,标识,记录)
+        自身._实体[标识]=实体#先发布缓存
+        挂起状态={**状态,'pendingMutation':{'operation':'create','workspaceId':标识}}
+        try:
+            自身._写入状态(挂起状态)
+        except BaseException as 错误:
+            del 自身._实体[标识]
+            raise 错误
+        try:
+            域表[标识]=记录
+        except BaseException as 错误:
+            del 自身._实体[标识]
+            try:
+                自身._写入状态(状态)
+            except BaseException as 回滚错误:
+                raise 工作区错误("工作区记录写入与挂起标记回滚都失败") from 回滚错误
+            raise 错误
+        #顺序写失败时撤记录，再尽量清掉挂起
+        try:
+            自身._写入状态({'initialized':True,'workspaceIds':[标识,*状态['workspaceIds']],
+                'archivedSessionIds':状态['archivedSessionIds'],
+                'pinnedSessionIds':状态['pinnedSessionIds']})
+        except BaseException as 错误:
+            del 自身._实体[标识]
+            try:
+                域表.pop(标识,None)
+            except BaseException as 回滚错误:
+                raise 工作区错误("工作区顺序写入与记录回滚都失败；挂起标记仍可恢复") from 回滚错误
+            try:
+                自身._写入状态(状态)
+            except BaseException as 回滚错误:
+                raise 工作区错误("工作区顺序写入与挂起标记回滚都失败") from 回滚错误
+            raise 错误
+        return 实体
+
+    def _删除已知(自身,标识):
+        '删除已知工作区'
+        if 标识 not in 自身._实体:
+            return False#幂等空操作
+        实体=自身._实体[标识]
+        状态=自身._要求状态()
+        下一状态={'initialized':True,'workspaceIds':[顺序项 for 顺序项 in 状态['workspaceIds'] if 顺序项!=标识],'archivedSessionIds':状态['archivedSessionIds'],'pinnedSessionIds':状态['pinnedSessionIds']}
+        自身._写入状态({**下一状态,'pendingMutation':{'operation':'delete','workspaceId':标识}})
+        del 自身._实体[标识]
+        try:
+            自身._要求表().pop(标识,None)
+        except BaseException as 错误:
+            自身._实体[标识]=实体
+            try:
+                自身._写入状态(状态)
+            except BaseException as 回滚错误:
+                del 自身._实体[标识]
+                raise 工作区错误("工作区记录删除与登记顺序回滚都失败") from 回滚错误
+            raise 错误
+        try:
+            自身._写入状态(下一状态)
+        except BaseException as 错误:
+            自身.所属上下文.日志.警告("工作区已删除，但挂起标记未能清除："+str(错误))
+        return True
+
+    def _恢复挂起变更(自身):
+        '完成中断的删除挂起'
+        状态=自身._要求状态()
+        if 'pendingMutation' not in 状态 or 状态['pendingMutation'] is None:
+            return
+        挂起=状态['pendingMutation']
+        if 挂起['workspaceId'] in 状态['workspaceIds']:
+            raise 工作区错误("工作区域不一致：登记顺序里仍有挂起变更")
+        自身._要求表().pop(挂起['workspaceId'],None)
+        自身._写入状态({'initialized':状态['initialized'],'workspaceIds':状态['workspaceIds'],'archivedSessionIds':状态['archivedSessionIds'],'pinnedSessionIds':状态['pinnedSessionIds']})
+
+    def _引导(自身,会话头列表):
+        """按历史头一次性引导工作区表。
+        头是 dict
+        """
+        域表=自身._要求表()
+        状态=自身._要求状态()
+        #按 cwd 把历史会话头分成目录组
+        按路径={}
+        for 原始项 in 会话头列表:
+            会话头=原始项
+            if isinstance(原始项,dict) and 'id' not in 原始项 and isinstance(原始项.get('header'),dict):
+                会话头=原始项['header']#持久化列出的是带头的快照
+            会话号=会话头['id']
+            if 会话号 not in 自身._会话路径:
+                continue
+            路径=自身._会话路径[会话号]
+            if 路径 not in 按路径:
+                按路径[路径]=[]
+            按路径[路径].append(会话头)
+        路径组=[]
+        for 路径,组头 in 按路径.items():
+            排序后头=sorted(组头,key=_会话头排序键)
+            路径组.append(路径组项(路径,排序后头,_读取会话头时间(排序后头[0])))
+        def 组间排序键(一项):
+            '组间：新者优先，再按路径'
+            return (-一项.最新时刻,一项.路径)
+        路径组.sort(key=组间排序键)
+        #先记住表里已有的路径和会话归属
+        路径到id={}
+        会话记账={}
+        for 标识,记录 in 域表.entries():
+            路径到id[记录['path']]=标识
+            for 会话 in 记录['sessionIds']:
+                会话记账[会话]=标识
+        #没有记录就新建，有记录就把还没入账的历史会话并进去
+        for 组项 in 路径组:
+            标识=路径到id[组项.路径] if 组项.路径 in 路径到id else None
+            if 标识 is None:
+                会话列表=[会话头['id'] for 会话头 in 组项.会话头列 if 会话头['id'] not in 会话记账]
+                if len(会话列表)==0:
+                    continue
+                标识=str(uuid.uuid4())
+                最新=组项.最新时刻
+                if 最新>1e12:#纪元毫秒
+                    创建时刻=datetime.fromtimestamp(最新/1000.0,tz=ZoneInfo('UTC')).isoformat()
+                else:#纪元秒
+                    创建时刻=datetime.fromtimestamp(最新,tz=ZoneInfo('UTC')).isoformat()
+                记录={'path':组项.路径,'title':os.path.basename(组项.路径),'sessionIds':会话列表,'createdAt':创建时刻,'updatedAt':创建时刻}
+                域表[标识]=记录
+                路径到id[组项.路径]=标识
+                for 会话 in 会话列表:
+                    会话记账[会话]=标识
+                continue
+            当前=域表.get(标识)
+            历史=[会话头['id'] for 会话头 in 组项.会话头列 if (会话头['id'] not in 会话记账) or 会话记账[会话头['id']]==标识]
+            历史会话号集=set(历史)
+            会话列表=历史+[会话 for 会话 in 当前['sessionIds'] if 会话 not in 历史会话号集 and 会话记账.get(会话) in (None,标识)]
+            if _同id列表(当前['sessionIds'],会话列表):
+                continue
+            def 合并会话(记录,成员=会话列表):
+                '写链合并会话账本'
+                return {**记录,'sessionIds':成员,'updatedAt':datetime.now(ZoneInfo('UTC')).isoformat()}
+            域表.更新(标识,合并会话)
+            for 会话 in 历史:
+                会话记账[会话]=标识
+        #按组的新旧和原先顺序重排，再标成已引导
+        组排名={组项.路径:组项.最新时刻 for 组项 in 路径组}
+        先前排名={标识:索引 for 索引,标识 in enumerate(状态['workspaceIds'])}
+        def 工作区排序键(工作区项):
+            '按组新近度、先前顺序、id 排序'
+            标识,记录=工作区项
+            if 记录['path'] in 组排名:
+                新近=组排名[记录['path']]
+            else:
+                新近=_解析创建时刻(记录['createdAt'])
+            if 标识 in 先前排名:
+                return (-新近,0,先前排名[标识],str(标识))
+            return (-新近,1,0,str(标识))
+        工作区列表=sorted(域表.entries(),key=工作区排序键)
+        工作区标识列表=[标识 for 标识,未用记录 in 工作区列表]
+        保留归档=状态.get('archivedSessionIds') or []
+        保留钉住=状态.get('pinnedSessionIds') or []
+        if not _同id列表(状态['workspaceIds'],工作区标识列表):
+            自身._写入状态({'initialized':False,'workspaceIds':工作区标识列表,
+                'archivedSessionIds':保留归档,'pinnedSessionIds':保留钉住})
+        自身._写入状态({'initialized':True,'workspaceIds':工作区标识列表,
+            'archivedSessionIds':保留归档,'pinnedSessionIds':保留钉住})
+
+    def _校验已存状态(自身,状态):
+        '校验域顺序与表一致'
+        域表=自身._要求表()
+        顺序=set()
+        for 标识 in 状态['workspaceIds']:
+            if 标识 in 顺序:
+                raise 工作区错误("工作区域不一致：登记顺序重复了同一个工作区")
+            if 标识 not in 域表:
+                raise 工作区错误("工作区域不一致：登记顺序引用了不存在的工作区")
+            顺序.add(标识)
+        if 状态['initialized'] is True and len(顺序)!=域表.size:
+            raise 工作区错误("工作区域不一致：有工作区不在登记顺序里")
+        路径占用={}
+        会话占用={}
+        for 标识,记录 in 域表.entries():
+            if 记录['path'] in 路径占用:
+                raise 工作区错误("工作区域不一致：同一个路径被两个工作区占用")
+            路径占用[记录['path']]=标识
+            留下=[]
+            改了=False
+            for 会话 in 记录['sessionIds']:
+                if 会话 in 会话占用:
+                    改了=True
+                    continue
+                会话占用[会话]=标识
+                留下.append(会话)
+            if 改了:
+                def 去掉重复(原记录,成员=留下):
+                    '后出现的工作区不再重复记账这场会话'
+                    return {**原记录,'sessionIds':成员,'updatedAt':datetime.now(ZoneInfo('UTC')).isoformat()}
+                域表.更新(标识,去掉重复)
+
+    def _重建实体(自身):
+        '按顺序重建实体缓存'
+        自身._实体.clear()
+        for 标识 in 自身._要求状态()['workspaceIds']:
+            记录=自身._要求表().get(标识)
+            自身._实体[标识]=工作区实体(自身,标识,记录)
+
+    def _替换头索引(自身,会话头列表):
+        '重建头索引'
+        自身._会话头.clear()
+        自身._会话路径.clear()
+        自身._无效会话路径.clear()
+        自身.索引会话头列表(会话头列表)
+
+    def 索引会话头列表(自身,会话头列表):
+        '索引一批头。持久化列出的是带头的快照，活会话给出的是头本身'
+        for 项 in 会话头列表:
+            if isinstance(项,dict) and 'id' not in 项 and isinstance(项.get('header'),dict):
+                项=项['header']
+            自身._索引会话头(项)
+
+    def _索引会话头(自身,会话头):
+        """索引一条会话头。
+        会话头是 dict
+        """
+        自身._会话头[会话头['id']]=会话头
+        自身._会话路径.pop(会话头['id'],None)
+        if 'cwd' not in 会话头 or 会话头['cwd'] is None:
+            自身._无效会话路径[会话头['id']]='头里没有 cwd'
+            return
+        try:
+            路径=规范化真实路径(会话头['cwd'])
+            if not os.path.isdir(路径):
+                自身._无效会话路径[会话头['id']]="cwd 不是目录"#不夹路径
+                return
+            自身._会话路径[会话头['id']]=路径
+            自身._无效会话路径.pop(会话头['id'],None)
+        except OSError:
+            自身._无效会话路径[会话头['id']]="cwd 无法解析"
+
+    def _索引活会话(自身):
+        '索引活会话存储里的头'
+        会话存储=自身.所属上下文.获取服务('sessions',False)#可选
+        if 会话存储 is None:
+            自身.所属上下文.日志.警告('缺 sessions，活会话索引未注册')
+            return
+        自身.索引会话头列表([会话.header for 会话 in 会话存储.列出()])
+
+    def _报告过滤候选(自身):
+        '报告账本成员被路径投影滤掉的原因'
+        for 实体 in 自身._实体.values():
+            记录=自身._要求表().get(实体.id)
+            for 会话 in 记录['sessionIds']:
+                路径=自身._会话路径[会话] if 会话 in 自身._会话路径 else None
+                if 路径==记录['path']:
+                    continue
+                if 会话 in 自身._无效会话路径:
+                    原因=自身._无效会话路径[会话]
+                elif 会话 in 自身._会话头:
+                    原因='规范 cwd 与工作区路径不同'#不夹路径
+                else:
+                    原因='缺少会话头'
+                自身.所属上下文.日志.警告("工作区把一个会话排除出成员："+原因)
+
+    def _读取会话头(自身,会话号):
+        '读会话头'
+        活=自身.所属上下文.获取服务('sessions',False)
+        if 活 is not None:
+            会话=活.获取(会话号)
+            if 会话 is not None:
+                自身._会话头[会话号]=会话.header
+                return 会话.header
+        if 会话号 in 自身._会话头:
+            return 自身._会话头[会话号]
+        会话头列表=自身.所属上下文.sessionPersistence.列出()
+        自身.索引会话头列表(会话头列表)
+        if 会话号 not in 自身._会话头:
+            raise 工作区错误("无法校验会话：会话持久化里没有这个会话")
+        return 自身._会话头[会话号]
+
+    def _要求表(自身):
+        '要求表已启动'
+        if 自身._域表 is None:
+            raise 工作区错误('工作区注册表尚未启动')
+        return 自身._域表
+
+    def _要求状态(自身):
+        '要求状态已启动'
+        if 自身._状态 is None:
+            raise 工作区错误('工作区注册表尚未启动')
+        return 自身._状态
+
+    def _写入状态(自身,状态):
+        '写全局状态'
+        结果=自身._全局.set(状态)
+        自身._状态=状态
+        return 结果
+
+    def _会话已知(自身,会话号):
+        '会话是否已知'
+        活=自身.所属上下文.获取服务('sessions',False)
+        if 活 is not None and 活.获取(会话号) is not None:
+            return True
+        if 会话号 in 自身._会话头:
+            return True
+        自身.索引会话头列表(自身.所属上下文.sessionPersistence.列出())
+        return 会话号 in 自身._会话头
+
+    def _入队写操作(自身,操作):
+        '串行写'
+        with 自身._写锁:
+            自身._恢复挂起变更()
+            try:
+                return 操作()
+            finally:
+                自身.通知列表()
+
+    def 初始化默认(自身,候选目录=None):
+        '首次使用时准备默认工作区。登记表与会话历史都非空时返回空，不建任何东西'
+        状态=自身._要求状态()
+        if len(状态['workspaceIds'])>0 or 自身.要求表项数()>0:
+            return None
+        if 自身._会话头 or len(自身._实体)>0:
+            return None
+        路径=候选目录 if 候选目录 is not None else 解析默认工作区目录()
+        if not isinstance(路径,str) or 路径=='':
+            return None
+        def 创建作业():
+            '串行创建默认工作区'
+            return 自身._按规范创建(规范化真实路径(路径),None)
+        return 自身._入队写操作(创建作业)
+
+    def 要求表项数(自身):
+        '域表当前的记录条数'
+        return 自身._要求表().size
+
+    def 改名(自身,标识,标题):
+        '改一份工作区的展示标题。返回改名后的实体'
+        实体=自身._实体.get(标识)
+        if 实体 is None:
+            raise 工作区错误('工作区注册表里没有这个工作区')
+        if not isinstance(标题,str) or 标题.strip()=='':
+            raise 工作区错误('工作区标题必须是非空字符串')
+        def 改名作业():
+            '串行改名'
+            return 实体.设标题(标题.strip())
+        return 自身._入队写操作(改名作业)
+
+class 工作区插件:
+    '在宿主组合上挂载工作区注册表'
+    依赖=['storageDomain','sessionPersistence']
+
+    def __init__(自身,上下文):
+        '记下上下文'
+        自身.上下文=上下文
+
+    def 初始化(自身):
+        '注册表的初始化是生成器，原样交回由框架逐项收集拆除器'
+        return 工作区注册表(自身.上下文).初始化()
+
+__all__=[
+    '工作区插件',
+    '工作区错误','工作区未知会话错误','工作区顺序无效错误',
+    '工作区注册表','工作区域规格','工作区记录','工作区域状态','规范化真实路径',
+    '投影工作区','投影工作区列表','工作区列表变了','解析默认工作区目录','默认工作区目录名',
+]
+
+default=工作区插件

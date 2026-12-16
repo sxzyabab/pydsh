@@ -1,0 +1,77 @@
+'为 deepseek-official 注册 API 密钥鉴权与模型发现。接口密钥来自凭据服务或启动环境'
+from ..llm import 缺少凭证
+from ..llm import 断言可用接口密钥
+from ...工具.启动环境 import 取启动环境
+from ..llm_deepseek import 准备深求设置,组装深求公共钩子,绑定深求路由
+from ..llm_deepseek import 深求适配器
+from ..llm_deepseek import 目录模型信息
+from ..llm_deepseek import 深求配置错误
+from .配置 import 配置,朴素选项,解析适配器选项
+
+__all__=(
+    '配置','llm_deepseek_api密钥插件',
+    '提供方','朴素选项','解析适配器选项','深求配置错误',
+)
+
+提供方='deepseek-official'
+提供方展示名='DeepSeek'
+
+class llm_deepseek_api密钥插件:
+    '加载插件：按请求解析 API 密钥并注册官方路由'
+    依赖=['llm']
+    Config=配置
+
+    def __init__(自身,上下文,配置值=None):
+        '记下上下文与原始配置'
+        自身.上下文=上下文
+        自身.配置值=配置值
+
+    def 初始化(自身):
+        上下文=自身.上下文
+        原始配置=自身.配置值
+        if 原始配置 is None:
+            原始配置={}
+        准备深求设置(上下文)
+        def 解析连接选项():
+            '按请求解析连接事实与凭据引用'
+            return 解析适配器选项(朴素选项(原始配置),取启动环境(上下文))
+        解析连接选项()
+        def 解析接口密钥(连接):
+            '按快照解析密钥；已组合 credentials 时优先走服务'
+            引用=连接['apiKeyEnv']
+            凭证=上下文.获取服务('credentials')
+            if 凭证 is not None:
+                命中=凭证.解析(引用)
+                if 命中 is not None:
+                    return 断言可用接口密钥(命中['value'],'llm-deepseek',引用)
+            else:
+                环境项=取启动环境(上下文).取(引用)
+                if 环境项 is not None and len(环境项['value'])>0:
+                    return 断言可用接口密钥(环境项['value'],'llm-deepseek',引用)
+            raise 缺少凭证(
+                f'llm-deepseek: 提供方路由 "{提供方}" 没有 API 密钥；请通过 credentials 服务存入 {引用}'
+                f'（网页模型页会写入），或在启动环境中导出 {引用}',
+            )
+        def 解析鉴权(连接):
+            '把已解析密钥放进请求头'
+            return {'headers':{'x-api-key':解析接口密钥(连接)}}
+        def 发现模型(提供方名):
+            '缺凭证时目录为空，有凭证才通告配置模型'
+            连接=解析连接选项()
+            try:
+                解析接口密钥(连接)
+            except 缺少凭证:
+                return []
+            return [目录模型信息(提供方名,模型) for 模型 in 连接['models']]
+        钩子=组装深求公共钩子(上下文)
+        钩子['选项']=解析连接选项
+        钩子['提供方名']='DeepSeek'
+        钩子['解析鉴权']=解析鉴权
+        钩子['发现模型']=发现模型
+        适配器=深求适配器(钩子)
+        def 获取重试政策():
+            '当前连接上的重试政策'
+            return 解析连接选项()['retryPolicy']
+        绑定深求路由(上下文,提供方,提供方展示名,'llm-deepseek-api-key',适配器,获取重试政策)
+
+default=llm_deepseek_api密钥插件

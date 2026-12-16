@@ -1,0 +1,140 @@
+import json
+from dataclasses import dataclass as 数据类
+from ...基础设施.通用工具 import 紧凑json编码
+from ...启动.app启动 import 创建配置投影器,装载器表达式模式
+from ...启动.app启动 import 是否原生模式
+from .异常 import 巡检错误
+
+__all__=['查询现场配置']
+
+默认页大小=25
+最大页大小=100
+_未写=object()#原生模式没写时的标记，成字典时不带 native
+
+@数据类(frozen=True)
+class 现场行:
+    '一条加载器配置的目录事实。原生模式没写时不进字典'
+    编号:object
+    补丁编号:object
+    名称:object
+    状态:str
+    原生:object=_未写
+
+@数据类(frozen=True)
+class 配置查询:
+    'listConfigs 收进来的页参数。条目与名称没有时为空'
+    条目:object
+    名称:object
+    偏移:int
+    限额:int
+
+def 是否整数(整数):
+    '排除布尔的整数判定'
+    if isinstance(整数,bool):
+        return False
+    if isinstance(整数,int):
+        return True
+    return isinstance(整数,float) and 整数.is_integer()
+
+def 现场配置(条目):
+    '从一条加载器插件配置投影目录行'
+    编号=条目.编号
+    补丁编号=条目.选项['id']
+    名称=条目.选项['name']
+    #带子组或子树时只标 tree
+    if 条目.子组 is not None or 条目.子树 is not None:
+        return 现场行(编号,补丁编号,名称,'tree')
+    #没有可运行的纤程，或条目已禁用，标 inactive
+    纤程=条目.纤程
+    if 纤程 is None or 纤程.编号 is None or 条目.已禁用:
+        return 现场行(编号,补丁编号,名称,'inactive')
+    #没有配置模式标 absent，不是原生模式标 unsupported
+    运行时=纤程.运行时
+    配置模式=None if 运行时 is None else 运行时.配置模式
+    if 配置模式 is None:
+        return 现场行(编号,补丁编号,名称,'absent')
+    if not 是否原生模式(配置模式):
+        return 现场行(编号,补丁编号,名称,'unsupported')
+    #原生模式附上 schema 状态和 native
+    return 现场行(编号,补丁编号,名称,'schema',配置模式)
+
+def 目录行(现场):
+    '去掉原生图，只留目录字段'
+    return {'id':现场.编号,'patchId':现场.补丁编号,'name':现场.名称,'status':现场.状态}
+
+def 解析查询(输入):
+    '读取模型给出的查询字段'
+    字段=输入 if isinstance(输入,dict) else {}
+    def 文本(键):
+        '非空字符串或省略'
+        if 键 not in 字段:
+            return None
+        值=字段[键]
+        if not isinstance(值,str) or 值=='':
+            raise 巡检错误(键+' 必须是非空字符串')
+        return 值
+    偏移=字段['offset'] if 'offset' in 字段 else 0
+    限额=字段['limit'] if 'limit' in 字段 else 默认页大小
+    if not 是否整数(偏移) or 偏移<0:
+        raise 巡检错误('offset 必须是非负整数')
+    偏移=int(偏移)
+    if not 是否整数(限额) or 限额<1 or 限额>最大页大小:
+        raise 巡检错误('limit 必须是 1 到 '+str(最大页大小)+' 的整数')
+    限额=int(限额)
+    return 配置查询(文本('entry'),文本('name'),偏移,限额)
+
+def 包目录(上下文,条目):
+    '经配置档包查找解析插件名对应的包目录'
+    基准网址=条目.父组.所属树.所属上下文.基准网址
+    目录=None
+    if 基准网址 is not None:
+        插件包=上下文.获取服务('pluginPackages',False)
+        if 插件包 is not None:
+            包=插件包.包属于(条目.选项['name'],基准网址)
+            if 包 is not None:
+                目录=包['dir']
+    if 目录 is None:
+        return {}
+    return {'packageDir':目录}
+
+def 转json(值):
+    '投影输出按 JSON 构造'
+    return json.loads(紧凑json编码(值))
+
+def 查询现场配置(上下文,输入=None):
+    '回答 Config.listConfigs：一页目录，或一条目的投影模式'
+    加载器=上下文.获取服务('加载器',False)
+    if 加载器 is None:
+        raise 巡检错误('Config 巡检需要挂载本配置档的加载器；本宿主组合没有加载器')
+    查询=解析查询(输入)
+    条目表=[现场配置(插件配置) for 插件配置 in 加载器.列出插件配置()]
+    #没点名条目时按名字筛一页目录
+    if 查询.条目 is None:
+        匹配=条目表 if 查询.名称 is None else [候选 for 候选 in 条目表 if 候选.名称==查询.名称]
+        页=[目录行(目录项) for 目录项 in 匹配[查询.偏移:查询.偏移+查询.限额]]
+        结束=查询.偏移+len(页)
+        return {'entries':页,'total':len(匹配),'nextOffset':结束 if 结束<len(匹配) else None}
+    #点了名就找那一条，并带上包目录
+    条目=None
+    for 候选 in 条目表:
+        if 候选.编号==查询.条目:
+            条目=候选
+            break
+    if 条目 is None:
+        raise 巡检错误('未知条目 id '+紧凑json编码(查询.条目))
+    列出行=dict(目录行(条目))
+    列出行.update(包目录(上下文,加载器.解析(查询.条目)))
+    if 条目.原生 is _未写:
+        return 列出行
+    #有原生模式时再投影成 JSON Schema
+    投影=创建配置投影器()
+    结果=投影(条目.原生,'config')
+    模式=结果['schema']
+    定义=dict(结果['definitions'])
+    定义['loaderExpression']=装载器表达式模式
+    文档={'$schema':'https://json-schema.org/draft/2020-12/schema','$defs':定义}
+    文档.update(模式)
+    列出行['acceptsMissing']=结果['acceptsMissing']
+    列出行['limitations']=结果['limitations']
+    列出行['schema']=文档
+    return 转json(列出行)

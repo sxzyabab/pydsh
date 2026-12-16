@@ -1,0 +1,373 @@
+'插件详情文档的只读文件来源：本地包目录，以及公共文件 CDN 上已发布的 npm 版本。来源在调用之间不保留状态'
+import os,stat
+import re#模块层编译一次
+import urllib.error
+import urllib.request
+from urllib.parse import quote,urljoin,urlparse
+from typing import Literal,TypedDict
+
+__all__=[
+    '详情失败','详情过大','详情网络','详情拒绝','详情无git','详情无效','详情失败码',
+    '找到的文件','详情文件','自述文件名表','拼接路径','自述文件名','按名读自述','本地文件',
+    '远程文件选项','获取到正文成功','获取到正文失败','获取到正文','请求正文','npm文件来源','npm文件来源顺序','编码路径','npm文件',
+]
+
+#列不出目录时靠这个模式认 README、README.md、README.markdown，大小写不限
+自述模式=re.compile(r'^readme(?:\.md|\.markdown)?\Z',re.ASCII|re.IGNORECASE)
+最大重定向=3
+
+class 不处理状态(urllib.request.HTTPErrorProcessor):
+    '把任意状态码的响应原样交回，不跟随、不抛'
+    def http_response(自身,请求对象,响应):
+        return 响应
+    https_response=http_response#urllib 对 https 调的是这个名字
+
+不跟随=urllib.request.build_opener(不处理状态)
+
+class 详情失败(Exception):
+    '不得回退的读取。子类是调用方的不同处置，码在 HTTP 出口才出现'
+    def __init__(自身,消息):
+        '消息写明这一次为什么读不成'
+        super().__init__(消息)
+        自身.name='DetailFailure'
+
+class 详情过大(详情失败):
+    '结果超过上限。ttl 内再读仍会失败'
+
+class 详情网络(详情失败):
+    '传输失败。可以换下一个来源或稍后重试'
+
+class 详情拒绝(详情失败):
+    '来源拒绝了凭据。ttl 内再读仍会失败'
+
+class 详情无git(详情失败):
+    '需要 Git 但运行不了'
+
+class 详情无效(详情失败,ValueError):
+    '路径或文件声明不对。改声明才能过'
+
+_详情码表=(
+    (详情过大,'too-large'),
+    (详情网络,'network'),
+    (详情拒绝,'denied'),
+    (详情无git,'git-unavailable'),
+    (详情无效,'invalid'),
+)
+
+def 详情失败码(错误):
+    'HTTP 正文和状态用的稳定码。没登记的种类当场 KeyError'
+    for 类型,码 in _详情码表:
+        if isinstance(错误,类型):
+            return 码
+    raise KeyError('没有登记详情失败种类：'+type(错误).__name__)
+
+class 找到的文件(TypedDict):
+    '按名称找到的一个文件'
+    path:str#相对源根、以 / 分隔的路径
+    bytes:bytes
+
+class 详情文件:
+    '一个根下的文件。相对路径以 / 分隔，不以 / 开头，不含 . 或 .. 段'
+    def __init__(自身,键,读取,自述):
+        '记下内容身份与读取函数。相同键的两个来源读到相同字节'
+        自身.键=键
+        自身.读取实现=读取
+        自身.自述实现=自述
+
+    def 读取(自身,路径,最大字节,信号):
+        '读一个普通文件。不存在时没有返回；来源失败或超过最大字节时抛详情失败'
+        return 自身.读取实现(路径,最大字节,信号)
+
+    def 读自述(自身,目录,最大字节,信号):
+        '读目录的 README。没有时没有返回；来源失败或超过最大字节时抛详情失败'
+        return 自身.自述实现(目录,最大字节,信号)
+
+自述文件名表=('README.md','readme.md','Readme.md','README.markdown','README')
+
+def 拼接路径(目录,名称):
+    '把目录和文件名拼成相对根的路径。目录为空表示根'
+    if 目录=='':
+        return 名称
+    return 目录+'/'+名称
+
+def 等级(名称):
+    '按自述文件名表的顺序分级，不在表里的排在后面'
+    if 名称 in 自述文件名表:
+        return 自述文件名表.index(名称)
+    return len(自述文件名表)
+
+def 自述排序键(名称):
+    '先按名单顺序，再按名称'
+    return (等级(名称),名称)
+
+def 自述文件名(名称表):
+    '按自述文件名表的顺序，再按名称，从目录项里挑 README'
+    候选=[]
+    for 名称 in 名称表:
+        if 自述模式.search(名称) is not None:
+            候选.append(名称)
+    候选.sort(key=自述排序键)
+    if len(候选)==0:
+        return None
+    return 候选[0]
+
+def 按名读自述(读取,目录,最大字节,信号,名称表=None):
+    '读名称表里第一个存在的 README。读取抛出的详情失败原样抛出'
+    if 名称表 is None:
+        名称表=自述文件名表
+    for 名称 in 名称表:
+        路径=拼接路径(目录,名称)
+        字节=读取(路径,最大字节,信号)
+        if 字节 is not None:
+            return {'path':路径,'bytes':字节}
+    return None
+
+def 过大(标签,最大字节):
+    '超过字节上限。种类 too-large 原样，诊断给调用方'
+    return 详情过大(f'{标签}超过{最大字节}字节')
+
+def 错误文本(错误):
+    '失败对象在拼进诊断之前收成文本'
+    return str(错误)
+
+def 获取源(文本):
+    'http(s) 的源；其他方案是 null'
+    部分=urlparse(文本)
+    方案=部分.scheme.lower()
+    if 方案 not in ('http','https'):
+        return 'null'
+    try:
+        主机=部分.hostname
+    except ValueError:
+        return 'null'
+    if not 主机:
+        return 'null'
+    主机=主机.lower()
+    try:
+        端口=部分.port
+    except ValueError:
+        return 'null'
+    if 端口 is not None and not ((方案=='http' and 端口==80) or (方案=='https' and 端口==443)):
+        return 方案+'://'+主机+':'+str(端口)
+    return 方案+'://'+主机
+
+def 能解析(位置,基址):
+    '位置相对基址能否构成绝对网址'
+    try:
+        绝对=urljoin(基址,位置)
+    except ValueError:
+        return False
+    部分=urlparse(绝对)
+    if 部分.scheme=='':
+        return False
+    if 部分.scheme.lower() in ('http','https'):
+        try:
+            主机=部分.hostname
+        except ValueError:
+            return False
+        return bool(主机)
+    return True
+
+def 本地文件(根,修订):
+    '本地包目录里的文件。真实位置离开该目录的路径按不存在读。修订进内容键，重装后视为另一份文件'
+    键='local:'+根+'@'+修订
+
+    def 读取(路径,最大字节,信号=None):
+        '读一个普通文件；离开目录、缺失或不可读时没有返回'
+        try:
+            if not os.path.exists(根):
+                return None
+            基=os.path.realpath(根)
+            拼接=os.path.join(基,*路径.split('/'))
+            if not os.path.exists(拼接):
+                return None
+            文件=os.path.realpath(拼接)
+            内部=os.path.relpath(文件,基)
+            if 内部=='.' or 内部=='..' or 内部.startswith('..'+os.sep) or os.path.isabs(内部):
+                return None
+            信息=os.lstat(文件)
+            if not stat.S_ISREG(信息.st_mode):
+                return None
+            if 信息.st_size>最大字节:
+                raise 过大(路径,最大字节)
+        #详情失败是超限，要原样抛；权限、断链和 Windows 跨盘相对路径按没有文件
+        except 详情失败:
+            raise
+        except (OSError,ValueError):
+            return None
+        with open(文件,'rb') as 句柄:
+            字节=句柄.read()
+        if len(字节)>最大字节:
+            raise 过大(路径,最大字节)
+        return 字节
+
+    def 读自述(目录,最大字节,信号):
+        '列出目录里的普通文件和符号链接，再按名称读 README'
+        try:
+            分段=[] if 目录=='' else 目录.split('/')
+            列表目录=根 if len(分段)==0 else os.path.join(根,*分段)
+            名称表=[]
+            with os.scandir(列表目录) as 扫描:
+                for 条目 in 扫描:
+                    if 条目.is_file(follow_symlinks=False) or 条目.is_symlink():
+                        名称表.append(条目.name)
+        except OSError:
+            return None
+        名称=自述文件名(名称表)
+        if 名称 is None:
+            return None
+        路径=拼接路径(目录,名称)
+        字节=读取(路径,最大字节,信号)
+        if 字节 is None:
+            return None
+        return {'path':路径,'bytes':字节}
+
+    return 详情文件(键,读取,读自述)
+
+class 远程文件选项(TypedDict):
+    '远程文件来源的请求设置'
+    timeoutMs:int#单次读取的截止毫秒
+    lifetime:object#比单次读取更长的寿命信号，带 is_set 与原因
+
+class 获取到正文成功(TypedDict):
+    '2xx 响应的正文'
+    ok:Literal[True]
+    bytes:bytes
+
+class 获取到正文失败(TypedDict):
+    '非 2xx 的状态，含转到其他源的重定向'
+    ok:Literal[False]
+    status:int
+
+获取到正文=获取到正文成功|获取到正文失败
+
+def 请求正文(网址,最大字节,信号,选项):
+    """GET 一个网址，只跟随同一源内的重定向，正文不超过最大字节。
+    没有响应或正文失败是 network；超过最大字节是 too-large。
+    套接字超时对应该次读取的截止"""
+    超时秒=选项['timeoutMs']/1000
+    目标=网址
+    响应=None
+    跳=0
+    #没有 Location、跨出最初的源，或已经跟满最大重定向，就停在当前响应
+    while True:
+        请求=urllib.request.Request(目标,method='GET')
+        try:
+            响应=不跟随.open(请求,timeout=超时秒)
+        except Exception as 错误:
+            raise 详情网络(f'无法请求 {目标}: {错误文本(错误)}') from 错误
+        位置=响应.headers.get('Location') if 300<=响应.status<400 else None
+        绝对=urljoin(目标,位置) if 位置 is not None else ''
+        if 位置 is None or not 能解析(位置,目标) or 获取源(绝对)!=获取源(网址) or 跳==最大重定向:
+            break
+        响应.close()
+        目标=绝对
+        跳+=1
+    答案=响应
+    if not (200<=答案.status<300):
+        状态=答案.status
+        答案.close()
+        return {'ok':False,'status':状态}
+    声明=答案.headers.get('Content-Length')
+    try:
+        长度=int(声明) if 声明 else 0
+    except ValueError:
+        #声明的长度不是整数时继续读，不把坏头当成超限
+        长度=0
+    if 长度>最大字节:
+        答案.close()
+        raise 过大(网址,最大字节)
+
+    #正文按 8KiB 一块读，累计超过最大字节就停
+    块组=[]
+    大小=0
+    try:
+        while True:
+            块=答案.read(8192)
+            if not 块:
+                break
+            大小+=len(块)
+            if 大小>最大字节:
+                raise 过大(网址,最大字节)
+            块组.append(块)
+    except 详情失败:
+        raise
+    except Exception as 错误:
+        raise 详情网络(f'无法读取 {网址}: {错误文本(错误)}') from 错误
+    finally:
+        答案.close()
+    return {'ok':True,'bytes':b''.join(块组)}
+
+npm文件来源=('jsdelivr','unpkg','npmmirror')
+
+def npm文件来源顺序(已配置,优先=None):
+    '已配置且被偏好的 CDN 按偏好顺序在前，然后是其余已配置的 CDN。没配置的偏好不会被询问'
+    if 优先 is None:
+        优先=()
+    靠前=[]
+    for 来源 in 已配置:
+        if 来源 in 优先:
+            靠前.append(来源)
+    def 优先键(来源):
+        return 优先.index(来源)
+    靠前.sort(key=优先键)
+    其余=[]
+    for 来源 in 已配置:
+        if 来源 not in 靠前:
+            其余.append(来源)
+    return 靠前+其余
+
+def 编码路径(路径):
+    '把以 / 分隔的路径逐段做百分号编码'
+    段表=[]
+    for 段 in 路径.split('/'):
+        段表.append(quote(段,safe="-_.!~*'()"))#与 encodeURIComponent 同一组不编码字符
+    return '/'.join(段表)
+
+#包名和版本按原文接进网址，只有路径段做百分号编码
+def jsdelivr网址(名称,版本,路径):
+    'jsDelivr 上该文件的网址'
+    return 'https://cdn.jsdelivr.net/npm/'+名称+'@'+版本+'/'+编码路径(路径)
+
+def unpkg网址(名称,版本,路径):
+    'unpkg 上该文件的网址'
+    return 'https://unpkg.com/'+名称+'@'+版本+'/'+编码路径(路径)
+
+def npmmirror网址(名称,版本,路径):
+    'npmmirror 上该文件的网址'
+    return 'https://registry.npmmirror.com/'+名称+'/'+版本+'/files/'+编码路径(路径)
+
+npm网址={
+    'jsdelivr':jsdelivr网址,
+    'unpkg':unpkg网址,
+    'npmmirror':npmmirror网址,
+}
+
+def npm文件(名称,版本,来源表,选项):
+    '按给定顺序从公共文件 CDN 读一个已发布版本。404 表示包里没有该文件；网络失败或其他状态再问下一个'
+    键='npm:'+名称+'@'+版本
+
+    def 读取(路径,最大字节,信号):
+        '404 表示包里没有该文件；网络失败或其他状态再问下一个 CDN'
+        失败列表=[]
+        for 来源 in 来源表:
+            网址=npm网址[来源](名称,版本,路径)
+            try:
+                正文=请求正文(网址,最大字节,信号,选项)
+            except 详情失败 as 错误:
+                if not isinstance(错误,详情网络):
+                    raise
+                失败列表.append(str(错误))
+                continue
+            if 正文['ok']:
+                return 正文['bytes']
+            if 正文['status']==404:
+                return None
+            失败列表.append(网址+': HTTP '+str(正文['status']))
+        raise 详情网络('; '.join(失败列表))
+
+    def 读自述(目录,最大字节,信号):
+        '不能列目录时按固定名称试 README'
+        return 按名读自述(读取,目录,最大字节,信号)
+
+    return 详情文件(键,读取,读自述)

@@ -1,0 +1,82 @@
+'规范会话 URI 与行内提及编码。提及是带标签的 @[标签](dsh-session:...) ，裸资源只有方案和载荷'
+import json,re
+from dataclasses import dataclass as 数据类
+from ...基础设施.通用工具 import 字节转base64url,base64url转字节
+from ...内核.会话 import 会话标识
+from .异常 import 会话引用错误,会话引用非法
+
+会话引用方案='dsh-session:'
+载荷字符=re.compile(r'^[A-Za-z0-9_-]+\Z',re.ASCII)
+提及模式=re.compile(r'@\[((?:\\.|[^\\\]])*)\]\((dsh-session:[^\s)]*)\)|(dsh-session:[A-Za-z0-9_-]+)')
+
+@数据类(frozen=True)
+class 引用解析:
+    '一段文本抽出引用后的渲染结果。引用项仍是 sessionId 与 label'
+    文本:str
+    引用:list
+
+def 编码会话引用URI(会话号):
+    '把任意会话 id 字符串编码为无损的规范 URI'
+    载荷=字节转base64url(json.dumps(会话号,ensure_ascii=False).encode('utf-8'))
+    return 会话引用方案+载荷
+
+def 解码会话引用URI(统一资源):
+    '解码并规范化一条会话引用 URI'
+    if not 统一资源.startswith(会话引用方案):
+        raise 构造非法引用(统一资源)
+    载荷=统一资源[len(会话引用方案):]
+    if not 载荷字符.match(载荷):
+        raise 构造非法引用(统一资源)
+    try:
+        解析=json.loads(base64url转字节(载荷).decode('utf-8'))
+        if not isinstance(解析,str):
+            raise TypeError('解码出的会话 id 不是字符串')
+        会话号=会话标识(解析)
+        #再编码必须和原文一致，否则不是规范形
+        if 编码会话引用URI(会话号)!=统一资源:
+            raise TypeError('URI 不是规范形')
+        return 会话号
+    except 会话引用错误:
+        raise
+    except (ValueError,TypeError,UnicodeDecodeError) as 错误:
+        raise 构造非法引用(统一资源) from 错误
+
+def 格式化会话引用提及(引用):
+    '渲染携带规范 URI 的宿主中立 Markdown 提及。引用是会话来源里的原键'
+    标签原文=引用['label'] if 'label' in 引用 else None
+    会话号=引用['sessionId']
+    标签=转义标签(标签原文 if 标签原文 is not None else 会话号)
+    return '@['+标签+']('+编码会话引用URI(会话号)+')'
+
+def 解析会话引用文本(文本):
+    '从一段文本抽出 Markdown 提及与裸规范 URI。显式 Markdown 提及在 URI 畸形时失败。裸文本仅当载荷非空且呈 base64url 形态才当作引用，若该候选不是规范形仍失败'
+    引用列表=[]
+    def 替换匹配(匹配):
+        '替换回调：解码 URI、记下引用、返回可读 @标签'
+        原始标签=匹配.group(1)
+        标记统一资源=匹配.group(2)
+        裸统一资源=匹配.group(3)
+        统一资源=标记统一资源 if 标记统一资源 is not None else 裸统一资源
+        if 统一资源 is None:
+            raise 会话引用非法('会话参引 URI 缺失')
+        会话号=解码会话引用URI(统一资源)
+        标签=会话号 if 原始标签 is None else 还原标签(原始标签)
+        引用列表.append({'sessionId':会话号,'label':标签})
+        return '@'+标签
+    渲染=提及模式.sub(替换匹配,文本)
+    return 引用解析(渲染,引用列表)
+
+def 转义标签(标签):
+    '转义提及标签里的反斜杠与右方括号'
+    def 替换一处(匹配):
+        '给命中字符加反斜杠'
+        return '\\'+匹配.group(0)
+    return re.sub(r'[\\\]]',替换一处,标签)
+
+def 还原标签(标签):
+    '还原提及标签转义'
+    return re.sub(r'\\(.)',r'\1',标签)
+
+def 构造非法引用(统一资源):
+    '非法 URI。调用方用 raise from 接上解码失败的原因'
+    return 会话引用非法('非法的会话引用 URI '+json.dumps(统一资源,ensure_ascii=False))

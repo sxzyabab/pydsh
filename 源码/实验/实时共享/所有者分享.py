@@ -1,0 +1,44 @@
+'所有者页调用的 liveshareShares。方法名保持英文，拒绝仍带着 Host 的码'
+__all__=['调用分享','读远程','字段','错误码']
+
+
+方法名={
+    'create':'创建','list':'列表','stop':'停止','updatePermissions':'更新权限',
+    'setCapabilities':'设置能力','capabilities':'能力','relay':'中继','setRelay':'设置中继',
+    'identity':'身份','audit':'审计','testRelay':'测试中继','testPublish':'测试发布',
+}
+
+
+def 调用分享(分享,方法,参数=None):
+    '调用同一上下文上的分享方法。调用方仍用英文协议名'
+    调用名=方法名.get(方法,方法)
+    if isinstance(分享,dict):
+        函数=分享[调用名]
+    else:
+        函数=getattr(分享,调用名)
+    if 参数 is None:
+        return 函数()
+    return 函数(参数)
+
+
+def 读远程(结果):
+    '直接调用的结果就是值。旧信封仍拆开 ok、value、error'
+    if isinstance(结果,dict) and 'value' in 结果 and 'shareId' not in 结果 and 'shares' not in 结果:
+        return 结果.get('ok') is True,结果.get('value'),结果.get('error')
+    if not isinstance(结果,dict) and hasattr(结果,'ok') and hasattr(结果,'value'):
+        return getattr(结果,'ok',False) is True,getattr(结果,'value',None),getattr(结果,'error',None)
+    return True,结果,None
+
+
+def 字段(来源,字段名):
+    '字典或对象上的一个字段。没有就是 None'
+    if isinstance(来源,dict):
+        return 来源.get(字段名)
+    if 来源 is None:
+        return None
+    return getattr(来源,字段名,None)
+
+
+def 错误码(错误):
+    'Host 错误上的 code'
+    return 字段(错误,'code')

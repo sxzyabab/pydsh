@@ -1,0 +1,11 @@
+from .转换 import 转换excel
+from ..异常 import 表格预览错误
+
+__all__=['工作者入口']
+
+def 工作者入口(字节,格式,上限):
+    '一份工作簿一次解析；从不执行公式与外部链接。表格预览错误转成失败结果，其它异常原样抛出'
+    try:
+        return {'ok':True,'value':转换excel(字节,格式,上限)}
+    except 表格预览错误 as 错误:
+        return {'ok':False,'错误':错误}

@@ -1,0 +1,40 @@
+[build-system]
+requires=["setuptools>=61"]
+build-backend="setuptools.build_meta"
+
+[project]
+name="pydsh"
+version="0.1.0.dev2"
+description="Deepseek Harness 中文学习版（非官方包）"
+readme="README.md"
+requires-python=">=3.14"
+license="MIT"
+dependencies=[
+    "pywebbridge>=0.1.1",
+
+    "pyyaml>=6",
+    "Pillow",
+    "psutil",
+    "watchfiles",
+    "zstandard",
+    "requests",
+    "domonic",
+    "pydantic>=2",
+    "pyOpenSSL",
+    "rich>=13",
+]
+
+[project.scripts]
+pydsh="pydsh.__main__:main"
+
+[tool.setuptools]
+include-package-data=false
+
+[tool.setuptools.package-dir]
+pydsh="."
+
+[tool.setuptools.package-data]
+pydsh=["**/*.css","**/*.html","**/*.svg"]
+
+[tool.setuptools.exclude-package-data]
+pydsh=["build/**",".git/**","*.egg-info/**"]

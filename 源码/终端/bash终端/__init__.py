@@ -1,0 +1,118 @@
+'登记持久 shell PTY 后端：叠在子进程终端原语上，配合共享沙盒策略、有界输出与提供方拥有的会话清理'
+from ...基础设施.通用工具 import 存在内部键,设置内部数据
+from ..终端 import 终端后端清理错误
+from . import (
+    异常,
+    会话,
+    清洗,
+    配置,
+)
+
+__all__=['bash终端插件','异常','会话','清洗','配置','Bash终端后端']
+
+def 确保沙盒模式栅栏(上下文,所有者):
+    '有活动 PTY 时禁止改沙盒模式'
+    if 存在内部键(所有者,'bash终端.沙盒模式栅栏'):
+        return
+    设置内部数据(所有者,'bash终端.沙盒模式栅栏',True)
+    终端=上下文.terminals
+    沙盒策略=上下文.sandboxPolicy
+    会话投影=上下文.sessionProjections
+    def 内部派发(_模式,事件名,参数,*其余):
+        '拦截 session/event 上的 sandbox/mode'
+        if 事件名!='session/event':
+            return
+        目标会话=参数[0]
+        事件=参数[1]
+        if 目标会话 is not 所有者.session or 事件['type']!='sandbox/mode':
+            return
+        折叠=会话投影.状态(目标会话,'sandboxMode')
+        当前模式=沙盒策略.默认模式 if 折叠 is None else 折叠
+        事件数据=事件['data'] if 'data' in 事件 else None
+        新模式=事件数据['mode'] if 事件数据 is not None and 'mode' in 事件数据 else None
+        if 新模式==当前模式 or not 终端.有所有者活动(所有者):
+            return
+        raise 异常.终端bash错误(f'持久终端还开着或正在创建，不能把沙盒模式从「{当前模式}」改成「{新模式}」。请等创建结束并先关闭这些会话')
+    所有者.ctx.监听('internal/dispatch',内部派发,{'全局':True})
+
+class Bash终端后端:
+    '以配置的类型注册的本地 shell 后端'
+    def __init__(自身,上下文,配置值,搭建终端=None,创建会话=None):
+        '注入上下文、配置与可替换的搭建钩子'
+        自身.上下文=上下文
+        自身.配置=配置值
+        自身.type=配置值['backendType']
+        自身.搭建终端=搭建终端
+        自身.创建会话=创建会话
+
+    def 搭建(自身,规格):
+        '拉起终端，创建会话，等到首个提示符。失败则先关闭再抛出'
+        所有者=规格['owner']
+        确保沙盒模式栅栏(自身.上下文,所有者)
+        政策=自身.上下文.sandboxPolicy.解析({'session':所有者.session})
+        参数表=[自身.配置['shellPath'],*list(自身.配置['shellArgs'])]
+        #不是 danger-full-access 时，用 sandbox 改写启动参数
+        if 政策.模式!='danger-full-access':
+            沙箱=自身.上下文.获取服务('sandbox',False)
+            if 沙箱 is None:
+                raise 异常.终端bash错误(f'terminal-bash：沙盒模式「{政策.模式}」需要执行环境里的 sandbox')
+            参数表=沙箱.隔离(参数表,政策)['argv']
+        if len(参数表)==0 or 参数表[0] is None:
+            raise 异常.终端bash错误('terminal-bash：沙盒返回了空的启动参数')
+        工作目录=规格['cwd'] if 'cwd' in 规格 else None
+        if 工作目录 is None:
+            工作目录=自身.上下文.workingDirectory.ensure(所有者)
+        终端规格={
+            'argv':参数表,
+            'cwd':工作目录,
+            'env':{
+                'TERM':'dumb',
+                'PAGER':'cat',
+                'GIT_PAGER':'cat',
+                'PS1':清洗.受控提示符,
+                'PROMPT_COMMAND':'printf "\\033]133;D;%s\\007" "$?"; PS1=\''+清洗.受控提示符+'\'',
+                'BASH_SILENCE_DEPRECATION_WARNING':'1',
+                'DSH_SHELL':'1',
+                'DSH_SESSION_ID':所有者.id,
+                'DSH_PTY_SESSION_ID':规格['sessionId'],
+            },
+            'rows':自身.配置['rows'],
+            'cols':自身.配置['cols'],
+            'graceMs':自身.配置['disposeGraceMs'],
+        }
+        if 自身.搭建终端 is None:
+            终端句柄=自身.上下文.subprocess.启动终端(终端规格)
+        else:
+            终端句柄=自身.搭建终端(终端规格)
+        if 自身.创建会话 is None:
+            pty会话=会话.本地PTY会话(终端句柄,自身.配置)
+        else:
+            pty会话=自身.创建会话(终端句柄,自身.配置)
+        try:
+            pty会话.初始化()
+        except BaseException as 错误:
+            #启动失败先关闭；关闭也失败则同时带上两个错误
+            try:
+                pty会话.关闭('PTY 启动失败')
+            except BaseException as 关闭错误:
+                raise 终端后端清理错误(错误,关闭错误) from 错误
+            raise
+        return pty会话#已就绪的会话
+
+class bash终端插件:
+    '注册本地 PTY 后端'
+    依赖=['terminals','sandboxPolicy','sessionProjections','subprocess','workingDirectory']
+    Config=配置.配置
+
+    def __init__(自身,上下文,配置值=None):
+        '记下上下文与原始配置'
+        自身.上下文=上下文
+        自身.配置值=配置值
+
+    def 初始化(自身):
+        上下文=自身.上下文
+        配置值=自身.配置值
+        配置.校验配置(配置值)
+        上下文.terminals.登记后端(Bash终端后端(上下文,配置值))
+
+default=bash终端插件

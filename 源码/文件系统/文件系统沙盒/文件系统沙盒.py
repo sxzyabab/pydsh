@@ -1,0 +1,53 @@
+'沙箱强制文件系统：变更前做策略围栏'
+from ..本地文件系统 import 本地文件系统,配置模式
+from ..文件系统 import 沙箱拒绝
+from ...沙盒.沙盒 import 可写根
+from .包含 import 是否路径位于下
+
+配置=配置模式#沙箱后端配置与本地后端配置相同（cwd、diffBasisMaxBytes）
+
+__all__=['配置','沙箱文件系统']#仅中文公开名；Cordis 槽英文别名不入表
+
+class 沙箱文件系统(本地文件系统):
+    '写入前按沙盒策略围栏；默认模式经 sandboxMode 暴露。'
+    依赖=['sandboxPolicy']
+    Config=配置#Cordis 槽名
+
+    def __init__(自身,上下文,配置对象):
+        '模式与 workspace-write 回退根不在此保存，每次调用由沙盒策略解析。'
+        super().__init__(上下文,配置对象)
+        自身.默认模式=上下文.sandboxPolicy.defaultMode
+
+    @property
+    def 沙箱模式(自身):
+        '部署默认模式，工具层读取以广告升级能力。'
+        return 自身.默认模式
+
+    def 写文本(自身,目标,内容,期望=None,沙箱政策=None):
+        '点名本地文件系统而不用 super()：上下文壳下零参 super() 拿壳比类会抛类型错误。'
+        return 本地文件系统.写文本(自身,自身.检查目标(目标,沙箱政策),内容,期望)
+
+    def 编辑文本(自身,目标,编辑,期望=None,沙箱政策=None):
+        return 本地文件系统.编辑文本(自身,自身.检查目标(目标,沙箱政策),编辑,期望)
+
+    def 检查目标(自身,目标,沙箱政策=None):
+        '按本次策略决定可写目标；拒绝时抛 FS_SANDBOX_DENIED。'
+        政策=沙箱政策 if 沙箱政策 is not None else 自身.ctx.sandboxPolicy.解析()
+        模式=政策.模式#沙箱政策是数据类
+        if 模式=='danger-full-access':
+            return 目标
+        展示路径=目标['displayPath']#目标是本包 dict
+        if 模式=='read-only':
+            raise 沙箱拒绝(f'不能写入「{展示路径}」：当前是只读模式')
+        # workspace-write：对解析后的新鲜路径做包含判定，避免沿用已被替换的符号链接祖先。
+        新鲜=自身.解析(展示路径)
+        已包含=False
+        for 根 in 可写根(政策):
+            if 是否路径位于下(新鲜['targetKey'],根):
+                已包含=True
+                break
+        if 已包含 is False:
+            raise 沙箱拒绝(f'不能写入「{展示路径}」：路径不在工作区可写范围内')
+        return 新鲜
+
+default=沙箱文件系统#框架槽

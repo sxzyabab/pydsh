@@ -1,0 +1,209 @@
+'只读列出工作区与会话元数据的两个模型工具。分页参数与输出模式是模型可见契约'
+import json
+from datetime import datetime,timezone
+from ...内核.工具 import 定义工具,工具参数错误
+
+__all__=['包名','工具_会话列表插件','默认每页条数','最大每页条数','解析分页','列出工作区','列出会话']
+
+包名='@deepseek-ai/dsh-tool-session-list'
+
+默认每页条数=20#模型不传 limit 时的页大小，属于模型可见模式
+最大每页条数=100#允许的最大 limit，属于模型可见模式
+
+
+def 转iso文本(纪元毫秒):
+    '纪元毫秒转带毫秒的 ISO 8601 UTC 文本'
+    return datetime.fromtimestamp(纪元毫秒/1000,timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z')
+
+
+def 解析分页(入参):
+    '读任何登记表或持久化数据之前先解析分页'
+    限制=入参['limit'] if 'limit' in 入参 else 默认每页条数
+    偏移=入参['offset'] if 'offset' in 入参 else 0
+    # JSON 的 true 在 Python 里也是 int，要单独拒绝
+    if isinstance(限制,bool) or not isinstance(限制,int) or 限制<1 or 限制>最大每页条数:
+        raise 工具参数错误([f'limit 必须是 1 到 {最大每页条数} 的整数'])
+    if isinstance(偏移,bool) or not isinstance(偏移,int) or 偏移<0:
+        raise 工具参数错误(['offset 必须是非负安全整数'])
+    return 限制,偏移
+
+
+def 列出工作区(上下文,入参):
+    '按注册表顺序读一页工作区，空工作区也算'
+    限制,偏移=解析分页(入参)
+    return [{
+        'workspace_id':工作区.id,
+        'title':工作区.标题,
+        'path':工作区.路径,
+        'created_at':工作区.创建时刻,
+        'updated_at':工作区.最近变更,
+    } for 工作区 in 上下文.workspaceRegistry.列出()[偏移:偏移+限制]]
+
+
+def 读取列表摘要(上下文,会话头):
+    '活会话直接读投影与查询服务；否则从前代检查点只取标题与列表元数据'
+    活会话=上下文.sessions.get(会话头['id'])
+    if 活会话 is not None:
+        标题=上下文.sessionProjections.快照(活会话,['title'])['values'].get('title')
+        摘要=上下文.sessionQuery.读取列表元数据(活会话)
+        return 标题,摘要['lastPromptAt']
+    缓存=上下文.获取服务('sessionProjectionCache')
+    if 缓存 is None:
+        return None,None
+    快照=缓存.缓存快照(会话头,['title','sessionListMetadata'])
+    if 快照 is None:
+        快照=缓存.缓存前代标题(会话头)
+    if 快照 is None:
+        return None,None
+    值表=快照['values']
+    元数据=值表['sessionListMetadata'] if 'sessionListMetadata' in 值表 else None
+    return 值表.get('title'),None if 元数据 is None else 元数据['lastPromptAt']
+
+
+def 会话条目排序键(条目):
+    '最近提示时刻倒序，相同时按会话 id'
+    return (-条目['updated_ms'],条目['session_id'])
+
+
+def 列出会话(上下文,入参):
+    '按最近人类提示时刻倒序列出非子智能体会话，返回一页'
+    限制,偏移=解析分页(入参)
+    工作区号=入参['workspace_id'] if 'workspace_id' in 入参 else None
+    只看归档=入参['archived'] if 'archived' in 入参 else False
+    if 工作区号 is None:
+        会话头列表=[记录['header'] for 记录 in 上下文.sessionQuery.列出会话()]
+    else:
+        工作区=上下文.workspaceRegistry.获取(工作区号)
+        if 工作区 is None:
+            raise 工具参数错误([f'workspace_id {工作区号!r} 未登记；请用 list_workspace 查找工作区'])
+        会话头列表=[上下文.workspaceRegistry.读取会话头(会话号) for 会话号 in 工作区.会话标识列]
+        会话头列表=[头 for 头 in 会话头列表 if 头 is not None]
+    # 子会话和归档状态对不上的不进页；没有提示时刻就用创建时间
+    归档集=set(上下文.workspaceRegistry.归档会话标识列)
+    条目列表=[]
+    for 会话头 in 会话头列表:
+        if 会话头.get('origin')=='subagent':
+            continue
+        if (会话头['id'] in 归档集)!=只看归档:
+            continue
+        标题,最近提示时刻=读取列表摘要(上下文,会话头)
+        条目列表.append({
+            'session_id':会话头['id'],
+            'title':标题,
+            'created_ms':会话头['createdAt'],
+            'updated_ms':max(会话头['createdAt'],0 if 最近提示时刻 is None else 最近提示时刻),
+        })
+    条目列表.sort(key=会话条目排序键)
+    return [{
+        'session_id':条目['session_id'],
+        'title':条目['title'],
+        'created_at':转iso文本(条目['created_ms']),
+        'updated_at':转iso文本(条目['updated_ms']),
+    } for 条目 in 条目列表[偏移:偏移+限制]]
+
+
+分页参数={
+    'limit':{'type':'integer','description':f'最多返回的条数，从 1 到 {最大每页条数}。默认 {默认每页条数}。'},
+    'offset':{'type':'integer','description':'要跳过的匹配条数。默认 0。'},
+}
+
+工作区输出模式={
+    'type':'array',
+    'items':{
+        'type':'object',
+        'additionalProperties':False,
+        'properties':{
+            'workspace_id':{'type':'string','required':True},
+            'title':{'type':'string','required':True},
+            'path':{'type':'string','required':True},
+            'created_at':{'type':'string','required':True,'description':'ISO 8601 创建时间。'},
+            'updated_at':{'type':'string','required':True,'description':'ISO 8601 更新时间。'},
+        },
+    },
+}
+
+会话输出模式={
+    'type':'array',
+    'items':{
+        'type':'object',
+        'additionalProperties':False,
+        'properties':{
+            'session_id':{'type':'string','required':True},
+            'title':{'oneOf':[{'type':'string'},{'type':'null'}],'required':True},
+            'created_at':{'type':'string','required':True,'description':'ISO 8601 创建时间。'},
+            'updated_at':{'type':'string','required':True,'description':'ISO 8601 最近一次人类提示时间；没有活动元数据时用创建时间。'},
+        },
+    },
+}
+
+
+def 渲染json(参数,值):
+    '输出模式是数组，直接按 JSON 交给模型'
+    return [{'type':'text','text':json.dumps(值,ensure_ascii=False,separators=(',',':'))}]
+
+
+def 呈现工作区(参数):
+    '通用只读卡片'
+    return {'card':'generic','title':'列出工作区','kind':'read','rawInput':参数}
+
+
+def 呈现会话(参数):
+    '通用只读卡片'
+    return {'card':'generic','title':'列出会话','kind':'read','rawInput':参数}
+
+
+def 执行工作区工具(上下文):
+    '工作区工具的执行体'
+    def 执行(参数,执行上下文):
+        '执行一次工作区列举'
+        return 列出工作区(上下文,参数)
+    return 执行
+
+
+def 执行会话工具(上下文):
+    '会话工具的执行体'
+    def 执行(参数,执行上下文):
+        '执行一次会话列举'
+        return 列出会话(上下文,参数)
+    return 执行
+
+
+def 允许并发():
+    '只读工具总是并发安全'
+    return True
+
+
+class 工具_会话列表插件:
+    '登记两个只读工具'
+    依赖=['tools','sessions','sessionQuery','workspaceRegistry','sessionProjections']#登记工具、读活会话、查语料、读工作区、读投影
+
+    def __init__(自身,上下文):
+        '记下上下文'
+        自身.上下文=上下文
+
+    def 初始化(自身):
+        上下文=自身.上下文
+        上下文.tools.登记(定义工具({
+            'name':'list_workspace',
+            'description':'按注册表顺序列出工作区，包括空工作区。返回 ID、标题、路径以及创建和更新时间。',
+            'parameters':分页参数,
+            'output':{'schema':工作区输出模式,'render':渲染json},
+            'isConcurrencySafe':允许并发,
+            'execute':执行工作区工具(上下文),
+            'presentCall':呈现工作区,
+        }))
+        上下文.tools.登记(定义工具({
+            'name':'list_session',
+            'description':'按最近一次人类提示时间列非子智能体会话，新的在前，再按 ID。返回 ID、可用标题，以及 ISO 创建和更新时间。缺少活动元数据时用创建时间；没有标题时为 null。',
+            'parameters':{
+                'workspace_id':{'type':'string','description':'来自 list_workspace 的工作区 ID。只列出它的成员会话。省略则列出每个工作区里的会话以及所有工作区之外的会话。'},
+                'archived':{'type':'boolean','description':'为 true 时只返回已归档会话，否则只返回未归档会话。默认 false。'},
+                **分页参数,
+            },
+            'output':{'schema':会话输出模式,'render':渲染json},
+            'isConcurrencySafe':允许并发,
+            'execute':执行会话工具(上下文),
+            'presentCall':呈现会话,
+        }))
+
+default=工具_会话列表插件

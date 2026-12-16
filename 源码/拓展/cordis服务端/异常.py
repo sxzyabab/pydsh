@@ -1,0 +1,129 @@
+class 宿主运行器错误(Exception):
+    '动态宿主运行器包的异常基类'
+
+class 动态cordis错误(Exception):
+    '动态 Cordis 运行器的异常基类'
+    def __init__(自身,消息):
+        'super 之外再记到 message 字段'
+        super().__init__(消息)
+        自身.message=消息
+
+class 激活失败(动态cordis错误):
+    '客户端送来或本进程做出的一次激活失败。原文是线协议字段'
+    def __init__(自身,消息,原文=None):
+        '原文留给 pluginRunId、stack 这些不参与分派的字段'
+        super().__init__(消息)
+        自身.原文=原文 or {}
+
+class 插件缺席(动态cordis错误,LookupError):
+    '点名的动态插件不在这个会话里'
+
+class 包缺席(动态cordis错误,LookupError):
+    '插件里没有这个包'
+
+class 模式不对(动态cordis错误,ValueError):
+    '这次 mode 不能用于插件当前的版本'
+
+class 切换进行中(动态cordis错误):
+    '这个插件已经有一路启动或审批还没结束'
+
+class 插件未在运行(动态cordis错误):
+    '没有活动运行。面板上这算已经停好'
+
+class 运行已旧(动态cordis错误):
+    '客户端拿着的激活已经不是当前运行'
+
+class 方法没有(动态cordis错误,LookupError):
+    '活动运行没有登记这个宿主方法'
+
+class 处理出错(动态cordis错误):
+    '宿主方法抛了。详情是回执里除码以外的字段'
+    def __init__(自身,详情):
+        '详情来自错误详情，至少有 message'
+        super().__init__(详情.get('message') or '')
+        自身.详情=详情
+
+class 宿主半失败(激活失败):
+    '宿主半没有激活起来'
+
+class 客户端半失败(激活失败):
+    '客户端半没有接上这次激活'
+
+class 运行被拒绝(激活失败):
+    '用户拒绝了这次激活，不要原样再请求'
+
+class 传来的运行失败(激活失败):
+    '客户端带来的其它失败。原因串要原样写回'
+    def __init__(自身,原因,消息,原文=None):
+        '原因是客户端原来的 reason，写回时不改'
+        super().__init__(消息,原文)
+        自身.原因=原因
+
+_原因表=(
+    (运行被拒绝,'rejected'),
+    (宿主半失败,'host-half-failed'),
+    (客户端半失败,'client-half-failed'),
+    (插件缺席,'plugin-missing'),
+    (包缺席,'package-missing'),
+    (模式不对,'invalid-mode'),
+    (切换进行中,'transition-in-flight'),
+    (插件未在运行,'not-running'),
+)
+
+_调用表=(
+    (插件未在运行,'plugin-not-running'),
+    (运行已旧,'stale-run'),
+    (方法没有,'method-not-found'),
+    (处理出错,'handler-error'),
+)
+
+def 原因码(失败):
+    'reason 字段上的码。没登记的种类当场 KeyError'
+    if isinstance(失败,传来的运行失败):
+        return 失败.原因
+    for 类型,码 in _原因表:
+        if isinstance(失败,类型):
+            return 码
+    raise KeyError('没有登记 Cordis 原因：'+type(失败).__name__)
+
+def 调用码(失败):
+    '调用宿主方法时 code 字段上的码'
+    for 类型,码 in _调用表:
+        if isinstance(失败,类型):
+            return 码
+    raise KeyError('没有登记 Cordis 调用失败：'+type(失败).__name__)
+
+class 原因结果(dict):
+    '对外仍是 ok 与 reason 或 code。种类挂在失败上，同进程用 isinstance'
+    def __init__(自身,失败,键='reason'):
+        '键是这条接口原来用的字段名，码值不改'
+        自身.失败=失败
+        if isinstance(失败,处理出错):
+            体=dict(失败.详情)
+        else:
+            体=dict(getattr(失败,'原文',None) or {})
+        体['ok']=False
+        体[键]=原因码(失败) if 键=='reason' else 调用码(失败)
+        体['message']=str(失败)
+        super().__init__(体)
+
+def 解析决议(决议):
+    '客户端决议进进程后按处置归类。成功仍是原来的 dict'
+    if not isinstance(决议,dict) or 决议.get('ok'):
+        return 决议
+    if isinstance(决议,原因结果):
+        return 决议
+    原因=决议.get('reason')
+    消息=决议['message'] if 'message' in 决议 else (原因 or '')
+    if 原因=='rejected':
+        失败=运行被拒绝(消息,决议)
+    elif 原因=='host-half-failed':
+        失败=宿主半失败(消息,决议)
+    elif 原因=='client-half-failed':
+        失败=客户端半失败(消息,决议)
+    elif 原因=='plugin-missing':
+        失败=插件缺席(消息)
+        失败.原文=决议
+    else:
+        失败=传来的运行失败(原因,消息,决议)
+    return 原因结果(失败)

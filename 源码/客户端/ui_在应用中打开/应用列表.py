@@ -1,0 +1,41 @@
+'按钮与键盘命令共用的可命名应用 id → 展示名'
+
+__all__=['应用标签键']
+
+#本页支持的应用 → 展示名；未知 id 查不到。
+应用标签键={
+    'finder':'访达',
+    'explorer':'文件资源管理器',
+    'filemanager':'文件管理器',
+    'cursor':'Cursor',
+    'vscode':'VS Code',
+    'vscodeinsiders':'VS Code Insiders',
+    'windsurf':'Windsurf',
+    'zed':'Zed',
+    'sublimetext':'Sublime Text',
+    'xcode':'Xcode',
+    'androidstudio':'Android Studio',
+    'intellij':'IntelliJ IDEA',
+    'pycharm':'PyCharm',
+    'webstorm':'WebStorm',
+    'phpstorm':'PhpStorm',
+    'goland':'GoLand',
+    'rider':'Rider',
+    'rustrover':'RustRover',
+    'fork':'Fork',
+    'sourcetree':'Sourcetree',
+    'github':'GitHub Desktop',
+    'tower':'Tower',
+    'gitkraken':'GitKraken',
+    'smartgit':'SmartGit',
+    'sublimemerge':'Sublime Merge',
+    'ghostty':'Ghostty',
+    'warp':'Warp',
+    'iterm':'iTerm2',
+    'kitty':'kitty',
+    'terminal':'终端',
+    'windowsterminal':'Windows Terminal',
+    'gitbash':'Git Bash',
+    'gnometerminal':'GNOME Terminal',
+    'konsole':'Konsole',
+}

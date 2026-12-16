@@ -1,0 +1,171 @@
+'翻译 Messages 事件，保住块顺序与累计用量'
+import json
+from ....基础设施.通用工具 import 紧凑json编码
+from ...llm import 语言模型错误 as 大模型错误
+from ...llm import 调用标识
+from ..模型与定价.回放 import 对象,回放状态
+
+__all__=['字符串','翻译']
+
+用量键={
+    'input_tokens':'inputTokens',
+    'output_tokens':'outputTokens',
+    'cache_read_input_tokens':'cacheReadTokens',
+    'cache_creation_input_tokens':'cacheWriteTokens',
+}
+
+def 字符串(原文):
+    '从提供方 JSON 解码必填字符串'
+    if not isinstance(原文,str):
+        raise 大模型错误('DeepSeek 消息期望一个字符串字段','MALFORMED_RESPONSE')
+    return 原文
+
+def 畸形(细节):
+    '流畸形'
+    raise 大模型错误('DeepSeek 消息流：'+细节,'MALFORMED_RESPONSE')
+
+def 取下标(事件):
+    '块下标'
+    下标=事件.get('index')
+    if (not isinstance(下标,int)) or isinstance(下标,bool) or 下标<0:
+        畸形('块下标非法')
+    return 下标
+
+def 更新用量(用量,原始):
+    '累加用量字段'
+    字段=对象(原始)
+    for 线路,本地 in 用量键.items():
+        字段值=字段.get(线路)
+        if 字段值 is None:
+            continue
+        if (not isinstance(字段值,int)) or isinstance(字段值,bool) or 字段值<0:
+            畸形('非法的 '+线路)
+        用量[本地]=字段值
+
+def 开始块(事件,下标):
+    'content_block_start'
+    原生=对象(事件.get('content_block'))
+    种类=原生.get('type')
+    if 种类=='text':
+        内容={'type':'text','text':字符串(原生.get('text'))}
+        回放={'type':'text'}
+    elif 种类=='thinking':
+        内容={'type':'reasoning','text':字符串(原生.get('thinking'))}
+        回放={'type':'reasoning'}
+        if 原生.get('signature') is not None:
+            回放['signature']=字符串(原生.get('signature'))
+    elif 种类=='tool_use':
+        内容={'type':'tool-call','id':调用标识(字符串(原生.get('id'))),'name':字符串(原生.get('name')),'arguments':紧凑json编码(对象(原生.get('input')))}
+        if not 内容['id'] or not 内容['name']:
+            畸形('工具身份为空')
+        回放={'type':'tool-call'}
+    else:
+        raise 大模型错误('DeepSeek 消息不支持响应块 '+str(种类),'UNSUPPORTED_CONTENT')
+    return {'index':下标,'content':内容,'replay':回放,'closed':False,'json':''}
+
+def 增量块(内容块,原始):
+    'content_block_delta'
+    增量=对象(原始)
+    内容=内容块['content']
+    种类=增量.get('type')
+    if 种类=='text_delta' and 内容['type']=='text':
+        文本=字符串(增量.get('text'))
+        内容['text']+=文本
+        return {'type':'text-delta','index':内容块['index'],'text':文本}
+    if 种类=='thinking_delta' and 内容['type']=='reasoning':
+        文本=字符串(增量.get('thinking'))
+        内容['text']+=文本
+        return {'type':'reasoning-delta','index':内容块['index'],'text':文本}
+    if 种类=='signature_delta' and 内容['type']=='reasoning':
+        内容块['replay']['signature']=(内容块['replay'].get('signature') or '')+字符串(增量.get('signature'))
+        return None
+    if 种类=='input_json_delta' and 内容['type']=='tool-call':
+        参数增量=字符串(增量.get('partial_json'))
+        内容块['json']+=参数增量
+        return {'type':'tool-call-delta','index':内容块['index'],'id':内容['id'],'argumentsDelta':参数增量}
+    畸形('不支持的增量 '+str(种类)+'，块类型为 '+内容['type'])
+
+def 停止原因(原始):
+    'finish reason'
+    if 原始=='end_turn' or 原始=='stop_sequence':
+        return {'kind':'stop'}
+    if 原始=='tool_use':
+        return {'kind':'tool-calls'}
+    if 原始=='max_tokens':
+        return {'kind':'max-tokens'}
+    畸形('不支持的停止原因 '+str(原始))
+
+def 翻译(事件流,模型):
+    '把已分帧解码的 SSE 数据译成 Harness 流协议'
+    块表={}
+    用量={'inputTokens':0,'outputTokens':0}
+    已开始=False
+    原因=None
+    for 事件 in 事件流:
+        类型=事件.get('type')
+        #message_start 只能出现一次，并记下起始用量
+        if 类型=='message_start':
+            if 已开始:
+                畸形('重复的 message_start')
+            更新用量(用量,对象(事件.get('message')).get('usage'))
+            已开始=True
+            continue
+        if 类型 not in ('content_block_start','content_block_delta','content_block_stop','message_delta','message_stop'):
+            continue
+        if not 已开始:
+            畸形('事件出现在 message_start 之前')
+        #开块时线路下标映射到本流块号，起始文本或工具名随即发出
+        if 类型=='content_block_start':
+            线路下标=取下标(事件)
+            if 线路下标 in 块表 or 原因 is not None:
+                畸形('块在结算之后开始，或重复了下标')
+            内容块=开始块(事件,len(块表))
+            块表[线路下标]=内容块
+            yield {'type':'block-start','index':内容块['index'],'blockType':内容块['content']['type']}
+            if 内容块['content']['type']=='text' or 内容块['content']['type']=='reasoning':
+                if 内容块['content']['text']:
+                    yield {'type':'text-delta' if 内容块['content']['type']=='text' else 'reasoning-delta','index':内容块['index'],'text':内容块['content']['text']}
+            else:
+                yield {'type':'tool-call-delta','index':内容块['index'],'id':内容块['content']['id'],'name':内容块['content']['name'],'argumentsDelta':''}
+        #增量追加到已开的块，stop 时封块并把工具参数写回
+        elif 类型=='content_block_delta' or 类型=='content_block_stop':
+            内容块=块表.get(取下标(事件))
+            if 内容块 is None or 内容块['closed']:
+                畸形('增量或停止时没有打开的块')
+            if 类型=='content_block_delta':
+                块结果=增量块(内容块,事件.get('delta'))
+                if 块结果 is not None:
+                    yield 块结果
+            else:
+                内容块['closed']=True
+                if 内容块['content']['type']=='tool-call' and len(内容块['json'])>0:
+                    内容块['content']['arguments']=内容块['json']
+                yield {'type':'block-end','index':内容块['index'],'block':dict(内容块['content'])}
+        #message_delta 带停止原因，用量有则累加
+        elif 类型=='message_delta':
+            增量=对象(事件.get('delta'))
+            if 增量.get('stop_reason') is not None:
+                原因=停止原因(增量.get('stop_reason'))
+            if 事件.get('usage') is not None:
+                更新用量(用量,事件.get('usage'))
+        #message_stop 要求每块已关，再发 usage 与 finish
+        else:
+            if 原因 is None or any(not 内容块['closed'] for 内容块 in 块表.values()):
+                畸形('message_stop 时块尚未结算，或缺少停止原因')
+            if len(块表)==0 and 原因['kind']=='stop':
+                raise 大模型错误('DeepSeek 消息没有返回内容','EMPTY_RESPONSE')
+            if 原因['kind']!='max-tokens':
+                for 内容块 in 块表.values():
+                    内容=内容块['content']
+                    if 内容['type']!='tool-call':
+                        continue
+                    try:
+                        解析=json.loads(内容['arguments'])
+                    except Exception:
+                        畸形('工具输入不是合法 JSON')
+                    对象(解析)
+            用量['totalTokens']=用量['inputTokens']+用量['outputTokens']+(用量.get('cacheReadTokens') or 0)+(用量.get('cacheWriteTokens') or 0)
+            yield {'type':'usage','usage':用量}
+            yield {'type':'finish','reason':原因,'replayState':回放状态(模型,[内容块['replay'] for 内容块 in 块表.values()])}
+            return
+    raise 大模型错误('DeepSeek 消息流在 message_stop 之前结束','STREAM_CLOSED')

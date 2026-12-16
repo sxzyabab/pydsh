@@ -1,0 +1,50 @@
+# Python字节码 
+__pycache__/
+*.py[cod]
+*$py.class
+/build
+*.egg-info/
+*.so
+
+# 环境与密钥 
+.venv/
+venv/
+.env
+.env.*
+*.pem
+*.key
+
+# IDE 
+.vscode/
+.idea/
+.vs/
+.settings/
+.project
+.classpath
+.zed/
+.fleet/
+.spyproject/
+*.sublime-workspace
+*.swp
+*.swo
+
+# Agent 
+.cursor/
+.claude/
+.windsurf/
+.trae/
+.continue/
+.cline/
+.roo/
+.amazonq/
+.gemini/
+.opencode/
+.codex/
+.aider*
+
+# 其他 
+.pytest_cache/
+.mypy_cache/
+.coverage
+*.log
+/开发工具/调试信息.txt

@@ -1,0 +1,16 @@
+{
+    "archive-worktrees-without-sandbox-policy":"归档清理忽略沙箱策略",
+    "compaction-summary-preview":"压缩摘要预览",
+    "cua-activity-helper":"cua活动助手",
+    "cua-held-inputs":"cua持有输入",
+    "cua-system-input":"cua系统输入",
+    "independent-action-cards":"独立操作卡片",
+    "list-agents-capacity":"列出智能体容量",
+    "office-single-skill":"office单一技能",
+    "personalized-recommendations-bundle-retired":"个性化推荐组合包退役",
+    "pi-image-resize-defaults":"pi图片字节限制",
+    "ptc-default-scoped-repl":"ptc默认作用域repl",
+    "sdk-prompt-time-zone":"sdk提示词时区",
+    "session-query-inspect-session-removed":"移除检查会话",
+    "system-prompt-integrations":"系统章节集成"
+}

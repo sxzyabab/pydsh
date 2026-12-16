@@ -1,0 +1,97 @@
+'捆绑的 Office 工作流与文件系统资源，用于文档编写与结构检查'
+import os,re,yaml
+from dataclasses import replace as 替换
+from ...依赖.schemastery import 字符串字段
+from ..技能 import 捆绑技能排名
+from ..技能 import 技能,技能调用策略,目录基址,技能提供方
+from .异常 import 办公技能错误
+from . import 资源
+
+__all__=['技能_office插件','配置']
+
+配置={'assetRoot':字符串字段(最小长度=1)}
+技能名列表=('office-docx','office-pptx','office-xlsx')
+前栏模式=re.compile(r'^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)')
+默认资源根=os.path.abspath(os.path.join(os.path.dirname(__file__),'资源'))
+
+def 解析技能(原文,路径):
+    '拆 frontmatter 与正文。缺描述则抛错'
+    匹配=前栏模式.match(原文)
+    if 匹配 is None:
+        raise 办公技能错误('skill-office：'+路径+' 没有 YAML frontmatter')
+    元数据=yaml.safe_load(匹配.group(1))
+    描述=None
+    if isinstance(元数据,dict) and 'description' in 元数据:
+        描述=元数据['description']
+    if not isinstance(描述,str) or len(描述)==0:
+        raise 办公技能错误('skill-office：'+路径+' 没有 description')
+    return (描述,原文[匹配.end():].strip())
+
+class 办公提供方(技能提供方):
+    '三个随包 Office 技能'
+    def __init__(自身,候选列表):
+        '候选在安装时读好'
+        super().__init__('dsh-office')
+        自身.候选列表=候选列表
+
+    def 列出(自身,选项=None):
+        '固定三份'
+        return 自身.候选列表
+
+    def 获取(自身,候选,选项=None):
+        '按定位器再读一次正文'
+        定位器=候选.定位器
+        with open(定位器,'r',encoding='utf-8') as 文件:
+            原文=文件.read()
+        描述,正文=解析技能(原文,定位器)
+        return 替换(候选,描述=描述,正文=正文,排名=None,定位器=None)
+
+class 技能_office插件:
+    '向技能注册表登记 Office 技能'
+    依赖=['skills']
+    Config=配置
+
+    def __init__(自身,上下文,配置值=None):
+        '记下上下文与原始配置'
+        自身.上下文=上下文
+        自身.配置值=配置值
+
+    def 初始化(自身):
+        '安装时读三份技能，再登记到 skills'
+        上下文=自身.上下文
+        配置值=自身.配置值
+        if 配置值 is None:
+            配置值={}
+        #assetRoot 必须是绝对目录，且带上随包检查脚本
+        资源根=配置值['assetRoot'] if 'assetRoot' in 配置值 else 默认资源根
+        if not os.path.isabs(资源根):
+            raise 办公技能错误('skill-office：assetRoot 必须是绝对目录')
+        检查器=os.path.join(资源根,'scripts','check_office.py')
+        if not os.path.isfile(检查器):
+            raise 办公技能错误('skill-office：assets 必须包含 scripts/check_office.py')
+
+        #三份 SKILL.md 在此时读成候选，定位器留到获取时再读正文
+        候选列表=[]
+        for 技能名 in 技能名列表:
+            目录=os.path.join(资源根,技能名)
+            路径=os.path.join(目录,'SKILL.md')
+            with open(路径,'r',encoding='utf-8') as 文件:
+                原文=文件.read()
+            描述,正文=解析技能(原文,路径)
+            候选列表.append(技能(
+                技能名=技能名,
+                描述=描述,
+                调用=技能调用策略(True,True),
+                提供方名='dsh-office',
+                来源='bundled',
+                排名=捆绑技能排名,
+                资源基址=目录基址(目录),
+                定位器=路径,
+                正文=正文,
+            ))
+        def 构造(_控制=None):
+            '返回本提供方'
+            return 办公提供方(候选列表)
+        上下文.skills.登记提供方(构造)
+
+default=技能_office插件

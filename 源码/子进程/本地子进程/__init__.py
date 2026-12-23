@@ -1,3 +1,6 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 import atexit,os,threading
 from ...依赖 import node_pty as 伪终端库
 from .命令活动 import 准备命令活动
@@ -5,7 +8,12 @@ from .异常 import 本地子进程错误
 from .终端 import 本地终端句柄,贯通流
 from ..子进程 import 子进程运行时
 from ..子进程 import 可执行未找到错误
-from .启动 import 启动子进程,子环境,输出收集器,准备受管进程绑定,节点平台
+from .启动 import 启动子进程,子环境,输出收集器,准备受管进程绑定,节点平台,绑定受管进程
+from .Linux范围选择 import Linux范围选择器
+from .Windows作业 import 探测Windows作业,启动Windows作业
+from .Windows进程检查 import Windows进程检查器
+from .Linux范围 import 启动Linux范围
+from ..子进程.类型 import 进程环境,终端环境,启动规格,终端启动规格
 from .Linux范围 import (
     探测Linux管理器,
     探测Linux原生,
@@ -21,11 +29,25 @@ from .进程检查 import (
     组内有活成员,
 )
 from . import (
+    异常,
+    启动,
+    Linux范围,
+    Linux范围选择,
+    Windows作业,
+    Windows进程检查,
+    进程检查,
+    终端,
+    命令活动,
     控制派生,
     输出,
+    运行器启动,
+    运行器协议,
+    引导入口,
 )
 if os.name!='nt':#登录解释器数据库只有 POSIX 有
     import pwd as 口令库
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=(
     '本地子进程运行时','本地子进程错误',
@@ -34,41 +56,40 @@ __all__=(
     '本地终端句柄','贯通流',
 )
 
-def 环境键值(环境,键名):
-    '用平台大小写不敏感语义读取一个 Windows 环境键。环境是 dict'
+def 环境键值(环境:进程环境|None,键名:str)->object|None:
+    '用平台大小写不敏感语义读取一个 Windows 环境键'
     if 环境 is None:
         return None
-    if 键名 in 环境:
-        return 环境[键名]
+    表=环境.转字典()
+    if 键名 in 表:
+        return 表[键名]
     if os.name!='nt':#非 Windows 环境名区分大小写
         return None
     规范=键名.upper()
-    for 环境键,环境值 in 环境.items():
+    for 环境键,环境值 in 表.items():
         if str(环境键).upper()==规范:
             return 环境值
     return None
 
-def 目标环境(规格):
+def 目标环境(规格:启动规格|终端启动规格)->进程环境:
     '空字节校验后叠控制通道标记'
-    参数表=list(规格['argv']) if 'argv' in 规格 and 规格['argv'] is not None else []
+    参数表=list(规格.参数)
     for 下标,参数值 in enumerate(参数表):
         if '\0' in str(参数值):
             属性名='file' if 下标==0 else 'args['+str(下标-1)+']'
             raise TypeError("参数 '"+属性名+"' 必须是不含空字节的字符串。收到 "+repr(参数值))
-    工作目录=规格['cwd'] if 'cwd' in 规格 else None
+    工作目录=规格.工作目录
     if 工作目录 is not None and '\0' in str(工作目录):
         raise TypeError("属性 'options.cwd' 必须是不含空字节的字符串。收到 "+repr(工作目录))
-    环境=子环境(规格['env'] if 'env' in 规格 else None)
-    for 环境键,环境值 in list(环境.items()):
+    环境=子环境(规格.环境)
+    for 环境键,环境值 in 环境.项:
         if '\0' in str(环境键) or (环境值 is not None and '\0' in str(环境值)):
             raise TypeError("属性 'options.env["+repr(环境键)+"]' 必须是不含空字节的字符串。")
-    标准流=规格['stdio'] if 'stdio' in 规格 else None
-    控制=标准流['control'] if isinstance(标准流,dict) and 'control' in 标准流 else None
-    return 控制派生.控制环境(环境,控制)
+    return 控制派生.控制环境(环境,None)
 
 class 本地子进程运行时(子进程运行时):
     '拆除与宿主退出都只等进程自己结束'
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '登记为子进程服务，并挂拆除与宿主退出收尾'
         super().__init__(上下文)
         自身.存活=set()
@@ -77,8 +98,15 @@ class 本地子进程运行时(子进程运行时):
         自身.内部={}#spawn 测试钩子
         自身.回退警告已发=False
         自身.Linux深探测已过=False
+        def 探测范围()->bool:
+            '当前内部覆盖下 Linux 原生是否可用'
+            return 探测Linux原生(自身.内部)
+        def 确认管理器()->bool:
+            '当前内部覆盖下用户管理器是否仍可达'
+            return 探测Linux管理器(自身.内部)
+        自身.Linux范围选择=Linux范围选择器(探测范围,确认管理器)
         自身.终端检查器=None
-        def 登记拆除():
+        def 登记拆除()->可调用:
             'Cordis 在加载时调用本函数，拆纤程时调用返回的拆除器'
             def 宿主退出时():
                 '解释器退出时等到受管进程自己结束'
@@ -114,7 +142,7 @@ class 本地子进程运行时(子进程运行时):
         失败列表=[]
         for 句柄 in list(自身.存活):
             try:
-                句柄.done.wait()
+                句柄.完成.wait()
             except Exception as 错误:
                 失败列表.append(错误)
             try:
@@ -124,7 +152,7 @@ class 本地子进程运行时(子进程运行时):
             自身.存活.discard(句柄)
         for 终端 in list(自身.终端表):
             try:
-                终端.done.wait()
+                终端.完成.wait()
             except Exception as 错误:
                 失败列表.append(错误)
             自身.终端表.discard(终端)
@@ -139,7 +167,7 @@ class 本地子进程运行时(子进程运行时):
         if len(失败列表)>1:
             raise 本地子进程错误('本地子进程拆除失败：'+'；'.join(str(失败项) for 失败项 in 失败列表))
 
-    def 解析可执行文件(自身,命令,环境=None,信号=None):
+    def 解析可执行文件(自身,命令:str,环境:进程环境|None=None,信号:object=None)->str:
         '绝对路径核验；裸名按擦洗后 PATH 查找；带分隔符的相对路径拒绝'
         if 命令 is None or len(str(命令))==0:
             raise 本地子进程错误('subprocess-local：可执行文件不能为空')
@@ -164,7 +192,7 @@ class 本地子进程运行时(子进程运行时):
             raise 可执行未找到错误('subprocess-local：命令 '+repr(命令)+' 不是可执行文件')
         raise 可执行未找到错误('subprocess-local：在 PATH 上找不到命令 '+repr(命令))
 
-    def 可执行候选(自身,命令,环境):
+    def 可执行候选(自身,命令:str,环境:进程环境)->list:
         '每个 PATH 目录相对 cwd 拼出绝对候选'
         路径=环境键值(环境,'PATH')
         if 路径 is None:
@@ -183,23 +211,22 @@ class 本地子进程运行时(子进程运行时):
                 候选列表.append(os.path.abspath(os.path.join(os.getcwd(),目录,命令+扩展)))
         return 候选列表
 
-    def 选择包含模式(自身,种类):
+    def 选择包含模式(自身,种类:str)->str:
         'Linux 可用时走 scope。其余平台回退，并警告包含变弱'
         平台=自身.内部['platform'] if 'platform' in 自身.内部 and 自身.内部['platform'] is not None else 节点平台()
         回退原因=None
         if 平台=='linux':
-            if 自身.Linux深探测已过:
-                可用=探测Linux管理器(自身.内部)
-            else:
-                可用=探测Linux原生(自身.内部)
-            if 可用:
+            决定=自身.Linux范围选择.选择()
+            if 决定.种类=='scope':
                 自身.Linux深探测已过=True
                 return 'linux-scope'
             回退原因='当前用户的 systemd scope 或私有引导不可用'
+        if 平台=='win32' and 种类=='ordinary' and 探测Windows作业(自身.内部):
+            return 'windows-job'
         自身.警告回退(平台,种类,回退原因)
         return 'fallback'
 
-    def 警告回退(自身,平台,种类,选定原因=None):
+    def 警告回退(自身,平台:str,种类:str,选定原因:str|None=None):
         '提供方生命周期内只警告一次'
         if 自身.回退警告已发:
             return
@@ -218,7 +245,7 @@ class 本地子进程运行时(子进程运行时):
         文案='本地子进程使用较弱的进程树包含，因为'+原因+'。逃出进程组或直接父子树的后代，不保证能被观察到，也不保证能拖住等待退出'
         自身.所属上下文.日志.警告(文案)
 
-    def 终端环境(自身,信号=None):
+    def 终端环境(自身,信号:object=None)->终端环境:
         '查看本机执行环境里的壳选择事实'
         if os.name=='nt':
             平台='windows'
@@ -229,20 +256,25 @@ class 本地子进程运行时(子进程运行时):
                 壳=os.environ['SHELL']
             else:#登录数据库里的解释器
                 壳=口令库.getpwuid(os.getuid()).pw_shell
-        结果={'platform':平台}
-        if 壳 is not None and len(壳)>0:
-            结果['defaultShell']=壳
-        return 结果
+        默认=壳 if 壳 is not None and len(壳)>0 else None
+        return 终端环境(平台,默认)
 
-    def 启动(自身,规格):
-        '按规格 spawn，纳入存活集合；整树退出后释放所有权。规格是 dict'
-        自身.选择包含模式('ordinary')#绑定受管进程未迁入前，普通路径仍走回退 spawn
-        句柄=启动子进程(规格,自身.内部)
+    def 启动(自身,规格:启动规格)->object:
+        '按规格 spawn，纳入存活集合；整树退出后释放所有权。规格是启动规格'
+        包含模式=自身.选择包含模式('ordinary')
+        if 包含模式=='linux-scope':
+            启动结果=启动Linux范围(规格,子环境(规格.环境),自身.内部)
+            句柄=绑定受管进程(规格,启动结果,自身.内部)
+        elif 包含模式=='windows-job':
+            启动结果=启动Windows作业(规格,子环境(规格.环境),自身.内部)
+            句柄=绑定受管进程(规格,启动结果,自身.内部)
+        else:
+            句柄=启动子进程(规格,自身.内部)
         自身.存活.add(句柄)
-        控制=句柄.control
+        控制=句柄.控制
         if 控制 is not None:
             自身.控制通道.add(控制)
-            def 控制关闭(*位置参数):
+            def 控制关闭(*位置参数:object):
                 '控制端关闭后从集合移除'
                 自身.控制通道.discard(控制)
             if hasattr(控制,'once'):
@@ -251,7 +283,7 @@ class 本地子进程运行时(子进程运行时):
                 控制.一次('close',控制关闭)
         def 释放():
             '孩子结局落定后等整树，再释放所有权'
-            句柄.done.wait()
+            句柄.完成.wait()
             try:
                 句柄.等待退出()
             finally:#等待失败也释放所有权
@@ -259,45 +291,47 @@ class 本地子进程运行时(子进程运行时):
         threading.Thread(target=释放,daemon=True).start()#不占启动调用
         return 句柄
 
-    def 启动终端(自身,规格):
+    def 启动终端(自身,规格:终端启动规格)->本地终端句柄:
         '有标准库 pty 时分配伪终端，否则用管道。Linux 可用时走 scope'
         #校验程序，并准备检查器、包含模式与环境
-        参数表=list(规格['argv']) if 'argv' in 规格 and 规格['argv'] is not None else []
+        参数表=list(规格.参数)
         if len(参数表)==0 or 参数表[0] is None or len(str(参数表[0]))==0:
             raise 本地子进程错误('subprocess-local：终端 argv 必须包含一个程序')
+        平台=自身.内部['platform'] if 'platform' in 自身.内部 and 自身.内部['platform'] is not None else 节点平台()
         if 自身.终端检查器 is not None:
             检查器=自身.终端检查器
+        elif 平台=='win32':
+            检查器=Windows进程检查器()
         else:
             检查器=创建进程检查器()
         包含模式=自身.选择包含模式('terminal')
         环境=目标环境(规格)
-        平台=自身.内部['platform'] if 'platform' in 自身.内部 and 自身.内部['platform'] is not None else 节点平台()
         活动=准备命令活动(规格,环境,平台)
-        启动规格=dict(规格)
-        if 活动 is not None:
-            启动规格['argv']=活动.参数表
-            启动规格['env']=活动.环境
+        启动参数表=参数表 if 活动 is None else list(活动.参数表)
         启动环境=活动.环境 if 活动 is not None else 环境
-        类型=规格['terminalType']#经 TERM 交给子进程
-        行数=规格['rows'] if 'rows' in 规格 else None
-        列数=规格['cols'] if 'cols' in 规格 else None
-        工作目录=规格['cwd'] if 'cwd' in 规格 else None
-        环境=dict(启动环境,TERM=类型)
+        类型=规格.终端类型#经 TERM 交给子进程
+        行数=规格.行数
+        列数=规格.列数
+        工作目录=规格.工作目录
+        环境项=list(启动环境.项)
+        环境项.append(('TERM',类型))
+        环境=进程环境(tuple(环境项))
         范围=None
         #scope 经 systemd-run；失败时清掉范围和 shell 活动
         try:
             if 包含模式=='linux-scope':
-                范围环境=dict(启动环境)
-                if 'cwd' in 规格:
-                    范围环境['PWD']=规格['cwd']
-                范围环境['TERM']=类型
-                范围=准备Linux终端范围(启动规格,范围环境,自身.内部)
+                范围项=list(启动环境.项)
+                if 规格.工作目录!='':
+                    范围项.append(('PWD',规格.工作目录))
+                范围项.append(('TERM',类型))
+                范围环境=进程环境(tuple(范围项))
+                范围规格=终端启动规格(tuple(启动参数表),规格.工作目录,规格.行数,规格.列数,规格.终端类型,规格.宽限毫秒,范围环境,规格.观测命令活动)
+                范围=准备Linux终端范围(范围规格,范围环境,自身.内部)
                 工作目录=范围.cwd
                 环境=范围.env
-                终端=伪终端库.启动(范围.command,list(范围.args),环境=环境,工作目录=工作目录,行=行数,列=列数)
+                终端=伪终端库.启动(范围.command,list(范围.args),环境=环境.转字典() if type(环境) is 进程环境 else 环境,工作目录=工作目录,行=行数,列=列数)
             else:
-                启动参数=参数表 if 活动 is None else list(活动.参数表)
-                终端=伪终端库.启动(启动参数[0],启动参数[1:],环境=环境,工作目录=工作目录,行=行数,列=列数)
+                终端=伪终端库.启动(启动参数表[0],启动参数表[1:],环境=环境.转字典(),工作目录=工作目录,行=行数,列=列数)
         except Exception:
             if 范围 is not None:
                 范围.清理()
@@ -309,7 +343,7 @@ class 本地子进程运行时(子进程运行时):
         所有者=None
         结算结局=None
         if 范围 is not None:
-            def 是否在跑():
+            def 是否在跑()->bool:
                 '句柄未发布前当仍运行'
                 return True if 构造中的句柄 is None else 构造中的句柄.运行中
             所有者=范围.绑定所有者(直接范围(是否在跑))#不向直接进程发信号
@@ -318,19 +352,19 @@ class 本地子进程运行时(子进程运行时):
             '从存活集合移除'
             自身.终端表.discard(构造中的句柄)
         构造中的句柄=本地终端句柄(
-            终端,检查器,规格['graceMs'],平台,所有者,结算结局,活动,静止摘表,规格.get('shellActivity') is True,
+            终端,检查器,规格.宽限毫秒,平台,所有者,结算结局,活动,静止摘表,规格.观测命令活动 is True,
         )
         句柄=构造中的句柄
         自身.终端表.add(句柄)
         def 释放():
             '终端退出后拆除会话。shell 活动由客户端回收'
-            if 规格.get('shellActivity') is True:
+            if 规格.观测命令活动 is True:
                 return
             句柄.终止()#阻塞到会话自己退出，失败则抛出
             自身.终端表.discard(句柄)
         def 等结局():
             '等顶层退出写下后再释放所有权'
-            句柄.done.wait()
+            句柄.完成.wait()
             释放()
         threading.Thread(target=等结局,daemon=True).start()
         return 句柄

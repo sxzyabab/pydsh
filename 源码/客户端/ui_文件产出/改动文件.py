@@ -1,8 +1,10 @@
 '一轮改动：单文件卡片，或多文件抬头加折叠列表'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,li,span,ul
-from ..ui_基础界面组件 import 描边图标,图标下箭头描边常规
-from ..ui_基础界面组件 import 新锚名
+from ..ui_基础界面组件 import 描边图标工具,描边图标集
+from ..ui_基础界面组件 import 锚名工具
 from ...工具.工作区路径 import 解析工作区路径
 from .改动 import 读改动摘要
 from .已呈现 import 路径末段
@@ -54,7 +56,7 @@ class 改动文件规格:
     读取对比:object
 
 
-def 读改动文件规格(属性):
+def 读改动文件规格(属性:object)->改动文件规格|None:
     '''外部份额只在这里读一次。
     属性不是 dict 时抛 TypeError。
     changes 缺席或读不成摘要时返回 None。
@@ -101,7 +103,7 @@ def 读改动文件规格(属性):
     )
 
 
-def 改动对比坐标(规格):
+def 改动对比坐标(规格:改动文件规格)->list:
     '这张卡要读的对比坐标，按画出来的顺序'
     坐标=[]
     if 规格.单文件 is not None:
@@ -111,9 +113,9 @@ def 改动对比坐标(规格):
     return 坐标
 
 
-def 上箭头():
+def 上箭头()->object:
     '上游 IconChevronUpOutlineRegular。基础界面组件还没有这个公开函数'
-    return 描边图标({'size':14},'0 0 16 16',[
+    return 描边图标工具.描边图标({'size':14},'0 0 16 16',[
         'M12 10L8.70711 6.70711C8.31658 6.31658 7.68342 6.31658 7.29289 6.70711L4 10',
     ],14,1)
 
@@ -125,7 +127,7 @@ class 改动卡(div):
     单文件只有抬头，多文件是抬头加折叠列表；
     每份悬停预览贴在它那一行上，由 CSS 锚点定位置。'''
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         规格=读改动文件规格(属性)
         if 规格 is None:
             super().__init__({
@@ -145,7 +147,7 @@ class 改动卡(div):
         if 规格.单文件 is not None:
             根属性['data-single']='true'
         子=[]
-        抬头锚名=新锚名('改动抬头')
+        抬头锚名=锚名工具.新锚名('改动抬头')
         子.append(改动抬头(读抬头规格(抬头份额(规格,路径标识)),抬头锚名))
         if 规格.单文件 is not None:
             显示=解析工作区路径(规格.目录,规格.单文件.路径)
@@ -164,7 +166,7 @@ class 改动卡(div):
         else:
             项=[]
             for 条目 in 规格.行表:
-                行锚名=新锚名('改动行')
+                行锚名=锚名工具.新锚名('改动行')
                 描述标识=路径标识+'-'+str(条目.下标)
                 项.append(li({},
                     改动行(读行规格(行份额(规格,条目,路径标识)),行锚名),
@@ -183,11 +185,11 @@ class 改动卡(div):
             if len(项)>0:
                 子.append(ul({'data-dsh-css':样式模块,'class':'list'},*项))
         if 规格.可折 is True:
-            子.append(折叠钮(规格))
+            子.append(折叠按钮(规格))
         super().__init__(根属性,*子)
 
 
-def 抬头份额(规格,路径标识):
+def 抬头份额(规格:改动文件规格,路径标识:str)->dict:
     '抬头的图标、题文与计数'
     点下=计算打开回调(规格,0)
     if 规格.单文件 is not None:
@@ -218,7 +220,7 @@ def 抬头份额(规格,路径标识):
     }
 
 
-def 行份额(规格,条目,路径标识):
+def 行份额(规格:改动文件规格,条目:行条目,路径标识:str)->dict:
     '一行的展示名、计数与无障碍描述标识'
     return {
         '展示名':条目.文件.展示名,
@@ -231,10 +233,10 @@ def 行份额(规格,条目,路径标识):
     }
 
 
-class 折叠钮(button):
+class 折叠按钮(button):
     '展开或收起文件列表'
 
-    def __init__(自身,规格):
+    def __init__(自身,规格:改动文件规格):
         总数=len(规格.摘要.文件表)
         if 规格.展开 is True:
             折文='收起'
@@ -243,7 +245,7 @@ class 折叠钮(button):
         else:
             折文='全部 '+str(总数)+' 个文件'
             折标='展开全部 '+str(总数)+' 个改动文件'
-            折图标=图标下箭头描边常规({})
+            折图标=描边图标集.下箭头({})
         super().__init__({
             'data-dsh-css':样式模块,
             'class':'toggle',
@@ -254,9 +256,9 @@ class 折叠钮(button):
         },span({},折文),折图标)
 
 
-def 计算打开回调(规格,下标):
+def 计算打开回调(规格:改动文件规格,下标:int)->可调用:
     '打开这一轮审阅并定位到这个文件'
-    def 点击_文件项(事件=None):
+    def 点击_文件项(事件:object=None):
         '交给审阅'
         回调=规格.打开
         if callable(回调):
@@ -264,19 +266,19 @@ def 计算打开回调(规格,下标):
     return 点击_文件项
 
 
-def 计算切换折叠回调(规格):
+def 计算切换折叠回调(规格:改动文件规格)->可调用:
     '展开或收起文件列表。状态归调用方，这里只转达'
-    def 点击_折叠钮(事件=None):
+    def 点击_折叠按钮(事件:object=None):
         '转达一次'
         切换=规格.切换展开
         if callable(切换):
             切换()
-    return 点击_折叠钮
+    return 点击_折叠按钮
 
 
-def 计算重试回调(规格,下标):
+def 计算重试回调(规格:改动文件规格,下标:int)->可调用:
     '再读这一份对比'
-    def 点击_重试(事件=None):
+    def 点击_重试(事件:object=None):
         '重读一份'
         读=规格.读取对比
         if callable(读) and 规格.会话标识 is not None and 规格.序号 is not None:

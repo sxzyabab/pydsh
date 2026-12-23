@@ -1,10 +1,12 @@
 '共享弹窗与一条会留下来的提示。菜单和吐司都由这一棵描述交出去'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div,span
 from ..ui_基础界面组件 import 菜单
 from ..ui_基础界面组件 import 吐司
 from ..ui_基础界面组件 import 组件
-from .存储 import 菜单变了
+from .存储 import 菜单变了,菜单状态
 from .触发 import 菜单位置
 
 __all__=[
@@ -41,7 +43,7 @@ class 弹窗快照:
     通知:弹窗通知|None=None
 
 
-def 读弹窗快照(值):
+def 读弹窗快照(值:菜单状态)->弹窗快照:
     '''把存储的菜单状态折成这一轮的只读快照。
 
     值就是 菜单存储.读快照() 交回来的 菜单状态，同包内不跨边界，不再按 dict 校验。
@@ -67,7 +69,7 @@ def 读弹窗快照(值):
     )
 
 
-def 菜单条目(动作列,目录,渲染槽):
+def 菜单条目(动作列:object,目录:object,渲染槽:可调用)->list:
     '把展示动作收成菜单条目。分隔线单独成行'
     结果=[]
     for 动作 in 动作列:
@@ -103,18 +105,18 @@ class 菜单浮层(组件):
     __监听事件__=(菜单变了,快捷键变了)
     必需份额=('存储','快捷键','renderSlot')
 
-    def 读快照(自身):
+    def 读快照(自身)->弹窗快照:
         '当前存储快照'
         return 读弹窗快照(自身.属性['存储'].读快照())
 
-    def 菜单标识(自身,快照):
+    def 菜单标识(自身,快照:弹窗快照)->str:
         '这一轮菜单实例的身份。条目换过就换实例，列才不会停在上一份'
         痕=[]
         for 条 in 快照.条目:
             痕.append(str(条.get('id')))
         return '菜单'+str(快照.出现)+'-'+'|'.join(痕)
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '开着的菜单与还留着的那条提示。两者各按自己的标识进坑'
         快照=自身.读快照()
         声明=[]
@@ -125,7 +127,7 @@ class 菜单浮层(组件):
             声明.append(('提示'+str(通知.编号),吐司,自身.提示份额(通知)))
         return tuple(声明)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '菜单盒按点钉在覆盖层上，提示盒留在自己那一层。两者都由 取坑 放进这一棵'
         快照=自身.读快照()
         子=[]
@@ -142,7 +144,7 @@ class 菜单浮层(组件):
                 子.append(提示坑)
         return span({'style':'display:contents'},*子)
 
-    def 菜单份额(自身,快照):
+    def 菜单份额(自身,快照:弹窗快照)->dict:
         '一次菜单份额。脚条目单独成一组'
         目录=自身.属性['快捷键'].读目录()
         普通=[]
@@ -161,7 +163,7 @@ class 菜单浮层(组件):
             'onClose':自身.关上,
         }
 
-    def 提示份额(自身,通知):
+    def 提示份额(自身,通知:弹窗通知)->dict:
         '一条吐司份额。动作按通知自带的那一条给'
         动作=[]
         if 通知.动作 is not None:
@@ -176,7 +178,7 @@ class 菜单浮层(组件):
             'onDone':自身.提示完,
         }
 
-    def 选中(自身,号):
+    def 选中(自身,号:object):
         '交给这次出现'
         自身.属性['select'](号)
 

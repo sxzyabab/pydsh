@@ -1,7 +1,8 @@
 '添加插件菜单里进入创造模式的一行'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,span
-from ..ui_基础界面组件 import 图标智能体预设16
+from ..ui_基础界面组件 import 具名图标
 from ..ui_基础界面组件 import 组件
 from . import 预设名册
 from .样式_创建插件菜单项 import 样式模块,所有样式
@@ -41,7 +42,7 @@ class 创建插件菜单项(组件):
     __样式表__=所有样式
     __监听事件__=(名册快照变了,)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '图标、标题与状态说明。不可用时按钮点不到'
         名册快照=自身.属性['名册存储'].读快照()
         状态=名册快照.状态
@@ -60,13 +61,13 @@ class 创建插件菜单项(组件):
         }
         if 预设名册.是创造入口可用(名册快照) is not True:
             行属性['disabled']=True
-        return button(行属性,图标智能体预设16({'size':14}),
+        return button(行属性,具名图标.智能体预设16({'size':14}),
             span({'class':'copy','data-dsh-css':样式模块},
                 span({},入口说明实例.标题),
                 span({'class':'description','data-dsh-css':样式模块,'title':说明},说明),
             ))
 
-    def 按下(自身,_事件=None):
+    def 按下(自身,_事件:object=None):
         '先关添加菜单，再进创造模式'
         自身.属性['onDismiss']()
         自身.属性['进入创造模式']()

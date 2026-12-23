@@ -1,4 +1,7 @@
 'DeepSeek Harness 沙箱 seam 的 Windows ACL 写入限制沙箱后端'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 import os
 
@@ -18,6 +21,9 @@ from .令牌 import (
 from . import win32_abi as abi
 from .工作区sid import 临时写入SID,工作区写入SID
 from .授权 import ACL写入授权,聚合错误
+from . import acl,异常,ffi,路径边界,spawn,令牌,win32_abi,工作区sid,授权
+if 仅类型检查:
+    from .ffi import Win32绑定表
 
 @数据类(frozen=True)
 class 子进程结果:
@@ -32,7 +38,7 @@ class 已生成进程:
     进程号:int
     等待:object
 
-def 尽力释放SID(接口,sid指针,标签,失败列表):
+def 尽力释放SID(接口:Win32绑定表,sid指针:object,标签:str,失败列表:list):
     '释放一个可选 SID。失败记进列表，不打断兄弟清理'
     if sid指针 is None:
         return
@@ -68,7 +74,7 @@ class 生成规格:
 
 class ACL沙箱:
     'init 失败即关。dispose 只撤临时授权，工作区 ACE 留下'
-    def __init__(自身,选项):
+    def __init__(自身,选项:访问控制选项):
         '按模式收下可写目录、临时目录和写入 SID'
         #可写目录必须已经存在。带临时目录区分没给和显式空
         自身.mode=选项.模式
@@ -109,7 +115,7 @@ class ACL沙箱:
         自身._grantedPaths=[]
 
     @property
-    def tempDir(自身):
+    def tempDir(自身)->str|None:
         '已解析临时目录。init 之前，或关掉临时授予时，为 null'
         if 自身._tempDirUnset:
             return None#与 TS undefined 等价
@@ -124,7 +130,7 @@ class ACL沙箱:
         当前令牌打开=True
         受限令牌=None
         try:
-            def 解析SID(sid):
+            def 解析SID(sid:str)->object:
                 sid槽=分配指针槽()
                 if 接口.convertStringSidToSidW(sid,sid槽)==0:
                     抛上次错误(接口,'ConvertStringSidToSidW',sid)
@@ -194,7 +200,7 @@ class ACL沙箱:
                 raise 聚合错误([错误,*清理失败],'AclSandbox 初始化失败，且另有 '+str(len(清理失败))+' 项清理也失败')
             raise 错误
 
-    def 生成(自身,选项):
+    def 生成(自身,选项:生成规格)->已生成进程:
         '在受限令牌下 spawn。失败即关闭'
         接口=自身._api
         令牌=自身._token
@@ -212,7 +218,7 @@ class ACL沙箱:
             #控制描述符只参与上面的拒绝，spawn 不读它
             原生=隔离继承生成(接口,令牌,启动)
             退出码=None
-            def 等待():
+            def 等待()->子进程结果:
                 nonlocal 退出码
                 if 退出码 is None:#第一次等待才读退出码
                     退出码=等待退出(接口,原生.进程)
@@ -225,7 +231,7 @@ class ACL沙箱:
         标准出=排空管道(接口,原生.标准输出读)
         标准误=排空管道(接口,原生.标准错误读)
         退出码=None
-        def 等待():
+        def 等待()->子进程结果:
             nonlocal 退出码
             if 退出码 is None:
                 退出码=等待退出(接口,原生.进程)

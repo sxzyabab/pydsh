@@ -1,4 +1,5 @@
 '把沙箱交来的 parameters 规范化成宿主 ParameterSchemaSpec'
+from __future__ import annotations
 from ...基础设施.通用工具 import 紧凑json编码
 from .异常 import 宿主运行器错误
 from .门面_json import (
@@ -10,7 +11,7 @@ __all__=[
     '规范化必填名','写入规范化值','写入规范化表','规范化属性表','规范化参数模式规格',
 ]
 
-def 规范化必填名(必填名表,属性表,路径):
+def 规范化必填名(必填名表:object,属性表:dict,路径:str)->set:
     '校验 required 名并做成查找集'
     if 必填名表 is None:
         return set()
@@ -29,7 +30,7 @@ def 规范化必填名(必填名表,属性表,路径):
         下标+=1
     return 名集
 
-def 写入规范化值(去向,规范化节点):
+def 写入规范化值(去向:dict,规范化节点:object):
     '安装一个规范化节点'
     种=去向['kind']
     if 种=='property':
@@ -39,14 +40,14 @@ def 写入规范化值(去向,规范化节点):
     else:
         去向['target'][去向['index']]=规范化节点
 
-def 写入规范化表(去向,属性表):
+def 写入规范化表(去向:dict,属性表:dict):
     '安装一个规范化属性表'
     if 去向['kind']=='root':
         去向['holder']['value']=属性表
     else:
         去向['target']['properties']=属性表
 
-def 规范化属性表(条目,路径,必填名,原始):
+def 规范化属性表(条目:dict,路径:str,必填名:set,原始:bool)->dict:
     '规范化隐式属性表及其后代'
     持有={}
     祖先=set()
@@ -202,7 +203,7 @@ def 规范化属性表(条目,路径,必填名,原始):
         任务=任务列表.pop() if 任务列表 else None
     return 持有['value'] if 'value' in 持有 else {}
 
-def 规范化参数模式规格(参数模式,路径='parameters'):
+def 规范化参数模式规格(参数模式:object,路径:str='parameters')->dict:
     '把沙箱 parameters 收成宿主 ParameterSchemaSpec'
     if not 是否普通记录(参数模式):
         raise 宿主运行器错误(f'harness.defineTool {路径} 必须是 ParameterSchemaSpec 对象')

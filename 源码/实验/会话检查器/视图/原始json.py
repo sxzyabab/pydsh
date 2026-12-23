@@ -1,5 +1,5 @@
 '把还活着的对象写成 JSON。循环的位置存储标成循环，格式失败不拆掉视图'
-
+from __future__ import annotations
 import json
 
 class 检查器json书写器:
@@ -9,7 +9,7 @@ class 检查器json书写器:
         自身.祖先=[]
         自身.容器={}#原对象身份到已经转过的容器
 
-    def 写入(自身,原值):
+    def 写入(自身,原值:object)->str:
         '按两格缩进写出。不能序列化时返回空文本'
         try:
             结果=自身.转换(None,原值)
@@ -20,7 +20,7 @@ class 检查器json书写器:
             return ''
         return 文本
 
-    def 转换(自身,父对象,原值):
+    def 转换(自身,父对象:object,原值:object)->object:
         '按父对象退栈，再决定是原值、容器还是循环标记'
         #JSON 标量原样；其余非容器收成文本，避免整段失败
         if isinstance(原值,bool) or 原值 is None or isinstance(原值,(int,float,str)):
@@ -53,7 +53,7 @@ class 检查器json书写器:
             输出.append(自身.转换(呈现,内容))
         return 输出
 
-def 检查器json(原值):
+def 检查器json(原值:object)->dict:
     '序列化原始详情。失败时把错误文本交给详情面板，不让视图退场'
     try:
         return {'text':检查器json书写器().写入(原值),'failed':False}

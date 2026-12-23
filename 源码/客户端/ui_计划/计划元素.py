@@ -1,9 +1,12 @@
 '本包用到的自定义元素。把重复出现的结构写成描述类，调用处只传内容'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,span
 from pywebbridge.元素.SVG import svg
-from ..ui_基础界面组件 import 描边图标,常规描边#计划字形
+from ..ui_基础界面组件 import 描边图标工具,常规描边#计划字形
 from ..ui_基础界面组件 import path
 from ..ui_基础界面组件 import 材料图标#文件类型图标
+from .计划 import 已提交计划
 
 __all__=['计划文件图标','计划卡按钮','计划开关按钮','查看全文按钮']
 
@@ -21,7 +24,7 @@ __all__=['计划文件图标','计划卡按钮','计划开关按钮','查看全�
 class 计划文件图标(svg):
     '计划文档的图标。字形走 Material 名对照，画出的是 svg 本身'
 
-    def __init__(自身,字号=20,附加类=None,字形名='notes',样式=None):
+    def __init__(自身,字号:int=20,附加类:str|None=None,字形名:str='notes',样式:str|None=None):
         '字号是图标边长。附加类加额外类名。样式是本页模块名，用于命中模块里的规则'
         图=材料图标(字形名,字号,附加类,样式)
         图属性=dict(图.属性)
@@ -32,7 +35,7 @@ class 计划文件图标(svg):
 class 计划卡按钮(button):
     '一张计划卡：图标、标题、说明和打开字样。内容全由调用方给出'
 
-    def __init__(自身,计划,读屏标签,样式,点击=None):
+    def __init__(自身,计划:已提交计划,读屏标签:str,样式:str,点击:可调用|None=None):
         '计划是已提交计划，读屏标签给屏幕阅读器念，样式是本页的样式模块名。点击回调随建树一次挂好'
         属性={
             'type':'button',
@@ -45,7 +48,7 @@ class 计划卡按钮(button):
         super().__init__(属性,
             span({'class':'cardIcon','data-dsh-css':样式},计划文件图标()),
             span({'class':'cardDetails','data-dsh-css':样式},
-                span({'class':'cardTitle','data-dsh-css':样式},计划['title']),
+                span({'class':'cardTitle','data-dsh-css':样式},计划.文档.标题),
                 span({'class':'cardDescription','data-dsh-css':样式},'计划 · Markdown'),
             ),
             span({'class':'cardOpen','data-dsh-css':样式},'打开'),
@@ -55,7 +58,7 @@ class 计划卡按钮(button):
 class 计划开关按钮(button):
     '计划模式开关的按钮。平常显示计划文档，悬停换成关闭叉'
 
-    def __init__(自身,样式,不可点=False,点击=None):
+    def __init__(自身,样式:str,不可点:bool=False,点击:可调用|None=None):
         '样式是本页的样式模块名，不可点时禁用。点击回调随建树一次挂好'
         #两个字形都要带模块属性，样式表里 .restGlyph 与 .hoverGlyph 的规则才命得中
         静止字形=[]
@@ -106,7 +109,7 @@ class 计划开关按钮(button):
 class 查看全文按钮(button):
     '待审计划那个「查看全文」的按钮，图标加文字'
 
-    def __init__(自身,样式,点击=None):
+    def __init__(自身,样式:str,点击:可调用|None=None):
         '样式是本页的样式模块名。点击回调随建树一次挂好'
         属性={
             'type':'button',
@@ -118,6 +121,6 @@ class 查看全文按钮(button):
         if 点击 is not None:#回调写进属性，桥在建树同一次 RPC 里挂上监听
             属性['被点击时']=点击
         super().__init__(属性,
-            描边图标({'size':14},'0 0 16 16',右折箭头,14,常规描边),
+            描边图标工具.描边图标({'size':14},'0 0 16 16',右折箭头,14,常规描边),
             '查看全文',
         )

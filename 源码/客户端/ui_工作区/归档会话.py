@@ -1,4 +1,6 @@
 '归档：菜单一行、行尾一枚按钮，以及停止并归档的确认框'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div,li,span,ul
 from ..ui_基础界面组件 import 模态
@@ -10,16 +12,19 @@ from .行基础 import 菜单行
 from .存储 import 工作区列表变了,归档请求变了
 from .样式_行 import 样式模块,所有样式
 from .样式_浏览区 import 样式模块 as 浏览区样式模块
+if 仅类型检查:
+    from pywebbridge import JavaScript对象
+    from pywebbridge.元素 import 元素
 
 __all__=['归档会话菜单项','归档会话行按钮','会话归档确认框']
 
 
-def 是否归档(属性,会话号):
+def 是否归档(属性:dict,会话号:object)->bool:
     '当前归档集合里有没有这一条'
-    return 会话号 in 属性['工作区'].读列表()['archivedSessionIds']
+    return 会话号 in 属性['工作区'].读列表().归档会话标识
 
 
-def 活动行(条目):
+def 活动行(条目:dict)->str:
     '一行工作：条数与名称。不认识的种类走其它'
     项目=条目.get('items') or []
     名称='、'.join(str(项.get('label') or 项.get('id') or '') for 项 in 项目)
@@ -45,7 +50,7 @@ class 归档菜单项规格:
     取消归档回调:object
 
 
-def 读归档菜单项规格(属性):
+def 读归档菜单项规格(属性:dict)->归档菜单项规格:
     'sessionId 必须给。archiveSession 与 unarchiveSession 缺席时对应动作不回调'
     if type(属性) is not dict:
         raise TypeError('归档菜单项份额必须是 dict')
@@ -61,15 +66,15 @@ class 归档会话菜单项(组件):
     '归档，或把已归档的行恢复'
     __监听事件__=(工作区列表变了,)
 
-    def 规格(自身):
+    def 规格(自身)->归档菜单项规格:
         '这一轮的规格'
         return 读归档菜单项规格(自身.属性)
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '一行菜单项，动作前重读当前状态'
         规格=自身.规格()
 
-        def 点击_归档(_事件=None):
+        def 点击_归档(_事件:JavaScript对象|None=None):
             '归档或恢复'
             if 是否归档(自身.属性,规格.会话号):
                 if 规格.取消归档回调 is not None:
@@ -93,7 +98,7 @@ class 归档行按钮规格:
     取消归档回调:object
 
 
-def 读归档行按钮规格(属性):
+def 读归档行按钮规格(属性:dict)->归档行按钮规格:
     'sessionId 必须给。archiveSession 与 unarchiveSession 缺席时点击不回调'
     if type(属性) is not dict:
         raise TypeError('归档行按钮份额必须是 dict')
@@ -114,7 +119,7 @@ class 归档会话行按钮(组件):
     __监听事件__=(工作区列表变了,)
     必需份额=('工作区',)
 
-    def 规格(自身):
+    def 规格(自身)->归档行按钮规格:
         '这一轮的规格'
         return 读归档行按钮规格(自身.属性)
 
@@ -127,7 +132,7 @@ class 归档会话行按钮(组件):
             'onClick':自身.点击_归档按钮,
         })
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '包裹不占布局'
         子=[]
         坑=自身.取坑('钮')
@@ -135,7 +140,7 @@ class 归档会话行按钮(组件):
             子.append(坑)
         return span({'style':'display:contents'},*子)
 
-    def 点击_归档按钮(自身,_事件=None):
+    def 点击_归档按钮(自身,_事件:JavaScript对象|None=None):
         '归档或恢复。动作前重读当前状态'
         规格=自身.规格()
         if 是否归档(自身.属性,规格.会话号):
@@ -154,7 +159,7 @@ class 归档确认规格:
     结束:object
 
 
-def 读归档确认规格(属性):
+def 读归档确认规格(属性:dict)->归档确认规格:
     '归档请求存储的快照就是请求。stopAndArchiveSession 与 settleSessionArchive 必须有'
     if type(属性) is not dict:
         raise TypeError('归档确认份额必须是 dict')
@@ -171,7 +176,7 @@ class 会话归档确认框(组件):
     __监听事件__=(归档请求变了,)
     必需份额=('存储','stopAndArchiveSession','settleSessionArchive')
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '进行中与错误留在实例上'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -180,7 +185,7 @@ class 会话归档确认框(组件):
         自身.错误=None
         自身.已请求=None
 
-    def 同步请求(自身):
+    def 同步请求(自身)->object:
         '换了请求就清掉进行中与错误'
         请求=自身.属性['存储'].读快照()
         if 请求 is 自身.已请求:
@@ -229,7 +234,7 @@ class 会话归档确认框(组件):
             ],
         })
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '确认框自己占满浮层，包裹不占布局'
         子=[]
         坑=自身.取坑('确认框')

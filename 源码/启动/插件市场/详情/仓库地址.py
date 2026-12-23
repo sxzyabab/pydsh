@@ -1,4 +1,5 @@
 '仓库地址：从网址或简写认出仓库，并规范清单里的 repository 声明'
+from __future__ import annotations
 import posixpath,re
 from dataclasses import dataclass as 数据类
 from dataclasses import replace as 换字段
@@ -41,11 +42,11 @@ __all__=['仓库于','清单仓库']
     'github':'github.com','gitlab':'gitlab.com','bitbucket':'bitbucket.org','gist':'gist.github.com',
 }
 
-def 去掉片段(网址):
+def 去掉片段(网址:str)->str:
     '片段指修订，不属于仓库'
     return re.sub(r'#.*$','',网址)
 
-def 路径段(路径):
+def 路径段(路径:str)->list:
     '去掉空段和尾部 .git'
     段表=[段 for 段 in 路径.split('/') if 段!='']
     if len(段表)>0 and 段表[-1].endswith('.git'):
@@ -54,7 +55,7 @@ def 路径段(路径):
             段表.pop()
     return 段表
 
-def 托管信息(地址):
+def 托管信息(地址:str)->托管信息|None:
     'github、gitlab、bitbucket、gist 的拥有者与项目。gist 只标记种类'
     #简写先认托管；gist 不是仓库，gitlab 的项目含子组
     简写=re.match(r'^(github|gitlab|bitbucket|gist):(.+)$',地址,re.IGNORECASE)
@@ -100,7 +101,7 @@ def 托管信息(地址):
     种类={'github.com':'github','gitlab.com':'gitlab','bitbucket.org':'bitbucket'}[主机]
     return 托管信息(种类,主机,段表[0],项目)
 
-def 仓库于(网址):
+def 仓库于(网址:str)->仓库记录|None:
     '网址或简写指向的仓库。gist、其它协议、路径不足两段则没有'
     声明=去掉片段(网址)
     托管=托管信息(声明)
@@ -124,7 +125,7 @@ def 仓库于(网址):
         return None
     return 仓库记录(解析.hostname.lower(),项目路径,解析.scheme+'://'+解析.netloc+'/'+项目路径+'.git')
 
-def 规范化目录(目录):
+def 规范化目录(目录:str)->str|None:
     '用 / 分隔、没有空段和 .、.. 的目录。走出根则没有'
     规范=posixpath.normalize(目录.replace('\\','/')).rstrip('/')
     if 规范 in ('.',''):
@@ -133,7 +134,7 @@ def 规范化目录(目录):
         return None
     return 规范
 
-def 清单仓库(值):
+def 清单仓库(值:object)->仓库记录|None:
     '清单 repository 收成仓库与目录。directory 走出仓库则当成根'
     if isinstance(值,dict):
         声明=值.get('url')

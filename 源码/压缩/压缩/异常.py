@@ -2,6 +2,7 @@
 
 手动压缩的几种失败，命令各自给一句不同的话，所以分开。
 码不在这里。消息由抛出处写完整。'''
+from __future__ import annotations
 __all__=[
     '压缩错误','手动压缩错误','压缩正忙','压缩历史已变',
     '压缩摘要失败','压缩提交失败','压缩未能保存','工具配对错误',
@@ -12,7 +13,7 @@ class 压缩错误(Exception):
 
 class 手动压缩错误(压缩错误):
     '预期的手动压缩失败。命令把它收成给人看的一句'
-    def __init__(自身,消息,原因=None):
+    def __init__(自身,消息:str,原因:object|None=None):
         '原因是底下那次失败，有就挂上'
         super().__init__(消息)
         if isinstance(原因,BaseException):

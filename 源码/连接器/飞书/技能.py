@@ -1,5 +1,8 @@
 '打包的飞书入口技能'
+from __future__ import annotations
 import os,re
+from dataclasses import replace as 替换
+from ...技能.技能 import 技能,技能调用策略,不透明基址,技能提供方观察
 
 __all__=['飞书技能提供方','入口路径']
 
@@ -9,7 +12,7 @@ __all__=['飞书技能提供方','入口路径']
 
 class 飞书技能提供方:
     '列出打包入口，不跑 lark-cli'
-    def __init__(自身,入口=None):
+    def __init__(自身,入口:str|None=None):
         if 入口 is None:
             入口=入口路径
         原始=open(入口,encoding='utf-8').read()
@@ -25,17 +28,20 @@ class 飞书技能提供方:
             raise RuntimeError('feishu: '+入口+' needs a skill name and a description')
         自身.名='feishu'
         自身.正文=原始[匹配.end():].strip()
-        自身.候选={
-            'path':入口,'name':元['name'],'description':元['description'],
-            'invocation':{'modelInvocable':True,'userInvocable':True},
-            'provider':自身.名,'source':'bundled','rank':0,'locator':入口,
-            'resourceBase':{'kind':'opaque','description':资源说明},
-        }
+        自身.候选=技能(
+            技能名=元['name'],
+            描述=元['description'],
+            调用=技能调用策略(True,True),
+            来源='bundled',
+            提供方名=自身.名,
+            路径=入口,
+            排名=0,
+            定位器=入口,
+            资源基址=不透明基址(资源说明),
+        )
 
-    def 列出(自身,选项=None):
-        return [自身.候选]
+    def 列出(自身,选项:object=None)->技能提供方观察:
+        return 技能提供方观察([自身.候选],True)
 
-    def 获取(自身,候选,选项=None):
-        摘要={键:自身.候选[键] for 键 in 自身.候选 if 键 not in ('rank','locator')}
-        摘要['content']=自身.正文
-        return 摘要
+    def 获取(自身,候选:object,选项:object=None)->技能:
+        return 替换(自身.候选,正文=自身.正文,排名=None,定位器=None)

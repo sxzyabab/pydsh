@@ -1,9 +1,15 @@
 '读合并请求讨论与草稿笔记，收成评审线程'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import json,re
 from datetime import datetime,timezone
 from ...代码托管 import 托管失败,托管已变,托管不可用
 from ..支撑.并发池 import 并发执行
 from ..支撑.网址 import 头像网址,核对项目,合并请求路径
+if 仅类型检查:
+    from .. import gitlab限额
+    from ..提供方与接口.接口 import gitlab接口
 
 __all__=['草稿评审标识','草稿评论标识','笔记标识','讨论标识','读取评审线程']
 
@@ -29,28 +35,28 @@ __all__=['草稿评审标识','草稿评论标识','笔记标识','讨论标识'
     '}'
 )
 
-def 草稿评论标识(编号):
+def 草稿评论标识(编号:object)->str:
     '草稿笔记的评论 id'
     return 草稿前缀+str(编号)
 
-def 草稿线程标识(编号):
+def 草稿线程标识(编号:object)->str:
     '草稿开帖的线程 id'
     return 草稿前缀+str(编号)
 
-def 笔记标识(标识):
+def 笔记标识(标识:object)->dict|None:
     '解析评论 id；不认识则 None'
     if not isinstance(标识,str) or not re.fullmatch(r'(?:draft-)?[1-9]\d{0,17}',标识):
         return None
     草稿=标识.startswith(草稿前缀)
     return {'draft':草稿,'id':标识[len(草稿前缀):] if 草稿 else 标识}
 
-def 讨论标识(标识):
+def 讨论标识(标识:object)->str|None:
     '解析讨论 id；草稿线程或不认识则 None'
     if isinstance(标识,str) and re.fullmatch(r'[0-9a-f]{40}',标识):
         return 标识
     return None
 
-def 字节内(线程表,上限):
+def 字节内(线程表:list,上限:int)->tuple:
     '按 JSON 字节截断线程列表'
     保留=[]
     用量=2
@@ -62,7 +68,7 @@ def 字节内(线程表,上限):
         用量+=块+1
     return 保留,False
 
-def 读讨论页(接口,引用,上限,信号):
+def 读讨论页(接口:gitlab接口,引用:dict,上限:int,信号:object)->dict|托管失败:
     '翻页读讨论，最多上限条可成线程的讨论'
     #系统笔记和没有位置的跳过，凑满上限或没有下一页就停
     宿主=引用['repository']['host']
@@ -95,7 +101,7 @@ def 读讨论页(接口,引用,上限,信号):
         页+=1
     return {'discussions':讨论,'truncated':截断}
 
-def 读权限(接口,引用,信号):
+def 读权限(接口:gitlab接口,引用:dict,信号:object)->dict|托管失败:
     '当前用户与讨论上的权限'
     #当前用户和合并请求；没有合并请求就只交查看者
     变量={'path':核对项目(引用),'iid':str(引用['number']),'cursor':None}
@@ -138,7 +144,7 @@ def 读权限(接口,引用,信号):
         'truncated':bool(((合并.get('discussions') or {}).get('pageInfo') or {}).get('hasNextPage')),
     }
 
-def 评论项(引用,笔记,可管):
+def 评论项(引用:dict,笔记:dict,可管:bool)->dict:
     '一条已发布笔记'
     作者=笔记.get('author')
     宿主=引用['repository']['host']
@@ -157,7 +163,7 @@ def 评论项(引用,笔记,可管):
         'viewerCanDelete':可管,
     }
 
-def 放位(位置,头提交,版本于,文件补丁):
+def 放位(位置:dict,头提交:str,版本于:可调用,文件补丁:可调用)->dict:
     '当前位置与原始位置'
     #原始行位按 new_line 或 old_line；多行再看 line_range
     基=位置.get('base_sha')
@@ -191,14 +197,14 @@ def 放位(位置,头提交,版本于,文件补丁):
         结果['hunk']=补丁
     return 结果
 
-def 读取评审线程(接口,引用,头提交,限额,文件补丁,信号=None):
+def 读取评审线程(接口:gitlab接口,引用:dict,头提交:str,限额:gitlab限额,文件补丁:可调用,信号:object=None)->dict|托管失败:
     '读讨论、草稿、批准与权限，收成评审数据'
     #权限、讨论、草稿、批准和版本一起读；头变了就是 stale
     宿主=引用['repository']['host']
     权限=读权限(接口,引用,信号)
     if isinstance(权限,托管失败):
         return 权限
-    讨论读=读讨论页(接口,引用,限额['maxReviewThreads'],信号)
+    讨论读=读讨论页(接口,引用,限额.最大评审线程,信号)
     if isinstance(讨论读,托管失败):
         return 讨论读
     草稿读=接口.rest(宿主,合并请求路径(引用)+'/draft_notes',信号)
@@ -226,7 +232,7 @@ def 读取评审线程(接口,引用,头提交,限额,文件补丁,信号=None):
         if isinstance(版本,dict) and isinstance(版本.get('head_commit_sha'),str):
             版本表[版本['head_commit_sha'].lower()]=None if 版本.get('state')=='without_files' else 版本.get('id')
     #草稿拆成回复和开帖，再并进讨论
-    def 版本于(头):
+    def 版本于(头:str)->object:
         return 版本表.get(头.lower())
     查看者=权限['viewer']
     作者=None if 查看者 is None else {
@@ -285,11 +291,11 @@ def 读取评审线程(接口,引用,头提交,限额,文件补丁,信号=None):
         })
     #按行位放好，超字节就截断
     放好=[None]*len(源表)
-    def 放一项(序号):
+    def 放一项(序号:int):
         源=源表[序号]
         放好[序号]={**放位(源['position'],头提交,版本于,文件补丁),**源['rest']}
-    并发执行(range(len(源表)),限额['maxConcurrentRequests'],放一项)
-    线程,字节截断=字节内(放好,限额['maxOutputBytes'])
+    并发执行(range(len(源表)),限额.最大并发请求,放一项)
+    线程,字节截断=字节内(放好,限额.最大输出字节)
     return {
         'headSha':头提交,
         'threads':线程,

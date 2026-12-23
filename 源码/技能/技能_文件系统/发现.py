@@ -1,9 +1,11 @@
 '从磁盘技能根读出技能。YAML 只活在 frontmatter 这一层'
+from __future__ import annotations
 import os,stat
 import yaml
 from dataclasses import dataclass as 数据类
 from dataclasses import replace as 替换
 from operator import attrgetter as 取属性
+from typing import TYPE_CHECKING as 仅类型检查
 from ...工具.主目录路径 import (
     规范化监视路径,
     解析主目录,
@@ -11,6 +13,10 @@ from ...工具.主目录路径 import (
 from ...文件系统.文件系统 import 不是文本
 from ..技能 import 技能,技能调用策略,目录基址,是否技能名,捆绑技能排名
 from .异常 import 技能文件系统错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...文件系统.文件系统 import 文件系统
+    from ...内核.工具 import 工具执行
 
 项目dsh排名=100
 项目agents排名=200
@@ -48,19 +54,19 @@ class 根条目:
     种类:str
     路径:str
 
-def 错误消息(错误):
+def 错误消息(错误:object)->str:
     '任意失败写成一行'
     return str(错误)
 
-def 是否缺失路径错误(错误):
+def 是否缺失路径错误(错误:object)->bool:
     '路径不存在或不是目录'
     return isinstance(错误,FileNotFoundError)
 
-def 是否缺失技能路径错误(错误):
+def 是否缺失技能路径错误(错误:object)->bool:
     '技能路径缺失。路径不存在与不是目录都算，文件系统服务抛的也算'
     return isinstance(错误,FileNotFoundError)
 
-def 校验正整数(字段,数值):
+def 校验正整数(字段:str,数值:object):
     '配置入口的正整数，布尔不算'
     if isinstance(数值,bool):
         raise TypeError('skill-filesystem: '+字段+' 必须是正整数')
@@ -69,7 +75,7 @@ def 校验正整数(字段,数值):
     if not isinstance(数值,int) or 数值<1:
         raise TypeError('skill-filesystem: '+字段+' 必须是正整数')
 
-def 变更工具名(行动者):
+def 变更工具名(行动者:工具执行|None)->str|None:
     '只认 edit 和 write。行动者是工具执行对象，不是字典'
     if 行动者 is None:
         return None
@@ -78,11 +84,11 @@ def 变更工具名(行动者):
         return 名称
     return None
 
-def 可选文件系统(上下文):
+def 可选文件系统(上下文:上下文)->文件系统|None:
     '没有文件系统服务则 None'
     return 上下文.反射.获取服务('fs',False)
 
-def 读取技能文本(上下文,路径,信任宿主=False):
+def 读取技能文本(上下文:上下文,路径:str,信任宿主:bool=False)->技能文本|None:
     '非信任根走文件系统服务，否则宿主直接读'
     文件系统服务=可选文件系统(上下文)
     if 文件系统服务 is not None and 信任宿主 is False:
@@ -96,7 +102,7 @@ def 读取技能文本(上下文,路径,信任宿主=False):
             return None
         raise 错误
 
-def 经文件系统读取技能文本(上下文,文件系统服务,路径):
+def 经文件系统读取技能文本(上下文:上下文,文件系统服务:文件系统,路径:str)->技能文本|None:
     '经文件系统服务解析、看类型、读 UTF-8'
     try:
         目标=文件系统服务.解析(路径)
@@ -110,7 +116,7 @@ def 经文件系统读取技能文本(上下文,文件系统服务,路径):
         if 是否缺失技能路径错误(错误):
             return None
         raise 错误
-    if 信息 is None or 信息['type']!='file':
+    if 信息 is None or 信息.类型!='file':
         return None
     try:
         return 技能文本(文件系统服务.进程路径(目标),文件系统服务.读取文本(目标))
@@ -119,10 +125,10 @@ def 经文件系统读取技能文本(上下文,文件系统服务,路径):
             return None
         if not isinstance(错误,不是文本):
             raise 错误
-        上下文.日志.警告('技能文件 '+路径+' 已忽略：读取文本文件失败，位置 '+str(目标['displayPath'])+'：'+错误消息(错误))
+        上下文.日志.警告('技能文件 '+路径+' 已忽略：读取文本文件失败，位置 '+str(目标.展示路径)+'：'+错误消息(错误))
         return None
 
-def 找结束栏(原文,起点):
+def 找结束栏(原文:str,起点:int)->tuple|None:
     '结束 --- 的行起点和正文起点。没闭合则 None'
     行起点=起点
     while 行起点<=len(原文):
@@ -139,7 +145,7 @@ def 找结束栏(原文,起点):
         行起点=下一换行+1
     return None
 
-def 解析栏(原文):
+def 解析栏(原文:str)->tuple|None:
     '拆出 YAML 对象和正文。没有栏则 None'
     第一行结束=原文.find('\n')
     if 第一行结束<0:
@@ -157,7 +163,7 @@ def 解析栏(原文):
         return None
     return (解析结果,原文[闭合[1]:])
 
-def 字符串字段(数据,键):
+def 字符串字段(数据:dict,键:str)->str|None:
     'frontmatter 里的非空字符串。空串当没有'
     if 键 not in 数据:
         return None
@@ -166,12 +172,12 @@ def 字符串字段(数据,键):
         return 字段值
     return None
 
-def 拒绝旧调用键(数据,旧键,规范键):
+def 拒绝旧调用键(数据:dict,旧键:str,规范键:str):
     '驼峰调用键不认'
     if 旧键 in 数据:
         raise 技能文件系统错误('frontmatter 字段 "'+旧键+'" 不受支持；请用 "'+规范键+'"')
 
-def 栏布尔(数据,键):
+def 栏布尔(数据:dict,键:str)->bool|None:
     '键不在则为 None。在但不是布尔则抛错'
     if 键 not in 数据:
         return None
@@ -190,7 +196,7 @@ def 栏布尔(数据,键):
             return False
     raise TypeError('frontmatter 字段 "'+键+'" 必须是布尔')
 
-def 解析调用策略(数据):
+def 解析调用策略(数据:dict)->技能调用策略:
     'disable-model-invocation 与 user-invocable'
     拒绝旧调用键(数据,'disableModelInvocation','disable-model-invocation')
     拒绝旧调用键(数据,'modelInvocable','disable-model-invocation')
@@ -199,7 +205,7 @@ def 解析调用策略(数据):
     用户可调用=栏布尔(数据,'user-invocable')
     return 技能调用策略(禁用模型调用 is not True,用户可调用 is not False)
 
-def 解析技能文件(路径,上下文,信任宿主=False):
+def 解析技能文件(路径:str,上下文:上下文,信任宿主:bool=False)->技能|None:
     '读并解析。缺失或非法则 None，调用方当作没有这份技能'
     #读不到文件就当没有这份技能
     原文=读取技能文本(上下文,路径,信任宿主)
@@ -242,7 +248,7 @@ def 解析技能文件(路径,上下文,信任宿主=False):
         元数据=元数据,
     )
 
-def 节点条目种类(完整路径,是目录,是文件,是符号链接,上下文):
+def 节点条目种类(完整路径:str,是目录:bool,是文件:bool,是符号链接:bool,上下文:上下文)->str|None:
     '跟随符号链接后是目录还是文件'
     if 是目录:
         return 'directory'
@@ -261,7 +267,7 @@ def 节点条目种类(完整路径,是目录,是文件,是符号链接,上下�
         上下文.日志.警告('技能条目 '+完整路径+' 已忽略：跟随符号链接失败：'+错误消息(错误))
         return None
 
-def 经节点列技能根条目(技能根,上下文):
+def 经节点列技能根条目(技能根:技能根,上下文:上下文)->list:
     '宿主列目录'
     try:
         扫描=os.scandir(技能根.路径)
@@ -276,7 +282,7 @@ def 经节点列技能根条目(技能根,上下文):
         结果.append(根条目(条目.name,种类 if 种类 is not None else 'other',路径))
     return 结果
 
-def 经文件系统列技能根条目(技能根,文件系统服务):
+def 经文件系统列技能根条目(技能根:技能根,文件系统服务:文件系统)->list:
     '文件系统服务列目录。服务返回的条目仍是它自己的记录'
     try:
         目标=文件系统服务.解析(技能根.路径)
@@ -287,17 +293,17 @@ def 经文件系统列技能根条目(技能根,文件系统服务):
         raise 错误
     结果=[]
     for 条目 in 条目列表:
-        结果.append(根条目(条目['name'],条目['type'],条目['target']['displayPath']))
+        结果.append(根条目(条目.名称,条目.类型,条目.目标.展示路径))
     return 结果
 
-def 列技能根条目(技能根,上下文):
+def 列技能根条目(技能根:技能根,上下文:上下文)->list:
     '非信任根走文件系统服务'
     文件系统服务=可选文件系统(上下文)
     if 文件系统服务 is not None and 技能根.信任宿主 is not True:
         return 经文件系统列技能根条目(技能根,文件系统服务)
     return 经节点列技能根条目(技能根,上下文)
 
-def 发现根(技能根,上下文,提供方名):
+def 发现根(技能根:技能根,上下文:上下文,提供方名:str)->list:
     '扫描一个根，返回候选技能'
     技能列表=[]
     条目列表=sorted(列技能根条目(技能根,上下文),key=取属性('条目名'))
@@ -324,7 +330,7 @@ def 发现根(技能根,上下文,提供方名):
         ))
     return 技能列表
 
-def 经文件系统路径存在(路径,文件系统服务):
+def 经文件系统路径存在(路径:str,文件系统服务:文件系统)->bool:
     '文件系统服务看得到这条路径'
     try:
         目标=文件系统服务.解析(路径)
@@ -335,7 +341,7 @@ def 经文件系统路径存在(路径,文件系统服务):
     except Exception:
         return False
 
-def 经节点路径存在(路径):
+def 经节点路径存在(路径:str)->bool:
     '宿主看得到这条路径'
     try:
         os.stat(路径)
@@ -343,13 +349,13 @@ def 经节点路径存在(路径):
     except OSError:
         return False
 
-def 路径存在(路径,文件系统服务):
+def 路径存在(路径:str,文件系统服务:文件系统|None)->bool:
     '有服务走服务，否则走宿主'
     if 文件系统服务 is not None:
         return 经文件系统路径存在(路径,文件系统服务)
     return 经节点路径存在(路径)
 
-def 查找项目根(工作目录,文件系统服务):
+def 查找项目根(工作目录:str,文件系统服务:文件系统|None)->str:
     '向上找含 .git 的目录。没有则退回工作目录'
     当前=工作目录
     while True:

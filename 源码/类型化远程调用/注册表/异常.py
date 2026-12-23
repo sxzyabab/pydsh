@@ -1,3 +1,4 @@
+from __future__ import annotations
 __all__=('注册表错误',)#仅中文公开名
 
 class 注册表错误(Exception):

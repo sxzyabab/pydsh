@@ -1,4 +1,5 @@
 '终端设置页：摘要一行说明，其余视图画共享设置表单'
+from __future__ import annotations
 from ..ui_基础界面组件 import 取值字段
 from ..ui_基础界面组件 import 插件设置页
 
@@ -9,26 +10,26 @@ class 终端设置(插件设置页):
     '终端执行器的设置页：命令超时与单流输出上限'
     必需份额=('view','表单','edit','resetField','discard','save')
 
-    def 摘要句(自身):
+    def 摘要句(自身)->str:
         '摘要视图那一句说明'
         return '限制每条命令最多能跑多久、最多输出多少内容。'
 
-    def 声明字段(自身,状态):
+    def 声明字段(自身,状态:dict)->tuple:
         '表单视图里的两个数字字段'
 
-        def 改超时(文):
+        def 改超时(文:str):
             '把失焦后的超时草稿交给暂存'
             自身.属性['edit']('timeoutMs',文)
 
-        def 复超时():
+        def 复超时()->str:
             '恢复超时默认，返回该写回输入框的文本'
             return 自身.属性['resetField']('timeoutMs')
 
-        def 改上限(文):
+        def 改上限(文:str):
             '把失焦后的输出上限交给暂存'
             自身.属性['edit']('maxOutputBytes',文)
 
-        def 复上限():
+        def 复上限()->str:
             '恢复输出上限默认，返回该写回输入框的文本'
             return 自身.属性['resetField']('maxOutputBytes')
         超时=状态['timeoutMs']

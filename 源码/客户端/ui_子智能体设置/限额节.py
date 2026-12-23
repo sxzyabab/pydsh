@@ -1,10 +1,15 @@
-'设置页里的运行限制节。两个输入字段是子组件，位置由 取坑 给出'
+'设置页里的运行限制节。两个输入字段是子组件，靠取值字段自己的句柄保节点'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import div,h3,p,section,table,tbody,td,th,tr
 from ..ui_基础界面组件 import 组件
 from ..ui_基础界面组件 import 取值字段
 from .限额状态 import 限额宿主变了,限额草稿变了
 from .样式_子智能体限额字段 import 样式模块,所有样式 as 限额字段样式
 from .样式_子智能体卡片 import 所有样式 as 卡片样式
+if 仅类型检查:
+    from pywebbridge.元素 import 元素
 
 __all__=['样式模块','所有样式','限额设置节']
 
@@ -18,26 +23,28 @@ class 限额设置节(组件):
     __样式表__=所有样式
     __监听事件__=(限额宿主变了,限额草稿变了)#父级刷新不带着子级走，两节各自醒
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '按实例生成一次标题标识，aria-labelledby 跨轮不变'
         super().__init__(属性)
         自身.标题标识='subagent-limits-'+str(id(自身))
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '深度与容量各一个取值字段。标识是 深度 与 容量'
         投影=自身.属性['投影']
         禁用=(not 投影.可写) or 投影.保存中
 
-        def 输入回调(字段名):
+        def 输入回调(字段名:str)->可调用:
             '这个字段的输入回调。失焦时才把草稿交给暂存'
-            def 输入(文本):
+
+            def 输入(文本:str):
                 '把这次失焦的草稿交给暂存'
                 自身.属性['输入限额字段'](字段名,文本)
             return 输入
 
-        def 清除回调(字段名):
+        def 清除回调(字段名:str)->可调用:
             '这个字段的清除回调，返回复位后该显示的文本'
-            def 清除():
+
+            def 清除()->str:
                 '清除这一项的覆盖'
                 return 自身.属性['清限额字段'](字段名)
             return 清除
@@ -101,7 +108,7 @@ class 限额设置节(组件):
         }
         return (('深度',取值字段,深度份额),('容量',取值字段,容量份额))
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '标题与两个字段坑。说明内容作为取值字段的帮助传下去，本节不建节点'
         return section({
             'class':'section limitsSection',

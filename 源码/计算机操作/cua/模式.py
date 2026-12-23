@@ -1,4 +1,5 @@
 '交给模型的 JSON 模式：操作枚举、坐标与拖拽参数'
+from __future__ import annotations
 from .校验基元 import 修饰键表,按钮表,选择种类表,粘贴格式表
 from .操作参数 import 像素说明,千分说明
 
@@ -9,14 +10,14 @@ __all__=[
     '像素说明','千分说明',
 ]
 
-def 对象模式(属性,必填=None):
+def 对象模式(属性:dict,必填:list|None=None)->dict:
     '受支持的对象模式'
     节点={'type':'object','additionalProperties':False,'properties':属性}
     if 必填:
         节点['required']=必填
     return 节点
 
-def 操作模式(方法,参数模式):
+def 操作模式(方法:str,参数模式:dict)->dict:
     '一种方法的模型模式'
     return 对象模式({
         'method':{'type':'string','const':方法},
@@ -37,7 +38,7 @@ def 操作模式(方法,参数模式):
     'elementIndex':整数模式,
 },['appHandle','snapshotId','elementIndex'])
 
-def 坐标模式(相对,说明):
+def 坐标模式(相对:bool,说明:str)->dict:
     '像素或千分比坐标模式'
     端点模式=整数模式 if 相对 else 数字模式#千分比是整数
     属性={
@@ -53,7 +54,7 @@ def 坐标模式(相对,说明):
         必填.append('relative')
     return 对象模式(属性,必填)
 
-def 带指针(基础):
+def 带指针(基础:dict)->dict:
     '给目标模式加上可选指针字段'
     属性=dict(基础['properties'])
     属性['mouseButton']=按钮模式
@@ -61,7 +62,7 @@ def 带指针(基础):
     属性['modifiers']=修饰模式
     return 对象模式(属性,基础.get('required'))
 
-def 带滚动(基础):
+def 带滚动(基础:dict)->dict:
     '给坐标模式加上行增量'
     属性=dict(基础['properties'])
     属性['deltaLinesX']=整数模式
@@ -69,7 +70,7 @@ def 带滚动(基础):
     必填=list(基础.get('required') or [])+['deltaLinesX','deltaLinesY']
     return 对象模式(属性,必填)
 
-def 拖拽模式(相对,说明):
+def 拖拽模式(相对:bool,说明:str)->dict:
     '拖拽模式'
     端点模式=整数模式 if 相对 else 数字模式
     属性={

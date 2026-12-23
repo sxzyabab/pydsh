@@ -1,9 +1,12 @@
 '一次性直接跑完一个根智能体'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import os,uuid
 from dataclasses import dataclass as 数据类
 from ...依赖.schemastery import 字符串字段,布尔字段
-from ...内核.智能体 import 安装模型选择,已安装选择
-from ...模型后端.llm import 创建用户消息
+from ...内核.智能体 import 安装模型选择,模型选择持有,模型选择
+from ...模型后端.llm import 消息工具
 
 from ...内核.会话 import 会话标识
 from ...会话检索.会话查询 import 会话不存在
@@ -11,6 +14,9 @@ from ..嵌入式 import 模型选项
 from .异常 import 命令行应用错误
 from .进程流 import 内部流
 from .json流 import 投影json运行,约束json行,投影选项
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话,会话事件
 
 __all__=['CLI运行器插件','配置','内部流']
 配置={
@@ -45,7 +51,7 @@ class 进程出入:
     退出:object
 
 
-def 阻塞等到(值):
+def 阻塞等到(值:object)->object:
     '有等到就阻塞到结算，否则原样返回'
     等到=getattr(值,'等到',None)
     if callable(等到):
@@ -53,24 +59,24 @@ def 阻塞等到(值):
     return 值
 
 
-def 获取智能体(句柄):
+def 获取智能体(句柄:object)->object:
     '从已发表句柄取出智能体'
     return 句柄.智能体
 
 
-def 活事件(会话,诊断):
+def 活事件(会话:会话,诊断:str):
     '按序号交出已捕获日志；缺号则失败'
     长度=会话.seq
     事件列表=会话.snapshotEvents(0,长度)
     if len(事件列表)!=长度:
         raise 命令行应用错误(诊断+'读不到序号，已捕获长度 '+str(长度))
     for 序号,事件 in enumerate(事件列表):
-        if 事件['seq']!=序号:
+        if 事件.序号!=序号:
             raise 命令行应用错误(诊断+'读不到序号 '+str(序号)+'，已捕获长度 '+str(长度))
         yield 事件
 
 
-def 汇总助手文本(会话,起始序号):
+def 汇总助手文本(会话:会话,起始序号:int)->助手汇总:
     '在一段已拥有区间内汇总最后助手文本与回合结局'
     已开始=False
     文本=''
@@ -78,9 +84,9 @@ def 汇总助手文本(会话,起始序号):
     长度=会话.seq
     #起始序号之前，以及 turn/start 之前，都不算这一段
     for 事件 in 活事件(会话,'无头汇总'):
-        if 事件['seq']<起始序号:
+        if 事件.序号<起始序号:
             continue
-        种类=事件['type']
+        种类=事件.类型
         if 种类=='turn/start':
             已开始=True
             continue
@@ -88,7 +94,7 @@ def 汇总助手文本(会话,起始序号):
             continue
         #非空助手文本整段替换；turn/end 记下结局
         if 种类=='assistant/message':
-            内容=事件['data']['message']['content'] if 'content' in 事件['data']['message'] else []
+            内容=事件.数据['message']['content'] if 'content' in 事件.数据['message'] else []
             拼=''
             for 内容块 in 内容:
                 if 内容块['type']=='text':
@@ -96,11 +102,11 @@ def 汇总助手文本(会话,起始序号):
             if 拼!='':
                 文本=拼
         if 种类=='turn/end':
-            原因=事件['data']['reason']
+            原因=事件.数据['reason']
     return 助手汇总(文本,原因)
 
 
-def 流式推理(上下文,智能体,标准错误):
+def 流式推理(上下文:上下文,智能体:object,标准错误:object)->可调用:
     '把本调用的提供者推理投影到标准错误'
     打开=False
     以换行结束=True
@@ -115,7 +121,7 @@ def 流式推理(上下文,智能体,标准错误):
         打开=False
         以换行结束=True
 
-    def 帧处理(派发对象,载荷):
+    def 帧处理(派发对象:object,载荷:dict):
         '只投影本智能体的助手流帧'
         nonlocal 打开,以换行结束
         if 载荷['agent'] is not 智能体:
@@ -161,13 +167,13 @@ def 流式推理(上下文,智能体,标准错误):
     return 拆除
 
 
-def 当前预设(头,事件列表,会话标识值):
+def 当前预设(头:dict,事件列表:object,会话标识值:str)->str|None:
     '创建头被最后一条 agent-preset/selected 推进后的预设'
     预设=头['agentPreset'] if 'agentPreset' in 头 else None
     for 事件 in 事件列表:
-        if 事件['type']!='agent-preset/selected':
+        if 事件.类型!='agent-preset/selected':
             continue
-        数据=事件['data'] if 'data' in 事件 else {}
+        数据=事件.数据
         选中=数据['agentPreset'] if 'agentPreset' in 数据 else None
         if not isinstance(选中,str) or 选中=='':
             raise 命令行应用错误('会话 "'+会话标识值+'" 记录了畸形的 agent-preset/selected 事件，无法收养')
@@ -175,7 +181,7 @@ def 当前预设(头,事件列表,会话标识值):
     return 预设
 
 
-def 断言可收养(头,事件列表,会话标识值,工作目录):
+def 断言可收养(头:dict,事件列表:object,会话标识值:str,工作目录:str):
     '拒绝一次性运行器不得收养的会话'
     预设=当前预设(头,事件列表,会话标识值)
     if 预设 is not None:
@@ -188,7 +194,7 @@ def 断言可收养(头,事件列表,会话标识值,工作目录):
         raise 命令行应用错误('会话 "'+会话标识值+'" 记录的工作目录与当前进程工作目录不一致')
 
 
-def 解析智能体(上下文,智能体服务,会话标识值,智能体选项,安装,工作目录):
+def 解析智能体(上下文:上下文,智能体服务:object,会话标识值:object,智能体选项:模型选项,安装:可调用,工作目录:str)->object:
     '收养已持久化会话；身份必须已存在且本进程没有活智能体'
     #收养要持久化服务和会话查询都在
     if 上下文.获取服务('sessionPersistence',False) is None:
@@ -205,7 +211,7 @@ def 解析智能体(上下文,智能体服务,会话标识值,智能体选项,�
     try:
         观测=查询.observeSession(会话标识值)
         try:
-            断言可收养(观测.header,观测.events,会话标识值,工作目录)
+            断言可收养(观测.会话头,观测.事件,会话标识值,工作目录)
             句柄=阻塞等到(智能体服务.恢复({
                 'resumeSessionId':会话标识值,
                 'agentOptions':智能体选项.成字典(),
@@ -215,14 +221,12 @@ def 解析智能体(上下文,智能体服务,会话标识值,智能体选项,�
             断言可收养(智能体.session.header,活事件(智能体.session,'无头收养'),会话标识值,工作目录)
             return 智能体
         finally:
-            关闭=getattr(观测,'close',None)
-            if 关闭 is not None:
-                关闭()
+            观测.关闭()
     except 会话不存在:
         raise 命令行应用错误('会话 "'+会话标识值+'" 不存在；省略 --session-id 以开始新会话')
 
 
-def 报告失败(出入,错误,json模式):
+def 报告失败(出入:进程出入,错误:object,json模式:bool):
     '报告意外失败并请求失败退出'
     消息=错误.args[0] if isinstance(错误,Exception) and len(错误.args)>0 else str(错误)
     if json模式:
@@ -231,7 +235,7 @@ def 报告失败(出入,错误,json模式):
     出入.退出(1)
 
 
-def 执行任务(上下文,配置值,出入):
+def 执行任务(上下文:上下文,配置值:dict,出入:进程出入):
     '经一只智能体执行一项任务并请求进程退出'
     #等加载器落定；智能体、默认模型和会话缺一就直接返回
     加载器=上下文.获取服务('loader')
@@ -254,10 +258,10 @@ def 执行任务(上下文,配置值,出入):
     if 任务.strip()=='':
         raise 命令行应用错误('必须提供任务，例如：dsh --profile headless "run the tests"')
     选择=默认模型.当前选择()
-    def 安装(智能体上下文):
+    def 安装(智能体上下文:上下文):
         '安装当前选择引用'
-        安装模型选择(智能体上下文,已安装选择(选择))
-    智能体选项=模型选项(选择['provider'],选择['model'])
+        安装模型选择(智能体上下文,模型选择持有(模型选择(选择.提供方,选择.模型,选择.推理力度)))
+    智能体选项=模型选项(选择.提供方,选择.模型)
     标识=会话标识(会话标识原文 if 会话标识原文 is not None else 'session-'+str(uuid.uuid4()))
     #工作目录来自文件系统服务，否则用进程当前目录
     文件系统=上下文.获取服务('fs',False)
@@ -286,23 +290,23 @@ def 执行任务(上下文,配置值,出入):
     停推理=None if 投影 is not None else 流式推理(上下文,智能体,出入.标准错误)
     #记下失败；不早于该点的 turn/end 再清掉
     失败箱=失败格()
-    def 记错误(派发对象,载荷):
+    def 记错误(派发对象:object,载荷:object):
         '记下本智能体的失败和当时的日志长度。第一参是作用域载体'
         if isinstance(载荷,dict) and 载荷.get('agent') is 智能体:
             失败箱.记录=失败记录(载荷.get('error'),智能体.session.seq)
-    def 记终局(派发对象,会话,事件):
+    def 记终局(派发对象:object,会话:object,事件:会话事件):
         '失败之后的回合结束清掉这次失败'
         失败=失败箱.记录
-        if 失败 is None or 会话 is not 智能体.session or not isinstance(事件,dict):
+        if 失败 is None or 会话 is not 智能体.session:
             return
-        if 事件.get('type')=='turn/end' and 事件.get('seq',-1)>=失败.偏移:
+        if 事件.类型=='turn/end' and 事件.序号>=失败.偏移:
             失败箱.记录=None
     停错误=上下文.监听('agent/error',记错误)
     停终局=上下文.监听('session/event',记终局)
     try:
         #发出用户消息，并等到空闲且没有待收子体
         try:
-            智能体.后续(创建用户消息({
+            智能体.后续(消息工具.创建用户消息({
                 'content':[{'type':'text','text':任务}],
                 'source':{'kind':'user'},
             }))
@@ -346,7 +350,7 @@ class CLI运行器插件:
     可选依赖=['fs','subagents']#无文件系统用进程当前目录；无子智能体服务不等子体
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值

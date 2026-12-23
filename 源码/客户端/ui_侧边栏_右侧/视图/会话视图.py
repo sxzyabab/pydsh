@@ -1,5 +1,11 @@
 '一份侧栏视图自己的会话引用、保留的正文，以及已经挂上的次数'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from threading import Thread as 线程类
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
+    from ....内核.会话 import 会话存储
 
 __all__=['侧栏会话视图']
 
@@ -7,7 +13,7 @@ __all__=['侧栏会话视图']
 class 侧栏会话视图:
     '自己持有会话引用，直到退役完成或插件关掉'
 
-    def __init__(自身,会话标识,会话面,拆除时,标签释放时,上下文):
+    def __init__(自身,会话标识:str,会话面:会话存储,拆除时:可调用,标签释放时:可调用,上下文:上下文):
         '向会话面要一份独立引用'
         自身.上下文=上下文
         自身.会话标识=会话标识
@@ -29,11 +35,11 @@ class 侧栏会话视图:
         线程类(target=等打开,daemon=True).start()
 
     @property
-    def 有保留标签(自身):
+    def 有保留标签(自身)->bool:
         '还有正文需要这份视图'
         return len(自身.标签表)>0
 
-    def 挂载(自身):
+    def 挂载(自身)->可调用:
         '提交的根挂上一次。最后一次卸载才释放已退役的视图'
         自身.挂载数+=1
 
@@ -45,7 +51,7 @@ class 侧栏会话视图:
 
         return 卸下
 
-    def 保留标签(自身,标签标识,信号):
+    def 保留标签(自身,标签标识:str)->可调用:
         '正文挂着就占一份。已经拆除则空释放'
         if 自身.已拆除:
             def 空释放():

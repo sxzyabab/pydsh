@@ -1,35 +1,35 @@
 '轨迹视图：工具栏、时间线与账本的组合'
-from dataclasses import dataclass as 数据类
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from dataclasses import dataclass
 from pywebbridge.元素 import div
 from ...ui_基础界面组件 import 组件
-from ...ui_渲染器 import 收集节点
-from ..表格.布局生成 import 派生轨迹布局#折叠
-from ..表格.布局流式 import 追加轨迹流式布局#流式
-from ..表格.轨迹表实现 import 轨迹表#账本
-from ..支撑.轨迹记录 import 轨迹记录身份#稳定身份
-from ..支撑.搜索索引 import 轨迹搜索索引#全文
-from ..支撑.快照构建 import 空轨迹快照#目标还没起时的空快照
-from .时间线 import 轨迹时间线焦点下标#焦点
-from .视图投影 import 含调用,时间线块,最后格下标#投影
-from .轨迹工具栏 import 轨迹工具栏#工具栏
-from .轨迹时间线 import 轨迹时间线#总览
-from .轨迹视图辅助 import 历史页节点数,轨迹视图辅助#分页与编号
+from ...ui_渲染器 import 页面节点工具
+from ..表格.布局生成 import 轨迹布局生成,轨迹布局输入
+from ..表格.布局流式 import 流式布局
+from ..表格.轨迹表实现 import 轨迹表
+from ..支撑.轨迹节点 import 轨迹快照,助手节点,助手流式
+from ..支撑.搜索索引 import 轨迹搜索索引
+from .时间线 import 时间线投影
+from .视图投影 import 视图投影
+from .轨迹工具栏 import 轨迹工具栏
+from .轨迹时间线 import 轨迹时间线
+from .轨迹视图辅助 import 历史页节点数,轨迹视图辅助
 from .样式_视图 import 样式模块,所有样式
 
 __all__=['轨迹视图','样式模块','所有样式']
 
+轨迹变了='conversation/session-changed'#对话绑定广播
+会话变了='session/view-invalidated'#界面会话广播
+时长变了='trajectory/duration-changed'#实际时长存储广播
 
-@数据类(frozen=True)
+
+@dataclass(frozen=True)
 class 轨迹一轮:
     '这一轮交给工具栏、时间线和账本的三份份额'
     工具栏:object
     时间线:object
     账本:object
-
-#组件订阅的事实名。发布方分别是对话绑定、界面会话与实测时长存储
-轨迹变了='conversation/session-changed'#对话绑定广播
-会话变了='session/view-invalidated'#界面会话广播
-时长变了='trajectory/duration-changed'#实际时长存储广播
 
 
 class 轨迹视图(轨迹视图辅助, 组件):
@@ -39,7 +39,7 @@ class 轨迹视图(轨迹视图辅助, 组件):
     必需份额=('轨迹','会话','时长','loadOlder')
     __监听事件__=(轨迹变了,会话变了,时长变了)#轨迹、会话与时长开关变了就换自己这一棵
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只存份额与本地状态，节点全由渲染算出'
         合并=dict(属性 or {})
         合并.update(关键字参数)
@@ -60,7 +60,7 @@ class 轨迹视图(轨迹视图辅助, 组件):
         自身.历史节点限额=历史页节点数
         自身.工具栏=None
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '时间线与账本两个子件，份额按这一轮的快照现算'
         属性=自身.属性
         计算=自身.算这一轮(属性)
@@ -70,149 +70,96 @@ class 轨迹视图(轨迹视图辅助, 组件):
             ('账本',轨迹表,计算.账本),
         )
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '工具栏、时间线与账本依次排下'
         工具栏=自身.工具栏
         子=[轨迹工具栏(工具栏)]
-        子.extend(收集节点(自身.取坑('时间线')))
-        子.extend(收集节点(自身.取坑('账本')))
+        子.extend(页面节点工具.收集节点(自身.取坑('时间线')))
+        子.extend(页面节点工具.收集节点(自身.取坑('账本')))
         return div({
             'class':'root',
             'data-dsh-css':样式模块,
             'data-conversation-composer-overlay':'',
         },*子)
 
-    def 算这一轮(自身,属性):
-        '把轨迹快照摊成工具栏、时间线与账本三份份额'
-        #历史窗口按尾序号截断；巡检落在窗口外就加限额
-        完整=属性['轨迹'].取快照()
-        if isinstance(完整,dict) is False:
-            完整=空轨迹快照
-        节点列表=完整.get('eventNodes') or []
-        最新序号=None if len(节点列表)==0 else 节点列表[-1].get('seq')
-        if 最新序号 is not None and (自身.历史尾序号 is None or 自身._尾下标(节点列表)<0):
+    def 窗口(自身,快照:轨迹快照)->tuple:
+        '按历史尾序号截出这一轮要看的那一段'
+        节点列=快照.事件节点
+        最新序号=None if len(节点列)==0 else 节点列[-1].序号
+        if 最新序号 is not None and (自身.历史尾序号 is None or 自身._尾下标(节点列)<0):
             自身.历史尾序号=最新序号
         固定尾=最新序号 if 自身.历史尾序号 is None else 自身.历史尾序号
-        尾下标=-1 if 固定尾 is None else 自身._末个不大于(节点列表,固定尾)
+        尾下标=-1 if 固定尾 is None else 自身._末个不大于(节点列,固定尾)
         if 尾下标<0 and 最新序号 is not None:
-            尾结束=len(节点列表)
+            尾结束=len(节点列)
         else:
             尾结束=尾下标+1
         头下标=max(0,尾结束-自身.历史节点限额)
-        视图请求=属性.get('viewRequest')
-        巡检=视图请求.get('focus') if isinstance(视图请求,dict) and 视图请求.get('view')=='trajectory' else None
-        if 巡检 is not None:
-            巡检下标=-1
-            for 位,节点 in enumerate(节点列表):
-                if not isinstance(节点,dict):
-                    continue
-                if 节点.get('kind')=='assistant':
-                    for 块 in 节点.get('blocks') or []:
-                        if isinstance(块,dict) and 块.get('kind')=='tool-call' and 块.get('callId')==巡检:
-                            巡检下标=位
-                elif 节点.get('kind')=='tool-result' and 含调用([节点],巡检):
-                    巡检下标=位
-            if 0<=巡检下标<头下标:
-                自身.历史节点限额+=头下标-巡检下标
-                头下标=max(0,尾结束-自身.历史节点限额)
-        #窗口不到头时只留下这一段事件和沾边的请求
+        头下标=自身.吃巡检(节点列,头下标,尾结束)
         if 头下标==0:
-            检视=完整
-        else:
-            事件节点=list(节点列表)[头下标:]
-            首序号=0 if len(事件节点)==0 else 事件节点[0].get('seq') or 0
-            检视=dict(完整)
-            检视['eventNodes']=事件节点
-            检视['requests']=[请求 for 请求 in 完整.get('requests') or [] if 请求.get('startSeq',0)>=首序号 or (请求.get('resultSeq') or -1)>=首序号]
+            return 快照,0
+        return 快照.截到(头下标),头下标
+
+    def 吃巡检(自身,节点列:tuple,头下标:int,尾结束:int)->int:
+        '巡检落在窗口外就把限额放大到能看见它'
+        巡检=轨迹视图.巡检调用(自身.属性)
+        if 巡检 is None:
+            return 头下标
+        巡检下标=-1
+        for 位,节点 in enumerate(节点列):
+            if isinstance(节点,助手节点):
+                for 块 in 节点.块列:
+                    if isinstance(块,dict) and 块.get('kind')=='tool-call' and 块.get('callId')==巡检:
+                        巡检下标=位
+            elif 节点.含调用(巡检):
+                巡检下标=位
+        if 0<=巡检下标<头下标:
+            自身.历史节点限额+=头下标-巡检下标
+            return max(0,尾结束-自身.历史节点限额)
+        return 头下标
+
+    def 算这一轮(自身,属性:dict)->轨迹一轮:
+        '把轨迹快照摊成工具栏、时间线与账本三份份额'
+        完整=属性['轨迹'].取快照()
+        if not isinstance(完整,轨迹快照):
+            完整=轨迹快照()
+        检视,头下标=自身.窗口(完整)
         会话快照=属性['会话'].读快照()
         历史加载中=会话快照.打开状态=='loading'
         更早加载中=会话快照.正在加载更早
         还有更早=头下标>0 or 会话快照.还有更早
-        流式=检视.get('partial')
-        定稿轮次=派生轨迹布局({
-            'nodes':检视.get('eventNodes') or [],
-            'eventLocations':检视.get('eventLocations'),
-            'partial':None if not isinstance(流式,dict) else {'turn':流式.get('turn'),'step':流式.get('step'),'blocks':[]},
-            'runningCalls':检视.get('runningCalls') or [],
-            'requests':检视.get('requests') or [],
-            'systemPrompts':检视.get('systemPrompts'),
-            'callSchemas':检视.get('callSchemas'),
-        })
-        最后=最后格下标(定稿轮次)
-        if not isinstance(流式,dict):
-            时间线流式=None
-        else:
-            时间线流式={
-                'turn':流式.get('turn'),
-                'step':流式.get('step'),
-                'blocks':[时间线块(块) for 块 in 流式.get('blocks') or []],
-            }
-            if 流式.get('timing') is not None:
-                时间线流式['timing']=流式['timing']
-        时间线轮次=追加轨迹流式布局(定稿轮次,时间线流式,最后)
-        #有实测时长才允许 actual 或 duration，否则在时刻与序号之间选
-        实测=属性['时长'].读快照()
-        if 实测 and 自身.实际时间:
-            模式='actual'
-        elif 实测:
-            模式='duration'
-        elif 自身.实际时间:
-            模式='time'
-        else:
-            模式='sequence'
-        部分搜索=追加轨迹流式布局([],流式 if isinstance(流式,dict) else None,最后)
+        流式=检视.流式
+        定稿轮次=轨迹布局生成.派生(轨迹布局输入(
+            快照=检视,
+            流式=None if 流式 is None else 助手流式(
+                回合=流式.回合,步号=流式.步号,块列=(),计时=流式.计时,
+            ),
+            运行中=检视.运行中,
+        ))
+        最后=视图投影.最后格下标(定稿轮次)
+        时间线流式=None
+        if 流式 is not None:
+            时间线流式=助手流式(
+                回合=流式.回合,步号=流式.步号,
+                块列=tuple(视图投影.时间线块(块) for 块 in 流式.块列),
+                计时=流式.计时,
+            )
+        时间线轮次=流式布局.追加(定稿轮次,时间线流式,最后)
+        模式=自身.时间模式(属性)
+        部分搜索=流式布局.追加((),流式,最后)
         搜索布局=(定稿轮次,部分搜索)
-        自身._同步索引(属性['页面能力'],搜索布局)
-        #搜索命中收成格下标；时间线焦点按当前选区算
-        流式格=[]
-        for 轮次 in 部分搜索:
-            for 组 in 轮次.get('groups') or []:
-                流式格.extend(组.get('cells') or [])
-        命中身份=自身.索引.搜索(自身.查询)
-        if 命中身份 is None:
-            命中下标=None
-        else:
-            命中下标=set()
-            for 轮次列表 in 搜索布局:
-                for 轮次 in 轮次列表:
-                    for 组 in 轮次.get('groups') or []:
-                        for 格 in 组.get('cells') or []:
-                            if 轨迹记录身份(格) in 命中身份:
-                                命中下标.add(格['index'])
-        焦点=None if 自身.时间线选区 is None else 轨迹时间线焦点下标(时间线轮次,自身.时间线选区,模式)
+        自身._同步索引(搜索布局)
+        命中下标=自身.搜索命中(搜索布局)
+        焦点=None if 自身.时间线选区 is None else 时间线投影.焦点下标(时间线轮次,自身.时间线选区,模式)
         编号=自身._请求编号(完整)
-        #多于一格的轮次、以及后面跟着工具的助手，才可折叠
-        可折叠轮次=[]
-        for 轮次 in 时间线轮次:
-            if 轮次.get('turn') is None:
-                continue
-            数=0
-            for 组 in 轮次.get('groups') or []:
-                for 格 in 组.get('cells') or []:
-                    if not 格.get('requestOnly') and 格.get('kind')!='system':
-                        数+=1
-            if 数>1:
-                可折叠轮次.append(轮次['turn'])
+        可折叠轮次=自身.轮次折叠态(时间线轮次)
         全部轮次收起=len(可折叠轮次)>0 and all(回合 in 自身.收起轮次 for 回合 in 可折叠轮次)
-        可折叠助手=[]
-        for 轮次 in 时间线轮次:
-            格子=[]
-            for 组 in 轮次.get('groups') or []:
-                格子.extend(组.get('cells') or [])
-            for 位,格 in enumerate(格子):
-                if 格.get('kind')!='message':
-                    continue
-                下一=格子[位+1] if 位+1<len(格子) else None
-                if 下一 is not None and 下一.get('kind') in ('tool','subtool'):
-                    可折叠助手.append(轨迹记录身份(格))
+        可折叠助手=自身.助手折叠态(时间线轮次)
         全部助手收起=len(可折叠助手)>0 and all(标识 in 自身.收起助手 for 标识 in 可折叠助手)
-        折行=属性.get('jsonStringWrapping')
-        if isinstance(折行,dict):
-            折行=dict(折行)
-            折行['label']='自动换行'
+
         #三份份额在这一轮末尾一次交出去，并清掉一次性的记录选择
         工具栏={
-            'actualDuration':实测,
+            'actualDuration':属性['时长'].读快照(),
             'onActualDurationChange':自身.改实测,
             'actualTime':自身.实际时间,
             'onActualTimeChange':自身.改实际时间,
@@ -236,10 +183,9 @@ class 轨迹视图(轨迹视图辅助, 组件):
             'onRecordFocus':自身.聚焦记录,
         }
         账本={
-            'stringWrapping':折行,
+            'stringWrapping':自身.折行标签(属性),
             'requestNumbers':编号,
             'turns':时间线轮次,
-            'streamingCells':流式格,
             'timelineFocusIndexes':焦点,
             'searchMatchIndexes':命中下标,
             'onSelectedIndexChange':自身.选中变化,
@@ -248,7 +194,7 @@ class 轨迹视图(轨迹视图辅助, 组件):
             'recordFocus':自身.时间线记录焦点,
             'historyLoading':历史加载中,
             'olderHistoryLoading':更早加载中,
-            'historyStartSeq':0 if len(检视.get('eventNodes') or [])==0 else (检视['eventNodes'][0].get('seq') or 0),
+            'historyStartSeq':检视.首节点序号(),
             'hasOlderRecords':还有更早,
             'onLoadOlder':自身.加载更早回调(头下标>0),
             'onClearSelection':自身.清选区,
@@ -256,54 +202,115 @@ class 轨迹视图(轨迹视图辅助, 组件):
             'onToggleTurn':自身.绑定切换轮次,
             'collapsedAssistants':自身.收起助手,
             'onToggleAssistant':自身.绑定切换助手,
-            'inspectCallId':巡检,
+            'inspectCallId':自身.巡检调用(属性),
             'onInspectApplied':属性.get('completeViewRequest'),
         }
         自身.时间线记录选择=None
         自身.时间线记录焦点=None
         return 轨迹一轮(工具栏=工具栏,时间线=时间线,账本=账本)
 
-    def 改实测(自身,下一):
+    @staticmethod
+    def 巡检调用(属性:dict)->object|None:
+        '外部点名要看的那次调用'
+        视图请求=属性.get('viewRequest')
+        if isinstance(视图请求,dict) and 视图请求.get('view')=='trajectory':
+            return 视图请求.get('focus')
+        return None
+
+    def 时间模式(自身,属性:dict)->str:
+        '有实测时长才允许 actual 或 duration，否则在时刻与序号之间选'
+        实测=属性['时长'].读快照()
+        if 实测 and 自身.实际时间:
+            return 'actual'
+        if 实测:
+            return 'duration'
+        if 自身.实际时间:
+            return 'time'
+        return 'sequence'
+
+    def 搜索命中(自身,搜索布局:tuple)->set|None:
+        '搜索命中收成格序号集合；没有查询词时是 None'
+        命中身份=自身.索引.搜索(自身.查询)
+        if 命中身份 is None:
+            return None
+        命中下标=set()
+        for 轮次列 in 搜索布局:
+            for 轮次 in 轮次列:
+                for 格 in 轮次.格列():
+                    if 格.记录身份() in 命中身份:
+                        命中下标.add(格.序号)
+        return 命中下标
+
+    @staticmethod
+    def 轮次折叠态(时间线轮次:tuple)->list:
+        '多于一格的轮次才可折叠'
+        可折叠轮次=[]
+        for 轮次 in 时间线轮次:
+            if 轮次.回合 is None:
+                continue
+            数=sum(
+                1 for 格 in 轮次.格列()
+                if not 格.只请求 and 格.种类!='system'
+            )
+            if 数>1:
+                可折叠轮次.append(轮次.回合)
+        return 可折叠轮次
+
+    @staticmethod
+    def 助手折叠态(时间线轮次:tuple)->list:
+        '后面跟着工具的助手才可折叠'
+        可折叠助手=[]
+        for 轮次 in 时间线轮次:
+            格子=轮次.格列()
+            for 位,格 in enumerate(格子):
+                if 格.种类!='message':
+                    continue
+                下一=格子[位+1] if 位+1<len(格子) else None
+                if 下一 is not None and 下一.种类 in ('tool','subtool'):
+                    可折叠助手.append(格.记录身份())
+        return 可折叠助手
+
+    def 改实测(自身,下一:object):
         '写入实测时长并清掉时间线选区'
         自身.时间线选区=None
         自身.属性['时长'].设(下一)
         自身.刷新()
 
-    def 改实际时间(自身,下一):
+    def 改实际时间(自身,下一:object):
         '在完整时间和压缩空闲之间切换'
         自身.实际时间=下一
         自身.时间线选区=None
         自身.刷新()
 
-    def 改查询(自身,文本):
+    def 改查询(自身,文本:object):
         '更新账本搜索'
         自身.查询=文本 or ''
         自身.刷新()
 
-    def 改选区(自身,区间):
+    def 改选区(自身,区间:object):
         '时间线选区'
         自身.时间线选区=区间
         自身.刷新()
 
-    def 选记录(自身,下标):
+    def 选记录(自身,下标:object):
         '点时间线块时清掉选区并选中记录'
         自身.时间线选区=None
         自身.时间线记录选择={'index':下标}
         自身.选中时间线下标=下标
         自身.刷新()
 
-    def 聚焦记录(自身,下标):
+    def 聚焦记录(自身,下标:object):
         '点空白时把最近记录交给账本'
         自身.时间线记录焦点={'index':下标}
         自身.刷新()
 
-    def 选中变化(自身,下标):
+    def 选中变化(自身,下标:object):
         '账本选中写回时间线'
         自身.选中时间线下标=下标
 
-    def 绑定记录被选(自身,焦点):
+    def 绑定记录被选(自身,焦点:set|None)->可调用:
         '选中记录若不在时间线焦点里就清掉选区'
-        def 记录被选(下标):
+        def 记录被选(下标:object):
             '账本的记录被选时对齐时间线选区'
             if 焦点 is not None and 下标 not in 焦点:
                 自身.时间线选区=None
@@ -313,7 +320,7 @@ class 轨迹视图(轨迹视图辅助, 组件):
         '关掉详情时清掉时间线选区'
         自身.时间线选区=None
 
-    def 绑定切换轮次(自身,回合):
+    def 绑定切换轮次(自身,回合:object)->可调用:
         '展开或收起一轮'
         def 切换():
             '记下这一轮的展开态再刷新'
@@ -324,7 +331,7 @@ class 轨迹视图(轨迹视图辅助, 组件):
             自身.刷新()
         return 切换
 
-    def 绑定切换助手(自身,标识):
+    def 绑定切换助手(自身,标识:object)->可调用:
         '展开或收起一个助手下的调用'
         def 切换():
             '记下这个助手的展开态再刷新'
@@ -335,7 +342,7 @@ class 轨迹视图(轨迹视图辅助, 组件):
             自身.刷新()
         return 切换
 
-    def 绑定切换全部轮次(自身,可折叠轮次,全部轮次收起):
+    def 绑定切换全部轮次(自身,可折叠轮次:list,全部轮次收起:bool)->可调用:
         '一次收起或展开每一个可折叠轮次'
         def 切换():
             '按全部轮次收起这一位的反面写'
@@ -348,7 +355,7 @@ class 轨迹视图(轨迹视图辅助, 组件):
             自身.刷新()
         return 切换
 
-    def 绑定切换全部助手(自身,可折叠助手,全部助手收起):
+    def 绑定切换全部助手(自身,可折叠助手:list,全部助手收起:bool)->可调用:
         '一次收起或展开每一个可折叠助手'
         def 切换():
             '按全部助手收起这一位的反面写'

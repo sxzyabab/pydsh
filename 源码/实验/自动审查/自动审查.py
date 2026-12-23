@@ -1,11 +1,25 @@
 '''工具即将执行时，用名为 auto 的权限预设逐个审查，代替人工审批。
 审查结果决定放行、拒绝，或在审批策略允许时改问用户。
 '''
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import json,re,threading
-from ...内核.工具 import 运行代码名
-from ...模型后端.llm import 块组装器
-from .异常 import 审查错误
-from .快照 import 转换成json,冻结审查快照
+from dataclasses import dataclass as 数据类#冻结决策值对象
+from ...内核.工具 import 运行代码名#内置 PTC 传输工具名
+from ...模型后端.llm import (
+    块组装器,
+    结束原因,
+    正常停止,
+    错误结束,
+    中止结束,
+)
+from .异常 import 审查错误#审查协议错误
+from .快照 import 审查快照#冻结待审调用
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行
+    from ...内核.作用域 import 作用域载体
 
 __all__=['自动审查插件']
 
@@ -37,126 +51,152 @@ __all__=['自动审查插件']
     '任何 allow 都必须以恰好适用的那个两成员对象结束，不能有其他内容。特别是允许 medium 动作时，完整文本必须恰好是 {"risk":"medium","decision":"allow"}。不要添加 reason、解释、标签、Markdown 或周围的文字。在右花括号之后立刻停止。'
 )
 
-def 生成审查用户文本(快照):
-    '渲染与固定策略段配对的四段数据'
-    return '\n\n'.join([
-        'ENVIRONMENT',
-        转换成json({'cwd':快照['cwd']}),
-        'PROJECT_INSTRUCTIONS',
-        转换成json(快照['projectInstructions']),
-        'FILTERED_HISTORY',
-        转换成json(快照['history']),
-        'PENDING_ACTION',
-        转换成json(快照['action']),
-    ])
+@数据类(frozen=True)
+class 允许决策:
+    '审查模型允许调用，风险只能是 low 或 medium'
+    风险:str
+    决定='allow'
 
-def 统计顶层成员(文本):
-    '统计原始顶层 JSON 对象成员数'
-    语法=re.sub(r'"(?:\\.|[^"\\])*"','',文本)#去掉字符串，避免其中的冒号计入
-    深度=0
-    计数=0
-    for 字符 in 语法:
-        if 字符=='{' or 字符=='[':
-            深度+=1
-        elif 字符=='}' or 字符==']':
-            深度-=1
-        elif 字符==':' and 深度==1:
-            计数+=1
-    return 计数
+    def 转字典(自身)->dict:
+        '还原成审查协议的驼峰字典；allow 不能带原因'
+        return {'risk':自身.风险,'decision':自身.决定}
 
-def 解析决策(文本):
-    '解析封闭的 risk/decision 协议及其固定安全组合'
-    决策对象=json.loads(文本)
-    if 决策对象 is None or not isinstance(决策对象,dict):
-        raise 审查错误('自动审查：审查输出必须是一个 JSON 对象')
-    成员名列表=list(决策对象.keys())
-    if 统计顶层成员(文本)!=len(成员名列表):
-        raise 审查错误('自动审查：审查输出重复了 JSON 成员')
-    风险=决策对象.get('risk')
-    决策=决策对象.get('decision')
-    if len(成员名列表)==2 and 决策=='allow' and (风险=='low' or 风险=='medium'):
-        return {'risk':风险,'decision':决策}
-    if len(成员名列表)==2 and 决策=='deny' and (风险=='medium' or 风险=='high'):
-        return {'risk':风险,'decision':决策}
-    if 决策=='deny' and (风险=='medium' or 风险=='high') and len(成员名列表)==3 and 'reason' in 决策对象 and isinstance(决策对象['reason'],str):
-        return {'risk':风险,'decision':决策,'reason':决策对象['reason']}
-    raise 审查错误('自动审查：审查输出不符合风险/决策协议')
+@数据类(frozen=True)
+class 拒绝决策:
+    '审查模型拒绝调用，风险只能是 medium 或 high'
+    风险:str
+    原因:str|None=None
+    决定='deny'
 
-def 读取决策(输出流):
-    '消费零或多块推理、一块 JSON 文本与一次终止 stop'
-    #终态之后再有数据，或结束种类不是 stop，就拒绝
-    组装器=块组装器()
-    已结束=False
-    for 内容块 in 输出流:
-        if 已结束:
-            raise 审查错误('自动审查：审查在终态结束之后仍发出数据')
-        组装器.推入(内容块)
-        if 内容块.get('type')=='finish':
-            已结束=True
-            原因=内容块['reason']
-            种类=原因.get('kind')
-            if 种类=='error' or 种类=='aborted':
-                失败信息=原因.get('failure') or {}
-                raise 审查错误('自动审查：审查以 '+str(种类)+' '+str(失败信息.get('code'))+': '+str(失败信息.get('message'))+' 结束')
-            if 种类!='stop':
-                raise 审查错误('自动审查：审查以 '+str(种类)+' 结束')
-    if not 已结束:
-        raise 审查错误('自动审查：审查没有发出终态结束')
+    def 转字典(自身)->dict:
+        '还原成审查协议的驼峰字典；有原因才写 reason'
+        结果={'risk':自身.风险,'decision':自身.决定}
+        if 自身.原因 is not None:
+            结果['reason']=自身.原因
+        return 结果
 
-    #末块必须是文本，其前只能是推理块
-    组装块表=组装器.块列表()
-    if len(组装块表)==0:
-        raise 审查错误('自动审查：审查必须先发出零个或多个推理块，再恰好发出一个文本块')
-    末块=组装块表[-1]
-    if 末块.get('type')!='text':
-        raise 审查错误('自动审查：审查必须先发出零个或多个推理块，再恰好发出一个文本块')
-    for 前缀块 in 组装块表[:-1]:
-        if 前缀块.get('type')!='reasoning':
+class 决策读取器:
+    '消费审查模型的流输出并解析封闭的风险决策协议'
+    @staticmethod
+    def 统计顶层成员(文本:str)->int:
+        '统计原始顶层 JSON 对象成员数'
+        语法=re.sub(r'"(?:\\.|[^"\\])*"','',文本)#去掉字符串，避免其中的冒号计入
+        深度=0
+        计数=0
+        for 字符 in 语法:
+            if 字符=='{' or 字符=='[':
+                深度+=1
+            elif 字符=='}' or 字符==']':
+                深度-=1
+            elif 字符==':' and 深度==1:
+                计数+=1
+        return 计数
+
+    @classmethod
+    def 解析决策(类,文本:str)->允许决策 |拒绝决策:
+        '解析封闭的 risk/decision 协议及其固定安全组合'
+        决策对象=json.loads(文本)
+        if 决策对象 is None or not isinstance(决策对象,dict):
+            raise 审查错误('自动审查：审查输出必须是一个 JSON 对象')
+        成员名列表=list(决策对象.keys())
+        if 类.统计顶层成员(文本)!=len(成员名列表):
+            raise 审查错误('自动审查：审查输出重复了 JSON 成员')
+        风险=决策对象['risk'] if 'risk' in 决策对象 else None
+        决策=决策对象['decision'] if 'decision' in 决策对象 else None
+        if len(成员名列表)==2 and 决策=='allow' and (风险=='low' or 风险=='medium'):
+            return 允许决策(风险)
+        if len(成员名列表)==2 and 决策=='deny' and (风险=='medium' or 风险=='high'):
+            return 拒绝决策(风险)
+        if (决策=='deny' and (风险=='medium' or 风险=='high')
+                and len(成员名列表)==3 and 'reason' in 决策对象
+                and isinstance(决策对象['reason'],str)):
+            return 拒绝决策(风险,决策对象['reason'])
+        raise 审查错误('自动审查：审查输出不符合风险/决策协议')
+
+    @classmethod
+    def 读取决策(类,输出流:object)->允许决策 |拒绝决策:
+        '消费零或多块推理、一块 JSON 文本与一次终止 stop'
+        #终态之后再有数据，或结束种类不是 stop，就拒绝
+        组装器=块组装器()
+        已结束=False
+        for 内容块 in 输出流:
+            if 已结束:
+                raise 审查错误('自动审查：审查在终态结束之后仍发出数据')
+            组装器 << 内容块
+            if 'type' in 内容块 and 内容块['type']=='finish':
+                已结束=True
+                原因=结束原因.从原始(内容块['reason'])
+                if isinstance(原因,错误结束) or isinstance(原因,中止结束):
+                    raise 审查错误(f'自动审查：审查以 {原因.种类} {原因.失败码}: {原因.失败消息} 结束')
+                if not isinstance(原因,正常停止):
+                    raise 审查错误(f'自动审查：审查以 {原因.种类} 结束')
+        if not 已结束:
+            raise 审查错误('自动审查：审查没有发出终态结束')
+
+        #末块必须是文本，其前只能是推理块
+        组装块表=组装器.块列表()
+        if len(组装块表)==0:
             raise 审查错误('自动审查：审查必须先发出零个或多个推理块，再恰好发出一个文本块')
-    return 解析决策(末块['text'])
+        末块=组装块表[-1]
+        if 'type' not in 末块 or 末块['type']!='text':
+            raise 审查错误('自动审查：审查必须先发出零个或多个推理块，再恰好发出一个文本块')
+        for 前缀块 in 组装块表[:-1]:
+            if 'type' not in 前缀块 or 前缀块['type']!='reasoning':
+                raise 审查错误('自动审查：审查必须先发出零个或多个推理块，再恰好发出一个文本块')
+        return 类.解析决策(末块['text'])
 
-def 分类风险(上下文,智能体,执行):
-    '用固定策略与当前 LLM 路由审查一次冻结待审动作'
-    工作目录=上下文.workingDirectory.ensure(智能体)
-    快照=冻结审查快照(智能体,执行,工作目录)
-    选项={
-        'provider':快照['provider'],
-        'model':快照['model'],
-        'system':审查策略,
-        'messages':[{
-            'role':'user',
-            'content':[{'type':'text','text':生成审查用户文本(快照)}],
-        }],
-        'temperature':0,
-    }
-    return 读取决策(上下文.llm.流式(选项))
+class 审查裁决工具:
+    '把审查结论或失败物化成工具预执行协议的决定字典'
+    @staticmethod
+    def 拒绝本次调用(执行:工具执行,原因:str|None=None)->dict:
+        '物化面向模型的 Auto 拒绝与可选 UI 详情'
+        信息={'name':自动审查拒绝错误名,'code':自动审查拒绝码}
+        if 原因 is not None:
+            信息['reason']=原因
+        拒绝句=f'Auto review rejected tool "{执行.工具名}"; its body was not executed'
+        return {'kind':'deny','reason':拒绝句,'info':信息}
 
-def 拒绝本次调用(执行,原因=None):
-    '物化面向模型的 Auto 拒绝与可选 UI 详情'
-    信息={'name':自动审查拒绝错误名,'code':自动审查拒绝码}
-    if 原因 is not None:
-        信息['reason']=原因
-    return {'kind':'deny','reason':'Auto review rejected tool "'+执行.工具名+'"; its body was not executed','info':信息}
+    @staticmethod
+    def 询问用户(执行:工具执行,原因:str|None=None)->dict:
+        '审查拒绝且审批策略不是 never 时改问用户。reason 为英文；展示文案带中英'
+        拒绝句=f'Auto review denied tool "{执行.工具名}"'
+        if 原因 is None:
+            详情={'en':'Auto review denied this call.','zh':'Auto review 拒绝了此调用。'}
+            return {'kind':'ask','reason':拒绝句,'displayReason':详情}
+        详情={'en':f'Auto review denied this call: {原因}','zh':f'Auto review 拒绝了此调用：{原因}'}
+        return {'kind':'ask','reason':f'{拒绝句}: {原因}','displayReason':详情}
 
-def 询问用户(执行,原因=None):
-    '审查拒绝且审批策略不是 never 时改问用户。reason 为英文；展示文案带中英'
-    拒绝句='Auto review denied tool "'+执行.工具名+'"'
-    if 原因 is None:
-        return {'kind':'ask','reason':拒绝句,'displayReason':{'en':'Auto review denied this call.','zh':'Auto review 拒绝了此调用。'}}
-    return {'kind':'ask','reason':拒绝句+': '+原因,'displayReason':{'en':'Auto review denied this call: '+原因,'zh':'Auto review 拒绝了此调用：'+原因}}
-
-def 作成审查失败(执行,错误):
-    '审查失败是独立错误，不是拒绝裁决'
-    消息=str(错误)
-    return {'kind':'deny','reason':'Auto review of tool "'+执行.工具名+'" failed; its body was not executed: '+消息}
+    @staticmethod
+    def 作成审查失败(执行:工具执行,错误:Exception)->dict:
+        '审查失败是独立错误，不是拒绝裁决'
+        消息=str(错误)
+        拒绝句=f'Auto review of tool "{执行.工具名}" failed; its body was not executed: {消息}'
+        return {'kind':'deny','reason':拒绝句}
 
 class 自动审查插件:
     '安装 Auto 预设及其前置的逐调用审查门'
     依赖=['approval','llm','permissionPresets','sessions','tools','workingDirectory']
 
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '记下上下文'
         自身.上下文=上下文
+
+    def 分类风险(自身,智能体:object,执行:工具执行)->允许决策 |拒绝决策:
+        '用固定策略与当前 LLM 路由审查一次冻结待审动作'
+        上下文=自身.上下文
+        工作目录=上下文.workingDirectory.确保目录(智能体)
+        快照=审查快照.从会话(智能体,执行,工作目录)
+        选项={
+            'provider':快照.提供方,
+            'model':快照.模型,
+            'system':审查策略,
+            'messages':[{
+                'role':'user',
+                'content':[{'type':'text','text':快照.生成用户文本()}],
+            }],
+            'temperature':0,
+        }
+        return 决策读取器.读取决策(上下文.llm.流式(选项))
 
     def 初始化(自身):
         '启动时把审查门挂进副作用'
@@ -165,9 +205,9 @@ class 自动审查插件:
         接纳中=True
         在途事件=set()
 
-        def 建立审查寿命():
+        def 建立审查寿命()->可调用:
             '保留依赖服务直到拆除'
-            def 预审工具调用(派发对象,执行,下一):
+            def 预审工具调用(派发对象:作用域载体,执行:工具执行,下一:可调用)->dict:
                 '每个受支持调用的 body 前审查一次'
                 nonlocal 接纳中
                 #外层传输、非 auto，或正在关闭时不审查
@@ -181,22 +221,24 @@ class 自动审查插件:
                 在途事件.add(完成)
                 try:
                     #分类失败算审查失败；审批覆盖为 never 时终拒
-                    决策=None
-                    审查异常=None
+                    决策:允许决策 |拒绝决策 |None=None
+                    审查异常:Exception|None=None
                     try:
-                        决策=分类风险(上下文,执行.智能体,执行)
+                        决策=自身.分类风险(执行.智能体,执行)
                     except Exception as 异常:
                         审查异常=异常
                     if 审查异常 is not None:
-                        return 作成审查失败(执行,审查异常)
-                    if 决策['decision']=='deny' and 上下文.approval.覆盖于(执行.智能体.session)=='never':
-                        return 拒绝本次调用(执行,决策.get('reason'))
+                        return 审查裁决工具.作成审查失败(执行,审查异常)
+                    if not isinstance(决策,(允许决策,拒绝决策)):
+                        raise 审查错误('自动审查：无法识别的审查决策')
+                    if isinstance(决策,拒绝决策) and 上下文.approval.覆盖于(执行.智能体.session)=='never':
+                        return 审查裁决工具.拒绝本次调用(执行,决策.原因)
 
                     #下游已不是允许则沿用；审查拒绝且下游仍允许时改问用户
                     下游=下一()
-                    if 决策['decision']=='allow' or 下游.get('kind')!='allow':
-                        return 下游
-                    return 询问用户(执行,决策.get('reason'))
+                    if isinstance(决策,拒绝决策) and 'kind' in 下游 and 下游['kind']=='allow':
+                        return 审查裁决工具.询问用户(执行,决策.原因)
+                    return 下游
                 finally:
                     在途事件.discard(完成)
                     完成.set()
@@ -226,7 +268,7 @@ class 自动审查插件:
                 '先关选择再迁 Full access，再等在途。迁移失败也等在途，但不摘监听'
                 nonlocal 接纳中
                 接纳中=False
-                迁移异常=None
+                迁移异常:Exception|None=None
                 try:
                     迁移会话()
                 except Exception as 错误:

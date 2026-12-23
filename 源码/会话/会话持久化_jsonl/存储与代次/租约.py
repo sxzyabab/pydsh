@@ -1,14 +1,22 @@
 '跨进程写所有权锁，覆盖一个会话产物目录的整个写句柄生命周期'
+from __future__ import annotations
 import os,sys
+from ....基础设施.通用工具 import 建私有目录
 from ..异常 import 会话已有写主错误
 
-__all__=['租约文件名','会话已有写主错误','会话写租约']
+__all__=['租约文件名','会话写租约']
 
 租约文件名='session.lock'#锁文件名
 
+if sys.platform=='win32':
+    import msvcrt
+else:
+    import fcntl
+
+
 class 会话写租约:
     '一把已持写锁；释放关闭描述符或句柄'
-    def __init__(自身,种类,句柄,路径=None):#仅内部构造
+    def __init__(自身,种类:str,句柄:object,路径:str|None=None):#仅内部构造
         '记下已持锁'
         自身.种类=种类#posix或win32
         自身.句柄=句柄#文件对象或句柄
@@ -16,21 +24,17 @@ class 会话写租约:
         自身.已释放=False
 
     def 释放(自身):
-        """通过关闭描述符释放内核锁。
-        幂等
-        """
+        '通过关闭描述符释放内核锁。幂等'
         if 自身.已释放:
             return
         自身.已释放=True
         if 自身.种类=='win32':
-            import msvcrt
             try:
                 自身.句柄.seek(0)
                 msvcrt.locking(自身.句柄.fileno(),msvcrt.LK_UNLCK,1)
             except OSError:#解锁失败忽略
                 pass
         else:
-            import fcntl
             try:
                 fcntl.flock(自身.句柄.fileno(),fcntl.LOCK_UN)
             except OSError:#解锁失败忽略
@@ -38,14 +42,13 @@ class 会话写租约:
         自身.句柄.close()
 
     @staticmethod
-    def 取得(目录,标识):
+    def 取得(目录:str,标识:str)->会话写租约:
         '取得会话目录的内核写锁（同步）'
-        os.makedirs(目录,mode=0o700,exist_ok=True)
+        建私有目录(目录)
         路径=os.path.join(目录,租约文件名)
 
         #Windows 先占一字节，再试非阻塞锁；争用改报已有写主
         if sys.platform=='win32':
-            import msvcrt
             文件=open(路径,'a+b')
             try:
                 文件.seek(0)
@@ -60,7 +63,6 @@ class 会话写租约:
             return 会话写租约('win32',文件,路径)
 
         #POSIX 最多三轮：锁住后核对 inode，被换掉就重试
-        import fcntl
         for 尝试序号 in range(3):
             文件=open(路径,'a+b')
             try:

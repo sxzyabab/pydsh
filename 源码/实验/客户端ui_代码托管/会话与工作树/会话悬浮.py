@@ -1,4 +1,5 @@
 '会话行悬浮卡片里的工作树和最多三个变更请求'
+from __future__ import annotations
 from pywebbridge.元素 import div
 from ....客户端.ui_基础界面组件 import 组件
 from .会话列表 import 提取会话事实
@@ -10,7 +11,7 @@ from .来源 import 变更状态变了
 __all__=['会话悬浮']
 
 
-def 事实签名(事实):
+def 事实签名(事实:dict)->tuple:
     '工作树、三条变更请求和剩余数量。这里只算这一轮的文本，不留跨轮状态'
     段=[]
     工作树=事实['worktree']
@@ -35,7 +36,7 @@ class 会话悬浮(组件):
     必需份额=('状态',)
     __监听事件__=(变更状态变了,)
 
-    def 取事实(自身):
+    def 取事实(自身)->dict:
         '列表摘要与共用状态流推出这一行的两段事实'
         属性=自身.属性
         快照=属性['状态'].读快照()
@@ -44,7 +45,7 @@ class 会话悬浮(组件):
             状态表=快照.get('state') or {}
         return 提取会话事实(属性.get('projectionValues') or {},状态表)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '每条事实一行。多出来的只报数量，没有事实就整块藏起'
         事实=自身.取事实()
         表={'data-dsh-css':样式模块,'class':'hover'}

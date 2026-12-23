@@ -1,11 +1,12 @@
 '''审阅视图的形状与逐项读取。读取混入 审阅标签。'''
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import span
 from .异常 import 文件产出错误
 from .改动 import (
-    已改文件网址,改动对比网址,改动摘要网址,解析改动审阅地址,读改动摘要,
+    已改文件条目,已改文件网址,改动对比网址,改动摘要网址,解析改动审阅地址,读改动摘要,
 )
-from .审阅存储 import 读审阅桶,审阅状态
+from .审阅存储 import 读审阅桶,审阅桶,审阅状态
 from .样式_审阅标签 import 样式模块
 
 __all__=[
@@ -38,12 +39,12 @@ class 审阅视图:
     换行:bool
 
 
-def 分组(数):
+def 分组(数:object)->str:
     '按 en-US 给行数加千分位'
     return format(int(数),',')
 
 
-def 计算审阅计数(文件):
+def 计算审阅计数(文件:已改文件条目)->list:
     '一个文件的二进制、过大，或增减行数'
     if 文件.二进制 is True:
         return [span({'data-dsh-css':样式模块,'class':'label'},'二进制')]
@@ -60,7 +61,7 @@ def 计算审阅计数(文件):
 class 审阅标签读取:
     '把标签、摘要、存储与打开状态读成一份视图。混入 审阅标签'
 
-    def 读视图(自身):
+    def 读视图(自身)->审阅视图:
         '''把标签、摘要、存储与打开状态读成一份视图。
         标签不是对象或地址认不出来时抛 文件产出错误，
         摘要、对比与宿主各只请一次读取。'''
@@ -150,11 +151,11 @@ class 审阅标签读取:
             换行=换行,
         )
 
-    def 取回调(自身,名称):
+    def 取回调(自身,名称:str)->object:
         '份额里的回调，缺席为 None'
         return 自身.属性.get(名称)
 
-    def 读目录(自身,会话标识):
+    def 读目录(自身,会话标识:object)->str|None:
         '这一会话的 cwd'
         按号=自身.属性['会话面'].list.取快照()['byId']
         会话=按号.get(会话标识)
@@ -162,17 +163,17 @@ class 审阅标签读取:
             return None
         return 会话.get('cwd')
 
-    def 读摘要(自身,会话标识,序号):
+    def 读摘要(自身,会话标识:object,序号:object)->object:
         '这一轮改动的摘要'
         网址=改动摘要网址(会话标识,序号)
         return 自身.属性['摘要'].读快照().按址.get(网址)
 
-    def 读桶(自身,签标识,导航):
+    def 读桶(自身,签标识:object,导航:dict)->审阅桶|None:
         '这张签的查看状态，导航修订变了先采纳导航'
         存储=自身.属性['存储']
         修订=导航.get('revision')
 
-        def 选桶(快照):
+        def 选桶(快照:object)->审阅桶|None:
             '这张签的查看状态'
             if type(快照) is not 审阅状态:
                 return None
@@ -188,7 +189,7 @@ class 审阅标签读取:
             桶=选桶(存储.读快照())
         return 读审阅桶(桶)
 
-    def 导航下标(自身,导航,桶):
+    def 导航下标(自身,导航:dict,桶:审阅桶|None)->int:
         '导航参数里的文件下标，缺席时沿用桶里的'
         参数=导航.get('params')
         if type(参数) is not dict:
@@ -200,16 +201,16 @@ class 审阅标签读取:
             return 桶.下标
         return 0
 
-    def 读对比(自身,会话标识,序号,下标):
+    def 读对比(自身,会话标识:object,序号:object,下标:object)->object:
         '选中文件的对比'
         网址=改动对比网址(会话标识,序号,下标)
         return 自身.属性['对比'].读快照().按址.get(网址)
 
-    def 读阶段(自身,会话标识,序号,下标):
+    def 读阶段(自身,会话标识:object,序号:object,下标:object)->object:
         '选中文件的打开阶段'
         网址=已改文件网址(会话标识,序号,下标)
         return 自身.属性['打开器'].读快照().按址.get(网址)
 
-    def 读宿主(自身):
+    def 读宿主(自身)->object:
         '桌面元数据，读不到时是 error'
         return 自身.属性['打开器'].读宿主快照().桌面元数据

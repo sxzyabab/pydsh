@@ -1,9 +1,10 @@
+from __future__ import annotations
 import json
 from .字节 import 解码文本,编码文本
 
 __all__=['创建超文本文档']
 
-def 创建超文本文档(包):
+def 创建超文本文档(包:dict)->str:
     '构建外层 iframe 文档，包为 data 与 assets。无效 UTF-8 在导航前抛出'
     资源列表=[{
         'kind':项['kind'],

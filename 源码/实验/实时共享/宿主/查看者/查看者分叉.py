@@ -1,6 +1,8 @@
 '查看者分叉：能不能切、孩子准备、重放，以及列表和投影上的分支事实'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import sys
-import time
+from .....基础设施.通用工具 import 当前毫秒
 from dataclasses import dataclass as 数据类
 from ....liveshare协议 import 身份键
 from ...分叉谱系 import 分叉谱系键,构造分叉谱系值
@@ -28,10 +30,10 @@ class 查看者分叉面:
     带谱系回答:object
     带谱系帧:object
 
-def 说明错误(错误):
+def 说明错误(错误:object)->str:
     return str(错误)
 
-def 留痕(依赖,消息):
+def 留痕(依赖:object,消息:str):
     '查看者管线里的诊断。宿主上下文在依赖里，没有就只能写标准错误'
     上下文=依赖.get('ctx') if isinstance(依赖,dict) else None
     if 上下文 is not None:
@@ -39,14 +41,14 @@ def 留痕(依赖,消息):
         return
     sys.stderr.write(消息+'\n')
 
-def 创建查看者分叉(输入):
+def 创建查看者分叉(输入:dict)->查看者分叉面:
     '分叉编排。分派和分叉互相调用，只在回答请求时才问对方'
     依赖=输入['deps']
     寿命=输入['lifecycle']
     分派=输入['dispatch']
     在途={}
 
-    def 准备冷孩子(孩子会话标识,查看者,先前):
+    def 准备冷孩子(孩子会话标识:str,查看者:dict,先前:object)->object:
         '先把冷孩子激活，再按注册表重判。激活失败单独报'
         准备=依赖.get('prepareChild')
         try:
@@ -59,34 +61,34 @@ def 创建查看者分叉(输入):
             return 先前
         return 分叉.允许提示(孩子会话标识,查看者)
 
-    def 分叉请求键(分享标识,行动者,源会话,边界):
+    def 分叉请求键(分享标识:str,行动者:dict,源会话:str,边界:object)->str:
         return '\0'.join([
             分享标识,行动者['providerId'],行动者['tenantId'],行动者['subjectId'],源会话,
             'end' if 边界 is None else str(边界),
         ])
 
-    def 处理子代信封(信封):
+    def 处理子代信封(信封:object)->bool:
         孩子=None if 获取查看者请求目标(信封) is None else 获取查看者请求目标(信封).get('childSessionId')
         return isinstance(孩子,str) and 孩子!=''
 
-    def 对齐回答(已记录,关联):
+    def 对齐回答(已记录:object,关联:object)->object:
         if 关联 is None or not 是记录(已记录) or 'rpcId' not in 已记录:
             return 已记录
         副本=dict(已记录)
         副本['rpcId']=关联
         return 副本
 
-    def 操作身份(分享标识,行动者,源会话,操作标识):
+    def 操作身份(分享标识:str,行动者:dict,源会话:str,操作标识:str|None)->str|None:
         if 操作标识 is None:
             return None
         return '\0'.join([
             行动者['providerId'],行动者['tenantId'],行动者['subjectId'],分享标识,源会话,操作标识,
         ])
 
-    def 操作冲突():
+    def 操作冲突()->dict:
         return {'status':409,'body':{'error':'fork-operation-conflict','message':'这个请求已经在另一个边界创建了分叉'}}
 
-    def 执行失败(孩子会话标识):
+    def 执行失败(孩子会话标识:str)->dict:
         return {
             'status':503,
             'body':{
@@ -96,7 +98,7 @@ def 创建查看者分叉(输入):
             },
         }
 
-    def 切出的会话(回答):
+    def 切出的会话(回答:dict)->str|None:
         if 回答['status']!=200 or not 是记录(回答.get('body')):
             return None
         结果=回答['body'].get('result')
@@ -107,7 +109,7 @@ def 创建查看者分叉(输入):
             return 会话
         return None
 
-    def 回答分叉(分享标识,路径,正文,行动者):
+    def 回答分叉(分享标识:str,路径:str,正文:object,行动者:dict)->dict:
         '先判能不能切，再交给所有者自己的分叉。同一操作标识重放同一个孩子'
         #没有分享、被拒或没写源会话就停
         读取状态=依赖.get('forkStateOf')
@@ -122,7 +124,7 @@ def 创建查看者分叉(输入):
             return {'status':400,'body':{'error':'fork-session-required','message':'分叉请求必须写明它从哪个会话分出'}}
         边界=请求的边界(正文)
         请求=分叉请求(分享标识,源会话,分叉请求键(分享标识,行动者,源会话,边界),边界)
-        决定=决定分叉(分享,请求,time.time()*1000)
+        决定=决定分叉(分享,请求,当前毫秒())
 
         #决定不通过就 403
         if not 决定.允许:
@@ -205,7 +207,7 @@ def 创建查看者分叉(输入):
         finally:
             在途.pop(身份,None)
 
-    def 谱系于表(分享标识,会话标识,行动者,分叉):
+    def 谱系于表(分享标识:str,会话标识:str,行动者:dict,分叉:object)->dict|None:
         if 分叉 is None:
             return None
         孩子=分叉.查找孩子(会话标识)
@@ -215,7 +217,7 @@ def 创建查看者分叉(输入):
             return None
         return 构造分叉谱系值(孩子.sourceSessionId)
 
-    def 带值(投影块,谱系):
+    def 带值(投影块:object,谱系:dict)->dict:
         记录=投影块 if 是记录(投影块) else {}
         投影值=记录['values'] if 是记录(记录.get('values')) else {}
         序号=记录['asOfSeq'] if isinstance(记录.get('asOfSeq'),(int,float)) and not isinstance(记录.get('asOfSeq'),bool) else 0
@@ -226,13 +228,13 @@ def 创建查看者分叉(输入):
         副本['values']=值副本
         return 副本
 
-    def 列表提示(投影块,谱系):
+    def 列表提示(投影块:object,谱系:dict)->dict:
         记录=投影块 if 是记录(投影块) else {}
         副本=带值(记录,谱系)
         副本['kind']='sequenced' if 记录.get('kind')=='sequenced' else 'cached'
         return 副本
 
-    def 标注会话列表(回答,分享标识,行动者):
+    def 标注会话列表(回答:dict,分享标识:str,行动者:dict)->dict:
         if 回答['status']!=200 or not 是记录(回答.get('body')):
             return 回答
         结果=回答['body'].get('result')
@@ -262,7 +264,7 @@ def 创建查看者分叉(输入):
         体['result']=新结果
         return {'status':回答['status'],'body':体}
 
-    def 带谱系回答(回答,谱系):
+    def 带谱系回答(回答:dict,谱系:dict)->dict:
         if 回答['status']!=200 or not 是记录(回答.get('body')):
             return 回答
         结果=回答['body'].get('result')
@@ -278,7 +280,7 @@ def 创建查看者分叉(输入):
         新回答['body']=体
         return 新回答
 
-    def 带谱系帧(帧列,端点,请求会话,谱系于):
+    def 带谱系帧(帧列:list,端点:str,请求会话:str|None,谱系于:可调用)->list:
         '同步帧。投影块补上这个读者自己的分支事实'
         结果=[]
         for 帧 in 帧列:
@@ -313,7 +315,7 @@ def 创建查看者分叉(输入):
             结果.append(副本)
         return 结果
 
-    def 取谱系于(分享标识,会话标识,行动者):
+    def 取谱系于(分享标识:str,会话标识:str,行动者:dict)->dict|None:
         '用这份依赖里的分叉表取谱系'
         return 谱系于表(分享标识,会话标识,行动者,依赖.get('forks'))
     return 查看者分叉面(回答分叉,准备冷孩子,标注会话列表,取谱系于,带谱系回答,带谱系帧)

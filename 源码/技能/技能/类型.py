@@ -1,5 +1,7 @@
 '技能是对象。YAML 正文和会话消息到了各自的边界才变成文档'
+from __future__ import annotations
 import math,re
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from dataclasses import replace as 替换
 from .异常 import 技能定义非法
@@ -11,19 +13,19 @@ from .异常 import 技能定义非法
 技能调用来源种类='skill-invocation'
 技能调用形态='instructions'
 
-def 是否技能名(名):
+def 是否技能名(名:object)->bool:
     '公开技能名是 kebab-case'
     return isinstance(名,str) and 技能名模式.fullmatch(名) is not None
 
-def 转义属性(值):
+def 转义属性(值:str)->str:
     '标签属性里的文本'
     return 值.replace('&','&amp;').replace('"','&quot;').replace('<','&lt;')
 
-def 转义文本(值):
+def 转义文本(值:str)->str:
     '标签正文里的文本'
     return 值.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')
 
-def _校验调用(调用,主题):
+def _校验调用(调用:技能调用策略|None,主题:str):
     '调用策略必须带两个布尔；运行时登记允许先不给'
     if 调用 is None:
         return
@@ -45,11 +47,11 @@ class 目录基址:
     '本地目录基址'
     路径:str
 
-    def 协议(自身):
+    def 协议(自身)->dict:
         '工具结果里的目录基址'
         return {'kind':'directory','path':自身.路径}
 
-    def 提示(自身,转义):
+    def 提示(自身,转义:可调用)->list:
         '面向模型的两行'
         return [
             '此技能的基目录：'+转义(自身.路径),
@@ -61,11 +63,11 @@ class 网址基址:
     'URL 基址'
     网址:str
 
-    def 协议(自身):
+    def 协议(自身)->dict:
         '工具结果里的网址基址'
         return {'kind':'url','url':自身.网址}
 
-    def 提示(自身,转义):
+    def 提示(自身,转义:可调用)->list:
         '面向模型的两行'
         return [
             '此技能的基 URL：'+转义(自身.网址),
@@ -77,11 +79,11 @@ class 不透明基址:
     '不透明资源描述'
     描述:str
 
-    def 协议(自身):
+    def 协议(自身)->dict:
         '工具结果里的不透明基址'
         return {'kind':'opaque','description':自身.描述}
 
-    def 提示(自身,转义):
+    def 提示(自身,转义:可调用)->list:
         '面向模型的两行'
         return [
             '此技能的资源：'+转义(自身.描述),
@@ -104,15 +106,15 @@ class 技能:
     排名:object=None
     定位器:object=None
 
-    def 可给模型(自身):
+    def 可给模型(自身)->bool:
         '模型目录与加载器是否包含'
         return 自身.调用 is not None and 自身.调用.模型可调用 is True
 
-    def 可给用户(自身):
+    def 可给用户(自身)->bool:
         '面向人的命令是否包含'
         return 自身.调用 is not None and 自身.调用.用户可调用 is True
 
-    def 摘要(自身):
+    def 摘要(自身)->技能:
         '目录用的那一份'
         return 技能(
             技能名=自身.技能名,
@@ -125,11 +127,11 @@ class 技能:
             资源基址=自身.资源基址,
         )
 
-    def 作为候选(自身,排名):
+    def 作为候选(自身,排名:int|float)->技能:
         '运行时定义包成候选，定位器就是定义本身'
         return 替换(自身,排名=排名,定位器=自身,正文=None)
 
-    def 渲染(自身):
+    def 渲染(自身)->str:
         '规范 skill_content 块，工具结果和用户显式调用共用'
         if 自身.资源基址 is None:
             提示=[
@@ -153,7 +155,7 @@ class 技能:
         ])
         return '\n'.join(行)
 
-    def 工具结果(自身):
+    def 工具结果(自身)->dict:
         'skill 工具的输出字段'
         结果={'name':自身.技能名,'provider':自身.提供方名,'content':自身.正文}
         if 自身.资源基址 is not None:
@@ -170,7 +172,7 @@ class 技能:
             raise 技能定义非法('技能 "'+自身.技能名+'" 需要来源')
         _校验调用(自身.调用,'runtime skill "'+自身.技能名+'"')
 
-    def 校验候选(自身,提供方名):
+    def 校验候选(自身,提供方名:str):
         '提供方列出的候选'
         if not isinstance(自身.技能名,str):
             raise TypeError('技能提供方 "'+提供方名+'" 返回了非字符串技能名')
@@ -241,16 +243,16 @@ class 提供方控制:
     使失效:object
 
 class 技能提供方:
-    '一种技能来源。列出返回列表或技能提供方观察，获取返回技能或 None'
-    def __init__(自身,名):
+    '一种技能来源。列出返回技能提供方观察，获取返回技能或 None'
+    def __init__(自身,名:str):
         '记下在注册表里的名字'
         自身.名=名
 
-    def 列出(自身,选项):
-        '列出当前查找下的候选'
+    def 列出(自身,选项:查找选项|None)->技能提供方观察:
+        '列出当前查找下的候选，必须返回技能提供方观察'
         raise NotImplementedError('技能提供方.列出')
 
-    def 获取(自身,候选,选项):
+    def 获取(自身,候选:技能,选项:查找选项|None)->技能|None:
         '按候选加载正文；已经不可加载则 None'
         raise NotImplementedError('技能提供方.获取')
 

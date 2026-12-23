@@ -1,6 +1,11 @@
 '把一份 Claude Code 模组的 register 包成 DSH 插件'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
-def 选项值合法(候选):
+def 选项值合法(候选:object)->bool:
     '配置值只允许字符串、数字、布尔，或字符串列表'
     if isinstance(候选,bool) or isinstance(候选,str):
         return True
@@ -12,7 +17,7 @@ def 选项值合法(候选):
 
 class 模组配置模式:
     '模组 options：键任意，值只能是选项值'
-    def 校验数据(自身,数据=None):
+    def 校验数据(自身,数据:dict|None=None)->dict:
         '缺省是空对象；非法值在挂载时失败'
         if 数据 is None:
             return {}
@@ -25,7 +30,7 @@ class 模组配置模式:
 
 配置模式=模组配置模式()#各模组插件共用
 
-def 定义模组(规格):
+def 定义模组(规格:dict)->object:
     '包成插件。组合里的 config 叠在 userConfig 上，成为 register 收到的 options'
     用户配置=dict(规格['userConfig']) if isinstance(规格.get('userConfig'),dict) else {}
     定义={'name':规格['name'],'options':dict(用户配置),'register':规格['register']}
@@ -35,7 +40,7 @@ def 定义模组(规格):
         定义['root']=规格['root']
     插件名='claude-code-mod-'+规格['name']
 
-    def 应用(上下文,配置值=None):
+    def 应用(上下文:上下文,配置值:dict|None=None)->可调用:
         '挂上这份模组。register 抛错就让这次挂载失败，拆除器由桥返回'
         合并=dict(用户配置)
         if isinstance(配置值,dict):

@@ -1,7 +1,8 @@
 '选择要看到多少工作过程。方向键在三个选项间移动'
+from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,h1,img,p,span
+from pywebbridge.元素 import button,div,h1,img,p,span,元素
 from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
 from ..ui_基础界面组件 import 组件
 from .上手引导状态 import 引导变了
@@ -61,7 +62,7 @@ class 过程步规格:
     进入:可调用|None=None
 
 
-def 读过程步规格(属性):
+def 读过程步规格(属性:dict)->过程步规格:
     '外部份额只在这里读一次'
     if type(属性) is not dict:
         raise TypeError('上手引导过程步份额必须是 dict')
@@ -78,7 +79,7 @@ class 上手引导过程步(组件):
     __样式表__=所有样式
     __监听事件__=(引导变了,)#父级只换份额，画由这一层自己刷
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '标题、三张选项卡和进入按钮'
         规格=读过程步规格(自身.属性)
         题=h1({'id':'desktop-onboarding-title','tabIndex':-1},
@@ -104,7 +105,7 @@ class 上手引导过程步(组件):
                 'class':'primaryAction'})
         return div({'data-dsh-css':样式模块,'class':'content process'},文,组,动作盒)
 
-    def 选项按钮(自身,规格,选项):
+    def 选项按钮(自身,规格:过程步规格,选项:过程选项规格)->元素:
         '一张卡片。选中态与忙碌都写进这一轮描述'
         选中=规格.当前==选项.选项值
         可聚焦=选中 or (规格.当前 is None and 选项.选项值=='compact')
@@ -134,9 +135,9 @@ class 上手引导过程步(组件):
                 选项.说明),
         )
 
-    def 点击_卡片(自身,选项取值):
+    def 点击_卡片(自身,选项取值:str)->可调用:
         '返回点中这张卡的处理器'
-        def 点击_卡片(_事件=None):
+        def 点击_卡片(_事件:object=None):
             '不忙才选中'
             规格=读过程步规格(自身.属性)
             if 规格.是否忙碌:
@@ -145,9 +146,9 @@ class 上手引导过程步(组件):
                 规格.选择过程(选项取值)
         return 点击_卡片
 
-    def 按键(自身,选项取值):
+    def 按键(自身,选项取值:str)->可调用:
         '返回方向键处理器'
-        def 按下(事件):
+        def 按下(事件:object):
             '把方向键交给相邻选项'
             规格=读过程步规格(自身.属性)
             if 规格.是否忙碌:
@@ -171,7 +172,7 @@ class 上手引导过程步(组件):
                 规格.选择过程(下一.选项值)
         return 按下
 
-    def 进入(自身,_事件=None):
+    def 进入(自身,_事件:object=None):
         '不忙才进入应用'
         规格=读过程步规格(自身.属性)
         if 规格.是否忙碌:
@@ -179,7 +180,7 @@ class 上手引导过程步(组件):
         if 规格.进入 is not None:
             规格.进入()
 
-    def 进入按钮(自身,规格):
+    def 进入按钮(自身,规格:过程步规格)->元素:
         '有选择时才出现的进入按钮'
         额外={'data-dsh-css':样式模块}
         if 规格.是否忙碌:

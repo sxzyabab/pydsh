@@ -1,7 +1,9 @@
 '所有者在即将分享的这一页上登录。页面不留凭据'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json
 import threading
-import time
+from ....基础设施.通用工具 import 当前毫秒
 import urllib.error
 import urllib.request
 from datetime import datetime
@@ -49,7 +51,7 @@ class 登录未完成(登录失败):
 }
 
 
-def 读文本(来源,字段名):
+def 读文本(来源:object,字段名:str)->str|None:
     '非空字符串才算数'
     if not isinstance(来源,dict):
         return None
@@ -59,21 +61,21 @@ def 读文本(来源,字段名):
     return None
 
 
-def 读记录(原文):
+def 读记录(原文:object)->dict|None:
     '不是对象就没有'
     if isinstance(原文,dict):
         return 原文
     return None
 
 
-def 事件字段(事件,字段名):
+def 事件字段(事件:object,字段名:str)->object:
     '消息事件上的字段'
     if isinstance(事件,dict):
         return 事件.get(字段名)
     return getattr(事件,字段名,None)
 
 
-def 读所有者登录失败(原文):
+def 读所有者登录失败(原文:object)->object:
     '只认宿主报过的失败码'
     记录体=读记录(原文)
     if 记录体 is None:
@@ -87,7 +89,7 @@ def 读所有者登录失败(原文):
     return 种类()
 
 
-def 读所有者登录码(事件,预期):
+def 读所有者登录码(事件:object,预期:object)->dict|None:
     '来源、弹窗、类型、state 必须全中。否则当没这回事'
     if not isinstance(预期,dict):
         return None
@@ -115,7 +117,7 @@ def 读所有者登录码(事件,预期):
     return {'code':登录码,'state':状态}
 
 
-def 读登录地址(原文):
+def 读登录地址(原文:object)->str|None:
     '只打开 http 或 https'
     if not isinstance(原文,str) or 原文=='':
         return None
@@ -128,7 +130,7 @@ def 读登录地址(原文):
     return 原文
 
 
-def 页面来源(窗口):
+def 页面来源(窗口:object)->str:
     '这一页的 origin。没有就空'
     位置=getattr(窗口,'location',None)
     if isinstance(位置,dict):
@@ -138,7 +140,7 @@ def 页面来源(窗口):
     return getattr(位置,'origin','') or ''
 
 
-def 绝对地址(窗口,路径):
+def 绝对地址(窗口:object,路径:str)->str:
     '相对路由补上这一页的来源'
     if 路径.startswith('http://') or 路径.startswith('https://'):
         return 路径
@@ -150,7 +152,7 @@ def 绝对地址(窗口,路径):
     return 来源+'/'+路径
 
 
-def 同源提交(窗口,路径,正文=None):
+def 同源提交(窗口:object,路径:str,正文:object=None)->dict:
     'POST 到这一页自己的宿主，读 JSON。没有正文也读'
     数据=None if 正文 is None else json.dumps(正文).encode('utf-8')
     要求=urllib.request.Request(
@@ -174,16 +176,16 @@ def 同源提交(窗口,路径,正文=None):
     return {'status':状态,'value':解析体}
 
 
-def 宿主所有者登录(窗口,中继,请求=None):
+def 宿主所有者登录(窗口:object,中继:str,请求:可调用|None=None)->dict:
     '一次登录提交给自己的宿主。中继地址用来核对兑换结果'
 
-    def 提交(路径,正文=None):
+    def 提交(路径:str,正文:object=None)->object:
         '走传入的请求，否则走同源 POST'
         if callable(请求):
             return 请求(路径,正文)
         return 同源提交(窗口,路径,正文)
 
-    def 开始():
+    def 开始()->dict:
         '向宿主要一张票。用不了的票直接拒绝'
         try:
             应答=提交(开始路由)
@@ -203,7 +205,7 @@ def 宿主所有者登录(窗口,中继,请求=None):
             票['expiresAt']=到期
         return {'ok':True,'value':票}
 
-    def 兑换(登录码,状态):
+    def 兑换(登录码:str,状态:str)->dict:
         '只接受这一台中继上的 verified'
         try:
             应答=提交(兑换路由,{'code':登录码,'state':状态})
@@ -221,7 +223,7 @@ def 宿主所有者登录(窗口,中继,请求=None):
             return {'ok':False,'reason':登录未完成()}
         return {'ok':True,'value':身份}
 
-    def 取消(状态):
+    def 取消(状态:str):
         '剩下的事务过期即可。这一页没有别的事'
         try:
             提交(取消路由,{'state':状态})
@@ -231,14 +233,14 @@ def 宿主所有者登录(窗口,中继,请求=None):
     return {'start':开始,'redeem':兑换,'cancel':取消}
 
 
-def 获取方法(宿主,方法名):
+def 获取方法(宿主:object,方法名:str)->object:
     '字典或对象上的登录方法'
     if isinstance(宿主,dict):
         return 宿主[方法名]
     return getattr(宿主,方法名)
 
 
-def 解析时刻(文本):
+def 解析时刻(文本:str)->float:
     'ISO 时间转毫秒。解析不了就是 nan'
     try:
         时刻=datetime.fromisoformat(文本.replace('Z','+00:00'))
@@ -247,7 +249,7 @@ def 解析时刻(文本):
     return 时刻.timestamp()*1000
 
 
-def 写地址(弹窗,网址):
+def 写地址(弹窗:object,网址:str):
     '把预留窗口导航到宿主给的登录地址'
     位置=弹窗.location
     if isinstance(位置,dict):
@@ -256,19 +258,19 @@ def 写地址(弹窗,网址):
     位置.href=网址
 
 
-def 开始所有者登录(选项):
+def 开始所有者登录(选项:dict)->dict|None:
     '先占住弹窗，再向宿主要票，然后等那一页交回一次性码'
     宿主=选项['host']
     页面=选项['page']
     报告=选项['report']
     现在=选项.get('now')
     if not callable(现在):
-        def 现在():
+        def 现在()->int|float:
             '当前毫秒'
-            return int(time.time()*1000)
+            return 当前毫秒()
     盒={'票':None,'停':None,'完了':False,'等':False}
 
-    def 丢掉(状态):
+    def 丢掉(状态:str|None):
         '结束的尝试把事务交还给宿主'
         if 状态 is None:
             return
@@ -284,7 +286,7 @@ def 开始所有者登录(选项):
         线程.daemon=True
         线程.start()
 
-    def 结束(阶段,失败=None):
+    def 结束(阶段:str,失败:object=None):
         '只收尾一次'
         if 盒['完了']:
             return
@@ -335,7 +337,7 @@ def 开始所有者登录(选项):
         到期=登录票.get('expiresAt')
         截止=float('nan') if 到期 is None else 解析时刻(到期)
 
-        def 收到(事件):
+        def 收到(事件:object):
             '码对上才兑换'
             登录码=读所有者登录码(事件,{
                 'origin':登录票['messageOrigin'],'source':弹窗,'state':登录票['state'],

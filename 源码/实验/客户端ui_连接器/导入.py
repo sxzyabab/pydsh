@@ -1,4 +1,6 @@
 '''读取导入会用到的那几个配置文件，并决定表单能收下每台服务器的哪一部分。'''
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import os
 import re
 
@@ -14,7 +16,7 @@ __all__=[
 表达式模式=re.compile(r'\$\{[^}]*\}')
 
 
-def 显示路径(路径,主目录):
+def 显示路径(路径:str,主目录:str)->str:
     '给人看的路径。主目录之下的用 ~ 打头，界面上不出现本机的家目录绝对路径'
     绝对=os.path.abspath(路径)
     家=os.path.abspath(主目录)
@@ -25,7 +27,7 @@ def 显示路径(路径,主目录):
     return os.path.basename(绝对)
 
 
-def _阻断(草稿):
+def _阻断(草稿:服务器草稿)->dict|None:
     '表单收不下的地方。参数里的空项与首尾空白表单存不下，算条目本身的问题'
     if any(行=='' or 行!=行.strip() for 行 in 草稿.参数.split('\n') if 行!=''):
         return {'kind':'entry','detail':'args'}
@@ -39,7 +41,7 @@ def _阻断(草稿):
     return None
 
 
-def 候选(找到):
+def 候选(找到:dict)->dict:
     '决定表单能收下一台被找到的服务器哪一部分：一份只带名称与地址的草稿，或阻断原因'
     if 'blocked' in 找到:
         return 找到
@@ -59,7 +61,7 @@ def 候选(找到):
     return 项
 
 
-def _读一份(适配器,路径):
+def _读一份(适配器:dict,路径:str)->dict:
     '读一个文件。缺席、读不了、解析不了各是一种状态'
     try:
         文件=open(路径,'r',encoding='utf-8')
@@ -79,7 +81,7 @@ def _读一份(适配器,路径):
     return {'state':'read','servers':[候选(项) for 项 in 找到]}
 
 
-def 读取来源(读取变量,主目录):
+def 读取来源(读取变量:可调用,主目录:str)->list:
     '读每台工具的文件，按工具的先后交回。读本身不因某个文件失败而抛出'
     结果=[]
     for 适配器 in 适配器表:
@@ -88,7 +90,7 @@ def 读取来源(读取变量,主目录):
     return 结果
 
 
-def 目录存在表(路径列):
+def 目录存在表(路径列:list)->set:
     '这些路径里哪些是目录。看不成的路径算不存在，与目录已删掉同样处理'
     存在=set()
     for 路径 in dict.fromkeys(路径列):

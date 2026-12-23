@@ -1,6 +1,10 @@
 '对话表的顺序跟根引用和分组成员走，不跟行里的数据走'
-
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ..格式 import 检查器预览
+if 仅类型检查:
+    from .....依赖.cordis import 上下文
 from ..表格模型 import 检查器记录源
 from .对象 import 聊天对象索引
 from .选取匹配 import 匹配聊天节点行
@@ -10,7 +14,7 @@ from .选取匹配 import 匹配聊天节点行
 
 class 聊天节点模型:
     '看结构变化。可见行再各自看自己的节点或分组'
-    def __init__(自身,上下文,绑定,寿命):
+    def __init__(自身,上下文:上下文,绑定:object,寿命:上下文):
         '绑定是被检查会话已有的对话。寿命是会话作用域，用来拆快照订阅'
         自身.上下文=上下文
         自身.绑定=绑定
@@ -34,13 +38,13 @@ class 聊天节点模型:
             自身.拆除()
         寿命.副作用(拆,'session-inspector: chat model')#跟着会话走
 
-    def 读修订(自身):
+    def 读修订(自身)->object:
         '对象树用来判断对话快照是否换代'
         return 自身.绑定.读快照()
 
-    def 对象(自身,会话标识):
+    def 对象(自身,会话标识:object)->dict:
         '把对象引用和行坐标绑到这个会话'
-        def 引用(原值):
+        def 引用(原值:object)->dict|None:
             '按原对象找命名引用，并补上表格行键'
             找到=自身.索引.引用(原值)
             if 找到 is None:
@@ -59,7 +63,7 @@ class 聊天节点模型:
             if 命中行 is not None:
                 结果['rowKey']=命中行[0]
             return 结果
-        def 行引用(行键):
+        def 行引用(行键:str)->dict|None:
             '这一行的引用，坐标用表格上的那一份'
             记录源=自身.行记录(行键)
             快照=None if 记录源 is None else 记录源.读快照()
@@ -76,22 +80,22 @@ class 聊天节点模型:
             return 结果
         return {'sessionId':会话标识,'reference':引用,'row':行引用}
 
-    def 读快照(自身):
+    def 读快照(自身)->object:
         '当前铺平的分组和节点顺序'
         return 自身.行列表
 
-    def 变了(自身,键=None):
+    def 变了(自身,键:str|None=None):
         '一次写入广播一次。键给记录源过滤用'
         自身.上下文.广播(聊天模型变了,自身,键)
 
-    def 选取(自身,目标):
+    def 选取(自身,目标:dict)->str|None:
         '在当前表里匹配，折叠的子行也算'
         自身.刷新(True)
         return 匹配聊天节点行(目标,自身.目标)
 
-    def 订(自身,监听):
+    def 订(自身,监听:可调用)->object:
         '行记录源按本模型的变化通知。订阅挂在模型自己的广播上'
-        def 变化(模型,键=None):
+        def 变化(模型:object,键:str|None=None):
             '只收本模型的广播'
             if 模型 is 自身:
                 监听()
@@ -103,11 +107,11 @@ class 聊天节点模型:
             自身.断开()
         自身.断开=None
 
-    def 行记录(自身,行键):
+    def 行记录(自身,行键:str)->object:
         '已加载的行才有记录源。不因此增加订阅'
         return 自身.记录源表.get(行键)
 
-    def 刷新(自身,强制=False):
+    def 刷新(自身,强制:bool=False):
         '节点顺序、锚或分组根变了才重排。分组存储换代时丢掉旧源'
         #键、锚、顺序和分组根都没变就跳过
         快照=自身.绑定.读快照()
@@ -150,7 +154,7 @@ class 聊天节点模型:
         自身.目标.clear()
         行列表=[]
 
-        def 加节点(条目,父键=None):
+        def 加节点(条目:dict,父键:str|None=None):
             '放一个节点行，并在还没有源时接上节点投影'
             行键='node:'+str(条目.get('key'))+':'+str(条目.get('groupPart') or '')#部位不同是不同行
             位置=None
@@ -180,7 +184,7 @@ class 聊天节点模型:
             #部位和节点键先取出，后面的投影才不会串到下一行
             if 行键 not in 自身.记录源表 and isinstance(聊天,dict) and 聊天.get('nodes') is not None:
                 部位=条目.get('groupPart')#闭包里的部位
-                def 投影(节点,组分=部位):
+                def 投影(节点:object,组分:object=部位)->dict:
                     '节点预览。有部位时身份带上部位'
                     节点位置=节点.get('location') if isinstance(节点,dict) else None
                     if isinstance(节点位置,dict) and 节点位置.get('kind')=='step' and isinstance(节点位置.get('turn'),dict) and isinstance(节点位置.get('step'),dict):
@@ -198,7 +202,7 @@ class 聊天节点模型:
                     return 记录
                 节点键=条目.get('key')#闭包里的节点键
 
-                def 读节点(键=节点键):
+                def 读节点(键:object=节点键)->object:
                     '再读这个键的当前节点'
                     当前=自身.对话()
                     节点仓库=None if not isinstance(当前,dict) else 当前.get('nodes')
@@ -241,13 +245,13 @@ class 聊天节点模型:
         for 一项 in 节点 or []:
             if 一项.get('key') not in 已含:
                 未列.append(一项)
-        def 未列键(未列项):
+        def 未列键(未列项:dict)->tuple:
             '先按锚序号，再按节点键'
             return (未列项.get('anchorSeq') or 0,str(未列项.get('key')))
         未列.sort(key=未列键)
         未列下标=0
 
-        def 补未列(界限锚):
+        def 补未列(界限锚:object):
             '把锚不大于界限的未列节点插到当前位置'
             nonlocal 未列下标
             while 未列下标<len(未列):
@@ -272,11 +276,11 @@ class 聊天节点模型:
             当前组=分组.组(组键)
             行列表.append({'key':行键,'depth':0})
             if 行键 not in 自身.记录源表:
-                def 投影组(分组值,组键=行键):
+                def 投影组(分组值:dict,组键:str=行键)->dict:
                     '分组预览'
                     return {'type':'group','identity':分组值.get('key'),'location':'','value':分组值,'summary':检查器预览(分组值,列字段)}
 
-                def 读组(键=组键):
+                def 读组(键:object=组键)->object:
                     '再读当前分组存储里的这一组'
                     当前快照=自身.绑定.读快照()
                     当前视图=当前快照.视图面

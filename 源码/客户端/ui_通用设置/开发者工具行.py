@@ -1,4 +1,5 @@
 '通用设置里的代码工作视图开关。偏好对象由份额给，写入走它的方法'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div,span
 from ..ui_基础界面组件 import 开关标记
@@ -16,7 +17,7 @@ class 开发者工具规格:
     偏好:object
 
 
-def 读开发者工具规格(属性):
+def 读开发者工具规格(属性:dict)->开发者工具规格:
     '''外部份额只在这里读一次。
     偏好 是 configForms 的服务对象，已启用 是它的方法。'''
     偏好=属性['开发者工具偏好']
@@ -29,12 +30,12 @@ class 开发者工具行(组件):
     必需份额=('开发者工具偏好',)
     __监听事件__=(设置解析值变了,设置文档变了,设置命名空间变了)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '失败提示是本地状态，写入被宿主拒绝后留到下一次成功'
         super().__init__(属性)
         自身.失败=False
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '标题、说明、失败提示和开关。开关带的是这一轮的选中态'
         规格=读开发者工具规格(自身.属性)
         开关=开关标记(
@@ -52,7 +53,7 @@ class 开发者工具行(组件):
             左.append(div({'role':'alert'},'保存失败，请重试'))
         return div({'class':'row','data-dsh-css':样式模块},div({},*左),开关)
 
-    def 改(自身,下一):
+    def 改(自身,下一:bool):
         '先清失败再写。宿主拒绝时留下保存失败，然后按已接受值刷新'
         自身.失败=False
         try:

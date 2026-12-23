@@ -1,14 +1,16 @@
 '会话授权、版本校验的 Office 字节，供并发预览读取共享'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 
 __all__=['Office预览缓存','读Office文档','读Office字节']
 
-def 读Office文档(文件,信号):
+def 读Office文档(文件:object,信号:object):
     '占位：由 apply 注入真实读'
     信号
     文件
     raise RuntimeError('Office 预览不可用')
 
-def 读Office字节(文件,信号,优先级):
+def 读Office字节(文件:object,信号:object,优先级:object):
     '占位：由 apply 注入真实转换'
     文件
     信号
@@ -18,7 +20,7 @@ def 读Office字节(文件,信号,优先级):
 class Office预览缓存:
     '每位调用方在复用前重新授权并检查源新鲜度'
 
-    def __init__(自身,取状态,转换,最大条目,最大字节,最大待办,最大读者,取代际,忙错误):
+    def __init__(自身,取状态:可调用,转换:可调用,最大条目:int,最大字节:int,最大待办:int,最大读者:int,取代际:可调用,忙错误:可调用):
         '记下 Host 查询与容量上限'
         自身.取状态=取状态
         自身.转换=转换
@@ -35,7 +37,7 @@ class Office预览缓存:
         自身.代际=None
         自身.寿命中止=False
 
-    def 读(自身,文件,信号):
+    def 读(自身,文件:dict,信号:object)->object:
         '读一份 Office 源的已授权 PDF'
         if 自身.寿命中止:
             raise 自身.忙错误()

@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 __all__=[
-    '草稿附件标识','输入相位表','空输入状态','占位符',
+    '草稿附件标识','输入相位表','输入状态工具','占位符',
     '输入事件种','输入效应种',
 ]
 
@@ -17,13 +19,19 @@ __all__=[
     'adjudicate','begin-submit','default-sink','notice',
 )
 
-def 空输入状态():#初值
-    '无草稿、无附件、plain、空排队（InboxState next-turn）'
-    return {
-        'draft':'',
-        'attachmentIds':[],
-        'draftRev':0,
-        'phase':'plain',
-        'occurrences':[],
-        'queue':[],
-    }
+
+class 输入状态工具:
+    '输入状态的初值'
+
+    @staticmethod
+    def 空状态()->dict:
+        '无草稿、无附件、plain、空排队（InboxState next-turn）'
+        return {
+            'draft':'',
+            'attachmentIds':[],
+            'draftRev':0,
+            'phase':'plain',
+            'occurrences':[],
+            'queue':[],
+        }
+

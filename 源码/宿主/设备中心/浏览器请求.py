@@ -3,7 +3,9 @@
 页面侧读 navigator.userAgent，宿主侧读登录请求头，两边用的是同一份 UA 规则，
 所以规则只放在这里，界面包从这里取用。
 '''
+from __future__ import annotations
 import re
+from .类型 import 用户代理描述,浏览器品牌,浏览器描述,设备浏览器
 
 __all__=[
     '浏览器设备提示','浏览器标签','平台名表',
@@ -38,7 +40,7 @@ __all__=[
 )
 
 
-def 读浏览器型号(型号):
+def 读浏览器型号(型号:object)->str|None:
     '通用占位与残缺的型号不算型号，其余原样交出'
     if not isinstance(型号,str):
         return None
@@ -50,7 +52,7 @@ def 读浏览器型号(型号):
     return 值
 
 
-def 读浏览器用户代理(用户代理):
+def 读浏览器用户代理(用户代理:str)->用户代理描述:
     '只认 UA 里写明的标记。省略的字段无法由这串文本可靠还原'
     结果={}
     for 名称,模式 in 浏览器标签:
@@ -73,10 +75,17 @@ def 读浏览器用户代理(用户代理):
         结果['formFactor']='tv'
     elif re.search(r'\b(?:Quest|OculusBrowser)\b',用户代理,re.IGNORECASE) is not None:
         结果['formFactor']='xr'
-    return 结果
+    浏览器名=结果['browserName'] if 'browserName' in 结果 else None
+    浏览器版本=结果['browserVersion'] if 'browserVersion' in 结果 else None
+    平台=结果['platform'] if 'platform' in 结果 else None
+    系统版本=结果['osVersion'] if 'osVersion' in 结果 else None
+    系统构建=结果['osBuild'] if 'osBuild' in 结果 else None
+    形态=结果['formFactor'] if 'formFactor' in 结果 else None
+    型号=结果['model'] if 'model' in 结果 else None
+    return 用户代理描述(浏览器名,浏览器版本,平台,系统版本,系统构建,形态,型号)
 
 
-def _读平台(用户代理,结果):
+def _读平台(用户代理:str,结果:dict):
     '按 UA 判断操作系统、设备类别与型号'
     if re.search(r'\b(?:iPhone|iPad|iPod)\b',用户代理,re.IGNORECASE) is not None:
         结果['platform']='iOS'
@@ -145,16 +154,15 @@ def _读平台(用户代理,结果):
         结果['formFactor']='desktop'
 
 
-def _取头(头表,名):
-    '取一个请求头。给了映射就按名查，值必须是字符串'
-    if hasattr(头表,'get') and not isinstance(头表,dict):
-        值=头表.get(名)
-        return 值.strip() if isinstance(值,str) else None
-    值=头表.get(名) if isinstance(头表,dict) else None
+def _取头(头表:object,名:str)->str|None:
+    '取一个请求头。值必须是字符串'
+    if type(头表) is not dict or 名 not in 头表:
+        return None
+    值=头表[名]
     return 值.strip() if isinstance(值,str) else None
 
 
-def _取带引号(头表,名):
+def _取带引号(头表:object,名:str)->str|None:
     '客户端提示的值带引号，取引号里的原文'
     原文=_取头(头表,名)
     if 原文 is None:
@@ -166,7 +174,7 @@ def _取带引号(头表,名):
     return 去转义 if 去转义!='' else None
 
 
-def _读品牌列(头表,名):
+def _读品牌列(头表:object,名:str)->list|None:
     '客户端提示里的品牌与版本列'
     原文=_取头(头表,名)
     if 原文 is None:
@@ -177,39 +185,39 @@ def _读品牌列(头表,名):
         版本=命中.group(2)
         if 品牌=='' or 版本=='' or 数字版本.fullmatch(版本) is None:
             continue
-        列.append({'brand':品牌,'version':版本})
+        列.append(浏览器品牌(品牌,版本))
     return 列
 
 
-def _选品牌(结果,指定名):
+def _选品牌(结果:dict,指定名:str|None)->tuple|None:
     '按已知品牌表挑一个。指定名时只认那一个'
     for 品牌,名称 in 品牌到浏览器名:
         if 指定名 is not None and 名称!=指定名:
             continue
-        全版本=结果.get('fullVersionList')
-        基础=结果.get('brands')
+        全版本=结果['fullVersionList'] if 'fullVersionList' in 结果 else ()
+        基础=结果['brands'] if 'brands' in 结果 else ()
         命中=None
-        for 项 in 全版本 or ():
-            if 项['brand']==品牌:
-                命中=项
+        for 一项 in 全版本:
+            if 一项.品牌==品牌:
+                命中=一项
                 break
         if 命中 is None:
-            for 项 in 基础 or ():
-                if 项['brand']==品牌:
-                    命中=项
+            for 一项 in 基础:
+                if 一项.品牌==品牌:
+                    命中=一项
                     break
         if 命中 is None:
             continue
         全版本号=None
-        for 项 in 全版本 or ():
-            if 项['brand']==品牌:
-                全版本号=项['version']
+        for 一项 in 全版本:
+            if 一项.品牌==品牌:
+                全版本号=一项.版本
                 break
-        return {'name':名称,'version':命中['version'],'fullVersion':全版本号}
+        return 设备浏览器(名称,命中.版本),全版本号
     return None
 
 
-def _读平台版本(平台,版本):
+def _读平台版本(平台:str,版本:str)->str|None:
     '把客户端提示里的平台版本折成目录显示的版本'
     if re.match(r'^\d+(?:\.\d+){0,3}$',版本) is None:
         return None
@@ -233,64 +241,71 @@ def _读平台版本(平台,版本):
     return '.'.join(str(项) for 项 in 段)
 
 
-def _补平台(结果,用户代理信息):
+def _补平台(结果:dict,用户代理信息:用户代理描述):
     '客户端提示没给平台时回落到 UA'
-    if 'platform' not in 结果 and 'platform' in 用户代理信息:
-        结果['platform']=用户代理信息['platform']
+    if 'platform' not in 结果 and 用户代理信息.平台 is not None:
+        结果['platform']=用户代理信息.平台
         结果['evidence']['platform']='user-agent'
-    同平台=结果.get('platform')==用户代理信息.get('platform')
-    if 'model' not in 结果 and 同平台 and 'model' in 用户代理信息:
-        结果['model']=用户代理信息['model']
+    结果平台=结果['platform'] if 'platform' in 结果 else None
+    同平台=结果平台==用户代理信息.平台
+    if 'model' not in 结果 and 同平台 and 用户代理信息.型号 is not None:
+        结果['model']=用户代理信息.型号
         结果['evidence']['model']='user-agent'
-    if 结果.get('mobile') is True:
+    if 'mobile' in 结果 and 结果['mobile'] is True:
         结果['formFactor']='mobile'
         结果['evidence']['formFactor']='client-hints'
-    elif (同平台 or 'platform' not in 用户代理信息) and 'formFactor' in 用户代理信息:
-        结果['formFactor']=用户代理信息['formFactor']
+    elif (同平台 or 用户代理信息.平台 is None) and 用户代理信息.形态 is not None:
+        结果['formFactor']=用户代理信息.形态
         结果['evidence']['formFactor']='user-agent'
-    if (结果.get('platformVersion') is not None and 结果['evidence'].get('platform')=='client-hints'
-            and 结果.get('platform') is not None):
+    if ('platformVersion' in 结果 and 结果['platformVersion'] is not None
+            and 'platform' in 结果['evidence'] and 结果['evidence']['platform']=='client-hints'
+            and 'platform' in 结果 and 结果['platform'] is not None):
         系统版本=_读平台版本(结果['platform'],结果['platformVersion'])
         if 系统版本 is not None:
             结果['osVersion']=系统版本
             结果['evidence']['osVersion']='client-hints'
-    if 'osVersion' not in 结果 and 同平台 and 'osVersion' in 用户代理信息:
-        结果['osVersion']=用户代理信息['osVersion']
+    if 'osVersion' not in 结果 and 同平台 and 用户代理信息.系统版本 is not None:
+        结果['osVersion']=用户代理信息.系统版本
         结果['evidence']['osVersion']='user-agent'
 
 
-def _补浏览器(结果,用户代理信息,品牌):
+def _补浏览器(结果:dict,用户代理信息:用户代理描述,品牌:设备浏览器|None):
     '客户端提示的品牌优先，Chromium 这条品牌不覆盖 UA 认出的别的浏览器'
-    用品牌=品牌 is not None and (品牌['name']!='Chromium'
-        or 'browserName' not in 用户代理信息 or 用户代理信息['browserName']=='Chromium')
+    用品牌=品牌 is not None and (品牌.名称!='Chromium'
+        or 用户代理信息.浏览器名 is None or 用户代理信息.浏览器名=='Chromium')
     if 用品牌:
-        结果['browserName']=品牌['name']
-        结果['browserVersion']=品牌['version']
+        结果['browserName']=品牌.名称
+        结果['browserVersion']=品牌.版本
         结果['evidence']['browserName']='client-hints'
         结果['evidence']['browserVersion']='client-hints'
-        UA版本=用户代理信息.get('browserVersion')
+        UA版本=用户代理信息.浏览器版本
         #UA 里的完整版本比客户端提示的主版本更精确
-        if (品牌['name']==用户代理信息.get('browserName') and UA版本 is not None
-                and 品牌['version']==UA版本.split('.')[0] and '.' in UA版本):
+        if (品牌.名称==用户代理信息.浏览器名 and UA版本 is not None
+                and 品牌.版本==UA版本.split('.')[0] and '.' in UA版本):
             结果['browserVersion']=UA版本
             结果['evidence']['browserVersion']='user-agent'
         return
-    if 'browserName' in 用户代理信息:
-        结果['browserName']=用户代理信息['browserName']
+    if 用户代理信息.浏览器名 is not None:
+        结果['browserName']=用户代理信息.浏览器名
         结果['evidence']['browserName']='user-agent'
-    if 'browserVersion' in 用户代理信息:
-        结果['browserVersion']=用户代理信息['browserVersion']
+    if 用户代理信息.浏览器版本 is not None:
+        结果['browserVersion']=用户代理信息.浏览器版本
         结果['evidence']['browserVersion']='user-agent'
 
 
-def 读浏览器请求信息(头表):
+def 读浏览器请求信息(头表:object)->浏览器描述:
     '由请求头读设备描述。原文 UA 与凭据都不进结果'
     结果={'source':'browser','evidence':{},'missing':{}}
-    用户代理=_取头(头表,'user-agent') or ''
-    用户代理信息=dict(读浏览器用户代理(用户代理))
+    用户代理=_取头(头表,'user-agent')
+    if 用户代理 is None:
+        用户代理=''
+    用户代理信息=读浏览器用户代理(用户代理)
     #没有浏览器标记的 iOS WebView 可能带着兼容系统版本，那一位不可信
-    if 用户代理信息.get('platform')=='iOS' and 'browserName' not in 用户代理信息:
-        用户代理信息.pop('osVersion',None)
+    if 用户代理信息.平台=='iOS' and 用户代理信息.浏览器名 is None:
+        用户代理信息=用户代理描述(
+            用户代理信息.浏览器名,用户代理信息.浏览器版本,用户代理信息.平台,None,
+            用户代理信息.系统构建,用户代理信息.形态,用户代理信息.型号,
+        )
     平台=_取带引号(头表,'sec-ch-ua-platform')
     if 平台 is not None and 平台 in 平台名表:
         结果['platform']=平台
@@ -319,28 +334,43 @@ def 读浏览器请求信息(头表):
     if 'formFactor' not in 结果 and 'platform' not in 结果 and re.search(r'\bMobile\b',用户代理,re.IGNORECASE) is not None:
         结果['formFactor']='mobile'
         结果['evidence']['formFactor']='user-agent'
-    是Chrome=用户代理信息.get('browserName') in ('Chrome','Chromium')
-    指定名=None if 是Chrome else 用户代理信息.get('browserName')
+    是Chrome=用户代理信息.浏览器名 in ('Chrome','Chromium')
+    指定名=None if 是Chrome else 用户代理信息.浏览器名
     品牌命中=_选品牌(结果,指定名)
-    _补浏览器(结果,用户代理信息,品牌命中)
-    要Chrome版本=(品牌命中 is not None and (品牌命中['name']=='Chromium'
-        or (品牌命中['name']=='Chrome' and 品牌命中['fullVersion'] is None)))
-    if 用户代理信息.get('browserName')=='Chrome' and 要Chrome版本:
+    选中品牌=None
+    选中全版本=None
+    if 品牌命中 is not None:
+        选中品牌,选中全版本=品牌命中
+    _补浏览器(结果,用户代理信息,选中品牌)
+    要Chrome版本=(选中品牌 is not None and (选中品牌.名称=='Chromium'
+        or (选中品牌.名称=='Chrome' and 选中全版本 is None)))
+    if 用户代理信息.浏览器名=='Chrome' and 要Chrome版本:
         全版本=None
-        for 项 in 结果.get('fullVersionList') or ():
-            if 项['brand']=='Chromium':
-                全版本=项['version']
+        全版本列=结果['fullVersionList'] if 'fullVersionList' in 结果 else ()
+        for 一项 in 全版本列:
+            if 一项.品牌=='Chromium':
+                全版本=一项.版本
                 break
         if 全版本 is not None:
             结果['browserVersion']=全版本
             结果['evidence']['browserVersion']='client-hints'
-    有浏览器标记=('browserName' in 用户代理信息
+    有浏览器标记=(用户代理信息.浏览器名 is not None
         or re.search(r'\bMozilla/',用户代理,re.IGNORECASE) is not None)
-    结果['hasBrowserUserAgent']=有浏览器标记
-    if 用户代理信息.get('osBuild') is not None and 结果.get('platform')==用户代理信息.get('platform'):
-        结果['osBuild']=用户代理信息['osBuild']
-    for 字段 in ('platform','browserName','browserVersion','osVersion','formFactor','model','mobile',
-            'brands','platformVersion','fullVersionList'):
-        if 字段 not in 结果:
-            结果['missing'][字段]='unavailable'
-    return 结果
+    结果平台=结果['platform'] if 'platform' in 结果 else None
+    系统构建=None
+    if 用户代理信息.系统构建 is not None and 结果平台==用户代理信息.平台:
+        系统构建=用户代理信息.系统构建
+    品牌=tuple(结果['brands']) if 'brands' in 结果 else ()
+    全版本=tuple(结果['fullVersionList']) if 'fullVersionList' in 结果 else ()
+    移动=结果['mobile'] if 'mobile' in 结果 else None
+    return 浏览器描述(
+        结果平台,
+        结果['model'] if 'model' in 结果 else None,
+        结果['platformVersion'] if 'platformVersion' in 结果 else None,
+        结果['osVersion'] if 'osVersion' in 结果 else None,
+        系统构建,
+        结果['formFactor'] if 'formFactor' in 结果 else None,
+        结果['browserName'] if 'browserName' in 结果 else None,
+        结果['browserVersion'] if 'browserVersion' in 结果 else None,
+        移动,品牌,全版本,有浏览器标记,
+    )

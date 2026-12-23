@@ -1,4 +1,5 @@
 '所有者授权的宿主这一半。校验值不出进程，浏览器只带回一次性代码'
+from __future__ import annotations
 import hashlib
 import secrets
 from urllib.parse import urlencode,urlsplit,urlunsplit
@@ -26,7 +27,7 @@ class 实例已变(授权失败):
 
 默认寿命毫秒=5*60*1000
 
-def 所有者授权网址(输入):
+def 所有者授权网址(输入:dict)->str:
     '浏览器在中继自己的源上打开的登录地址'
     分段=urlsplit(输入['relay']+'/__liveshare/owner-authorize')
     查询=urlencode([
@@ -39,21 +40,21 @@ def 所有者授权网址(输入):
 
 class 所有者授权:
     '内存里的事务。重启之后未完成的授权作废'
-    def __init__(自身,选项=None):
+    def __init__(自身,选项:dict|None=None):
         '可以换时钟和寿命。正式运行用默认'
         if 选项 is None:
             选项={}
         自身.选项=选项
         自身.待定={}
 
-    def 现在(自身):
+    def 现在(自身)->int|float:
         '判定过期用的时钟'
         时钟=自身.选项.get('now')
         if 时钟 is None:
             return 当前毫秒()
         return 时钟()
 
-    def 开始(自身,输入):
+    def 开始(自身,输入:dict)->dict:
         '校验值留在这里，只把 S256 挑战交出去'
         自身._清扫()
         验证器=编码base64网址(secrets.token_bytes(32))
@@ -70,7 +71,7 @@ class 所有者授权:
         自身.待定[事务['state']]=事务
         return 事务
 
-    def 完成(自身,输入):
+    def 完成(自身,输入:dict)->object:
         '每一项绑定都再对一次。对不上就留着，好让同一次尝试重试'
         事务=自身.待定.get(输入['state'])
         if 事务 is None:

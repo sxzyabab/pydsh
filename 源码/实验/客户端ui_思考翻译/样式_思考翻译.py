@@ -1,5 +1,5 @@
 '思考翻译的样式。选择器写成成品，自带 data-dsh-css 前缀，不经编译'
-from pywebbridge.样式 import 样式,css变量 as 变量,像素
+from pywebbridge.样式 import 样式,css变量 as 变量,像素#样式构造与尺寸变量
 
 __all__=['样式模块','所有样式']
 

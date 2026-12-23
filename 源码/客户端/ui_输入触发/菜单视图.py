@@ -1,8 +1,10 @@
 '触发候选菜单。打开时画在输入叠层里，关闭时只留一个不占布局的空壳'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,div,kbd,nav,span
-from ..ui_基础界面组件 import 描边图标
-from ..ui_基础界面组件 import 引用图标常规
-from ..ui_基础界面组件 import 摆位规格,摆位样式,新锚名
+from ..ui_基础界面组件 import 描边图标工具
+from ..ui_基础界面组件 import 权限画稿
+from ..ui_基础界面组件 import 摆位规格,锚名工具
 from ..ui_基础界面组件 import 组件
 from .控制器 import 变化事件
 from .样式_菜单视图 import 样式模块,所有样式
@@ -17,14 +19,14 @@ __all__=['菜单视图','所有样式']
 }
 
 
-def 选项标识(来源,下标):
+def 选项标识(来源:str,下标:int)->str:
     '一行的 DOM id，给 aria-activedescendant 用'
     return 'dsh-slash-option-'+来源+'-'+str(下标)
 
 
-def 右箭头(尺寸):
+def 右箭头(尺寸:int)->object:
     '右向一像素描边箭头'
-    return 描边图标({'size':尺寸},'0 0 16 16',['M6 12L9.29289 8.70711C9.68342 8.31658 9.68342 7.68342 9.29289 7.29289L6 4'],14)
+    return 描边图标工具.描边图标({'size':尺寸},'0 0 16 16',['M6 12L9.29289 8.70711C9.68342 8.31658 9.68342 7.68342 9.29289 7.29289L6 4'],14)
 
 
 class 菜单视图(组件):
@@ -33,14 +35,14 @@ class 菜单视图(组件):
     必需份额=('控制器',)
     __监听事件__=(变化事件,)
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只存份额与一个锚名。锚条与气泡写同一个字符串，锚名跨轮不变'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
-        自身.锚名=新锚名('斜杠菜单')
+        自身.锚名=锚名工具.新锚名('斜杠菜单')
 
-    def 读态(自身):
+    def 读态(自身)->tuple:
         '控制器上的菜单现状与页眉。没打开时菜单是 None'
         控制器=自身.属性['控制器']
         菜单状态=控制器.菜单
@@ -51,7 +53,7 @@ class 菜单视图(组件):
 
     ################################ 描述 ################################
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '不占布局的外壳。锚条一直留着，菜单打开时气泡贴它上沿长出去'
         菜单状态,屑表=自身.读态()
         锚条=div({'data-dsh-css':样式模块,'aria-hidden':'true'},
@@ -59,7 +61,7 @@ class 菜单视图(组件):
         壳={'data-dsh-css':样式模块,'style':'display:contents'}
         if 菜单状态 is None:
             return div(壳,锚条)
-        气泡样式=摆位样式(摆位规格(锚点侧='top',间隙=4,边距=12,最大高度=设计高度),自身.锚名)
+        气泡样式=摆位规格(锚点侧='top',间隙=4,边距=12,最大高度=设计高度).定位样式(自身.锚名)
         气泡样式['width']='anchor-size(width)'
         return div(壳,锚条,div({
             'class':'menu',
@@ -69,14 +71,14 @@ class 菜单视图(组件):
             'role':'presentation',
         },*自身.画开(菜单状态,屑表),样式=气泡样式))
 
-    def 画开(自身,菜单状态,屑表):
+    def 画开(自身,菜单状态:dict,屑表:dict)->list:
         '面包屑、组标题与候选行，全部是描述'
         子列=[]
         子列.extend(自身.画面包屑(菜单状态,屑表))
         子列.extend(自身.画分组(菜单状态))
         return 子列
 
-    def 画面包屑(自身,菜单状态,屑表):
+    def 画面包屑(自身,菜单状态:dict,屑表:dict)->list:
         '每一源一段面包屑。没有页眉的源不画'
         列=[]
         for 组 in 菜单状态.get('groups') or []:
@@ -115,7 +117,7 @@ class 菜单视图(组件):
             },*子))
         return 列
 
-    def 画分组(自身,菜单状态):
+    def 画分组(自身,菜单状态:dict)->list:
         '组标题、加载骨架与候选行。视口自己是一列'
         视口子=[]
         高亮=菜单状态.get('highlight')
@@ -165,7 +167,7 @@ class 菜单视图(组件):
             视口属性['aria-activedescendant']=选项标识(高亮.高亮源,高亮.下标)
         return [div(视口属性,*视口子)]
 
-    def 计算骨架(自身,来源):
+    def 计算骨架(自身,来源:str)->list:
         '加载中的两行灰条。来源只写进锚点属性'
         return [
             div({
@@ -184,14 +186,14 @@ class 菜单视图(组件):
             ),
         ]
 
-    def 画项(自身,来源,序号,项,活动):
+    def 画项(自身,来源:str,序号:int,项:dict,活动:bool)->object:
         '一行候选。图标在左，名字、别名与说明接在后面'
         行子=[]
         图标=项.get('icon')
         if 图标 is not None:
             图=None
             if isinstance(图标,str):
-                图=引用图标常规({'kind':图标,'size':14})
+                图=权限画稿.引用({'kind':图标,'size':14})
             elif callable(图标):
                 图=图标({'size':14})
             if 图 is not None:
@@ -256,32 +258,32 @@ class 菜单视图(组件):
 
     ################################ 回调工厂 ################################
 
-    def 计算按下选项回调(自身,来源,下标):
+    def 计算按下选项回调(自身,来源:str,下标:int)->可调用:
         '按下候选项。焦点留在编写器'
-        def 按下(事件=None):
+        def 按下(事件:object|None=None):
             if 事件 is not None:
                 事件.preventDefault()
             自身.属性['onPick'](来源,下标)
         return 按下
 
-    def 计算移到选项回调(自身,来源,下标):
+    def 计算移到选项回调(自身,来源:str,下标:int)->可调用:
         '指针移动时把高亮停到这一行'
-        def 移到(事件=None):
+        def 移到(事件:object|None=None):
             自身.属性['onHover'](来源,下标)
         return 移到
 
-    def 计算按下下钻回调(自身,来源,下标):
+    def 计算按下下钻回调(自身,来源:str,下标:int)->可调用:
         '按下箭头只下钻，不落定这一行'
-        def 按下(事件=None):
+        def 按下(事件:object|None=None):
             if 事件 is not None:
                 事件.preventDefault()
                 事件.stopPropagation()
             自身.属性['onPick'](来源,下标,'drill')
         return 按下
 
-    def 计算按下屑回调(自身,来源,下标):
+    def 计算按下屑回调(自身,来源:str,下标:int)->可调用:
         '按下面包屑，走下钻'
-        def 按下(事件=None):
+        def 按下(事件:object|None=None):
             if 事件 is not None:
                 事件.preventDefault()
             自身.属性['onCrumb'](来源,下标)

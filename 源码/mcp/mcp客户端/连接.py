@@ -1,7 +1,10 @@
 '为一台 MCP 服务器守着连接：重连退避、工具世代同步、资源转发'
+from __future__ import annotations
 import math,threading
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
-from ...工具.线程调度 import 排期
+from typing import TYPE_CHECKING as 仅类型检查
+from ...工具.线程调度 import 线程调度器
 from mcp import ClientSession
 from ...工具.超时 import 定时器延迟上限毫秒
 from ...基础设施.通用工具 import 当前毫秒
@@ -9,6 +12,8 @@ from ...基础设施.通用工具 import utf8字节数
 from .异常 import MCP错误
 from .传输 import 创建传输
 from .工具桥接 import 同步工具
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['默认重连策略','重连配置键','默认最大指令字节','解析重连策略','启动连接','连接句柄','就绪结果','资源通道']
 
@@ -47,26 +52,27 @@ class 就绪结果:
 重连配置键=('enabled','initialDelayMs','maxDelayMs','maxAttempts')
 
 
-def 解析重连策略(配置,路径):
+def 解析重连策略(配置:dict|None,路径:str)->重连策略:
     '把配置收成监督器真正使用的重连策略。没给的键用默认值'
     if 配置 is None:
         return 默认重连策略
     for 键 in 配置:
         if 键 not in 重连配置键:
             raise MCP错误(f'{路径}.{键} 不是重连选项')
-    初始=配置.get('initialDelayMs',默认重连策略.初始延迟毫秒)
-    上限=配置.get('maxDelayMs',默认重连策略.最大延迟毫秒)
-    次数=配置.get('maxAttempts',默认重连策略.最大尝试次数)
+    初始=配置['initialDelayMs'] if 'initialDelayMs' in 配置 else 默认重连策略.初始延迟毫秒
+    上限=配置['maxDelayMs'] if 'maxDelayMs' in 配置 else 默认重连策略.最大延迟毫秒
+    次数=配置['maxAttempts'] if 'maxAttempts' in 配置 else 默认重连策略.最大尝试次数
     校验延迟(f'{路径}.initialDelayMs',初始)
     校验延迟(f'{路径}.maxDelayMs',上限)
     if 初始>上限:
         raise MCP错误(f'{路径}.initialDelayMs 不能大于 maxDelayMs')
     if isinstance(次数,bool) or not isinstance(次数,int) or 次数<1:
         raise MCP错误(f'{路径}.maxAttempts 必须是正整数')
-    return 重连策略(配置.get('enabled',默认重连策略.启用),初始,上限,次数)
+    启用=配置['enabled'] if 'enabled' in 配置 else 默认重连策略.启用
+    return 重连策略(启用,初始,上限,次数)
 
 
-def 校验延迟(路径,值):
+def 校验延迟(路径:str,值:object):
     '延迟必须是不超过定时器上限的正有限数'
     if isinstance(值,bool) or not isinstance(值,(int,float)) or not math.isfinite(值) or 值<=0 or 值>定时器延迟上限毫秒:
         raise MCP错误(f'{路径} 必须是不超过 {定时器延迟上限毫秒} 的正数')
@@ -96,16 +102,16 @@ class 连接状态:
     落定:threading.Event=None
     指令:str=''
 
-    def 仍是当前(自身,世代对象):
+    def 仍是当前(自身,世代对象:世代)->bool:
         '只有还没拆除、而且仍是当前这一代，才可以改状态'
         return (not 自身.已拆) and 自身.当前 is 世代对象
 
 
-def 启动连接(上下文,配置,策略):
+def 启动连接(上下文:上下文,配置:dict,策略:重连策略)->连接句柄:
     '为一台 MCP 服务器守着连接。阻塞的连接放在后台线程，工具同步用锁排成一列'
     标签='mcp-client('+配置['serverName']+')'
     拆除不完整消息=f'{标签}：拆除时没能确认传输已关闭，服务器可能没有关干净'
-    最大指令字节=配置.get('maxInstructionBytes',默认最大指令字节)
+    最大指令字节=配置['maxInstructionBytes'] if 'maxInstructionBytes' in 配置 else 默认最大指令字节
     登记选项={
         'registrationFailure':'contain',
         'serverName':配置['serverName'],
@@ -116,7 +122,7 @@ def 启动连接(上下文,配置,策略):
     同步锁=threading.Lock()
     状态=连接状态(注销表={},落定=threading.Event())
 
-    def 排队同步(世代对象,同步选项):
+    def 排队同步(世代对象:世代,同步选项:dict):
         '同一时间只同步一次。这一代已经换掉就跳过'
         with 同步锁:
             if not 状态.仍是当前(世代对象):
@@ -167,13 +173,13 @@ def 启动连接(上下文,配置,策略):
                 return
             状态.落定=连接世代(登记选项)
 
-        取消=排期(延迟 if 延迟>0 else 1,到期)#排期不接受非正延迟
+        取消=线程调度器.排期(延迟 if 延迟>0 else 1,到期)#排期不接受非正延迟
         if 状态.重连序号==代号:
             状态.重连取消=取消
         else:
             取消()
 
-    def 关闭世代(世代对象):
+    def 关闭世代(世代对象:世代)->bool:
         '关掉会话和传输，返回是否确认关闭'
         try:
             if 世代对象.会话 is not None:
@@ -186,12 +192,12 @@ def 启动连接(上下文,配置,策略):
             threading.Event().wait(世代关闭超时毫秒/1000)
             return False
 
-    def 连接世代(同步选项):
+    def 连接世代(同步选项:dict)->threading.Event:
         '连上一次，并做第一次工具同步。调用立刻返回一个在完成时被置位的事件'
         本次落定=threading.Event()
         世代对象=世代()
 
-        def 关闭已落定(已确认关闭):
+        def 关闭已落定(已确认关闭:bool):
             '关掉之后，仍是这一代才决定重连还是停'
             if not 状态.仍是当前(世代对象):
                 return
@@ -202,7 +208,7 @@ def 启动连接(上下文,配置,策略):
                 return
             安排重连()
 
-        def 连接失败(错误):
+        def 连接失败(错误:BaseException):
             '记下第一次错误，关掉这一代，再决定要不要重连'
             if 状态.首错 is None:
                 状态.首错=错误
@@ -219,19 +225,22 @@ def 启动连接(上下文,配置,策略):
             if 状态.失败次数>0:
                 上下文.日志.信息(标签+': reconnected and re-synced tools (attempt '+str(状态.失败次数)+'/'+str(策略.最大尝试次数)+')')
 
-        def 发请求(载荷):
+        def 发请求(载荷:dict)->dict:
             '把 JSON-RPC 方法名落到 SDK 调用，结果收成 dict'
             会话=世代对象.会话
-            方法=载荷.get('method')
+            方法=载荷['method'] if 'method' in 载荷 else None
             if 方法=='tools/call':
                 return 调用工具(会话,载荷['params'])
             if 方法=='tools/list':
-                return 列出工具(会话,载荷.get('params'))
+                return 列出工具(会话,载荷['params'] if 'params' in 载荷 else None)
             raise MCP错误(f'{标签}：未知的请求方法 {方法}')
 
         世代对象.请求=发请求
         状态.当前=世代对象
-        状态.关闭当前=lambda: 关闭世代(世代对象)
+        def 关闭这一代()->bool:
+            '关掉当前这一代'
+            return 关闭世代(世代对象)
+        状态.关闭当前=关闭这一代
 
         def 尝试连接():
             '后台线程里连接并做第一次同步'
@@ -263,7 +272,7 @@ def 启动连接(上下文,配置,策略):
         threading.Thread(target=尝试连接,daemon=True).start()
         return 本次落定
 
-    def 就绪():
+    def 就绪()->就绪结果:
         '阻塞到第一次连接尝试结束，返回空字典表示成功'
         状态.落定.wait()
         if 状态.当前 is not None and 状态.最近连通 is not None:
@@ -287,18 +296,18 @@ def 启动连接(上下文,配置,策略):
         状态.落定.wait()
         注销全部工具()
 
-    def 读指令():
+    def 读指令()->str:
         '读最近一次连上时的服务器指令'
         return 状态.指令
 
-    def 资源请求(请求,执行):
+    def 资源请求(请求:dict,执行:object)->object:
         '经当前这一代转发 MCP 资源请求。执行 由资源层原样传下来'
         世代对象=状态.当前
         if 世代对象 is None or 状态.最近连通 is None:
             raise MCP错误(f'{标签}：服务器已断开')
         方法=请求['method']
         会话=世代对象.会话
-        游标=请求.get('cursor')
+        游标=请求['cursor'] if 'cursor' in 请求 else None
         if 方法=='resources/list':
             return _带游标(会话.list_resources,游标)
         if 方法=='resources/templates/list':
@@ -311,12 +320,12 @@ def 启动连接(上下文,配置,策略):
     return 连接句柄(就绪,拆除,读指令,资源通道(资源请求))
 
 
-def _带游标(方法,游标):
+def _带游标(方法:可调用,游标:object)->object:
     'SDK 的列表方法不接受空游标，省略时不能传参'
     return 方法() if 游标 is None else 方法({'cursor':游标})
 
 
-def 调用工具(会话,参数):
+def 调用工具(会话:object,参数:dict)->dict:
     'tools/call 结果收成规范 dict'
     结果=会话.call_tool(参数['name'],参数['arguments'])
     规范={'content':结果.content,'isError':结果.isError}
@@ -325,9 +334,9 @@ def 调用工具(会话,参数):
     return 规范
 
 
-def 列出工具(会话,参数):
+def 列出工具(会话:object,参数:dict|None)->dict:
     'tools/list 结果收成规范 dict。参数缺席表示首页'
-    列出=_带游标(会话.list_tools,None if 参数 is None else 参数.get('cursor'))
+    列出=_带游标(会话.list_tools,None if 参数 is None or 'cursor' not in 参数 else 参数['cursor'])
     工具列表=[]
     for 工具 in 列出.tools:
         工具项={'name':工具.name,'inputSchema':工具.inputSchema}

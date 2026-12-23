@@ -1,4 +1,5 @@
-from pywebbridge.元素 import button,span
+from __future__ import annotations
+from pywebbridge.元素 import button,span,元素
 from ..ui_基础界面组件 import 文件类型字形
 from ..ui_基础界面组件 import 组件
 from ..ui_侧边栏_右侧 import 页签变了
@@ -13,7 +14,7 @@ class 文件标题(组件):
     必需份额=('页签',)
     __监听事件__=(页签变了,)#页签标题变了就重算
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '文件夹字形与标题文字。根不产生额外盒子'
         信息=自身.属性['页签'].读()
         签=信息['tab']
@@ -24,6 +25,6 @@ class 文件标题(组件):
         return span({'data-dsh-css':样式模块,'style':'display:contents'},图,span({},文))
 
 
-def 挂上文件标题(属性):
+def 挂上文件标题(属性:dict)->文件标题:
     '槽位入口'
     return 文件标题(属性)

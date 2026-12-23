@@ -1,4 +1,5 @@
 '被点中的目标按 JSON 比较，不看对象键的插入顺序'
+from __future__ import annotations
 import json
 
 __all__=['菜单目标键']
@@ -6,9 +7,9 @@ __all__=['菜单目标键']
 编码json=json.dumps
 
 
-def 菜单目标键(目标):
+def 菜单目标键(目标:object)->str:
     '把捕获到的目标收成稳定文本。嵌套对象的键按字母序'
-    def 整理(值):
+    def 整理(值:object)->object:
         '对象键排序，数组保持顺序，其余原样'
         if type(值) is dict:
             有序={}

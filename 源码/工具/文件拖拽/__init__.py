@@ -1,4 +1,5 @@
 '导出文件命名、浏览器传输令牌类型，以及原生的字节或资源请求。句柄与请求身份是字符串，铸造时走标识构造，本包不另定义品牌'
+from __future__ import annotations
 import mimetypes
 import re#模块层编译一次
 from typing import Literal,NotRequired,Protocol,TypedDict
@@ -40,23 +41,23 @@ class 桌面文件拖拽(Protocol):
     '原生文件操作；任何请求都不接受渲染进程的原始文件系统路径。句柄与请求身份交给标识构造'
 
     #这些操作只是宿主要实现的声明，本包没有文件句柄可以执行
-    def 准备(自身,来源,请求身份):
+    def 准备(自身,来源:桌面字节来源|桌面资源来源,请求身份:str)->str|None:
         '准备字节或可核验资源。返回标识构造标记过的句柄；资源需要字节拷贝时没有返回'
         raise NotImplementedError('桌面文件拖拽由宿主实现')
 
-    def 取消(自身,请求身份):
+    def 取消(自身,请求身份:str):
         '取消未完成的准备并释放尚未使用的资源'
         raise NotImplementedError('桌面文件拖拽由宿主实现')
 
-    def 开始(自身,句柄):
+    def 开始(自身,句柄:str)->bool:
         '已准备的文件开始拖放。操作系统接受则为真'
         raise NotImplementedError('桌面文件拖拽由宿主实现')
 
-    def 释放(自身,句柄):
+    def 释放(自身,句柄:str):
         '释放未使用的准备；操作系统已交付的临时文件有一段有界的读取宽限'
         raise NotImplementedError('桌面文件拖拽由宿主实现')
 
-def 按字节截断(文本,字节数):
+def 按字节截断(文本:str,字节数:int)->str:
     '按 UTF-8 字节留下前缀，切点落在字符边界'
     结果=[]
     剩余=字节数
@@ -68,7 +69,7 @@ def 按字节截断(文本,字节数):
         剩余-=长度
     return ''.join(结果)
 
-def 首选后缀(声明):
+def 首选后缀(声明:str)->str|None:
     '声明类型的首选后缀，不含点；未知类型没有后缀'
     if 声明=='':
         return None
@@ -79,7 +80,7 @@ def 首选后缀(声明):
         return 扩展[1:]
     return 扩展
 
-def 后缀兼容(声明,后缀):
+def 后缀兼容(声明:str,后缀:str)->bool:
     '现有后缀是否属于该声明类型的已知后缀'
     if 声明=='' or 后缀=='':
         return False
@@ -91,7 +92,7 @@ def 后缀兼容(声明,后缀):
             return True
     return False
 
-def 解析拖拽文件名(请求):
+def 解析拖拽文件名(请求:拖拽文件名)->str:
     """解析一个平台安全的导出文件名。显式后缀优先；兼容的已有后缀保留。
     已知冲突按声明的 MIME 替换；未知 MIME 不拒绝调用方给出的名称。
     只在需要时补 MIME 后缀"""

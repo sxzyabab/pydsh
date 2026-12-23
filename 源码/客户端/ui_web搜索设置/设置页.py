@@ -1,4 +1,5 @@
 '网页搜索设置页：摘要一行说明，其余视图画共享设置表单'
+from __future__ import annotations
 from ..ui_基础界面组件 import 密钥字段,取值字段
 from ..ui_基础界面组件 import 插件设置页
 
@@ -9,31 +10,31 @@ class 网页搜索设置(插件设置页):
     '网页搜索提供方的设置页：密钥、接口地址、单次请求最多搜索次数'
     必需份额=('view','表单','edit','resetField','discard','save')
 
-    def 摘要句(自身):
+    def 摘要句(自身)->str:
         '摘要视图那一句说明'
         return '设置 DeepSeek 的搜索提供方。'
 
-    def 声明字段(自身,状态):
+    def 声明字段(自身,状态:dict)->tuple:
         '表单视图里的三个字段。密钥、地址与次数各一份'
         已配=状态['apiKeyConfigured']
 
-        def 改密钥(文):
+        def 改密钥(文:str):
             '把失焦后的密钥草稿交给暂存'
             自身.属性['edit']('apiKey',文)
 
-        def 改地址(文):
+        def 改地址(文:str):
             '把失焦后的接口地址交给暂存'
             自身.属性['edit']('baseURL',文)
 
-        def 复地址():
+        def 复地址()->str:
             '恢复接口地址默认，返回该写回输入框的文本'
             return 自身.属性['resetField']('baseURL')
 
-        def 改次数(文):
+        def 改次数(文:str):
             '把失焦后的搜索次数交给暂存'
             自身.属性['edit']('maxUses',文)
 
-        def 复次数():
+        def 复次数()->str:
             '恢复搜索次数默认，返回该写回输入框的文本'
             return 自身.属性['resetField']('maxUses')
         地址=状态['baseURL']

@@ -1,8 +1,9 @@
 '分区列表末行的折叠控件'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,span,text
 from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 图标上chevron14,图标下chevron14
+from ..ui_基础界面组件 import 具名图标
 
 __all__=['面板折叠','折叠规格','读折叠规格']
 
@@ -20,7 +21,7 @@ class 折叠规格:
     切换折叠:object
 
 
-def 读折叠规格(属性):
+def 读折叠规格(属性:dict)->折叠规格:
     '把工厂份额读成规格。只读一次'
     展开=属性.get('expanded') is True
     标签=''
@@ -36,13 +37,13 @@ def 读折叠规格(属性):
 class 面板折叠(组件):
     '展开或收起列表里被挡住的行。行是根，箭头与文字在一颗按钮里'
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '箭头在前、文字在后的一颗按钮；行样式由面板样式表选中根'
         规格=读折叠规格(自身.属性)
         if 规格.展开 is True:
-            图=图标上chevron14({})
+            图=具名图标.上chevron14({})
         else:
-            图=图标下chevron14({})
+            图=具名图标.下chevron14({})
         return div({'data-session-panel-row':'fold'},
             button({
                 'type':'button',
@@ -53,7 +54,7 @@ class 面板折叠(组件):
             },span({'data-row-part':'icon','aria-hidden':'true'},图),
                 span({'data-row-part':'content'},text(规格.标签))))
 
-    def 切换(自身,事件=None):
+    def 切换(自身,事件:object|None=None):
         '交给调用方。没有回调就什么都不做'
         回调=读折叠规格(自身.属性).切换折叠
         if 回调 != None:

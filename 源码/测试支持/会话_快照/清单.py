@@ -1,3 +1,4 @@
+from __future__ import annotations
 import os,re
 import yaml
 from .异常 import 会话快照错误
@@ -14,40 +15,40 @@ __all__=['解析快照清单','写入当前会话夹具']#仅中文公开名
 名称模式=re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*\Z',re.ASCII)#kebab-case 名
 环境名模式=re.compile(r'^[A-Z][A-Z0-9_]*\Z',re.ASCII)
 
-def 写入当前会话夹具(清单,模式):
+def 写入当前会话夹具(清单:dict,模式:str)->bool:
     '一次运行是否为本场景写入当前写入器的 Session fixture'
     return 模式!='replay' and 'session' not in 清单 and 'sessionFormat' not in 清单#非回放且自有且无钉住历史
-def 要求映射(值,标签):
+def 要求映射(值:object,标签:str)->dict:
     '值必须为映射'
     if not isinstance(值,dict):
         raise 会话快照错误(f'{标签} must be a mapping')
     return 值
 
-def 精确键集(值,允许,标签):
+def 精确键集(值:dict,允许:object,标签:str):
     '拒绝未知字段'
     未知=sorted(键 for 键 in 值 if 键 not in 允许)
     if 未知:
         raise 会话快照错误(f"{标签} has unknown field(s): {', '.join(未知)}")
 
-def 要求名(值,标签):
+def 要求名(值:object,标签:str)->str:
     '要求 lower-kebab-case 名'
     if not isinstance(值,str) or not 名称模式.match(值):
         raise 会话快照错误(f'{标签} must be a lower-kebab-case name')
     return 值
 
-def 要求场景源(值,标签):
+def 要求场景源(值:object,标签:str)->str:
     '要求 kebab 路径段'
     if not isinstance(值,str) or not all(名称模式.match(段) for 段 in 值.split('/')):
         raise 会话快照错误(f'{标签} 必须是小写短横线名称，或相对语料库的路径')
     return 值
 
-def 要求正整数索引(值,标签):
+def 要求正整数索引(值:object,标签:str)->list:
     '要求唯一正整数数组'
     if not isinstance(值,list) or any(not isinstance(项,int) or isinstance(项,bool) or 项<1 for 项 in 值) or len(set(值))!=len(值):
         raise 会话快照错误(f'{标签} 必须是互异正整数组成的数组')
     return list(值)
 
-def 解析快照清单(源,路径='snapshot.yml'):
+def 解析快照清单(源:str,路径:str='snapshot.yml')->dict:
     '解析一份 snapshot.yml，不接纳未知字段'
     try:
         解析=yaml.safe_load(源)
@@ -183,7 +184,7 @@ def 解析快照清单(源,路径='snapshot.yml'):
             值=要求映射(根['sessionFormat'],'manifest.sessionFormat')
             精确键集(值,['version','coverage'],'manifest.sessionFormat')
             if not isinstance(值.get('version'),int) or isinstance(值['version'],bool) or 值['version']<0:
-                raise 会话快照错误('manifest.sessionFormat.version 必须是非负安全整数')
+                raise 会话快照错误('manifest.sessionFormat.version 必须是非负整数')
             覆盖=值.get('coverage')
             if (not isinstance(覆盖,list) or len(覆盖)==0
                 or any(not isinstance(项,str) or 项 not in 合法会话格式覆盖 for 项 in 覆盖)

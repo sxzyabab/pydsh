@@ -1,9 +1,14 @@
 '同一会话和路径共用一条宿主 changes 流，再扇出给打开的文件'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 import json,threading
 from collections import deque
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ...基础设施.通用工具 import 路径转正斜杠
 from .远程 import 解析工作区文件作用域
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['变更供给']
 
@@ -15,7 +20,7 @@ class 待发通知:
 
 class 跟随者:
     '一个跟随者的有序通知，由消费方拉取'
-    def __init__(自身,离开):
+    def __init__(自身,离开:可调用):
         '记下注销回调'
         自身._离开=离开
         自身._待发=deque()
@@ -26,7 +31,7 @@ class 跟随者:
         自身._就绪值=False
         自身._就绪锁=threading.Lock()#只结算一次就绪
 
-    def 绑定(自身,绝对路径):
+    def 绑定(自身,绝对路径:str):
         '选定排队和以后变更所用的宿主路径'
         自身._宿主键=路径转正斜杠(绝对路径)
 
@@ -38,7 +43,7 @@ class 跟随者:
             自身._就绪值=True
             自身._就绪事件.set()
 
-    def 推入(自身,通知,键):
+    def 推入(自身,通知:dict,键:str):
         '排队一则通知。键是归一后的宿主路径'
         with 自身._条件:#与拉取互斥
             自身._待发.append(待发通知(键,通知))
@@ -58,7 +63,7 @@ class 跟随者:
         '即使消费方还没开始拉取也注销'
         自身._离开()
 
-    def 就绪(自身):
+    def 就绪(自身)->bool:
         '阻塞到宿主确认，或本跟随者在确认前结束'
         自身._就绪事件.wait()
         return 自身._就绪值
@@ -82,7 +87,7 @@ class 跟随者:
 
 class 会话供给:
     '一个会话加一条请求路径的流和跟随者'
-    def __init__(自身,上下文,会话标识,路径,前任,关闭后):
+    def __init__(自身,上下文:上下文,会话标识:str,路径:str,前任:object,关闭后:可调用):
         '记下本树上下文。泵要等调用方把它放进活表后再启动'
         自身._上下文=上下文
         自身._会话标识=会话标识
@@ -100,7 +105,7 @@ class 会话供给:
         '活表已经记下这一条之后再开始消费'
         threading.Thread(target=自身._跑, daemon=True).start()
 
-    def 加入(自身,跟随者):
+    def 加入(自身,跟随者:跟随者):
         '宿主路径还不知道时就登记'
         with 自身._锁:
             自身._跟随者集合.add(跟随者)
@@ -108,7 +113,7 @@ class 会话供给:
         if 已启动:
             跟随者.启动()
 
-    def 移除(自身,跟随者):
+    def 移除(自身,跟随者:跟随者):
         '注销。最后一个离开就拆掉流'
         with 自身._锁:
             自身._跟随者集合.discard(跟随者)
@@ -132,7 +137,7 @@ class 会话供给:
             作用域=解析工作区文件作用域(自身._上下文,自身._会话标识)
             if 作用域 is None:
                 return
-            for 帧 in 自身._上下文.获取服务('workspaceFiles').changes(作用域,自身._路径,None):
+            for 帧 in 自身._上下文.获取服务('workspaceFiles').跟随变更(作用域,自身._路径,None):
                 if 帧['kind']=='ready':
                     #第一条 ready 只放行，之后的要求重新 stat
                     with 自身._锁:
@@ -177,13 +182,13 @@ class 会话供给:
 
 class 变更供给:
     '按会话和路径共享宿主工作区文件变更流'
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '上下文供 workspaceFiles 与 sessions'
         自身._上下文=上下文
         自身._会话表={}
         自身._关闭中={}#还在关闭的泵
 
-    def 跟随(自身,会话标识,路径,信号):
+    def 跟随(自身,会话标识:str,路径:str,信号:object)->跟随者:
         '调用时就登记，不是等到第一次拉取。先等就绪为真，再绑定 stat 的绝对路径'
         供给=自身._获取或建立供给(会话标识,路径)
         已离开=False#离开只跑一次
@@ -208,7 +213,7 @@ class 变更供给:
         for 完成 in list(自身._关闭中.values()):#当前这一批
             完成.wait()
 
-    def _获取或建立供给(自身,会话标识,路径):
+    def _获取或建立供给(自身,会话标识:str,路径:str)->会话供给:
         '获取或建立这一会话和路径的供给'
         供给键=json.dumps([会话标识,路径],ensure_ascii=False,separators=(',',':'))#同一目标同一条
         现存供给=自身._会话表.get(供给键)
@@ -216,7 +221,7 @@ class 变更供给:
             return 现存供给
         前任=自身._关闭中.get(供给键)#可能还在关
 
-        def 关闭后(泵完):
+        def 关闭后(泵完:object):
             '从活表摘掉，后继要等泵结束'
             自身._会话表.pop(供给键,None)
             追踪=threading.Event()#后继等这个

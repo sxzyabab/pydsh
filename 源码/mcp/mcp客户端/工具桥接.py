@@ -1,10 +1,16 @@
 '工具桥接：发现 MCP 工具，以确定性的服务器限定公开名注册到框架工具运行时，并在服务器工具列表变化时再同步'
+from __future__ import annotations
 import re
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ...基础设施.通用工具 import 紧凑json编码,摘要十六进制,严格解码base64
 from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...内核.工具 import 断言受支持json模式
+from ...内核.工具 import 模式校验工具
 from ...附件.附件 import 图像准入错误
 from .异常 import MCP错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...附件.附件 import 附件插件
 
 __all__=['公开工具名','同步工具']
 
@@ -14,7 +20,7 @@ __all__=['公开工具名','同步工具']
 图像媒体类型=('image/png','image/jpeg','image/webp','image/gif')
 规范base64=re.compile(r'^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\Z')
 
-def 公开工具名(服务器名,原始名):
+def 公开工具名(服务器名:str,原始名:str)->str:
     '由服务器名与原始工具名生成确定性公开名；干净时为 mcp__<server>__<raw>'
     拼接='mcp__'+服务器名+'__'+原始名
     归一=非法名字符.sub('_',拼接,count=0)
@@ -24,16 +30,16 @@ def 公开工具名(服务器名,原始名):
     前缀预算=公开名最大长度-哈希长度-1
     return 归一[:前缀预算]+'_'+摘要
 
-def 无缓存列出工具(客户端,游标=None):
+def 无缓存列出工具(客户端:object,游标:object=None)->dict:
     '列出工具且不改动 SDK 每页输出校验器缓存。客户端为当前世代'
     if 游标 is None:
         return 客户端.请求({'method':'tools/list'})
     return 客户端.请求({'method':'tools/list','params':{'cursor':游标}})
-def 无缓存调用工具(客户端,原始名,参数):
+def 无缓存调用工具(客户端:object,原始名:str,参数:object)->object:
     '调用工具且不让 SDK 预先校验桥接可能不支持的输出模式'
     return 客户端.请求({'method':'tools/call','params':{'name':原始名,'arguments':参数}})
 
-def 服务器声明工具(客户端):
+def 服务器声明工具(客户端:object)->bool:
     '远程：capabilities.tools 缺席则不同步工具表'
     if 客户端.会话 is None:
         return True
@@ -42,7 +48,7 @@ def 服务器声明工具(客户端):
         return False
     return 能力.tools is not None
 
-def 同步工具(客户端,上下文,选项,上一代):
+def 同步工具(客户端:object,上下文:上下文,选项:dict,上一代:dict)->dict:
     '两阶段交换：先获取并构建下一代定义，成功后再拆除上一代并注册本代'
     服务器名=选项['serverName']
     定义表={}
@@ -61,7 +67,7 @@ def 同步工具(客户端,上下文,选项,上一代):
         执行块=工具['execution'] if 'execution' in 工具 else None
         执行支持=执行块['taskSupport'] if 执行块 is not None and 'taskSupport' in 执行块 else None
         原始名=工具['name']
-        def 调(参数,执行上下文,原始=原始名):
+        def 调(参数:object,执行上下文:object,原始:str=原始名)->object:
             '用原始名发出 tools/call'
             return 无缓存调用工具(客户端,原始,参数)
         定义表[公开名]=创建mcp工具定义(上下文,{
@@ -91,7 +97,7 @@ def 同步工具(客户端,上下文,选项,上一代):
     return 本代
 
 
-def 列出全部工具(客户端,服务器名):
+def 列出全部工具(客户端:object,服务器名:str)->list:
     '跟完 tools/list 的续页，返回去重后的全部工具'
     工具列表=[]
     见过的游标=set()
@@ -106,19 +112,19 @@ def 列出全部工具(客户端,服务器名):
             raise MCP错误(f'mcp-client（{服务器名}）：服务器重复了 tools/list 的续页游标，工具列表无效')
         见过的游标.add(游标)
 
-def 受支持输出模式(候选):
+def 受支持输出模式(候选:object)->object|None:
     '保留受支持的已声明模式；不受支持的 MCP 词表退回无模式'
     if 候选 is None:
         return None
     try:
-        断言受支持json模式(候选)
+        模式校验工具.断言受支持(候选)
         return 候选
     except Exception:
         return None
 
-def 构建输出(原始名,结构化模式):
+def 构建输出(原始名:str,结构化模式:object)->dict:
     '构建规范结果模式以及现有 Native 文本投影'
-    def 渲染(_参数,结果值):
+    def 渲染(_参数:object,结果值:dict)->list:
         '抽出文本成单个文本块'
         内容=结果值['content'] if 'content' in 结果值 else []
         return [{'type':'text','text':抽出文本(内容,原始名)}]
@@ -138,7 +144,7 @@ def 构建输出(原始名,结构化模式):
         'render':渲染,
     }
 
-def 创建mcp工具定义(上下文,选项):
+def 创建mcp工具定义(上下文:上下文,选项:dict)->dict:
     '把上游 MCP 工具接到规范值与耐久图像内容。登记、寿命、期限与传输由调用方持有。'
     最终器=创建内容最终器()
     return {
@@ -151,9 +157,9 @@ def 创建mcp工具定义(上下文,选项):
         'finalizeContent':最终器,
     }
 
-def 创建内容最终器():
+def 创建内容最终器()->可调用:
     '仅在执行值与回退内容仍是本代投影时替换为图像富化内容'
-    def 最终内容(执行,结果):
+    def 最终内容(执行:object,结果:dict)->object:
         '规范结果上的内容投影。执行是工具执行对象，结果为物化字典'
         投影=获取内部数据(执行,'工具桥接.投影',None)
         if 投影 is None:
@@ -168,11 +174,11 @@ def 创建内容最终器():
         return 投影['content']
     return 最终内容
 
-def 创建执行器(上下文,选项):
+def 创建执行器(上下文:上下文,选项:dict)->可调用:
     '调用方持有的原始结果回调，再准备规范内容'
     原始名=选项['rawName']
     要求任务式=选项['taskRequired'] if 'taskRequired' in 选项 else False
-    def 执行(参数,执行上下文):
+    def 执行(参数:object,执行上下文:object)->dict:
         '调用 MCP 工具并把结果规范成 content/structuredContent'
         if 要求任务式:
             raise MCP错误(f'工具「{原始名}」要求按任务执行，这个桥接不支持')
@@ -202,14 +208,14 @@ def 创建执行器(上下文,选项):
         return 规范
     return 执行
 
-def 含图像(内容):
+def 含图像(内容:list)->bool:
     '未信任的 MCP 内容数组是否含声明的图像块'
     for 内容块 in 内容:
         if isinstance(内容块,dict) and 'type' in 内容块 and 内容块['type']=='image':
             return True
     return False
 
-def 解码图像(图像块):
+def 解码图像(图像块:dict)->dict:
     '解码一帧投影图像，不接受 base64 别名。块为 dict'
     媒体=图像块['mimeType'] if 'mimeType' in 图像块 else None
     if 媒体 not in 图像媒体类型:
@@ -223,7 +229,7 @@ def 解码图像(图像块):
         raise MCP错误('图像数据不是规范的 base64')
     return {'data':字节,'mediaType':媒体}
 
-def 解析图像准入(上下文,执行):
+def 解析图像准入(上下文:上下文,执行:object)->附件插件:
     '解析当前模型路由与耐久存储；需正向图像能力证明'
     附件=上下文.获取服务('attachments')
     if 附件 is None:
@@ -252,12 +258,12 @@ def 解析图像准入(上下文,执行):
         raise MCP错误(f'模型「{模型}」没有声明图像输入')
     return 附件
 
-def 图像诊断(图像块,原因):
+def 图像诊断(图像块:dict,原因:str)->str:
     '未准入图像块的稳定诊断文本。块为 dict'
     媒体=图像块['mimeType'] if 'mimeType' in 图像块 and 图像块['mimeType'] is not None else '未知媒体类型'
     return f'[图像不可用：{媒体}；{原因}；原始图像数据仍可供程序调用方使用]'
 
-def 准备图像投影(上下文,执行,内容,工具名):
+def 准备图像投影(上下文:上下文,执行:object,内容:list,工具名:str)->list:
     '解码、预检并耐久保存一次 MCP 结果的有序图像批次。任一拒绝则全部图像投影为文本'
     解码结果=[]
     校验错误={}
@@ -275,7 +281,7 @@ def 准备图像投影(上下文,执行,内容,工具名):
 
     # 解码有失败就整批改成文本，准入通过后才整批保存
     if len(校验错误)>0:
-        def 无效图(图像块,下标):
+        def 无效图(图像块:dict,下标:int)->dict:
             '校验失败时每张图都投影为文本'
             原因=校验错误[下标] if 下标 in 校验错误 else '同一结果中的另一张图片无效'
             return {'type':'text','text':图像诊断(图像块,原因)}
@@ -284,7 +290,7 @@ def 准备图像投影(上下文,执行,内容,工具名):
         附件=解析图像准入(上下文,执行)
     except MCP错误 as 错误:
         原因=str(错误)
-        def 无准入(图像块,_下标):
+        def 无准入(图像块:dict,_下标:int)->dict:
             '路由或存储未就绪时全部图像投影为文本'
             return {'type':'text','text':图像诊断(图像块,原因)}
         return 投影内容(内容,工具名,无准入)
@@ -293,7 +299,7 @@ def 准备图像投影(上下文,执行,内容,工具名):
         按下标={}
         for 偏移,下标 in enumerate(图像下标):
             按下标[下标]=引用表[偏移]
-        def 已保存(_图像块,下标):
+        def 已保存(_图像块:dict,下标:int)->dict:
             '按原位插入耐久图像引用'
             return {'type':'image','attachment':按下标[下标].组字典()}
         return 投影内容(内容,工具名,已保存)
@@ -302,21 +308,21 @@ def 准备图像投影(上下文,执行,内容,工具名):
             原因='图像准入拒绝了该结果：'+str(错误)
         else:
             原因='持久图像存储拒绝了该结果'
-        def 存储拒绝(图像块,_下标):
+        def 存储拒绝(图像块:dict,_下标:int)->dict:
             '耐久存储拒绝时全部图像投影为文本'
             return {'type':'text','text':图像诊断(图像块,原因)}
         return 投影内容(内容,工具名,存储拒绝)
 
-def 抽出文本(mcp内容,工具名):
+def 抽出文本(mcp内容:list,工具名:str)->str:
     '从 MCP 内容数组抽出文本成单个字符串'
     内容=投影内容(mcp内容,工具名)
     return '\n'.join(文本块['text'] for 文本块 in 内容)
 
-def 默认图像投影(图像块,_下标):
+def 默认图像投影(图像块:dict,_下标:int)->dict:
     '未准入到耐久模型上下文的图像占位'
     return {'type':'text','text':图像诊断(图像块,'此结果未进入持久的模型上下文')}
 
-def 投影内容(mcp内容,工具名,图像=默认图像投影):
+def 投影内容(mcp内容:list,工具名:str,图像:可调用=默认图像投影)->list:
     '把有序 MCP 块投影到核心内容词表。文本游程按换行合并；图像在原位切开'
     投影结果=[]
     文本=[]

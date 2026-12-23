@@ -1,9 +1,9 @@
 '迟到的提问回复：把 user-question-reply 收成问题和答案'
+from __future__ import annotations
 import json
 from dataclasses import dataclass
 from .异常 import 用户提问错误
 from .约定.槽位 import 提问选项,提问问题,提问答案
-from ...内核.会话 import 是否追加表面事件#追加表面
 
 __all__=['问题回复定义','回复答案值','回复数据','读回复问题','回复种类']
 
@@ -24,14 +24,14 @@ class 回复数据:
     答案:tuple
 
 
-def 字(值):
+def 字(值:object)->str|None:
     '只认字符串。别的一律当没有'
     if type(值) is str:
         return 值
     return None
 
 
-def 读回复问题(值):
+def 读回复问题(值:object)->提问问题|None:
     '''回复正文里的一道题。读不懂就返回 None，这一题不显示。
     只认 dict；id 与 question 都必须是字符串，缺一个就整题跳过。
     选项里缺标签的项丢掉；header 与 detail 不是字符串时当没有。'''
@@ -60,7 +60,7 @@ def 读回复问题(值):
     )
 
 
-def 读回复答案(值):
+def 读回复答案(值:object)->提问答案|None:
     '''回复正文里的一条答案。读不懂就返回 None，这一条不显示。
     只认 dict；id 必须是字符串、selected 必须是列表，缺一个就整条跳过。
     选择里不是字符串的项丢掉；custom 不是字符串时按没有。'''
@@ -79,7 +79,7 @@ def 读回复答案(值):
     return 提问答案(编号=编号,选择=tuple(选择),自定义=自定义)
 
 
-def 读回复来源(事件):
+def 读回复来源(事件:dict)->dict|None:
     '持久消息上的提问回复来源。对不上则没有'
     数据=事件['data']
     来源=数据.get('source')
@@ -94,7 +94,7 @@ def 读回复来源(事件):
     return 来源
 
 
-def 回复答案值(数据,编号):
+def 回复答案值(数据:回复数据,编号:str)->list:
     '一道题的展示顺序：先是选中的标签，再是非空白的自定义'
     答案=None#这一题
     for 项 in 数据.答案:
@@ -110,16 +110,16 @@ def 回复答案值(数据,编号):
     return 选中+[自定义]
 
 
-def 匹配(事件):
+def 匹配(事件:dict)->dict|None:
     '只认追加进来的用户消息，而且来源必须是提问回复'
-    if 事件['type']!='user/message' or not 是否追加表面事件(事件):
+    if 事件['type']!='user/message' or 事件.get('surfaceOp')!='append':
         return None
     if 读回复来源(事件) is None:
         return None
     return {'id':str(事件['data']['id']),'role':'start','exclusive':True}#独占这条消息
 
 
-def 模型文本(事件):
+def 模型文本(事件:dict)->str:
     '用户消息里第一段文本。没有就是空串'
     数据=事件['data']
     内容=数据.get('content')
@@ -133,7 +133,7 @@ def 模型文本(事件):
     return ''
 
 
-def 起始(_上下文,匹配结果,*其余):
+def 起始(_上下文:dict,匹配结果:dict,*其余:object)->dict:
     '开节点必须是带回复来源的用户消息。正文不是 JSON 时问题和答案留空'
     事件=匹配结果['event']
     if 事件['type']!='user/message':
@@ -175,12 +175,12 @@ def 起始(_上下文,匹配结果,*其余):
     }
 
 
-def 更新(上下文,*其余):
+def 更新(上下文:dict,*其余:object)->object:
     '迟到回复没有后续更新'
     return 上下文['state']
 
 
-def 建视图(上下文):
+def 建视图(上下文:dict)->dict|None:
     '交给聊天节点的可见数据。还没开出来则没有'
     状态=上下文['state']
     if 状态 is None:

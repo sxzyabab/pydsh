@@ -1,4 +1,6 @@
 'Windows Shell 关联查询与调用；路径是编码数据，绝不是 PowerShell 表达式'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import base64
 
 视窗关联源码=r'''
@@ -199,7 +201,7 @@ public static class DshFileAssociations {
 }
 '''
 
-def 视窗文件应用程序(路径,应用程序,信号,运行):
+def 视窗文件应用程序(路径:str,应用程序:str|None,信号:object,运行:可调用)->str:
     '在 Unicode STA PowerShell 进程中执行 Windows Shell 适配器'
     编码路径=base64.b64encode(路径.encode('utf-8')).decode('ascii')
     编码应用=base64.b64encode((应用程序 or '').encode('utf-8')).decode('ascii')

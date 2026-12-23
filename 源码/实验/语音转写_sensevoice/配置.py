@@ -1,3 +1,4 @@
+from __future__ import annotations
 from ...依赖.schemastery import (
     字符串字段,
     自然数字段,
@@ -39,13 +40,13 @@ __all__=['配置','应用配置']
 
 缺省源=['https://huggingface.co','https://hf-mirror.com']
 
-def 读取配置项(配置值,字段名,缺省):
+def 读取配置项(配置值:dict|None,字段名:str,缺省:object)->object:
     '配置映射缺席用缺省'
     if 配置值 is None or 字段名 not in 配置值 or 配置值[字段名] is None:
         return 缺省
     return 配置值[字段名]
 
-def 应用配置(配置值):
+def 应用配置(配置值:dict|None)->dict:
     '部署期运行时选择'
     return {
         'providerId':读取配置项(配置值,'providerId','sensevoice-local'),

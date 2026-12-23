@@ -1,4 +1,5 @@
 '对一份已校验索引做过滤、模糊匹配和排序'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 import time,unicodedata,threading
 from ....基础设施.通用工具 import 紧凑json编码
@@ -13,12 +14,12 @@ class 搜索命中:
     序号:int
     分数:int
 
-def 是词字符(字符):
+def 是词字符(字符:str)->bool:
     '字母、组合记号或数字'
     类别=unicodedata.category(字符)
     return 类别[:1] in ('L','M','N')
 
-def 是汉字系(字符):
+def 是汉字系(字符:str)->bool:
     '汉字、假名、谚文，以及不空格分词的共用记号'
     码位=ord(字符)
     if 0x1100<=码位<=0x11FF or 0x2E80<=码位<=0x2FDF:#谚文字母或部首
@@ -33,7 +34,7 @@ def 是汉字系(字符):
         return True
     return False
 
-def 搜索词(文本):
+def 搜索词(文本:str)->list:
     'NFKC 后拆成词。汉字系连续段变成二字组并保留末字，其余连续段整段为一个词'
     规范=unicodedata.normalize('NFKC',文本)
     词表=[]
@@ -68,7 +69,7 @@ def 搜索词(文本):
     收下()
     return 词表#尚未小写，匹配时再降
 
-def 变体(文本):
+def 变体(文本:object)->list:
     '本地化文本的每一种语言'
     if 文本 is None:
         return []
@@ -78,7 +79,7 @@ def 变体(文本):
         return [值 for 值 in 文本.values() if isinstance(值,str)]
     return []
 
-def 编辑距离(左词,右词,上限):
+def 编辑距离(左词:str,右词:str,上限:int)->int:
     '有上限的增删改次数；超过上限则返回上限加一'
     if abs(len(左词)-len(右词))>上限:
         return 上限+1
@@ -97,7 +98,7 @@ def 编辑距离(左词,右词,上限):
         上一行=本行
     return 上一行[-1]
 
-def 词可匹配(查询词,索引词):
+def 词可匹配(查询词:str,索引词:str)->bool:
     '前缀，或查询词至少四字时有界编辑距离'
     if 索引词.startswith(查询词):
         return True
@@ -108,13 +109,13 @@ def 词可匹配(查询词,索引词):
 
 class 市场搜索:
     '对一份索引匹配查询。第一次带文本的查询才建词表'
-    def __init__(自身,索引):
+    def __init__(自身,索引:dict):
         '记下已校验索引'
         自身.索引=索引
         自身.引擎=None#词到 (插件序号, 字段权重)
         自身.构建锁=threading.Lock()
 
-    def 选择(自身,选择条件):
+    def 选择(自身,选择条件:dict)->list:
         '选出匹配的插件并排好序'
         插件表=自身.索引['plugins']
         文本=选择条件.get('text') or ''
@@ -138,7 +139,7 @@ class 市场搜索:
             匹配.append(位置)
         return [插件表[位置] for 位置 in 自身.排序(匹配,选择条件['sort'],得分)]
 
-    def 搜索(自身,文本):
+    def 搜索(自身,文本:str)->list:
         '确保词表已建，再按 AND 匹配'
         if 自身.引擎 is None:
             with 自身.构建锁:
@@ -167,14 +168,14 @@ class 市场搜索:
             结果.append(搜索命中(序号,分数))
         return 结果
 
-    def 构建(自身):
+    def 构建(自身)->dict:
         '名称与标题权重 3，关键词 2，其余 1'
         元数据=自身.索引['metadata']
         分类表=元数据.get('categories') or {}
         标签声明=元数据.get('labels') or {}
         引擎={}
 
-        def 放入(词语,序号,权重):
+        def 放入(词语:str,序号:int,权重:int):
             '小写后记入'
             小写词=词语.lower()
             if 小写词=='':
@@ -207,20 +208,20 @@ class 市场搜索:
                 time.sleep(0)
         return 引擎
 
-    def 排序(自身,位置表,排序,得分):
+    def 排序(自身,位置表:list,排序:dict,得分:dict)->list:
         '按种类重排位置。相同则保持索引顺序'
         种类=排序['kind']
         if 种类=='index':
             return list(位置表)
         if 种类=='relevance':
-            def 相关键(位置):
+            def 相关键(位置:int)->tuple:
                 '分数高的在前，分数相同按索引位置'
                 return (-(得分.get(位置) or 0),位置)
             return sorted(位置表,key=相关键)
         if 种类=='published' or 种类=='key':
             方向=1 if 排序.get('direction')=='asc' else -1
 
-            def 取值(位置):
+            def 取值(位置:int)->object:
                 '排序值；没有则为 None，排在最后'
                 插件=自身.索引['plugins'][位置]
                 if 种类=='published':
@@ -230,7 +231,7 @@ class 市场搜索:
                     return 键表[排序['id']]
                 return None
 
-            def 比较键(位置):
+            def 比较键(位置:int)->tuple:
                 'None 在后；有值再按方向'
                 排序值=取值(位置)
                 if 排序值 is None:

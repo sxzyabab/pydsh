@@ -1,14 +1,19 @@
 'file 协议提供方：工作区文件元数据作为结果帧'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from ...工具.工作区路径 import 解析文件地址
 from .异常 import 远程错误
 from .远程 import 读取文件状态
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from .变更供给 import 变更供给 as 变更供给类
 
 __all__=['创建文件资源提供方']
 
 
-def 创建文件资源提供方(上下文,变更供给):
+def 创建文件资源提供方(上下文:上下文,变更供给:变更供给类)->dict:
     '在本树 workspaceFiles 和变更供给上建造 file 提供方。失败是 ok 为假的帧，不往外抛'
-    def 打开(地址,选项):
+    def 打开(地址:str,选项:object):
         '产出元数据帧。地址不是会话文件时先交一帧失败再结束'
         解析=解析文件地址(地址)
         if 解析 is None:

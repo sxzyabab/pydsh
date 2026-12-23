@@ -1,4 +1,6 @@
 '右键与 Shift+F10 的手势。只交出描述属性，不建订阅'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 
 __all__=['创建菜单绑定','菜单位置']
@@ -11,9 +13,9 @@ class 菜单位置:
     纵坐标:int|float
 
 
-def 创建菜单绑定(打开,仍在):
+def 创建菜单绑定(打开:可调用,仍在:可调用)->dict:
     '返回 getTriggerProps。打开收 (目标,位置)；目标可以是对象，也可以是出手势时再取的函数'
-    def 取触发属性(目标,处理器=None):
+    def 取触发属性(目标:object,处理器:dict|None=None)->dict:
         '把右键与按键并进描述属性。已有处理器先跑，它 preventDefault 后不再打开'
         if 处理器 is None:
             处理器={}
@@ -22,7 +24,7 @@ def 创建菜单绑定(打开,仍在):
         已有右键=处理器['上下文菜单时'] if '上下文菜单时' in 处理器 else None
         已有按键=处理器['键按下时'] if '键按下时' in 处理器 else None
 
-        def 展示(事件,横坐标,纵坐标):
+        def 展示(事件:object,横坐标:int|float,纵坐标:int|float):
             '捕获目标后再打开。插件已卸则不动'
             if 事件.defaultPrevented or not 仍在():
                 return
@@ -34,7 +36,7 @@ def 创建菜单绑定(打开,仍在):
                 当前.focus()
             打开(捕获,菜单位置(横坐标,纵坐标))
 
-        def 右键(事件):
+        def 右键(事件:object):
             '坐标为 0,0 时改用触发元素的下沿'
             if callable(已有右键):
                 已有右键(事件)
@@ -48,7 +50,7 @@ def 创建菜单绑定(打开,仍在):
                     return
             展示(事件,横坐标,纵坐标)
 
-        def 按键(事件):
+        def 按键(事件:object):
             'ContextMenu 或 Shift+F10。重复、组合输入、修饰键都不动'
             if callable(已有按键):
                 已有按键(事件)

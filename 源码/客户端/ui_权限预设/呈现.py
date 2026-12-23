@@ -1,4 +1,5 @@
 '权限预设的标识与产品标签'
+from __future__ import annotations
 import re
 
 __all__=[
@@ -11,7 +12,7 @@ __all__=[
 短横线名=re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')#常规预设名的形态，形如 read-only
 
 
-def 展示档位标签(标识,名称):
+def 展示档位标签(标识:str,名称:str)->str:
     '自动审查用中文产品标签，内置档用产品标签，宿主改过名字的按词首大写展开'
     if 标识==自动审查预设:
         return '自动审查'

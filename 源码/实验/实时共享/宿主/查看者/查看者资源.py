@@ -1,21 +1,25 @@
 '查看页要的 index、壳资源和客户端包。字节都从所有者自己的页面服务读'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import base64
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 from urllib.parse import urljoin
 __all__=['读查看者资源']
 
 资源源='http://viewer.invalid/'
 
-def 不可用():
+def 不可用()->dict:
     '页面服务不在'
     return {'status':503,'body':{'error':'viewer-page-unavailable'}}
 
-def 资源回答(内容类型,正文):
+def 资源回答(内容类型:str,正文:object)->dict:
     '正文用普通 base64，好在每一跳上保持 JSON'
     if isinstance(正文,str):
         正文=正文.encode('utf-8')
     return {'status':200,'body':{'contentType':内容类型,'base64':base64.b64encode(bytes(正文)).decode('ascii')}}
 
-def 读查看者资源(上下文,路径,对等):
+def 读查看者资源(上下文:上下文,路径:str,对等:object)->dict:
     'plugins/ 走客户端模块表，其余走网页服务器的资源读取'
     #plugins/ 走客户端模块表
     目标=urljoin(资源源,路径)

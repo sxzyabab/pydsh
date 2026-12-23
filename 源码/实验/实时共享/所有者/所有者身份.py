@@ -1,4 +1,5 @@
 '对话框呈现的所有者身份。读不懂就是 unknown，不靠显示名猜'
+from __future__ import annotations
 import re
 from urllib.parse import parse_qsl,quote,urlencode,urlsplit,urlunsplit
 __all__=['未知所有者身份','读所有者身份','可以创建分享','登录返回地址','所有者登录链接']
@@ -10,7 +11,7 @@ __all__=['未知所有者身份','读所有者身份','可以创建分享','登�
 秘密参数整词={'code','key','sig','apikey'}
 
 
-def 读文本(来源,字段名):
+def 读文本(来源:object,字段名:str)->str|None:
     '非空字符串才算数'
     if not isinstance(来源,dict):
         return None
@@ -20,7 +21,7 @@ def 读文本(来源,字段名):
     return None
 
 
-def 读所有者身份(原文,中继):
+def 读所有者身份(原文:object,中继:str)->dict:
     '宿主直接给状态。不认识的状态，或另一台中继的回答，都不当成已登录'
     #不是对象就 unknown
     if not isinstance(原文,dict):
@@ -60,12 +61,12 @@ def 读所有者身份(原文,中继):
     return 结果
 
 
-def 可以创建分享(状态):
+def 可以创建分享(状态:object)->bool:
     '只有 verified 才让创建'
     return isinstance(状态,dict) and 状态.get('state')=='verified'
 
 
-def 是秘密参数(参数名):
+def 是秘密参数(参数名:str)->bool:
     '参数名像凭据就不许跟着回跳'
     小写=参数名.lower()
     if 秘密参数.search(小写) is not None:
@@ -73,7 +74,7 @@ def 是秘密参数(参数名):
     return 小写 in 秘密参数整词
 
 
-def 登录返回地址(当前):
+def 登录返回地址(当前:str)->str:
     '去掉凭据参数和片段。解析不了就原样返回'
     try:
         网址分段=urlsplit(当前)
@@ -89,7 +90,7 @@ def 登录返回地址(当前):
     return urlunsplit((网址分段.scheme,网址分段.netloc,网址分段.path,urlencode(保留),''))
 
 
-def 所有者登录链接(中继,当前):
+def 所有者登录链接(中继:str,当前:str)->str:
     '中继的验证入口，回跳地址已经去掉凭据'
     基=re.sub(r'/+$','',中继)
     return 基+'/__liveshare/auth/start?returnTo='+quote(登录返回地址(当前),safe='')

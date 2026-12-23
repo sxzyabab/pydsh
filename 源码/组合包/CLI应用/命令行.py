@@ -1,4 +1,5 @@
 '命令行应用的旗标解析：任务位置参数、--session-id、--json 与 --help'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from ...启动.命令行 import 命令
 from ...启动.命令行 import 命令错误
@@ -15,7 +16,7 @@ class 启动载荷:
     会话标识:object
     是否json:bool
 
-    def 成字典(自身):
+    def 成字典(自身)->dict:
         '交给运行器配置前按原键组回；缺席字段不写入'
         结果={'json':自身.是否json}
         if 自身.任务 is not None:
@@ -24,7 +25,7 @@ class 启动载荷:
             结果['sessionId']=自身.会话标识
         return 结果
 
-def 命令行():
+def 命令行()->命令:
     '本应用的命令：任务位置参数、选项与帮助文本'
     return (命令()
         .设置程序名('dsh --profile headless')
@@ -43,7 +44,7 @@ def 命令行():
     )
 
 
-def 请求了json(参数列表):
+def 请求了json(参数列表:list)->bool:
     """原始调用是否点名机器可读流。
     遇 `--` 停止，跳过 `--session-id` 的值
     """
@@ -60,12 +61,12 @@ def 请求了json(参数列表):
     return False
 
 
-def 准备(程序,原始参数):
+def 准备(程序:命令,原始参数:list):
     '解析前先换掉报错出口：点名 --json 时错误也走 JSON 行'
     if not 请求了json(原始参数):#普通调用保持默认报错
         return
 
-    def 错误覆盖(消息):
+    def 错误覆盖(消息:str):
         '写出 JSON 错误事件再抛控制流错误'
         正文=消息[7:] if 消息.startswith('error: ') else 消息
         内部流.标准输出.write(约束json行({'type':'error','message':正文})+'\n')
@@ -74,7 +75,7 @@ def 准备(程序,原始参数):
     程序.报告错误=错误覆盖
 
 
-def 读启动载荷(程序):
+def 读启动载荷(程序:命令)->启动载荷:
     '从已解析的命令读取任务、会话标识与 JSON 旗'
     #`-` 必须单独出现，拼出来的空白任务也拒绝
     位置词=程序.位置词

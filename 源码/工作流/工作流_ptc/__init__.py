@@ -1,20 +1,26 @@
 '经共享沙箱 Node PTC 执行器的工作流编排'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import copy,os,re,uuid,threading
 from dataclasses import dataclass as 数据类
 from ..工作流 import 工作流引擎
 from ..工作流 import 工作流运行身份,工作流结果信息
 from ..工作流 import 工作流脚本解析错误,工作流参数非法,工作流提供方缺失
+from ...沙盒.沙盒策略 import 政策解析请求
+from . import 宿主,元数据,类型,领域
 from .宿主 import ptc工作流运行
 from .元数据 import 校验元数据,元数据到宾客
 from .类型 import 工作者上限,上限到宾客
-from . import 宾客源码,领域
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ..工作流 import 工作流启动请求,工作流结果,工作流智能体信息,工作流智能体结束信息
 
 __all__=[
     'ptc工作流引擎','ptc工作流配置','校验元数据',
     '工作者上限','上限到宾客',
 ]
 
-@数据类
+@数据类(frozen=True)
 class ptc工作流配置:
     '子提供方，以及一次运行的并发、总数、每批条目和同步超时'
     提供方:str
@@ -25,7 +31,7 @@ class ptc工作流配置:
 
 class ptc工作流配置模式:
     '缺省是 spawn、并发按核数、总数 1000、每批 4096、同步 5000 毫秒'
-    def 校验数据(自身,数据=None):
+    def 校验数据(自身,数据:dict|None=None)->ptc工作流配置:
         '缺省当空对象。数字必须是整数，并发允许 0'
         if 数据 is None:
             数据={}
@@ -52,14 +58,14 @@ class ptc工作流配置模式:
 
 元数据语句=re.compile(r'^\s*export\s+const\s+meta\b',re.ASCII)#Claude Code 风格 meta 头
 
-def 断言正文可解析(正文):
+def 断言正文可解析(正文:str):
     """发布工作流运行前只拦 meta 头。
     不做 JS 语法解析
     """
     if 元数据语句.search(正文) is not None:
         raise 工作流脚本解析错误('工作流的 meta 走请求字段 `meta`，不是脚本：请从正文里去掉 `export const meta = {...}` 语句')
 
-def 解析子提供方(上下文,已配置,覆盖):
+def 解析子提供方(上下文:上下文,已配置:str,覆盖:str|None)->str:
     '解析一次运行的子提供方路由'
     提供方=已配置 if 覆盖 is None else 覆盖
     if len(提供方)==0 or 提供方!=提供方.strip():
@@ -68,17 +74,17 @@ def 解析子提供方(上下文,已配置,覆盖):
         raise 工作流提供方缺失('没有为 "'+提供方+'" 登记子智能体提供方')
     return 提供方
 
-def 解析最大总智能体(请求值,天花板):
+def 解析最大总智能体(请求值:object,天花板:int)->int:
     '相对引擎部署天花板解析一次运行的总子上限'
     if 请求值 is None:
         return 天花板
     if type(请求值) is bool or type(请求值) is not int or 请求值<1:
-        raise 工作流参数非法('workflow 的 maxTotalAgents 必须是正安全整数')
+        raise 工作流参数非法('workflow 的 maxTotalAgents 必须是正整数')
     if 请求值>天花板:
         raise 工作流参数非法('workflow 的 maxTotalAgents '+str(请求值)+' 超过引擎上限 '+str(天花板))
     return 请求值
 
-def 可用并行度():#availableParallelism
+def 可用并行度()->int:#availableParallelism
     '可用 CPU 并行度，至少 1'
     核=os.cpu_count()
     if 核 is None or 核<1:
@@ -90,14 +96,14 @@ class ptc工作流引擎(工作流引擎):
     依赖=['subagents','ptcRuntime','sandboxPolicy','workingDirectory']
     Config=ptc工作流配置模式()
 
-    def __init__(自身,上下文,配置):
+    def __init__(自身,上下文:上下文,配置:ptc工作流配置):
         '加载时拒绝非 TypeScript 的 PTC 提供方'
         super().__init__(上下文)
         if 上下文.ptcRuntime.语言()!='typescript':
             raise RuntimeError('workflow-ptc 需要 Node TypeScript PTC 运行时')
         自身.配置=配置#加载器已经校验过
 
-    def 启动(自身,请求):
+    def 启动(自身,请求:工作流启动请求)->ptc工作流运行:
         """在沙箱 Node 进程中校验并执行工作流脚本。
         不能开始的请求同步抛工作流错误；一旦返回运行，失败写进结果的停止原因，由取结果交回
         """
@@ -121,16 +127,16 @@ class ptc工作流引擎(工作流引擎):
         运行上下文=自身.ctx#捕获服务，卸载后仍可用
         class 观察器:
             '把执行进度投影成 workflow/* 事件'
-            def 阶段(自身,标题):
+            def 阶段(自身,标题:object):
                 '发出 workflow/phase'
                 引擎.发出工作流事件('workflow/phase',信息,标题)
-            def 日志(自身,消息):
+            def 日志(自身,消息:object):
                 '发出 workflow/log'
                 引擎.发出工作流事件('workflow/log',信息,消息)
-            def 智能体开始(自身,智能体):
+            def 智能体开始(自身,智能体:工作流智能体信息):
                 '发出 workflow/agent-start'
                 引擎.发出工作流事件('workflow/agent-start',信息,智能体)
-            def 智能体结束(自身,智能体):
+            def 智能体结束(自身,智能体:工作流智能体结束信息):
                 '发出 workflow/agent-end'
                 引擎.发出工作流事件('workflow/agent-end',信息,智能体)
         引擎=自身#观察器闭包用
@@ -143,11 +149,11 @@ class ptc工作流引擎(工作流引擎):
             请求.父智能体,
             初始化,
             子提供方,
-            运行上下文.sandboxPolicy.解析({'session':请求.父智能体.session}),
+            运行上下文.sandboxPolicy.解析(政策解析请求(请求.父智能体.session)),
             观察器(),
         )
         自身.发出工作流事件('workflow/start',信息)
-        def 发结束(已结算):
+        def 发结束(已结算:工作流结果):
             'workflow/end 只带结局，不含脚本返回值'
             自身.发出工作流事件('workflow/end',信息,工作流结果信息(已结算.停止原因,已结算.已启动智能体数,已结算.错误))
         def 等结束():

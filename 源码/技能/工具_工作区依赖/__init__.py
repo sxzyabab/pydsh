@@ -1,8 +1,16 @@
+from __future__ import annotations
 import json,os,platform,re,shutil,stat,sys,tempfile,threading
+from collections.abc import Callable as 可调用
+from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from ...基础设施.通用工具 import 紧凑json编码
 from ...依赖.schemastery import 字符串字段
-from ...内核.工具 import 定义工具
+from ...内核.工具 import 工具定义工具
+from . import 异常
 from .异常 import 工作区依赖错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行
 
 __all__=['工具_工作区依赖插件','配置','语法解析主运行时','读取主运行时','工作区依赖路径','解析主运行时','安装主运行时']
 
@@ -17,11 +25,11 @@ __all__=['工具_工作区依赖插件','配置','语法解析主运行时','读
 发行版本形态=re.compile(r'^\d[\w.!+-]*$',re.ASCII)
 摘要形态=re.compile(r'^[a-f0-9]{64}$',re.ASCII)
 
-def 是否版本(版本串):
+def 是否版本(版本串:object)->bool:
     '发行版本串'
     return isinstance(版本串,str) and 版本形态.search(版本串) is not None
 
-def 是否发行表(发行表):
+def 是否发行表(发行表:object)->bool:
     '发行名到版本'
     if not isinstance(发行表,dict):
         return False
@@ -30,7 +38,7 @@ def 是否发行表(发行表):
             return False
     return True
 
-def 当前架构():
+def 当前架构()->str:
     'x64 或 arm64'
     机=platform.machine().lower()
     if 机 in ('x86_64','amd64'):
@@ -39,25 +47,84 @@ def 当前架构():
         return 'arm64'
     return 机
 
-def 语法解析主运行时(运行时记录):
+@数据类(frozen=True)
+class 主运行时清单:
+    '校验后的 runtime.json'
+    桌面版本:str
+    平台名:str
+    架构:str
+    python:str
+    python包:dict
+    载荷摘要:str|None=None
+    node:str|None=None
+    pnpm:str|None=None
+
+    def 转字典(自身)->dict:
+        '落盘与比对用的规范化字典'
+        结果={
+            'desktopVersion':自身.桌面版本,
+            'platform':自身.平台名,
+            'arch':自身.架构,
+            'python':自身.python,
+            'pythonPackages':自身.python包,
+        }
+        if 自身.载荷摘要 is not None:
+            结果['payloadDigest']=自身.载荷摘要
+        if 自身.node is not None:
+            结果['node']=自身.node
+        if 自身.pnpm is not None:
+            结果['pnpm']=自身.pnpm
+        return 结果
+
+@数据类(frozen=True)
+class 工作区依赖路径表:
+    '按平台解析出的解释器与库位置'
+    python:str
+    python包路径:str
+    python发行:dict
+    node:str|None=None
+    node包路径:str|None=None
+    pnpm:str|None=None
+
+    def 转字典(自身)->dict:
+        '工具结果边界的线路字典'
+        结果={
+            'python':自身.python,
+            'pythonPackages':自身.python包路径,
+            'pythonDistributions':自身.python发行,
+        }
+        if 自身.node is not None:
+            结果['node']=自身.node
+        if 自身.node包路径 is not None:
+            结果['nodePackages']=自身.node包路径
+        if 自身.pnpm is not None:
+            结果['pnpm']=自身.pnpm
+        return 结果
+
+def 语法解析主运行时(运行时记录:object)->主运行时清单:
     '校验 runtime.json 并规范化遗留 components'
     #遗留文件把版本放在 components，新文件放在顶层
-    if not isinstance(运行时记录,dict):
+    if type(运行时记录) is not dict:
         raise 工作区依赖错误('主运行时: 元数据无效')
     遗留='components' in 运行时记录
     版本面=运行时记录['components'] if 遗留 else 运行时记录
-    if not isinstance(版本面,dict) or (遗留 and any(组件名 in 运行时记录 for 组件名 in ('python','node','pnpm'))):
+    if type(版本面) is not dict or (遗留 and any(组件名 in 运行时记录 for 组件名 in ('python','node','pnpm'))):
         raise 工作区依赖错误('主运行时: 元数据无效')
 
     #平台、架构、版本和摘要有一项对不上就拒绝
-    桌面版本=运行时记录.get('desktopVersion')
-    平台名=运行时记录.get('platform')
-    架构=运行时记录.get('arch')
-    载荷摘要=运行时记录.get('payloadDigest') if 'payloadDigest' in 运行时记录 else None
-    python=版本面.get('python')
-    node=版本面.get('node') if 'node' in 版本面 else None
-    pnpm=版本面.get('pnpm') if 'pnpm' in 版本面 else None
-    python包=运行时记录.get('pythonPackages') if 'pythonPackages' in 运行时记录 else ({} if 遗留 else None)
+    桌面版本=运行时记录['desktopVersion'] if 'desktopVersion' in 运行时记录 else None
+    平台名=运行时记录['platform'] if 'platform' in 运行时记录 else None
+    架构=运行时记录['arch'] if 'arch' in 运行时记录 else None
+    载荷摘要=运行时记录['payloadDigest'] if 'payloadDigest' in 运行时记录 else None
+    python=版本面['python'] if 'python' in 版本面 else None
+    node=版本面['node'] if 'node' in 版本面 else None
+    pnpm=版本面['pnpm'] if 'pnpm' in 版本面 else None
+    if 'pythonPackages' in 运行时记录:
+        python包=运行时记录['pythonPackages']
+    elif 遗留:
+        python包={}
+    else:
+        python包=None
     if (not isinstance(桌面版本,str) or 桌面版本==''
             or not isinstance(平台名,str) or 平台名 not in 平台表
             or not isinstance(架构,str) or 架构 not in ('x64','arm64')
@@ -80,29 +147,17 @@ def 语法解析主运行时(运行时记录):
         raise 工作区依赖错误('主运行时: 元数据无效')
     if 遗留:
         for 包名 in ('numpy','pandas'):
-            if not 是否版本(版本面.get(包名)):
+            包版本=版本面[包名] if 包名 in 版本面 else None
+            if not 是否版本(包版本):
                 raise 工作区依赖错误('主运行时: 元数据无效')
-            版本=发行.get(包名)
+            版本=发行[包名] if 包名 in 发行 else None
             if 版本 is not None and 版本!=版本面[包名]:
                 raise 工作区依赖错误('主运行时: '+包名+' 发行版本冲突')
 
     #只把认过的字段收成规范化结果
-    结果={
-        'desktopVersion':桌面版本,
-        'platform':平台名,
-        'arch':架构,
-        'python':python,
-        'pythonPackages':python包,
-    }
-    if 载荷摘要 is not None:
-        结果['payloadDigest']=载荷摘要
-    if node is not None:
-        结果['node']=node
-    if pnpm is not None:
-        结果['pnpm']=pnpm
-    return 结果
+    return 主运行时清单(桌面版本,平台名,架构,python,python包,载荷摘要,node,pnpm)
 
-def 读取主运行时(根):
+def 读取主运行时(根:str)->主运行时清单:
     '读并规范化构建元数据，不改源文件'
     文件=open(os.path.join(根,'runtime.json'),'r',encoding='utf-8')
     try:
@@ -111,32 +166,32 @@ def 读取主运行时(根):
         文件.close()
     return 语法解析主运行时(json.loads(文本))
 
-def 工作区依赖路径(根,清单):
+def 工作区依赖路径(根:str,清单:主运行时清单)->工作区依赖路径表:
     '按平台解析解释器与库位置'
     依赖=os.path.join(根,'dependencies')
-    视窗=清单['platform']=='win32'
-    结果={
-        'python':os.path.join(依赖,'python','python.exe') if 视窗 else os.path.join(依赖,'python','bin','python3'),
-        'pythonPackages':os.path.join(依赖,'python','Lib','site-packages') if 视窗 else os.path.join(
-            依赖,'python','lib','python'+'.'.join(清单['python'].split('.')[0:2]),'site-packages',
-        ),
-        'pythonDistributions':清单['pythonPackages'],
-    }
-    if 'node' in 清单:
-        结果['node']=os.path.join(依赖,'node','bin','node.exe' if 视窗 else 'node')
-        结果['nodePackages']=os.path.join(依赖,'node','node_modules')
-    if 'pnpm' in 清单:
-        结果['pnpm']=os.path.join(依赖,'pnpm','bin','pnpm.mjs')
-    return 结果
+    视窗=清单.平台名=='win32'
+    python路径=os.path.join(依赖,'python','python.exe') if 视窗 else os.path.join(依赖,'python','bin','python3')
+    python包路径=os.path.join(依赖,'python','Lib','site-packages') if 视窗 else os.path.join(
+        依赖,'python','lib','python'+'.'.join(清单.python.split('.')[0:2]),'site-packages',
+    )
+    node路径=None
+    node包路径=None
+    pnpm路径=None
+    if 清单.node is not None:
+        node路径=os.path.join(依赖,'node','bin','node.exe' if 视窗 else 'node')
+        node包路径=os.path.join(依赖,'node','node_modules')
+    if 清单.pnpm is not None:
+        pnpm路径=os.path.join(依赖,'pnpm','bin','pnpm.mjs')
+    return 工作区依赖路径表(python路径,python包路径,清单.python包,node路径,node包路径,pnpm路径)
 
-def 校验载荷条目(路径表):
+def 校验载荷条目(路径表:工作区依赖路径表):
     '确认文件与目录存在且类型正确'
     项表=[
-        (路径表.get('python'),'file'),
-        (路径表.get('node'),'file'),
-        (路径表.get('pnpm'),'file'),
-        (路径表.get('pythonPackages'),'directory'),
-        (路径表.get('nodePackages'),'directory'),
+        (路径表.python,'file'),
+        (路径表.node,'file'),
+        (路径表.pnpm,'file'),
+        (路径表.python包路径,'directory'),
+        (路径表.node包路径,'directory'),
     ]
     for 路径,种类 in 项表:
         if 路径 is None:
@@ -149,7 +204,7 @@ def 校验载荷条目(路径表):
         if 种类=='directory' and not 是目录:
             raise 工作区依赖错误('主运行时: 期望目录条目')
 
-def 存在路径(路径):
+def 存在路径(路径:str)->bool:
     '路径存在且不是符号链接'
     try:
         信息=os.lstat(路径)
@@ -159,21 +214,21 @@ def 存在路径(路径):
         raise 工作区依赖错误('主运行时: 安装路径是文件系统链接')
     return True
 
-def 兼容清单(来源):
+def 兼容清单(来源:str)->主运行时清单:
     '读清单并核对本机'
     清单=读取主运行时(来源)
     本平台='win32' if sys.platform=='win32' else sys.platform
-    if 清单['platform']!=本平台 or 清单['arch']!=当前架构():
+    if 清单.平台名!=本平台 or 清单.架构!=当前架构():
         raise 工作区依赖错误('主运行时: 平台或架构不兼容')
     return 清单
 
-def 解析主运行时(来源):
+def 解析主运行时(来源:str)->工作区依赖路径表:
     '就地使用载荷，不拷贝'
     路径表=工作区依赖路径(来源,兼容清单(来源))
     校验载荷条目(路径表)
     return 路径表
 
-def 安装主运行时(来源,根):
+def 安装主运行时(来源:str,根:str)->工作区依赖路径表:
     '拷贝到本地安装目录；失败时保留完整旧树'
     #先把 .previous 换回，再看现树是不是已经同一份清单
     清单=兼容清单(来源)
@@ -183,7 +238,7 @@ def 安装主运行时(来源,根):
     根在=存在路径(根)
     if not 根在 and 先前在:
         os.rename(先前,根)
-    if 存在路径(os.path.join(根,'runtime.json')) and 紧凑json编码(读取主运行时(根))==紧凑json编码(清单):
+    if 存在路径(os.path.join(根,'runtime.json')) and 紧凑json编码(读取主运行时(根).转字典())==紧凑json编码(清单.转字典()):
         路径表=工作区依赖路径(根,清单)
         校验载荷条目(路径表)
         return 路径表
@@ -214,7 +269,7 @@ class 工具_工作区依赖插件:
     依赖=['tools']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -233,7 +288,7 @@ class 工具_工作区依赖插件:
         #准备放在锁里，拆除时只等这一次做完
         准备={'值':None}
         锁=threading.Lock()
-        def 拆除效果():
+        def 拆除效果()->可调用:
             '等正在进行的准备结束'
             def 清理():
                 '准备在锁里做完，这里只等锁放开'
@@ -243,10 +298,10 @@ class 工具_工作区依赖插件:
         上下文.副作用(拆除效果)
 
         #登记只读查询；渲染与执行闭包共用上面的准备锁
-        def 渲染(参数,结果值):
+        def 渲染(参数:dict,结果值:dict)->list:
             '缩进 JSON'
             return [{'type':'text','text':json.dumps(结果值,ensure_ascii=False,indent=2,allow_nan=False)}]
-        def 执行(参数,执行上下文):
+        def 执行(参数:dict,执行上下文:工具执行)->dict:
             '首次调用准备载荷，后来的调用复用同一结果'
             with 锁:
                 if 准备['值'] is None:
@@ -258,11 +313,11 @@ class 工具_工作区依赖插件:
                     except BaseException:
                         准备['值']=None
                         raise
-                return 准备['值']
-        def 呈现调用(参数):
+                return 准备['值'].转字典()
+        def 呈现调用(参数:dict)->dict:
             '通用读卡片'
             return {'card':'generic','title':'加载工作区依赖','kind':'read'}
-        上下文.tools.登记(定义工具({
+        上下文.tools.登记(工具定义工具.定义工具({
             'name':'load_workspace_dependencies',
             'description':'取得捆绑的 Python 和库目录的绝对路径，以及捆绑的 Python 发行版版本。载荷提供时还包括 Node.js 和 pnpm 路径。Python 包含 numpy、pandas、python-docx、python-pptx、openpyxl、Pillow、lxml 和 XlsxWriter。除非用户或工作区指令选择了别的环境，处理 Office 文件时使用这些库。当返回了 Node.js 和 pnpm 路径时，用那个 Node 可执行文件和 pnpm 脚本路径来运行 pnpm。这不会改变 PATH 或包管理器设置。',
             'parameters':{},

@@ -1,4 +1,5 @@
 '把已安装的目录应用接到共用分体按钮。'
+from __future__ import annotations
 from .控制器 import 应用变了
 from .应用列表 import 应用标签键
 from .打开目标按钮 import (
@@ -6,6 +7,7 @@ from .打开目标按钮 import (
     打开目标规格,
     打开目标控件,
     快捷键提示,
+    打开操作,
 )
 
 __all__=['在应用中打开动作']
@@ -13,7 +15,7 @@ __all__=['在应用中打开动作']
 快捷键变了='shortcuts/changed'#快捷键服务广播
 
 
-def 找本地打开(行表):
+def 找本地打开(行表:object)->dict|None:
     '快捷键目录里 workspace.openLocal 那一行。没有就是 None'
     if type(行表) not in (list,tuple):
         return None
@@ -29,12 +31,12 @@ class 在应用中打开动作(打开目标控件):
     必需份额=('控制器','快捷键','launch','choose','iconUrl')
     __监听事件__=(应用变了,快捷键变了)
 
-    def 取路径(自身):
+    def 取路径(自身)->str|None:
         '这一轮要打开的目录。会话头另有来源，这里读份额'
         路径=自身.属性.get('absolutePath')
         return None if 路径 is None else str(路径)
 
-    def 算应用列(自身):
+    def 算应用列(自身)->list:
         '读应用表，只留能命名的那些'
         应用列=[]
         原始列=自身.属性['控制器'].读应用表()
@@ -49,7 +51,7 @@ class 在应用中打开动作(打开目标控件):
                 ))
         return 应用列
 
-    def 算快捷键(自身):
+    def 算快捷键(自身)->快捷键提示|None:
         '快捷键目录里的那一行，只取 keys 与 aria'
         行表=找本地打开(自身.属性['快捷键'].读目录())
         if type(行表) is not dict:
@@ -64,7 +66,7 @@ class 在应用中打开动作(打开目标控件):
             无障碍=str(无障碍)
         return 快捷键提示(键列=tuple(键列),无障碍=无障碍)
 
-    def 读规格(自身):
+    def 读规格(自身)->打开目标规格:
         '应用表、上次选择、打开阶段与快捷键读成一份规格'
         应用列=自身.算应用列()
         选择=自身.属性['控制器'].读选择()
@@ -83,7 +85,7 @@ class 在应用中打开动作(打开目标控件):
         启动=自身.属性['launch']
         选定=自身.属性['choose']
 
-        def 执行(操作):
+        def 执行(操作:打开操作)->str|None:
             '默认用当前应用。点了菜单里的应用再记住'
             if 操作.种类=='application':
                 标识=操作.标识

@@ -1,4 +1,5 @@
 '对话框里的所有者身份，以及这一页上的一次中继登录'
+from __future__ import annotations
 import threading
 from datetime import datetime
 from ..所有者身份 import 获取身份主体标签
@@ -12,7 +13,7 @@ from .所有者登录 import (
 __all__=['所有者身份登录']
 
 
-def 本地时间(文本):
+def 本地时间(文本:str)->str:
     '身份行上的到期时间。解析不了就原样'
     try:
         时刻=datetime.fromisoformat(文本.replace('Z','+00:00'))
@@ -23,7 +24,7 @@ def 本地时间(文本):
 
 class 所有者身份登录:
     '只陈述宿主报过的身份。读不懂就是 unknown'
-    def __init__(自身,选项):
+    def __init__(自身,选项:object):
         '记下分享远程、生效地址和登录完成回调'
         自身.选项=选项 if isinstance(选项,dict) else {}
         自身.宿主窗口=自身.选项.get('window')
@@ -53,14 +54,14 @@ class 所有者身份登录:
             卸下()
         自身.卸监听=[]
 
-    def 忙碌(自身):
+    def 忙碌(自身)->bool:
         '还在飞、而且既没失败也没完成'
         if 自身.登录 is None:
             return False
         阶段=自身.登录.get('phase')
         return 阶段!='failed' and 阶段!='verified'
 
-    def 需要验证(自身):
+    def 需要验证(自身)->bool:
         '过期、未登录、或地址已经换过'
         状态=自身.状态.get('state')
         return 状态 in ('expired','unverified','relay-changed')
@@ -97,7 +98,7 @@ class 所有者身份登录:
         '再读一次当前地址'
         自身.装载()
 
-    def 报告(自身,阶段,失败=None):
+    def 报告(自身,阶段:str,失败:object=None):
         '登录阶段变了就改行。完成后再读宿主的回答'
         if 自身.已停:
             return
@@ -125,12 +126,12 @@ class 所有者身份登录:
             'report':自身.报告,
         })
 
-    def 换地址(自身,中继):
+    def 换地址(自身,中继:str|None):
         '地址变了就按新地址重读'
         自身.中继=中继
         自身.装载()
 
-    def 名称(自身):
+    def 名称(自身)->str:
         '有显示名用显示名，否则用主体末段'
         if 自身.状态.get('displayName') is not None:
             return 自身.状态['displayName']
@@ -139,7 +140,7 @@ class 所有者身份登录:
             return ''
         return 获取身份主体标签(主体)
 
-    def 状态行(自身):
+    def 状态行(自身)->str:
         '还没 verified 时，这一行说明差什么'
         状态=自身.状态.get('state')
         if 状态=='expired':
@@ -152,7 +153,7 @@ class 所有者身份登录:
             return 获取文案(自身.译函数,'dialog.identity.unverified')
         return 获取文案(自身.译函数,'dialog.identity.unknown')
 
-    def 提示(自身):
+    def 提示(自身)->str|None:
         '已登录时，到期时间放在提示里'
         if 自身.状态.get('state')!='verified' or 自身.状态.get('expiresAt') is None:
             return None
@@ -161,7 +162,7 @@ class 所有者身份登录:
             return 到期+' · '+获取文案(自身.译函数,'dialog.identity.renewed')
         return 到期
 
-    def 阶段行(自身,阶段,失败):
+    def 阶段行(自身,阶段:str,失败:object)->str:
         '进行中的阶段，以及失败原因'
         if 阶段=='opening':
             return 获取文案(自身.译函数,'dialog.identity.loginOpening')
@@ -187,7 +188,7 @@ class 所有者身份登录:
         '回到这一页时重读身份'
         窗口=自身.宿主窗口
 
-        def 焦点(事件):
+        def 焦点(事件:object):
             '页面重新得到焦点就重读'
             事件=None
             文档=窗口.document

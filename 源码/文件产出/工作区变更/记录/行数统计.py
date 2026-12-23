@@ -1,4 +1,5 @@
 '解析 git diff-tree --numstat -z 输出'
+from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass
 from ..异常 import 行数统计错误
@@ -13,7 +14,7 @@ class 行数条目:
     二进制:bool
     旧路径:str=None
 
-def 解析行数统计(输出):
+def 解析行数统计(输出:str)->list:
     """解析 NUL 终止的 numstat 记录；重命名记录空路径后跟旧路径与新路径。
     输出须完整
     """

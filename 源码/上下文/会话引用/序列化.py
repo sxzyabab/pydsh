@@ -1,7 +1,8 @@
 '面向模型的引用信封所用的标签安全 JSON 序列化。标签安全是把小于号写成 Unicode 转义，避免源数据拼出开标签'
+from __future__ import annotations
 import json
 
-def 序列化标签安全JSON(待序列值):
+def 序列化标签安全JSON(待序列值:object)->str:
     '序列化 JSON，同时阻止源数据拼出类似 XML 的开标签。解析结果不变，且数据中不含字面量 `<'
     try:
         序列文本=json.dumps(待序列值,ensure_ascii=False,separators=(',',':'))

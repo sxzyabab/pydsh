@@ -1,4 +1,6 @@
 '浏览器里的麦克风采集，以及重采样后的 PCM16 WAV'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import base64
 import math
 from .异常 import 录制错误
@@ -6,7 +8,7 @@ from .异常 import 录制错误
 __all__=['逐项','编码波形','音频base64','录制']
 
 
-def 逐项(序列):
+def 逐项(序列:object):
     '页面数组和 Python 列表都能逐个取出'
     #没有序列就结束
     if 序列 is None:
@@ -24,25 +26,25 @@ def 逐项(序列):
         序号=序号+1
 
 
-def 采样长度(采样):
+def 采样长度(采样:object)->int:
     'Float32Array 用 length，列表用 len'
     if isinstance(采样,(list,tuple)):
         return len(采样)
     return 采样.length
 
 
-def 读取采样(采样,序号):
+def 读取采样(采样:object,序号:int)->object:
     '按下标读一个浮点样本'
     return 采样[序号]
 
 
-def 写无符号(字节,位置,数值,宽度):
+def 写无符号(字节:bytearray,位置:int,数值:object,宽度:int):
     '按小端写入无符号整数'
     片段=int(数值).to_bytes(宽度,'little',signed=False)
     字节[位置:位置+宽度]=片段
 
 
-def 写文本(字节,位置,文本):
+def 写文本(字节:bytearray,位置:int,文本:str):
     '把 ASCII 写进指定偏移'
     序号=0
     for 字符 in 文本:
@@ -50,7 +52,7 @@ def 写文本(字节,位置,文本):
         序号=序号+1
 
 
-def 编码波形(采样):
+def 编码波形(采样:object)->bytes:
     '把 16 kHz 单声道浮点采样编成 Host 接受的 PCM16 WAV'
     #头 44 字节，每个样本再占两字节
     长度=采样长度(采样)
@@ -88,14 +90,14 @@ def 编码波形(采样):
     return bytes(字节)
 
 
-def 音频base64(字节):
+def 音频base64(字节:bytes)->str:
     '规范 base64，无 data URL 前缀'
     return base64.b64encode(字节).decode('ascii')#与 btoa 的二进制结果相同
 
 
 class 录制:
     '一次麦克风采集。权限框可能在取消之后才落下'
-    def __init__(自身,窗口,拆除回调,设备标识=''):
+    def __init__(自身,窗口:object,拆除回调:可调用,设备标识:str=''):
         '记下拆除回调和要打开的设备。空标识跟随系统输入'
         自身.拆除回调=拆除回调#从在途表摘掉
         自身.设备标识=设备标识#exact 约束；空则不指定
@@ -108,14 +110,14 @@ class 录制:
         自身.块表=[]#录到的 Blob
         自身.已拆=False#拆除只做一次
 
-    def 停全部轨(自身,流):
+    def 停全部轨(自身,流:object):
         '停掉这一路媒体的全部轨道'
         if 流 is None:
             return
         for 轨 in 逐项(流.getTracks()):
             轨.stop()
 
-    def 预览(自身,出错=None):
+    def 预览(自身,出错:可调用|None=None):
         '只打开选定麦克风和分析器，不录音。已取消的授权立刻停轨'
         #浏览器没有媒体设备就不能录
         设备接口=自身.窗口.navigator.mediaDevices
@@ -145,7 +147,7 @@ class 录制:
             音源=自身.音频上下文.createMediaStreamSource(流)
             音源.connect(自身.分析器)
             for 轨 in 逐项(流.getTracks()):
-                def 轨结束(事件,这一轨出错=出错):
+                def 轨结束(事件:object,这一轨出错:可调用|None=出错):
                     '设备中途断开'
                     自身.中断(这一轨出错)
                 轨.addEventListener('ended',轨结束)
@@ -154,7 +156,7 @@ class 录制:
             自身.拆除()
             raise
 
-    def 开始(自身,出错=None):
+    def 开始(自身,出错:可调用|None=None):
         '打开麦克风并开始录音。已取消的授权立刻停轨'
         #浏览器没有 MediaRecorder 就不能录
         记录器类=自身.窗口.MediaRecorder
@@ -163,12 +165,12 @@ class 录制:
         自身.预览(出错)
         try:
             自身.记录器=记录器类(自身.流)
-            def 有数据(事件):
+            def 有数据(事件:object):
                 '有内容才留下'
                 数据=事件.data
                 if 数据 is not None and 数据.size>0:
                     自身.块表.append(数据)
-            def 录出错(事件):
+            def 录出错(事件:object):
                 '录音器失败'
                 自身.中断(出错)
             自身.记录器.addEventListener('dataavailable',有数据)
@@ -178,7 +180,7 @@ class 录制:
             自身.拆除()
             raise
 
-    def 中断(自身,出错):
+    def 中断(自身,出错:可调用|None):
         '设备或录音器中断。关闭失败不能挡住通知'
         if 自身.已拆:
             return
@@ -194,7 +196,7 @@ class 录制:
             #界面回调自己失败时留下日志
             自身.窗口.console['error']('Speech recording error handler failed',处理错误)
 
-    def 振幅(自身):
+    def 振幅(自身)->float:
         '当前 RMS。还没采集时是 0'
         if 自身.分析器 is None or 自身.采样 is None:
             return 0
@@ -210,7 +212,7 @@ class 录制:
             return 0
         return math.sqrt(合计/长度)
 
-    def 设备信息(自身):
+    def 设备信息(自身)->dict|None:
         '实际打开的音轨名称和设备组。没在采集时没有'
         if 自身.流 is None:
             return None
@@ -233,7 +235,7 @@ class 录制:
                 设备组=''
         return {'label':轨.label,'groupId':设备组}
 
-    def 停止(自身,最长秒):
+    def 停止(自身,最长秒:object)->bytes:
         '结束采集，重采样到 16 kHz，返回 WAV。无论成败都拆除'
         #没在录就拆掉，并当作空录音
         记录器=自身.记录器
@@ -244,10 +246,10 @@ class 录制:
         try:
             #等停止结果，再放麦克风、解码，并截到宿主允许的时长
             完成={'停':False,'错':None}
-            def 已停(事件):
+            def 已停(事件:object):
                 '录音器已经停止'
                 完成['停']=True
-            def 停出错(事件):
+            def 停出错(事件:object):
                 '停止时失败'
                 完成['错']=录制错误('未识别到语音')
             记录器.addEventListener('stop',已停)

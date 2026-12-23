@@ -1,10 +1,16 @@
 'SQLite 存储后端：一个库文件放下所有被路由过来的单元'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 from ..存储 import 版本不匹配错误
 from ..存储 import 存储后端
 from ..存储 import 存储后端服务键
 from . import 结构,单元
 from .结构 import 打开数据库,记录表名,存储sqlite结构版本
 from ...依赖.schemastery import 字符串字段,字典字段,枚举字段,数据校验错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ..存储 import 键值单元描述符,键值单元
 
 #memory 与 off 会丢掉耐久性，不收。合法值只在这一处声明
 日志模式字段=枚举字段('wal','delete','truncate','persist',默认值='wal')
@@ -22,9 +28,10 @@ __all__=[
 
 class Sqlite存储后端(存储后端):
     '拥有一个 sqlite3 连接。回滚失败后，关闭前的读取、写入和打开都拒绝'
-    def __init__(自身,配置值):
+    def __init__(自身,配置值:dict):
         '配置值来自插件配置。journalMode 在这里用枚举字段核一次，打开数据库不再核'
         super().__init__()
+        自身.kv=自身
         日志=配置值['journalMode'] if 'journalMode' in 配置值 else 'wal'
         #枚举字段.校验数据 会把入参换成父类的空返回，合法值也会被拒。合法值只声明在日志模式字段上
         if 日志 not in tuple(常量.常量值 for 常量 in 日志模式字段.常量表):
@@ -32,7 +39,7 @@ class Sqlite存储后端(存储后端):
         自身._连接=打开数据库(配置值['path'],日志)
         自身._失败=None
 
-    def open(自身,描述符):
+    def open(自身,描述符:键值单元描述符)->键值单元:
         '建好记录表并返回单元。已接受的旧版本留到第一次改动时再改戳'
         if 自身._失败 is not None:
             raise 自身._失败
@@ -78,7 +85,7 @@ class Sqlite存储后端(存储后端):
         if 自身._失败 is not None:
             raise 自身._失败
 
-    def _记下失败(自身,错误):
+    def _记下失败(自身,错误:object):
         自身._失败=错误
 
 class 存储sqlite插件:
@@ -86,7 +93,7 @@ class 存储sqlite插件:
     依赖=['storage']
     Config=配置模式
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -95,7 +102,7 @@ class 存储sqlite插件:
         上下文=自身.上下文
         配置值=自身.配置值
         后端=Sqlite存储后端(配置值)
-        def 副作用():
+        def 副作用()->可调用:
             '拆除时先注销名字，再关介质'
             注销=上下文.storage.backend.register('sqlite',后端)
             def 拆除():

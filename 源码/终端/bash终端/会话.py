@@ -1,12 +1,18 @@
 '叠在子进程终端原语上的持久 PTY 会话。有界文本缓冲用首块和尾块串起保留文本，发送操作是一次还没结算的写入'
-import codecs,threading
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
+import codecs
 from dataclasses import dataclass as 数据类
-from ...工具.线程调度 import 排期
-from ...基础设施.通用工具 import 当前毫秒
-from ...基础设施.通用工具 import 保留utf8尾部字节
-from ..终端 import 终端错误
+from threading import Event as 线程事件,Thread as 工作线程
+from ...工具.线程调度 import 线程调度器
+from ...基础设施.通用工具 import 当前毫秒,保留utf8尾部字节,重载运算符
+from ..终端 import 终端错误,终端状态,发送请求,读取请求,读取结果,发送读取,发送结果
 from .异常 import 终端bash错误
 from .清洗 import 受控提示符,终端清洗器
+if 仅类型检查:
+    from ...子进程.子进程 import 前台组,退出事实
+    from .配置 import 本地终端配置
 
 @数据类(frozen=True)
 class 文本快照:
@@ -14,27 +20,12 @@ class 文本快照:
     文本:str
     已截断:bool
 
-@数据类(frozen=True)
-class 终端状态:
-    'bash 会话是在跑还是已退出。running 不带退出码和信号'
-    种类:str
-    退出码:object=None
-    信号:object=None
-
-    def 成字典(自身):
-        '交给别的包时按原键。running 不带退出字段'
-        if 自身.种类=='running':
-            return {'kind':'running'}
-        return {'kind':自身.种类,'exitCode':自身.退出码,'signal':自身.信号}
-
-工作线程=threading.Thread
-
-def 安排定时(回调,毫秒):
+def 安排定时(回调:可调用,毫秒:int)->可调用:
     '安排一次延迟回调，返回取消函数'
     延迟毫秒=毫秒 if 毫秒>0 else 1#排期不接受非正延迟，原 0 秒表示尽快
-    return 排期(延迟毫秒,回调)
+    return 线程调度器.排期(延迟毫秒,回调)
 
-def 清除定时器(这次定时器):
+def 清除定时器(这次定时器:list|None):
     '取消尚未触发的定时器。活动定时器是 [取消函数]，截止定时器保持为空'
     if 这次定时器 is None:
         return
@@ -44,7 +35,7 @@ def 清除定时器(这次定时器):
 
 合并块单元=4096
 
-def 码元表(文本):
+def 码元表(文本:str)->list:
     '把 Unicode 文本拆成 UTF-16 码元列表'
     码元列表=[]
     for 字符 in 文本:
@@ -57,11 +48,11 @@ def 码元表(文本):
             码元列表.append(码点)
     return 码元列表
 
-def 码元串(文本):
+def 码元串(文本:str)->str:
     '按 UTF-16 码元拷贝，保留孤立代理'
     return ''.join(chr(单元) for 单元 in 码元表(文本))
 
-def 从码元串(文本):
+def 从码元串(文本:str)->str:
     '把 UTF-16 码元串还原成 Python 文本'
     码点列表=[]
     下标=0
@@ -77,7 +68,7 @@ def 从码元串(文本):
         下标+=1
     return ''.join(码点列表)
 
-def utf16的utf8字节(单元串):
+def utf16的utf8字节(单元串:str)->int:
     '按 UTF-16 码元串计 UTF-8 字节数（与线协议字节预算一致）'
     总=0
     下标=0
@@ -100,7 +91,7 @@ def utf16的utf8字节(单元串):
 
 class 文本块:
     '一块有界缓冲分片'
-    def __init__(自身,文本,起点=0,下一个=None):
+    def __init__(自身,文本:str,起点:int=0,下一个:文本块|None=None):
         '记下文本、起点与后继'
         自身.文本=文本
         自身.起点=起点
@@ -108,7 +99,7 @@ class 文本块:
 
 class 有界文本缓冲:
     '按字节与可选行数上限保留尾部文本；追加均摊，读取拼回保留块'
-    def __init__(自身,最大字节,最大行数=None):
+    def __init__(自身,最大字节:int,最大行数:int|None=None):
         '字节与可选行数上限'
         自身.首块=None
         自身.尾块=None
@@ -120,16 +111,16 @@ class 有界文本缓冲:
         自身.最大行数=最大行数
 
     @property
-    def 已截断(自身):
+    def 已截断(自身)->bool:
         '是否因上限丢过前缀'
         return 自身.已丢
 
-    @property
-    def 为空(自身):
-        '是否没有任何保留文本'
-        return 自身.首块 is None
+    def __bool__(自身)->bool:
+        '是否保留着任意文本'
+        return 自身.首块 is not None
 
-    def 追加(自身,文本):
+    @重载运算符('<<')
+    def 追加(自身,文本:str):
         '追加文本并按上限截断'
         if len(文本)==0:
             return
@@ -185,7 +176,7 @@ class 有界文本缓冲:
             首块.文本=码元串(首块.文本[首块.起点:])
             首块.起点=0
 
-    def 前进(自身,单元数):
+    def 前进(自身,单元数:int):
         '从首块丢掉若干 UTF-16 码元'
         while 单元数>0 and 自身.首块 is not None:
             首块=自身.首块
@@ -197,7 +188,7 @@ class 有界文本缓冲:
         if 自身.首块 is None:
             自身.尾块=None
 
-    def 消费(自身):
+    def 消费(自身)->发送读取:
         '取出并清空增量'
         读出=自身.快照()
         自身.首块=None
@@ -205,9 +196,9 @@ class 有界文本缓冲:
         自身.字节=0
         自身.换行=0
         自身.已丢=False
-        return {'delta':读出.文本,'truncated':读出.已截断}#读取输出要离开本包
+        return 发送读取(读出.文本,读出.已截断)
 
-    def 快照(自身):
+    def 快照(自身)->文本快照:
         '只看不清空'
         块列表=[]
         分片=自身.首块
@@ -218,10 +209,10 @@ class 有界文本缓冲:
 
 class 本地发送操作:
     '后端拥有的活动发送；每个 PTY 会话恰好可以有一个活动发送'
-    def __init__(自身,最大字节,开始时刻):
+    def __init__(自身,最大字节:int,开始时刻:int):
         '字节上限与起始时刻'
         自身.输出=有界文本缓冲(最大字节)
-        自身.完成事件=threading.Event()
+        自身.完成事件=线程事件()
         自身.结果值=None
         自身.失败值=None
         自身.已结算=False
@@ -230,30 +221,26 @@ class 本地发送操作:
         自身.开始时刻=开始时刻
 
     @property
-    def done(自身):
+    def done(自身)->object:
         '就绪、超时或顶层进程退出后决议'
         return 自身.完成事件#等到后读结果值或失败值
 
-    def 追加(自身,文本):
+    @重载运算符('<<')
+    def 追加(自身,文本:str):
         '未结算才收输出'
         if not 自身.已结算:
-            自身.输出.追加(文本)
+            自身.输出 << 文本
 
-    def 结算(自身,等待原因,会话状态,继承截断):
+    def 结算(自身,等待原因:str,会话状态:终端状态,继承截断:bool):
         '成功结算一次发送'
         if 自身.已结算:
             return
         自身.已结算=True
         读出=自身.输出.快照()
-        自身.结果值={#别的包按这些键读
-            'viewport':读出.文本,
-            'waitReason':等待原因,
-            'sessionStatus':会话状态.成字典(),
-            'truncated':读出.已截断 or 继承截断,#自身或回滚截断
-        }
+        自身.结果值=发送结果(读出.文本,等待原因,会话状态,读出.已截断 or 继承截断)
         自身.完成事件.set()
 
-    def 失败结算(自身,错误):
+    def 失败结算(自身,错误:object):
         '失败结算'
         if 自身.已结算:
             return
@@ -264,18 +251,16 @@ class 本地发送操作:
             自身.失败值=RuntimeError(str(错误))
         自身.完成事件.set()
 
-    def 读取输出(自身):
+    def 读取输出(自身)->发送读取:
         '消费自上次调用以来产出的输出'
         return 自身.输出.消费()
 
-    def 设初始前台(自身,前台):
-        """记下写入前的前台进程组与等待态。
-        前台是 dict
-        """
-        自身.初始前台进程组=前台['processGroupId']
-        自身.初始前台已离开等待=前台['inputWaiting'] is not True#当时没在等输入则已离开
+    def 设初始前台(自身,前台:前台组):
+        '记下写入前的前台进程组与等待态'
+        自身.初始前台进程组=前台.进程组号
+        自身.初始前台已离开等待=前台.在等输入 is not True#当时没在等输入则已离开
 
-    def 接受标准输入等待(自身,进程组,等待中):
+    def 接受标准输入等待(自身,进程组:int,等待中:bool)->bool:
         '同一进程组仍可能暴露写入前就有的等待；离开过写入前的等待后，再回来才算写后证据'
         if 进程组!=自身.初始前台进程组:
             return 等待中
@@ -285,16 +270,16 @@ class 本地发送操作:
 
 class 本地PTY会话:
     '包着一次提供方拥有的终端进程的后端会话'
-    def __init__(自身,终端句柄,配置):
+    def __init__(自身,终端句柄:object,配置:本地终端配置):
         '终端句柄是对象；配置是 dict'
         自身.motd=''
         自身.终端=终端句柄
         自身.配置=配置
-        自身.pid=终端句柄.pid
+        自身.pid=终端句柄.进程号
         自身.解码器=codecs.getincrementaldecoder('utf-8')()
-        自身.清洗器=终端清洗器(配置['maxReadBytes'])
-        自身.回滚=有界文本缓冲(配置['scrollbackMaxBytes'],配置['scrollbackLines'])
-        自身.输出已结束=threading.Event()
+        自身.清洗器=终端清洗器(配置.最大读取字节)
+        自身.回滚=有界文本缓冲(配置.回滚最大字节,配置.回滚行数)
+        自身.输出已结束=线程事件()
         自身.状态值=终端状态('running')
         #一次发送的槽、轮询和提示符证据，发送结束前都留在这次会话上
         自身.活动=None
@@ -318,11 +303,11 @@ class 本地PTY会话:
         输出.监听('data',自身.终端数据时)
         输出.一次('end',自身.终端结束时)
         输出.一次('error',自身.终端出错时)
-        自身.完成=threading.Event()
+        自身.完成=线程事件()
         def 监视进程():
             '等进程结局，再等输出结束，然后走退出'
             try:
-                终端句柄.done.wait()
+                终端句柄.完成.wait()
                 结局=终端句柄.退出事实[0]
             except BaseException as 错误:
                 自身.传输失败时(错误)
@@ -340,21 +325,21 @@ class 本地PTY会话:
         '用与后续发送相同的就绪约定捕获启动输出。就绪后返回；退出或就绪超时则抛出'
         自身.初始化中=True
         try:
-            请求={'text':'','submit':False}
+            请求=发送请求('',False)
             操作=自身.开始发送(请求)
             操作.done.wait()
             if 操作.失败值 is not None:
                 raise 操作.失败值
             结果=操作.结果值
-            if 结果['waitReason']=='session_exit':
+            if 结果.等待原因=='session_exit':
                 raise 终端bash错误('PTY shell 在启动过程中退出了')
-            if 结果['waitReason']=='timeout':
+            if 结果.等待原因=='timeout':
                 raise 终端bash错误('PTY shell 在启动超时前没有就绪')
-            自身.motd=结果['viewport']
+            自身.motd=结果.视口
         finally:
             自身.初始化中=False
 
-    def 开始发送(自身,请求):
+    def 开始发送(自身,请求:发送请求)->本地发送操作:
         """开始一次发送；已有活动发送则拒绝。
         请求是 dict
         """
@@ -369,7 +354,7 @@ class 本地PTY会话:
                 排空=''
             raise 终端错误(f'PTY 会话已有活动发送{排空}')
         操作=本地发送操作(
-            自身.配置['maxReadBytes'],
+            自身.配置.最大读取字节,
             当前毫秒(),
         )
         自身.活动=操作
@@ -382,11 +367,11 @@ class 本地PTY会话:
         工作.start()
         return 操作
 
-    def 开始写入(自身,操作,请求):
+    def 开始写入(自身,操作:本地发送操作,请求:发送请求):
         '先探前台再写入，再进入就绪轮询'
         前台=None
         try:
-            前台=自身.终端.检查前台()
+            前台=自身.读前台()
         except BaseException as 错误:
             if 自身.活动 is 操作 and not 自身.关闭中:
                 自身.失败活动发送(错误)
@@ -397,7 +382,7 @@ class 本地PTY会话:
                 return
             if 前台 is not None:
                 操作.设初始前台(前台)
-            输入=请求['text']+('\r' if 请求['submit'] else '')
+            输入=请求.文本+('\r' if 请求.提交 else '')
             if len(输入)>0:
                 自身.清除就绪证据()
                 自身.活动写入=True
@@ -418,6 +403,10 @@ class 本地PTY会话:
                 else:
                     自身.失败活动发送(错误)
 
+    def 读前台(自身)->前台组|None:
+        '读前台进程组。无法解析则 None'
+        return 自身.终端.检查前台()
+
     def 清除就绪证据(自身):
         '清除就绪证据'
         自身.最近输出时刻=当前毫秒()
@@ -425,40 +414,35 @@ class 本地PTY会话:
         自身.见过提示符文本=False
         自身.提示符尾巴=''
 
-    def 读取回滚(自身,请求):
-        """读一页回滚。
-        请求是 dict
-        """
+    def 读取回滚(自身,请求:读取请求)->读取结果:
+        '读一页回滚'
         快照=自身.回滚.快照()
         行列表=快照.文本.split('\n')
         总行=0 if len(快照.文本)==0 else len(行列表)
-        偏移=请求['offset'] if 'offset' in 请求 else 0
-        行数=请求['count'] if 'count' in 请求 else 500
+        偏移=0 if 请求.偏移 is None else 请求.偏移
+        行数=500 if 请求.行数 is None else 请求.行数
         #bool 是 int 的子类，先排除再要求合法整数
         if isinstance(偏移,bool) or not isinstance(偏移,int) or 偏移<0:
             raise 终端bash错误('回滚偏移必须是非负整数')
         if isinstance(行数,bool) or not isinstance(行数,int) or 行数<=0:
             raise 终端bash错误('回滚行数必须是正整数')
         if 偏移>=总行:
-            return {'text':'','totalLines':总行,'lineBegin':偏移,'lineEnd':偏移,'truncated':快照.已截断}
+            return 读取结果('',总行,偏移,偏移,快照.已截断)
         结束=总行-偏移
         开始=max(0,结束-行数)
         请求文本='\n'.join(行列表[开始:结束])
-        有界文本=保留utf8尾部字节(请求文本,自身.配置['maxReadBytes'])
+        有界文本=保留utf8尾部字节(请求文本,自身.配置.最大读取字节)
         返回行=0 if len(有界文本)==0 else len(有界文本.split('\n'))
-        return {
-            'text':有界文本,
-            'totalLines':总行,
-            'lineBegin':偏移,
-            'lineEnd':偏移+返回行,
-            'truncated':快照.已截断 or len(有界文本)<len(请求文本),
-        }
+        return 读取结果(
+            有界文本,总行,偏移,偏移+返回行,
+            快照.已截断 or len(有界文本)<len(请求文本),
+        )
 
-    def 状态(自身):
+    def 状态(自身)->终端状态:
         '当前状态快照'
-        return 自身.状态值.成字典()#别的包按原键读
+        return 自身.状态值
 
-    def 关闭(自身,原因):
+    def 关闭(自身,原因:str):
         '关闭会话。进行中的关闭会等它结束，失败则抛出'
         自身.关闭中=True
         if 自身.关闭事件 is not None:
@@ -466,7 +450,7 @@ class 本地PTY会话:
             if 自身.关闭错误 is not None:
                 raise 自身.关闭错误
             return None
-        自身.关闭事件=threading.Event()
+        自身.关闭事件=线程事件()
         try:
             自身.关闭一次(原因)
         except BaseException as 错误:
@@ -478,7 +462,7 @@ class 本地PTY会话:
         自身.关闭事件.set()
         return None
 
-    def 终端数据时(自身,分片):
+    def 终端数据时(自身,分片:object):
         '终端数据到达'
         if isinstance(分片,str):
             字节=分片.encode('utf-8')
@@ -486,20 +470,20 @@ class 本地PTY会话:
             字节=分片
         自身.数据时(自身.解码器.decode(字节,False))
 
-    def 终端结束时(自身,*位置参数):
+    def 终端结束时(自身,*位置参数:object):
         '输出结束'
         自身.数据时(自身.解码器.decode(b'',True))
         自身.追加输出(自身.清洗器.冲掉())
         自身.输出已结束.set()
 
-    def 终端出错时(自身,错误):
+    def 终端出错时(自身,错误:object):
         '输出出错'
         自身.传输失败时(错误)
         自身.输出已结束.set()
 
-    def 数据时(自身,数据):
+    def 数据时(自身,数据:str):
         '处理一段解码文本'
-        清洗结果=自身.清洗器.推入(数据)
+        清洗结果=自身.清洗器 << 数据
         自身.追加输出(清洗结果.文本)
         if 清洗结果.提示符:
             #迟到的提示符标记算进当前这次发送，尾巴从标记后重计
@@ -514,16 +498,14 @@ class 本地PTY会话:
                 自身.提示符尾巴=受控提示符+'\0'#多出来的字符用空字节毒化，避免认成受控提示符
             自身.见过提示符文本=自身.提示符尾巴==受控提示符
 
-    def 退出时(自身,结局):
-        """进程退出后结算活动发送。
-        结局是 dict
-        """
+    def 退出时(自身,结局:退出事实):
+        '进程退出后结算活动发送'
         if 自身.传输失败 is not None:
             return
-        自身.状态值=终端状态('exited',结局['exitCode'],结局['signal'])
+        自身.状态值=终端状态('exited',结局.退出码,结局.信号)
         自身.结算活动('session_exit')
 
-    def 传输失败时(自身,错误):
+    def 传输失败时(自身,错误:object):
         '传输失败当作退出并失败活动发送。不终止进程，等它自己结束'
         失败=错误 if isinstance(错误,BaseException) else 终端bash错误(str(错误))
         if 自身.传输失败 is None:
@@ -531,19 +513,19 @@ class 本地PTY会话:
         自身.状态值=终端状态('exited')
         自身.失败活动发送(失败)
 
-    def 追加输出(自身,文本):
+    def 追加输出(自身,文本:str):
         '追加到回滚与活动发送'
         if len(文本)==0:
             return
         自身.最近输出时刻=当前毫秒()
-        自身.回滚.追加(文本)
+        自身.回滚 << 文本
         if 自身.活动 is not None:
-            自身.活动.追加(文本)
+            自身.活动 << 文本
 
-    def 安排轮询(自身,操作,延迟毫秒=None):
+    def 安排轮询(自身,操作:本地发送操作,延迟毫秒:int|None=None):
         '安排一轮就绪轮询'
         if 延迟毫秒 is None:
-            延迟毫秒=自身.配置['pollIntervalMs']
+            延迟毫秒=自身.配置.轮询毫秒
         if 自身.活动 is not 操作 or 自身.轮询中:
             return
         清除定时器(自身.活动定时器)
@@ -563,7 +545,7 @@ class 本地PTY会话:
         else:
             取消()
 
-    def 探测就绪(自身,操作):
+    def 探测就绪(自身,操作:本地发送操作):
         '探一次就绪条件'
         if 自身.活动 is not 操作 or 自身.轮询中:
             return
@@ -572,25 +554,25 @@ class 本地PTY会话:
             if 自身.状态值.种类=='exited':
                 自身.结算活动('session_exit')
                 return
-            前台=自身.终端.检查前台()
+            前台=自身.读前台()
             if 自身.活动 is not 操作 or 自身.关闭中:
                 return
             静默=当前毫秒()-自身.最近输出时刻
             if 自身.见过提示符 and 前台 is not None and 自身.壳进程组 is None:
-                自身.壳进程组=前台['processGroupId']
-            if (自身.见过提示符 and 自身.见过提示符文本 and 静默>=自身.配置['pollIntervalMs']
-                and 前台 is not None and 前台['processGroupId']==自身.壳进程组):
+                自身.壳进程组=前台.进程组号
+            if (自身.见过提示符 and 自身.见过提示符文本 and 静默>=自身.配置.轮询毫秒
+                and 前台 is not None and 前台.进程组号==自身.壳进程组):
                 自身.结算活动('stdin_read')
                 return
             经过毫秒=当前毫秒()-操作.开始时刻
-            启动已有输出=(not 自身.初始化中) or not 自身.回滚.为空#启动期须已有输出
-            接受等待=启动已有输出 and 前台 is not None and 操作.接受标准输入等待(前台['processGroupId'],前台['inputWaiting'] is True)
-            if 经过毫秒>=自身.配置['exactProbeAfterMs'] and 接受等待:
+            启动已有输出=(not 自身.初始化中) or bool(自身.回滚)#启动期须已有输出
+            接受等待=启动已有输出 and 前台 is not None and 操作.接受标准输入等待(前台.进程组号,前台.在等输入 is True)
+            if 经过毫秒>=自身.配置.精确探测毫秒 and 接受等待:
                 自身.结算活动('stdin_read')
                 return
             #提示符候选可能与bash的前台交接竞态；静默仍是等待shell所有权的边界
-            交接宽限=自身.配置['handoffGraceMs'] if 自身.见过提示符 else 0
-            if 启动已有输出 and 静默>=自身.配置['idleSilenceMs']+交接宽限:
+            交接宽限=自身.配置.交接宽限毫秒 if 自身.见过提示符 else 0
+            if 启动已有输出 and 静默>=自身.配置.空闲静默毫秒+交接宽限:
                 自身.结算活动('inferred_idle')
         except BaseException as 错误:
             if 自身.活动 is 操作 and not 自身.关闭中:
@@ -601,7 +583,7 @@ class 本地PTY会话:
             if 活动 is not None and 自身.轮询就绪 is 活动:
                 自身.安排轮询(活动)
 
-    def 结算活动(自身,等待原因,保留所有权=False):
+    def 结算活动(自身,等待原因:str,保留所有权:bool=False):
         '结算活动发送'
         操作=自身.活动
         if 操作 is None:
@@ -631,7 +613,7 @@ class 本地PTY会话:
         自身.轮询就绪=None
         自身.活动=None
 
-    def 失败活动发送(自身,错误):
+    def 失败活动发送(自身,错误:object):
         '失败活动发送'
         操作=自身.活动
         if 操作 is None:
@@ -639,7 +621,7 @@ class 本地PTY会话:
         自身.清除活动发送槽()
         操作.失败结算(错误)
 
-    def 关闭一次(自身,原因):
+    def 关闭一次(自身,原因:str):
         '停轮询，等进程自己结束，再按会话退出结算并摘监听。传输失败则抛出'
         自身.停轮询()
         自身.完成.wait()

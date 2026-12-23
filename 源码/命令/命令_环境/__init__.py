@@ -1,4 +1,7 @@
 '外壳环境注册表。每次工具执行前注入受信任的 DSH_* 快照，贡献方不能占用家目录、外壳标记和会话身份'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 import re
 from operator import itemgetter as 获取项
 from ...依赖.cordis import 服务
@@ -6,6 +9,9 @@ from ...依赖.schemastery import 字符串字段
 from ...工具.主目录路径 import 解析主目录,主目录环境键
 from ..命令 import 托管环境前缀
 from .异常 import 命令解释器环境错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行
 
 __all__=(
     '命令_环境插件',
@@ -22,7 +28,7 @@ __all__=(
 保留环境键=set((主目录环境键,命令解释器键,会话ID键))
 环境键后缀模式=re.compile(r'^[A-Z][A-Z0-9_]*\Z',re.ASCII)
 
-def 拒绝环境登记(说明):
+def 拒绝环境登记(说明:str):
     '登记或收集不合法时抛本包异常'
     raise 命令解释器环境错误(说明)
 
@@ -31,7 +37,7 @@ class 命令解释器环境注册表(服务):
     依赖=[]
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '安装 shellEnv，并解析家目录'
         super().__init__(上下文,'shellEnv')
         if 配置值 is None:
@@ -40,9 +46,9 @@ class 命令解释器环境注册表(服务):
         自身.键拥有者={}
         自身.家目录=解析主目录(配置值['dshHome'] if 'dshHome' in 配置值 else None)
 
-    def 登记(自身,贡献方):
+    def 登记(自身,贡献方:dict)->object:
         '名字和键都要唯一。随当前纤程拆除'
-        def 挂上贡献方():
+        def 挂上贡献方()->可调用:
             #名字必须非空，且不能与已登记的贡献方重名
             名字=贡献方['name']
             if not isinstance(名字,str) or len(名字.strip())==0:
@@ -79,7 +85,7 @@ class 命令解释器环境注册表(服务):
 
         return 自身.ctx.副作用(挂上贡献方,'shellEnv.register()')
 
-    def 收集(自身,执行):
+    def 收集(自身,执行:工具执行)->dict:
         '为一次工具执行拼快照。解析器只能返回自己声明过的字符串'
         #先放入家目录和外壳标记，有智能体时再写会话身份
         环境值表={
@@ -105,7 +111,7 @@ class 命令解释器环境注册表(服务):
         #键名排序，让同一次快照顺序稳定
         return dict(sorted(环境值表.items(),key=获取项(0)))
 
-    def 列出贡献键(自身):
+    def 列出贡献键(自身)->list:
         '只列出插件贡献的键，不含注册表自带的内置变量'
         贡献键=[]
         for 贡献方 in 自身.贡献方表.values():
@@ -127,7 +133,7 @@ class 命令_环境插件:
     可选依赖=['sessionPersistence']#没有持久化后端时这一项贡献空变量表
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -139,7 +145,7 @@ class 命令_环境插件:
             配置值={}
         注册表=命令解释器环境注册表(上下文,配置值)
 
-        def 解析会话持久化(执行):
+        def 解析会话持久化(执行:工具执行)->dict:
             智能体=执行.智能体
             if 智能体 is None:
                 return {}

@@ -1,24 +1,22 @@
 '提问卡共用的草稿形状、存储读取与描述渲染'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import re
 from dataclasses import dataclass
 from pywebbridge.元素 import button,div,footer,h2,header,p,span,text,textarea
 from ..ui_基础界面组件 import (
-    图标下箭头描边常规,
-    图标上chevron14,
-    图标右chevron14,
-    图标关闭描边常规,
-    图标勾描边常规,
-    图标左chevron14,
-    图标编辑16,
+    描边图标集,
+    具名图标,
 )
 from ..ui_基础界面组件 import 样式_Markdown文本
-from ..ui_基础界面组件 import 定稿渲染
-from ..ui_基础界面组件 import 描述视图
+from ..ui_基础界面组件 import 定稿渲染器
+from ..ui_基础界面组件 import 视图描述器
 from ..ui_基础界面组件 import 按钮
 from .样式_提问撰写器 import 样式模块
+from .约定.槽位 import 倒计时,提问问题
 
 __all__=[
-    '标签展示','草稿项','存储进度','提问图标钮',
+    '标签展示','草稿项','存储进度','提问图标按钮',
     '推荐后缀','代码标签',
     '解析推荐标签','等待句','读存储项','读存储进度','提问流渲染',
 ]
@@ -31,9 +29,9 @@ __all__=[
 }
 
 
-class 提问图标钮(button):
+class 提问图标按钮(button):
     '问题卡上的圆形图标按钮。翻页与收起关闭共用'
-    def __init__(自身,标签=None,按下=None,禁用=False,子=None):
+    def __init__(自身,标签:str|None=None,按下:可调用|None=None,禁用:bool=False,子:object=None):
         属性={'type':'button','class':'iconButton','data-dsh-css':样式模块}
         if 标签 is not None:
             属性['aria-label']=标签
@@ -61,7 +59,7 @@ class 草稿项:
     自定义:str
     跳过:bool
 
-    def 作存储项(自身):
+    def 作存储项(自身)->dict:
         '写进存储的形状。这些键名就是持久化格式，不能改'
         return {
             'selected':list(自身.选择),
@@ -77,14 +75,14 @@ class 存储进度:
     草稿:tuple
     等待:str|None
 
-def 解析推荐标签(标签):
+def 解析推荐标签(标签:str)->标签展示:
     '拆掉末尾的推荐标记。选中后送出的仍是原来的标签'
     if 推荐后缀.search(标签) is None:
         return 标签展示(标签=标签,推荐=False)
     return 标签展示(标签=推荐后缀.sub('',标签),推荐=True)
 
 
-def 等待句(倒计时):
+def 等待句(倒计时:倒计时)->str:
     '倒计时或暂停。秒数按剩余毫秒向上取整'
     秒=int((倒计时.剩余毫秒+999)/1000)
     if 秒<0:
@@ -94,7 +92,7 @@ def 等待句(倒计时):
     return '已暂停 · 剩余 '+str(秒)+' 秒'
 
 
-def 读存储项(值):
+def 读存储项(值:object)->草稿项|None:
     '一条存储里的草稿。字段不齐就返回 None，整条进度跟着作废'
     if type(值) is not dict:
         return None
@@ -112,7 +110,7 @@ def 读存储项(值):
     return 草稿项(选择=tuple(选择),自定义=值['custom'],跳过=值['skipped'])
 
 
-def 读存储进度(值,题数):
+def 读存储进度(值:object,题数:int)->存储进度|None:
     '''存储里这一条草稿只在这里读一次。
     值不是 dict、题号不是整数、草稿条数与题数不符、等待不是已知值时都返回 None，
     调用方按没有草稿处理。'''
@@ -141,7 +139,7 @@ def 读存储进度(值,题数):
 class 提问流渲染:
     '逐题卡片的描述渲染。状态、提交与动作留在 提问流'
 
-    def 计算头(自身):
+    def 计算头(自身)->object:
         '眉题、标题，以及倒计时、慢慢回答、收起和关闭'
         #眉题和题干先摆在左边
         问题=自身.问题
@@ -174,25 +172,25 @@ class 提问流渲染:
         if 自身.审阅中:
             子.append(span({'class':'waitStatus','data-dsh-css':样式模块},
                 text('已回答')))
-        子.append(卡片图标钮(
+        子.append(卡片图标按钮(
             '展开问题卡片' if 自身.收起 else '收起问题卡片',
             自身.切换收起,
             自身.忙碌,
-            图标上chevron14({}) if 自身.收起 else 图标下箭头描边常规({}),
+            具名图标.上chevron14({}) if 自身.收起 else 描边图标集.下箭头({}),
             展开态=False if 自身.收起 else True,
         ))
-        子.append(卡片图标钮(
+        子.append(卡片图标按钮(
             '收起问题面板，可从工具调用重新打开' if 自身.待答.dismissal=='hide' else '放弃整组问题',
             自身.收起流,
             自身.忙碌,
-            图标关闭描边常规({'size':15}),
+            描边图标集.关闭描边({'size':15}),
             None,
         ))
         return header({'class':'header','data-dsh-css':样式模块},
             div({'class':'headingBlock','data-dsh-css':样式模块},*帽),
             div({'class':'headerActions','data-dsh-css':样式模块},*子))
 
-    def 计算体(自身):
+    def 计算体(自身)->object:
         '问题细节、选项与自定义输入'
         问题=自身.问题
         草稿=自身.草稿[自身.下标]
@@ -206,7 +204,7 @@ class 提问流渲染:
             'data-dsh-css':样式模块,
         },*子)
 
-    def 计算细节(自身):
+    def 计算细节(自身)->object|None:
         '问题细节的 Markdown。内容全部来自份额，每轮直接摊成描述'
         文=自身.问题.细节
         if 文 is None:
@@ -214,9 +212,9 @@ class 提问流渲染:
         return div({
             'class':'markdown',
             'data-dsh-css':样式_Markdown文本.样式模块,
-        },*描述视图(定稿渲染(文,代码标签)))
+        },*视图描述器.描述视图(定稿渲染器.定稿渲染(文,代码标签)))
 
-    def 计算选项(自身,问题,草稿):
+    def 计算选项(自身,问题:提问问题,草稿:草稿项)->object:
         '选项一次建成，外加自定义行或成块输入'
         #每个选项一次建成按钮
         选项子=[]
@@ -278,7 +276,7 @@ class 提问流渲染:
             'role':'group' if 问题.多选 else 'radiogroup',
         },*选项子)
 
-    def 计算答案字段(自身,变体,草稿):
+    def 计算答案字段(自身,变体:str,草稿:草稿项)->object:
         '镜子和答案框同占一格，高度由镜子决定。两样都由这一轮的草稿直接算'
         根类='field customInline' if 变体=='inline' else 'field customBlock'
         框属性={
@@ -296,14 +294,14 @@ class 提问流渲染:
                 text(草稿.自定义+'\n')),
             textarea(框属性,text(草稿.自定义)))
 
-    def 计算脚(自身):
+    def 计算脚(自身)->object:
         '翻页、反馈，以及跳过和下一题。只读卡没有送出按钮'
         #上一题、进度、下一题和反馈先放上
-        上=提问图标钮('上一题',自身.上一题,
-            禁用=自身.下标==0 or 自身.忙碌 is not None,子=图标左chevron14({}))
+        上=提问图标按钮('上一题',自身.上一题,
+            禁用=自身.下标==0 or 自身.忙碌 is not None,子=具名图标.左chevron14({}))
         最后=自身.下标==len(自身.问题列表)-1
-        下=提问图标钮('下一题',自身.下一题,
-            禁用=最后 or 自身.忙碌 is not None,子=图标右chevron14({}))
+        下=提问图标按钮('下一题',自身.下一题,
+            禁用=最后 or 自身.忙碌 is not None,子=具名图标.右chevron14({}))
         反馈文=自身.反馈文()
         反馈属性={
             'class':'feedback',
@@ -350,15 +348,15 @@ class 提问流渲染:
                 跳钮,进钮))
         return footer({'class':'footer','data-dsh-css':样式模块},*脚子)
 
-    def 反馈文(自身):
+    def 反馈文(自身)->str:
         '这一轮要显示的那句话。没有就是空串'
         return '' if 自身.错误 is None else 自身.错误
 
 
-class 卡片图标钮(button):
+class 卡片图标按钮(button):
     '问题卡上的圆形图标按钮。收起与关闭共用'
 
-    def __init__(自身,标签,按下,忙碌,子,展开态):
+    def __init__(自身,标签:str,按下:可调用,忙碌:object,子:object,展开态:bool|None):
         属性={
             'type':'button',
             'class':'iconButton',
@@ -374,7 +372,7 @@ class 卡片图标钮(button):
         super().__init__(属性,子)
 
 
-def 计算选项前缀(问题,选中,序):
+def 计算选项前缀(问题:提问问题,选中:bool,序:int)->object:
     '多选是勾选框，单选是序号'
     if not 问题.多选:
         return span({'class':'number','data-dsh-css':样式模块},
@@ -382,20 +380,20 @@ def 计算选项前缀(问题,选中,序):
     框={'class':'checkbox','data-dsh-css':样式模块,'aria-hidden':'true'}
     if 选中:
         框['class']='checkbox checkboxChecked'
-        return span(框,图标勾描边常规({'size':12}))
+        return span(框,描边图标集.勾描边({'size':12}))
     return span(框)
 
 
-def 计算自定义标记(问题,草稿):
+def 计算自定义标记(问题:提问问题,草稿:草稿项)->object:
     '多选的自定义也用勾选框，单选用铅笔'
     if not 问题.多选:
         return span({
             'class':'number',
             'data-dsh-css':样式模块,
             'aria-hidden':'true',
-        },图标编辑16({'size':12}))
+        },具名图标.编辑16({'size':12}))
     框={'class':'checkbox','data-dsh-css':样式模块,'aria-hidden':'true'}
     if 草稿.自定义!='':
         框['class']='checkbox checkboxChecked'
-        return span(框,图标勾描边常规({'size':12}))
+        return span(框,描边图标集.勾描边({'size':12}))
     return span(框)

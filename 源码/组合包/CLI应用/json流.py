@@ -1,9 +1,14 @@
 '`--json` 运行投影：从一只智能体的耐久会话事件导出有界有序事件流'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import json,math,os
 from dataclasses import dataclass as 数据类
 from ...基础设施.通用工具 import 紧凑json编码
 from ...基础设施.通用工具 import 截断utf8字节 as 截断utf8#按码点边界截断
-from ...模型后端.llm import 末条助手流块
+from ...模型后端.llm import 助手流工具
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话事件
 __all__=['最大字符串字节','最大事件字节','约束json行','投影json运行']
 
 最大字符串字节=8*1024#每串与每键默认上限
@@ -40,14 +45,14 @@ class 投影句柄:
     收场:object
     拆除:object
 
-def 约束键(键,最大字节,状态):
+def 约束键(键:str,最大字节:int,状态:截断旗)->str:
     '约束一个对象键，超长则打截断旗'
     if len(键.encode('utf-8'))<=最大字节:
         return 键
     状态.已截断=True
     return 截断utf8(键,最大字节)
 
-def 约束值(值,最大字节,状态,深度=0):
+def 约束值(值:object,最大字节:int,状态:截断旗,深度:int=0)->object:
     '递归约束可 JSON 序列化值里的每个字符串，含键'
     if isinstance(值,str):
         if len(值.encode('utf-8'))<=最大字节:
@@ -70,7 +75,7 @@ def 约束值(值,最大字节,状态,深度=0):
         return 约束后
     return 值
 
-def 约束json事件(事件,最大串字节=最大字符串字节):
+def 约束json事件(事件:dict,最大串字节:int=最大字符串字节)->dict:
     '约束一条投影载荷的每个字符串与键，有截断则加 truncated'
     状态=截断旗()
     约束后=约束值(事件,最大串字节,状态)
@@ -78,11 +83,11 @@ def 约束json事件(事件,最大串字节=最大字符串字节):
         约束后['truncated']=True
     return 约束后
 
-def 编码行(值):
+def 编码行(值:object)->str:
     '按线协议锁死的 JSON 序列化'
     return 紧凑json编码(值)
 
-def 约束json行(事件,最大串字节=最大字符串字节,最大事件字节数=最大事件字节):
+def 约束json行(事件:dict,最大串字节:int=最大字符串字节,最大事件字节数:int=最大事件字节)->str:
     '在串上限与整行上限下序列化一条投影载荷，不含尾换行'
     #行上限先扣掉结尾换行
     限额=最大事件字节数-行终止字节
@@ -101,14 +106,14 @@ def 约束json行(事件,最大串字节=最大字符串字节,最大事件字�
         return 短行
     return 编码行({'type':约束后['type'] if 'type' in 约束后 else None,'truncated':True})
 
-def 解析参数(原文):
+def 解析参数(原文:str)->object:
     '按执行器解析工具调用参数：空输入是 {}，非法或不可往返 JSON 保持原文'
     if 原文=='':
         return {}
     见到=非有限标记()
     try:
         解析=json.loads(原文)
-        def 扫(值):
+        def 扫(值:object):
             '扫非有限'
             if isinstance(值,float) and not math.isfinite(值):
                 见到.有非有限=True
@@ -123,7 +128,7 @@ def 解析参数(原文):
     except (json.JSONDecodeError,ValueError,TypeError):
         return 原文
 
-def 拼接结果文本(块列表):
+def 拼接结果文本(块列表:list)->str:
     '拼接工具结果面向模型的文本块'
     文本=''
     for 内容块 in 块列表:
@@ -131,20 +136,20 @@ def 拼接结果文本(块列表):
             文本=文本+内容块['text']
     return 文本
 
-def 流用量(流):
+def 流用量(流:object)->object:
     '一次尝试流里提供者报告的用量'
-    用量块=末条助手流块(流,'usage')
+    用量块=助手流工具.末条助手流块(流,'usage')
     if 用量块 is None:
         return None
     return 用量块['usage'] if 'usage' in 用量块 else None
 
-def 相加可选(甲,乙):
+def 相加可选(甲:object,乙:object)->object:
     '两边都有才求和'
     if 甲 is None or 乙 is None:
         return None
     return 甲+乙
 
-def 累加用量(状态,下一次):
+def 累加用量(状态:步用量,下一次:object)->步用量:
     '跨尝试累加一步用量；任一次缺样本则整步省略'
     if 下一次 is None:
         return 步用量(状态.用量,False)
@@ -170,7 +175,7 @@ def 累加用量(状态,下一次):
         用量['reasoningTokens']=推理
     return 步用量(用量,状态.完整)
 
-def 投影json运行(上下文,智能体,汇,选项=None):
+def 投影json运行(上下文:上下文,智能体:object,汇:object,选项:投影选项|None=None)->投影句柄:
     '把一只智能体的运行投影成汇上的换行分隔 JSON'
     if 选项 is None:
         选项=投影选项()
@@ -178,17 +183,17 @@ def 投影json运行(上下文,智能体,汇,选项=None):
     已拆除=False
     当前步=步用量(None,True)
 
-    def 写入一行(事件):
+    def 写入一行(事件:dict):
         '写一行约束后的事件'
         汇.write(约束json行(事件,最大串)+'\n')
 
-    def 会话事件(派发对象,会话,事件):
+    def 会话事件(派发对象:object,会话:object,事件:会话事件):
         '只投影本智能体会话上的已提交事件'
         nonlocal 当前步
         if 会话 is not 智能体.session:
             return
-        种类=事件['type']
-        数据=事件['data'] if 'data' in 事件 else {}
+        种类=事件.类型
+        数据=事件.数据
         #回合和步的开始只写状态行
         if 种类=='turn/start':
             写入一行({'type':'status','phase':'turn_start','turn':数据['turn']})
@@ -236,7 +241,7 @@ def 投影json运行(上下文,智能体,汇,选项=None):
             return
         #非 append 是压缩替换过的历史，不投影
         if 种类=='tool/result':
-            if 事件.get('surfaceOp')!='append':
+            if 事件.表面操作!='append':
                 return
             消息=数据['message']
             写入一行({
@@ -254,7 +259,7 @@ def 投影json运行(上下文,智能体,汇,选项=None):
     写入一行({'type':'session','sessionId':智能体.id,'cwd':工作目录})
     停止会话=上下文.监听('session/event',会话事件)
 
-    def 收场(文本):
+    def 收场(文本:str):
         '写入一行终局 final；答案不做截断'
         nonlocal 已拆除
         if 已拆除:

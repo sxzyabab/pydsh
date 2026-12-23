@@ -1,4 +1,6 @@
 '一次插件激活里的文件传递。调用方只拿到已经备好的起拖和释放'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from .异常 import 文件拖拽错误
 import hashlib
 import threading
@@ -7,7 +9,7 @@ from uuid import uuid4 as 随机标识
 from ...工具.文件拖拽 import 文件拖拽令牌类型,解析拖拽文件名
 __all__=['文件拖拽令牌类型','解析拖拽文件名','新建文件','文件传递']
 
-def 读字节(内容):
+def 读字节(内容:object)->bytes:
     'Blob、字节或带 arrayBuffer 的对象都收成 bytes'
     if isinstance(内容,(bytes,bytearray)):
         return bytes(内容)
@@ -24,17 +26,17 @@ def 读字节(内容):
 
 class 简易文件:
     '当前页没有 File 时，自己保住字节、名字和媒体类型'
-    def __init__(自身,数据,名称,媒体):
+    def __init__(自身,数据:bytes,名称:str,媒体:str):
         自身.数据=数据
         自身.name=名称
         自身.type=媒体
         自身.size=len(数据)
 
-    def arrayBuffer(自身):
+    def arrayBuffer(自身)->bytes:
         '把字节交回去'
         return 自身.数据
 
-def 新建文件(页面,数据,名称,媒体):
+def 新建文件(页面:object,数据:bytes,名称:str,媒体:str)->object:
     '优先用页面的 File。没有则用 Blob，再没有则用简易文件'
     if 页面 is None:
         raise 文件拖拽错误('调用方没有传入页面')
@@ -51,7 +53,7 @@ def 新建文件(页面,数据,名称,媒体):
 
 class 文件传递:
     '这一次激活拥有的浏览器传递。源节点卸掉之后，拖放结束仍由这里收口'
-    def __init__(自身,桌面,报告失败):
+    def __init__(自身,桌面:object,报告失败:可调用):
         '桌面桥可以没有。失败回调由插件词典提供'
         自身.桌面=桌面
         自身.页面=None
@@ -60,7 +62,7 @@ class 文件传递:
         自身.已备=set()
         自身.已拆除=False
 
-    def 读取(自身,传递):
+    def 读取(自身,传递:object)->object|None:
         '只有当前令牌对得上才交还原文件'
         活动=自身.活动
         if 活动 is None:
@@ -69,16 +71,16 @@ class 文件传递:
             return 活动['file']
         return None
 
-    def 准备(自身,来源,信号):
+    def 准备(自身,来源:dict,信号:object)->dict:
         '准备字节，或向桌面借用已授权的原文件。返回可以起拖和释放的操作'
         return 自身.备好(来源,None)#调用线程里直接备好，失败抛出
 
-    def 准备原生(自身,桌面,源,信号):
+    def 准备原生(自身,桌面:object,源:dict,信号:object)->object:
         '向桌面借用这一次原文件'
         请求标识=str(随机标识())
         return 桌面.prepare(源,请求标识)
 
-    def 备好(自身,来源,信号):
+    def 备好(自身,来源:dict,信号:object)->dict:
         '浏览器直接读内容。桌面先试借用，借用失败再用字节'
         桌面=自身.桌面
         if 桌面 is None:
@@ -129,7 +131,7 @@ class 文件传递:
                 桌面.release(句柄)
             raise
 
-    def 读来源(自身,来源,信号):
+    def 读来源(自身,来源:dict,信号:object)->object:
         '网址先取回字节。Blob 直接用。名字按导出规则收干净'
         if 来源.get('kind')=='url':
             数据,类型=自身.读网址(来源['url'],信号)
@@ -144,7 +146,7 @@ class 文件传递:
         })
         return 新建文件(自身.页面,数据,名称,媒体)
 
-    def 读网址(自身,网址,信号):
+    def 读网址(自身,网址:str,信号:object)->tuple:
         '不带引用页。非成功状态拒绝'
         请求=urllib.request.Request(网址,method='GET')
         响应=urllib.request.urlopen(请求)
@@ -163,7 +165,7 @@ class 文件传递:
             响应.close()
         return 数据,类型
 
-    def 原生(自身,桌面,句柄):
+    def 原生(自身,桌面:object,句柄:object)->dict:
         '起拖交给桌面。没开始就释放；已经开始则等启动结束再释放'
         启动线={'线':None}
         def 释放():
@@ -176,7 +178,7 @@ class 文件传递:
                 线.join()
             桌面.release(句柄)
         自身.已备.add(释放)
-        def 启动(传递=None,源节点=None):
+        def 启动(传递:object=None,源节点:object=None)->bool:
             '桌面接管拖放，浏览器这次不起拖'
             if 释放 not in 自身.已备:
                 return False
@@ -195,7 +197,7 @@ class 文件传递:
             return False
         return {'start':启动,'release':释放}
 
-    def 浏览器(自身,文件):
+    def 浏览器(自身,文件:object)->dict:
         '用一次性令牌和 Blob 地址起拖。外部只看到 DownloadURL'
         if 自身.页面 is None:
             raise 文件拖拽错误('调用方没有传入页面')
@@ -212,7 +214,7 @@ class 文件传递:
             if 盒['已起'] is not True:
                 放地址()
         自身.已备.add(释放)
-        def 启动(传递,源节点):
+        def 启动(传递:object,源节点:object)->bool:
             '写下令牌和 DownloadURL。拖放结束或投放后清掉'
             if 盒['已放'] or 自身.已拆除:
                 return False

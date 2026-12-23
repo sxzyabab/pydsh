@@ -1,4 +1,5 @@
 '会话页眉上的只读子智能体说明'
+from __future__ import annotations
 from pywebbridge.元素 import div,span,strong,text
 from ..ui_基础界面组件 import 组件
 from .样式_只读撰写器 import 样式模块,所有样式
@@ -11,7 +12,7 @@ class 只读撰写器(组件):
     必需份额=('matched',)
     __样式表__=所有样式
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '一次性、未知模式、父会话离线各一句中文'
         原因=自身.属性['matched']['reason']
         一次性=原因=='one-shot'

@@ -1,10 +1,14 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from .存储 import Office存储
+
 __all__=['office面']
 
-def office面(读取,描述失败):
+def office面(读取:可调用,描述失败:可调用)->可调用:
     '把 Office 读取绑到存储方法，不把 Remote 交给组件'
-    def 工厂(_会话标识,存储):
+    def 工厂(_会话标识:object,存储:Office存储)->dict:
         '按这一会话的存储交出 load'
-        def 加载(标签标识,修订,文件,信号,已载,失败):
+        def 加载(标签标识:object,修订:object,文件:dict,信号:object,已载:可调用,失败:可调用):
             '读成功就完成并回调已载，否则记失败并回调失败'
             存储.加载中(标签标识,修订)
             try:

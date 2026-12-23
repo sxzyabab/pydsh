@@ -1,4 +1,6 @@
 '启动命令行应用：解析任务调用，建基础树，挂一次性运行器'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import os
 from ...工具.主目录路径 import 解析主目录
 from ..嵌入式 import 建根上下文
@@ -10,12 +12,12 @@ from .条目 import 命令行基础条目
 __all__=['启动命令行']
 
 
-def 退出进程(码):
+def 退出进程(码:int):
     '以该退出码结束进程'
     raise SystemExit(码)
 
 
-def 启动命令行(令牌,收集=None):
+def 启动命令行(令牌:list,收集:可调用|None=None):
     '解析任务调用，建树，运行器接管输出与退出'
     #与配置档共用同一份旗标表
     程序=命令行()

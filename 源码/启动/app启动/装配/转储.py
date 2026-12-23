@@ -1,4 +1,6 @@
 '配置转储：把各层补丁组合后的条目渲染成 YAML 或 JSON'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import os,re,copy,sys
 from ....依赖.include import 应用插件补丁 as 应用条目补丁,读取配置文件,写出yaml配置,写出json配置,配置文件错误
 from ....基础设施.通用工具 import 紧凑json编码
@@ -6,10 +8,10 @@ from ..异常 import 启动错误
 
 __all__=['渲染配置转储','分组转储']
 
-def 渲染配置转储(二进制名,绝对配置路径,各层,警告=None):
+def 渲染配置转储(二进制名:str,绝对配置路径:str,各层:list,警告:可调用|None=None)->str:
     '按启动会挂上的方式组合条目并渲染。配置文件只解码，顶层列表在这里核'
     if 警告 is None:
-        def 写警告(警告行):
+        def 写警告(警告行:str):
             '写标准错误并换行'
             sys.stderr.write(警告行+'\n')
         警告=写警告
@@ -18,26 +20,26 @@ def 渲染配置转储(二进制名,绝对配置路径,各层,警告=None):
     try:
         解析=读取配置文件(绝对配置路径)
     except 配置文件错误 as 错误:
-        raise 启动错误(二进制名+'：读取配置失败 '+绝对配置路径+'：'+str(错误.__cause__))
+        raise 启动错误(f'{二进制名}：读取配置失败 {绝对配置路径}：{错误.__cause__}')
     if not isinstance(解析,list):
         raise 启动错误(二进制名+'：配置 '+绝对配置路径+' 必须是条目的顶层 '+格式+' 数组')
     基标签=os.path.basename(绝对配置路径)
     基=解析
-    def 层补丁(补丁层):
+    def 层补丁(补丁层:dict)->list:
         '取出一层补丁列表'
         if 'patches' not in 补丁层 or 补丁层['patches'] is None:
             return []
         return 补丁层['patches']
-    def 层标签(当前层):
+    def 层标签(当前层:dict)->str:
         '一层标签'
         return 当前层['label']
-    def 快照(计数,警告列表):
+    def 快照(计数:int,警告列表:list)->list:
         '应用到前缀层'
         展平=copy.deepcopy([补丁 for 补丁层 in 各层[:计数] for 补丁 in 层补丁(补丁层)])
-        def 记警告(消息,*参数):
+        def 记警告(消息:str,*参数:object):
             '展开 %C'
             下标=[0]
-            def 替(匹配):
+            def 替(匹配:object)->str:
                 '取下一参数'
                 值=参数[下标[0]] if 下标[0]<len(参数) else None
                 下标[0]=下标[0]+1
@@ -71,7 +73,7 @@ def 渲染配置转储(二进制名,绝对配置路径,各层,警告=None):
         return 文本 if 文本.endswith('\n') else 文本+'\n'
     return 分组转储(组合后条目,出处)
 
-def 分组转储(组合后条目,出处):
+def 分组转储(组合后条目:list,出处:list)->str:
     '把组合后的行按连续段分组。出处条目是 dict'
     行列表=[]
     当前标签=None

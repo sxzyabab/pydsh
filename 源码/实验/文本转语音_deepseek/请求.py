@@ -1,4 +1,5 @@
 '发往 DeepSeek 语音合成接口的请求，并按响应头分类。诊断带状态与服务端消息，不含凭据与朗读文本；请求原始 PCM 并关闭 Markdown 过滤'
+from __future__ import annotations
 import json
 from dataclasses import dataclass as 数据类
 from http import client as 超文本
@@ -60,7 +61,7 @@ class 请求失败:
     失败类:type
     诊断:str
 
-def 打开合成(调用):
+def 打开合成(调用:合成调用)->音频流|凭证被拒|请求失败:
     '发出请求并按响应头分类；三种结果各自成类，调用方按类型分派'
     #按端点建连接并 POST JSON
     拆开=拆分地址(调用.端点)
@@ -111,7 +112,7 @@ def 打开合成(调用):
         return 请求失败(失败类=状态码失败表[状态码],诊断=诊断)
     return 请求失败(失败类=文本转语音深求错误,诊断=诊断)
 
-def 读取服务消息(响应):
+def 读取服务消息(响应:object)->str|None:
     '有界读取服务端错误消息；网关页、超大正文与非法 JSON 都答不出消息'
     片段列表=[]
     已读字节=0
@@ -140,7 +141,7 @@ def 读取服务消息(响应):
         return 编码[:消息保留码元数*2].decode('utf-16-le','ignore')
     return 消息文本
 
-def 描述传输错误(错误):
+def 描述传输错误(错误:object)->str:
     '把传输失败连同它的成因写成一行；外层包装消息常常本身没有信息'
     if not isinstance(错误,Exception):
         return str(错误)

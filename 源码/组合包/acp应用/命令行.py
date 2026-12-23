@@ -1,10 +1,11 @@
 'ACP 应用的零选项命令行'
+from __future__ import annotations
 from ...启动.命令行 import 命令
 
 __all__=['ACP命令']
 
 
-def ACP命令():
+def ACP命令()->命令:
     '构建本应用的零选项命令与帮助'
     return (命令()
         .设置程序名('dsh --profile acp')

@@ -1,12 +1,13 @@
 '一次登录里的赠金通知：同时只显示一张，一次只确认一笔'
+from __future__ import annotations
 import time
 from datetime import datetime,timezone
-from ...工具.线程调度 import 排期
+from ...工具.线程调度 import 线程调度器
 
 __all__=['已过期','解析到期毫秒','创建赠金须知控制器']
 
 
-def 解析到期毫秒(文本):
+def 解析到期毫秒(文本:object)->int|None:
     '解析 ISO 到期时刻。解析不了返回 None'
     if not isinstance(文本,str) or 文本=='':
         return None
@@ -19,14 +20,14 @@ def 解析到期毫秒(文本):
     return int(时刻.timestamp()*1000)
 
 
-def 已过期(到期于,时刻):
+def 已过期(到期于:object,时刻:int)->bool:
     '解析不了的时间不算过期，通知仍然显示'
     到期=解析到期毫秒(到期于)
     if 到期 is None:
         return False
     return 到期<=时刻
 
-def 创建赠金须知控制器(选项):
+def 创建赠金须知控制器(选项:dict)->dict:
     '读、显示和确认赠金。账号插件在登录和刷新时驱动它'
     范围盒={'当前':None}
     当前盒={'通知':None}
@@ -40,7 +41,7 @@ def 创建赠金须知控制器(选项):
         if 定时盒['值'] is not None:
             定时盒['值']()
             定时盒['值']=None
-    def 设当前(通知):
+    def 设当前(通知:dict|None):
         '同一笔订单和消息不重复发布。换订单就清掉已报告'
         现在=当前盒['通知']
         if 通知 is None and 现在 is None:
@@ -57,14 +58,14 @@ def 创建赠金须知控制器(选项):
             已报告.clear()
         当前盒['通知']=通知
         选项['publish'](通知)
-    def 安排确认(延迟):
+    def 安排确认(延迟:int|float):
         '到点再确认队首'
         清定时()
         def 到时():
             '定时到了就跑确认'
             定时盒['值']=None
             跑确认()
-        定时盒['值']=排期(max(1,延迟),到时)
+        定时盒['值']=线程调度器.排期(max(1,延迟),到时)
     def 重置确认():
         '换账号或结束时丢掉上一轮确认'
         清定时()
@@ -75,7 +76,7 @@ def 创建赠金须知控制器(选项):
         范围=范围盒['当前']
         if 范围 is not None and len(范围['pending'])>0:
             安排确认(0)
-    def 应用(读时范围,批):
+    def 应用(读时范围:dict,批:dict):
         '新订单换掉卡片。空批次只撤掉还没展示过的卡片'
         if 读时范围.get('accountId')!=批.get('accountId'):
             读时范围['accountId']=批.get('accountId')
@@ -106,7 +107,7 @@ def 创建赠金须知控制器(选项):
             'message':候选['message'],
             'expiresAt':候选['expiresAt'],
         })
-    def 跑读取(读时范围):
+    def 跑读取(读时范围:dict):
         '只采用最新一次读取。失败不改现有卡片'
         读代盒['值']+=1
         代=读代盒['值']
@@ -130,7 +131,7 @@ def 创建赠金须知控制器(选项):
         if 账号标识 is None or 订单标识 is None:
             return
         确认中盒['值']=True
-        def 仍拥有():
+        def 仍拥有()->bool:
             '这次调用还是不是当时的账号'
             return 范围盒['当前'] is 读时范围 and 读时范围.get('accountId')==账号标识
         try:
@@ -152,7 +153,7 @@ def 创建赠金须知控制器(选项):
             安排确认(0)
         else:
             清定时()
-    def 报告(订单标识):
+    def 报告(订单标识:object):
         '展示过的订单放进确认队列'
         读时范围=范围盒['当前']
         现在=当前盒['通知']
@@ -182,7 +183,7 @@ def 创建赠金须知控制器(选项):
             return
         开始确认()
         跑读取(范围盒['当前'])
-    def 已展示(订单标识):
+    def 已展示(订单标识:object):
         '卡片画出一帧且还没过期才算展示'
         现在=当前盒['通知']
         if not isinstance(现在,dict) or 现在.get('orderId')!=订单标识:
@@ -190,7 +191,7 @@ def 创建赠金须知控制器(选项):
         if 已过期(现在['expiresAt'],int(time.time()*1000)):
             return
         报告(订单标识)
-    def 关闭(订单标识):
+    def 关闭(订单标识:object):
         '用户关掉也算看过，先排队确认再撤下'
         现在=当前盒['通知']
         if not isinstance(现在,dict) or 现在.get('orderId')!=订单标识:

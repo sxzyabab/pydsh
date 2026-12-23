@@ -1,7 +1,9 @@
 '把目录条目解析成本机真实持有的启动器，并在看护窗口内分离启动'
+from __future__ import annotations
 import errno,os,re,signal,subprocess,sys,threading
 from dataclasses import dataclass as 数据类
-from ...工具.线程调度 import 排期
+from typing import TYPE_CHECKING as 仅类型检查
+from ...工具.线程调度 import 线程调度器
 from ...工具.原生命令 import (
     可打开原生路径,
     打开原生路径,
@@ -14,6 +16,8 @@ from ...工具.原生命令 import (
 from ...子进程.子进程 import 擦洗父环境#去掉凭证形态和 DSH_ 名字
 from .异常 import 在应用中打开错误,断言穷尽
 from .目录 import 路径令牌,启动器
+if 仅类型检查:
+    from .目录 import 应用条目,平台规格
 
 __all__=[
     '分离启动应用','补全内部事实','取命令输出','是否目录','是否普通文件',
@@ -86,7 +90,7 @@ class 注册表视图:
     'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
 )
 
-def 去掉两端引号(文本):
+def 去掉两端引号(文本:str)->str:
     '去掉注册表值开头和结尾各一个引号'
     if 文本.startswith('"'):
         文本=文本[1:]
@@ -94,7 +98,7 @@ def 去掉两端引号(文本):
         文本=文本[:-1]
     return 文本
 
-def 分离启动应用(命令,参数列表,选项):
+def 分离启动应用(命令:object,参数列表:object,选项:dict):
     '分离派生一条界面程序。看护窗口内早退或派生失败就抛出；窗口结束仍在跑则算成功，进程继续留着'
     环境=擦洗父环境()
     if 选项.get('env') is not None:
@@ -145,7 +149,7 @@ def 分离启动应用(命令,参数列表,选项):
         raise 在应用中打开错误('启动器退出，码为 null，信号 '+信号名)
     raise 在应用中打开错误('启动器退出，码为 '+str(码)+'，信号为 null')
 
-def 补全内部事实(内部):
+def 补全内部事实(内部:dict|None)->内部事实:
     '按运行宿主补全可覆盖事实。没给解析可执行就大声失败'
     if 内部 is None:
         内部={}
@@ -180,10 +184,10 @@ def 补全内部事实(内部):
         启动=分离启动应用
     return 内部事实(平台,ssh值,应用根,环境,家目录,运行,启动,解析可执行)
 
-def 读取命令输出(命令,参数列表,超时毫秒,事实):
+def 读取命令输出(命令:str,参数列表:list,超时毫秒:object,事实:内部事实)->str|None:
     '跑一条有期限的宿主命令。成功交回标准输出，派生失败、非零退出和到时都交回 None'
     信号=threading.Event()#到时置位，运行器据此中止
-    定时=排期(超时毫秒,信号.set)
+    定时=线程调度器.排期(超时毫秒,信号.set)
     try:
         结果=事实.运行(命令,参数列表,信号)#现有运行器不收第四个 hidden
         return 结果['stdout']#只要退出码 0 的标准输出
@@ -192,25 +196,25 @@ def 读取命令输出(命令,参数列表,超时毫秒,事实):
     finally:
         定时()#命令已经结束就拆掉定时器
 
-def 是否目录(路径):
+def 是否目录(路径:str)->bool:
     '路径存在并且是目录'
     try:
         return os.path.isdir(路径)#符号链接指向目录也算
     except OSError as 错误:
         return False
 
-def 是否普通文件(路径):
+def 是否普通文件(路径:str)->bool:
     '路径存在并且是普通文件'
     try:
         return os.path.isfile(路径)
     except OSError as 错误:
         return False
 
-def 展开候选(模板,事实):
+def 展开候选(模板:object,事实:内部事实)->str|None:
     '展开 ${VAR}，以及开头的 ~/。有变量没设置就没有结果'
     未设=[]
 
-    def 替换(匹配):
+    def 替换(匹配:object)->str:
         '替换一个 ${变量}。没设置就先记下，整段稍后作废'
         变量名=匹配.group(1)
         值=事实.环境.get(变量名)
@@ -226,11 +230,11 @@ def 展开候选(模板,事实):
         return os.path.join(事实.家目录,展开[2:])
     return 展开
 
-def 展开注册表值(值,事实):
+def 展开注册表值(值:str,事实:内部事实)->str|None:
     '展开注册表值里的 %VAR%。有变量没设置就没有结果'
     未设=[]
 
-    def 替换(匹配):
+    def 替换(匹配:object)->str:
         '替换一个 %变量%'
         变量名=匹配.group(1)
         找到=事实.环境.get(变量名)
@@ -244,7 +248,7 @@ def 展开注册表值(值,事实):
         return None
     return 展开
 
-def 解析注册表转储(转储):
+def 解析注册表转储(转储:str)->dict:
     '把 reg.exe query /s 的输出收成子键到 REG_SZ / REG_EXPAND_SZ 值'
     键表={}#子键路径 → 值名 → 数据
     当前=None
@@ -263,7 +267,7 @@ def 解析注册表转储(转储):
         当前[值名]=数据.strip()
     return 键表
 
-def 查找桌面条目(桌面标识,事实):
+def 查找桌面条目(桌面标识:object,事实:内部事实)->桌面条目|None:
     '在 XDG applications 目录里按标识读 desktop 条目。都没有则 None'
     for 数据目录 in xdg数据目录(事实):#优先级从高到低
         路径=os.path.join(数据目录,'applications',桌面标识+'.desktop')
@@ -280,23 +284,23 @@ def 查找桌面条目(桌面标识,事实):
         )#第一个读到的胜出
     return None
 
-def xdg数据目录(事实):
+def xdg数据目录(事实:内部事实)->list:
     '按优先级排列的 XDG 数据目录'
     return 桌面数据目录(事实.家目录,事实.环境)#含 freedesktop 默认
 
-def 平台规格于(应用,平台):
+def 平台规格于(应用:应用条目,平台:str)->平台规格|None:
     '条目在 darwin、win32、linux 上的规格。其它平台没有'
     if 平台 not in ('darwin','win32','linux'):
         return None
     return 应用.平台.get(平台)
 
-def 可执行图标(路径,事实):
+def 可执行图标(路径:str,事实:内部事实)->图标来源|None:
     '已解析可执行文件的图标来源。只有 Windows 从二进制本身取'
     if 事实.平台=='win32':
         return 图标来源('executable',路径)
     return None
 
-def 自然降序键(名称):
+def 自然降序键(名称:str)->tuple:
     '版本名的比较键。数字段按整数，供从新到旧排序'
     键=[]
     for 段 in re.split(r'(\d+)',名称):#数字单独成段，才能按整数比
@@ -306,13 +310,13 @@ def 自然降序键(名称):
             键.append((1,段))
     return tuple(键)
 
-def 是否可执行缺失(错误):
+def 是否可执行缺失(错误:object)->bool:
     '这次失败是不是可执行文件已经不在'
     if isinstance(错误,FileNotFoundError):
         return True
     return isinstance(错误,OSError) and 错误.errno==errno.ENOENT
 
-def 执行启动(启动,路径,看护毫秒,事实):
+def 执行启动(启动:object,路径:str,看护毫秒:object,事实:内部事实)->str:
     '跑一条启动器，并归成 launched、missing 或 failed'
     种类=启动.种类
     #shell-open 交给操作系统。窗口结束仍在跑则算已启动，晚到的失败丢掉
@@ -360,9 +364,9 @@ def 执行启动(启动,路径,看护毫秒,事实):
             if 是否可执行缺失(错误):
                 return 'missing'#调用方会重解析这一条
             return 'failed'
-    断言穷尽(启动.组字典())#封闭的启动种类
+    断言穷尽(启动.转字典())#封闭的启动种类
 
-def 经注册表解析(应用,探测超时毫秒,注册表,事实):
+def 经注册表解析(应用:应用条目,探测超时毫秒:object,注册表:注册表视图一次,事实:内部事实)->已解析启动|None:
     '按本平台定位器的书写顺序，第一个核验通过的启动器胜出'
     平台规格=平台规格于(应用,事实.平台)
     if 平台规格 is None:
@@ -533,12 +537,12 @@ def 经注册表解析(应用,探测超时毫秒,注册表,事实):
                     if 命中路径 is not None:
                         找到=已解析启动(启动器('argv',命令=命中路径,参数=定位器.参数))
         else:
-            断言穷尽(定位器.组字典())#封闭的定位种类
+            断言穷尽(定位器.转字典())#封闭的定位种类
         if 找到 is not None:
             return 找到
     return None
 
-def 启动已解析(已解析,路径,看护毫秒,内部=None):
+def 启动已解析(已解析:已解析启动,路径:str,看护毫秒:object,内部:dict|None=None)->str:
     '先跑主启动器。主启动器没打开且声明了回退，再跑回退。试过的可执行文件不见了就返回 missing'
     if 内部 is None:
         内部={}
@@ -556,13 +560,13 @@ def 启动已解析(已解析,路径,看护毫秒,内部=None):
 
 class 注册表视图一次:
     '一趟检测最多读一次注册表'
-    def __init__(自身,超时毫秒,事实):
+    def __init__(自身,超时毫秒:object,事实:内部事实):
         '记下这一趟的期限和已补全事实'
         自身.超时毫秒=超时毫秒#每条 reg.exe 的期限
         自身.事实=事实
         自身.视图=None
 
-    def 读取(自身):
+    def 读取(自身)->注册表视图:
         '第一次调用时读 App Paths 和 Uninstall。根失败或缺失就跳过'
         if 自身.视图 is None:
             #小写 exe 名 → 默认值路径。先写入的用户巢保留

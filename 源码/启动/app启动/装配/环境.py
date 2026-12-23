@@ -1,8 +1,13 @@
 '启动环境：继承的进程环境之上，调用目录与 Harness 主目录的两层 .env'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import os,sys
 from ....工具.主目录路径 import 解析主目录
 from ....工具.启动环境 import 创建启动环境快照
 from ..异常 import 启动错误
+if 仅类型检查:
+    from ....工具.启动环境 import 启动环境快照
 
 __all__=['加载环境','加载分层环境','是否仅引导','解析环境文本','应用环境文件','读取环境层','引导名精确','引导名前缀','主目录层代理名']
 
@@ -24,12 +29,12 @@ __all__=['加载环境','加载分层环境','是否仅引导','解析环境文�
 引导名前缀=['DSH_','PYDSH_','XDG_','DYLD_','BASH_FUNC_']
 主目录层代理名=set(['HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','NO_PROXY'])
 
-def 加载环境(二进制名,目录=None,警告=None):
+def 加载环境(二进制名:str,目录:str|None=None,警告:可调用|None=None):
     '从 dir 加载可选的 .env'
     if 目录 is None:
         目录=os.getcwd()
     if 警告 is None:
-        def 写警告(警告行):
+        def 写警告(警告行:str):
             '写标准错误'
             sys.stderr.write(警告行)
         警告=写警告
@@ -39,9 +44,9 @@ def 加载环境(二进制名,目录=None,警告=None):
     except FileNotFoundError:
         return#依赖已有环境
     except OSError as 错误:
-        警告(二进制名+'：加载 .env 失败：'+str(错误)+'\n')
+        警告(f'{二进制名}：加载 .env 失败：{错误}\n')
 
-def 是否仅引导(名):
+def 是否仅引导(名:str)->bool:
     '变量是否只能来自继承的进程环境'
     大写=名.upper()
     if 大写 in 引导名精确:
@@ -51,7 +56,7 @@ def 是否仅引导(名):
             return True
     return False
 
-def 解析环境文本(内容):
+def 解析环境文本(内容:str)->dict:
     '把 .env 文本解析成名→值映射（对齐 Node parseEnv 子集）'
     值表={}
     for 环境行 in 内容.splitlines():
@@ -70,7 +75,7 @@ def 解析环境文本(内容):
         值表[环境名]=环境值
     return 值表
 
-def 应用环境文件(路径):
+def 应用环境文件(路径:str):
     '读取路径上的 .env 并写入尚未继承的名字'
     文件=open(路径,'r',encoding='utf-8')
     try:
@@ -81,7 +86,7 @@ def 应用环境文件(路径):
         if 环境名 not in os.environ:
             os.environ[环境名]=环境值
 
-def 读取环境层(二进制名,目录,警告,主目录):
+def 读取环境层(二进制名:str,目录:str,警告:可调用,主目录:str)->dict|None:
     '解析某目录的 .env 但不应用，拒绝引导专用名。主目录层可设代理名'
     路径=os.path.join(目录,'.env')
     是主目录=os.path.abspath(目录)==主目录
@@ -94,7 +99,7 @@ def 读取环境层(二进制名,目录,警告,主目录):
     except FileNotFoundError:
         return None
     except OSError as 错误:
-        警告(二进制名+'：加载 .env 失败：'+str(错误)+'\n')
+        警告(f'{二进制名}：加载 .env 失败：{错误}\n')
         return None
     值表=解析环境文本(内容)
     for 环境名 in 值表:
@@ -111,12 +116,12 @@ def 读取环境层(二进制名,目录,警告,主目录):
             )
     return {'path':路径,'values':值表}
 
-def 加载分层环境(二进制名,工作目录=None,警告=None):
+def 加载分层环境(二进制名:str,工作目录:str|None=None,警告:可调用|None=None)->启动环境快照:
     '加载继承环境 > 调用目录 .env > Harness 主目录 .env 快照'
     if 工作目录 is None:
         工作目录=os.getcwd()
     if 警告 is None:
-        def 写警告(警告行):
+        def 写警告(警告行:str):
             '写标准错误'
             sys.stderr.write(警告行)
         警告=写警告

@@ -1,4 +1,5 @@
 '可调整高度的原始数据面板。高度比例留在这份面板上'
+from __future__ import annotations
 from pywebbridge.元素 import button,div,pre,span
 from ....客户端.ui_基础界面组件 import 组件
 from ..样式_检查器 import 样式模块,所有样式
@@ -8,7 +9,7 @@ __all__=['检查器详情','夹百分比']
 序号=0
 
 
-def 夹百分比(百分比):
+def 夹百分比(百分比:int|float)->int|float:
     '高度停在 15% 到 80% 之间'
     if 百分比<15:
         return 15
@@ -21,7 +22,7 @@ class 检查器详情(组件):
     '分隔条、标题栏和原文或子树'
     __样式表__=所有样式
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只存高度比例'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -31,14 +32,14 @@ class 检查器详情(组件):
         序号=序号+1
         自身.编号='session-inspector-details-'+str(序号)
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '对象树或 JSON 树由渲染器安放。树类缺席时没有子树'
         树类=自身.属性.get('树类')
         if 树类 is None:
             return ()
         return (('树',树类,自身.属性.get('树份额') or {}),)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '分隔条、标题栏和原文或子树一次写完'
         #高度用方向键，范围与夹百分比相同
         分隔=div({
@@ -80,7 +81,7 @@ class 检查器详情(组件):
             'style':{'flex-basis':str(自身.百分比)+'%'},
         },分隔,标题栏,内容)
 
-    def 按键(自身,事件):
+    def 按键(自身,事件:object):
         '上下方向键微调，Home 和 End 到两端'
         if 事件.key=='ArrowUp':
             自身.百分比=夹百分比(自身.百分比+5)
@@ -95,6 +96,6 @@ class 检查器详情(组件):
         事件.preventDefault()
         自身.刷新()
 
-    def 点击_关闭按钮(自身,事件):
+    def 点击_关闭按钮(自身,事件:object):
         '关掉详情'
         自身.属性['close']()

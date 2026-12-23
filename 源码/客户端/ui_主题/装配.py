@@ -1,11 +1,16 @@
+from __future__ import annotations
 import json
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类,replace as 替换
+from typing import TYPE_CHECKING as 仅类型检查
 from .主题设置 import (
     主题设置命名空间,主题偏好表,默认偏好,默认字号表,默认字体族,字体角色,字号规格,字体族字段,主题偏好字段,
     字体族变量,是否字号,规范化字体族,
 )
 from .异常 import 主题错误
 from . import 外观行,字号行,字体族行,字体设置组
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '主题界面插件','外观行','字号行','字体族行','字体设置组',
@@ -36,7 +41,7 @@ __all__=[
     {'name':'--dsw-specific-sidebar-fill','description':'侧栏列与标题行背景。','valueType':'CSS color','requiresLightAndDark':True,'cssVariable':'--dsw-specific-sidebar-fill'},
 )
 
-def 动态令牌(名):
+def 动态令牌(名:str)->dict:
     '当前组合里多出来的令牌'
     项={
         'name':名,
@@ -50,7 +55,7 @@ def 动态令牌(名):
 
 class 主题运行时:
     'light/dark 内置。读取走取主题，偏好写入走设主题，连续变化走 theme/change'
-    def __init__(自身,上下文,宿主,文档=None):
+    def __init__(自身,上下文:上下文,宿主:object,文档:object=None):
         '记下上下文和设置作用域。有页面时读它写在 body 上的字号和字体，没有就用缺省'
         自身.上下文=上下文
         自身.宿主=宿主
@@ -62,7 +67,7 @@ class 主题运行时:
         自身.覆盖序号=0
         if 文档 is not None:
             窗口=文档.defaultView
-            def 读字号(角色):
+            def 读字号(角色:str)->int:
                 'body 上的整数 px；越界就用该角色缺省'
                 原文=文档.body.style.getPropertyValue(字号规格[角色].变量)
                 缓冲=''
@@ -97,12 +102,12 @@ class 主题运行时:
         #偏好为 system 时，系统色板一变就重发快照
         if 自身.媒体 is not None:
             媒体=自身.媒体
-            def 色板变了(事件=None):
+            def 色板变了(事件:object=None):
                 '偏好为 system 时重发'
                 if 自身.偏好!='system':
                     return
                 自身.发布()
-            def 挂色板():
+            def 挂色板()->可调用:
                 '系统色板变化时重发'
                 媒体.addEventListener('change',色板变了)
                 def 拆():
@@ -111,7 +116,7 @@ class 主题运行时:
                 return 拆
             上下文.副作用(挂色板,'ui-theme: prefers-color-scheme listener')
         #设置作用域一变就采纳持久分区，启动时先采纳一次
-        def 挂采纳():
+        def 挂采纳()->可调用:
             '设置作用域变化时采纳'
             def 采纳变更():
                 '不写回'
@@ -120,7 +125,7 @@ class 主题运行时:
         上下文.副作用(挂采纳,'ui-theme: settings scope adoption')
         自身.采纳()
         #桌面壳才登记正文字号增减。终端区域、输入法、重复键都不吃
-        def 装字号快捷键(范围):
+        def 装字号快捷键(范围:上下文):
             '桌面壳才登记正文字号增减，步进作用于三个角色'
             if 范围.shortcuts.runtime!='desktop':
                 return
@@ -136,10 +141,10 @@ class 主题运行时:
                         'binding':范围.shortcuts.describeBinding(候选)['binding'],
                         'delta':增量,
                     })
-                def 标签(方向=方向):
+                def 标签(方向:str=方向)->str:
                     '快捷键标签用正文字号的原文'
                     return '增大字号' if 方向=='increase' else '减小字号'
-                def 登记固定(方向=方向,绑定=绑定,绑定表=绑定表,标签=标签):
+                def 登记固定(方向:str=方向,绑定:dict=绑定,绑定表:list=绑定表,标签:可调用=标签)->object:
                     '登记这一方向的固定快捷键'
                     return 范围.shortcuts.registerFixed({
                         'id':'fontSize.'+方向,
@@ -149,7 +154,7 @@ class 主题运行时:
                         'group':'application',
                     })
                 范围.副作用(登记固定,'ui-theme: '+方向+' font size reference')
-            def 看输入(输入):
+            def 看输入(输入:dict):
                 '匹配字号快捷键并步进'
                 if 输入['type']=='reset':
                     return
@@ -174,17 +179,17 @@ class 主题运行时:
                     return
                 输入['consume']()
                 自身.调整字号(命中['delta'])
-            def 挂输入():
+            def 挂输入()->object:
                 '监听固定快捷键'
                 return 范围.shortcuts.observeFixedInput(看输入)
             范围.副作用(挂输入,'ui-theme: font size input')
         上下文.依赖启动(['shortcuts'],装字号快捷键)
 
-    def 取主题(自身):
+    def 取主题(自身)->dict:
         '当前快照。下次变化前保持同一引用'
         return 自身.快照
 
-    def 导出检视令牌(自身):
+    def 导出检视令牌(自身)->list:
         '不读 DOM，导出可 JSON 化的令牌目录'
         令牌表={}
         for 项 in 内置检视令牌:
@@ -198,13 +203,13 @@ class 主题运行时:
                 if 名 not in 令牌表:
                     令牌表[名]=动态令牌(名)
         结果=[dict(项) for 项 in 令牌表.values()]
-        def 按名(项):
+        def 按名(项:dict)->str:
             '按令牌名排序'
             return 项['name']
         结果.sort(key=按名)
         return 结果
 
-    def 设主题(自身,标识):
+    def 设主题(自身,标识:str):
         '未知 id 抛错。内置偏好写入设置作用域'
         已登记=False
         for 主题 in 自身.主题列表:
@@ -217,13 +222,13 @@ class 主题运行时:
             return
         自身.偏好=标识
         if 标识 in 主题偏好表:
-            def 写偏好():
+            def 写偏好()->object:
                 '写入偏好字段'
                 return 自身.宿主.set(主题偏好字段,标识)
             自身.写入(写偏好)
         自身.发布()
 
-    def 设字号(自身,角色,像素):
+    def 设字号(自身,角色:str,像素:int):
         '改一个角色的字号。越界抛错。没变则不写'
         规格=字号规格[角色]
         if not 是否字号(角色,像素):
@@ -233,13 +238,13 @@ class 主题运行时:
         下一=dict(自身.字号表)
         下一[角色]=像素
         自身.字号表=下一
-        def 写():
+        def 写()->object:
             '写入该字号字段'
             return 自身.宿主.set(规格.字段,像素)
         自身.写入(写)
         自身.发布()
 
-    def 调整字号(自身,增量):
+    def 调整字号(自身,增量:int):
         '各角色在自己的范围内步进，有变化才一次写入并发一次 theme/change'
         字号表=dict(自身.字号表)
         字段表={}
@@ -254,13 +259,13 @@ class 主题运行时:
             return
         自身.字号表=字号表
         操作表=[{'op':'set','path':[字段],'value':值} for 字段,值 in 字段表.items()]
-        def 写():
+        def 写()->object:
             '一次写入全部变化的字号'
-            return 自身.宿主.mutate(操作表)
+            return 自身.宿主.按路径改写(操作表)
         自身.写入(写)
         自身.发布()
 
-    def 设字体族(自身,角色,值):
+    def 设字体族(自身,角色:str,值:str):
         '规范化后写入。规范化结果没变则不写'
         列表=规范化字体族(值)
         if 自身.字体族表[角色]==列表:
@@ -268,13 +273,13 @@ class 主题运行时:
         下一=dict(自身.字体族表)
         下一[角色]=列表
         自身.字体族表=下一
-        def 写():
+        def 写()->object:
             '写入该字体字段'
             return 自身.宿主.set(字体族字段[角色],列表)
         自身.写入(写)
         自身.发布()
 
-    def 写入(自身,操作):
+    def 写入(自身,操作:可调用):
         '做完一次设置写入。无论成败，没有自己的写入在途时再采纳'
         自身.在途写入+=1
         try:
@@ -313,7 +318,7 @@ class 主题运行时:
         自身.字体族表=字体族表
         自身.发布()
 
-    def 登记(自身,定义):
+    def 登记(自身,定义:dict)->可调用:
         '登记主题。system 或重复 id 抛错。返回只拆这一次登记的拆除器'
         if 定义['id']=='system':
             raise 主题错误('"system" is a preference, not a registrable theme id')
@@ -337,7 +342,7 @@ class 主题运行时:
             自身.发布()
         return 拆除
 
-    def 覆盖令牌(自身,来源,令牌表):
+    def 覆盖令牌(自身,来源:str,令牌表:dict)->可调用:
         '叠一层覆盖。同来源再调会整层替换并压到最上'
         已校验={}
         for 名,值 in 令牌表.items():
@@ -364,7 +369,7 @@ class 主题运行时:
             自身.发布()
         return 拆除
 
-    def 编快照(自身):
+    def 编快照(自身)->dict:
         '按偏好解析活动主题，并叠上覆盖层'
         if 自身.偏好=='system':
             解析标识='dark' if 自身.媒体 is not None and 自身.媒体.matches is True else 'light'
@@ -386,13 +391,13 @@ class 主题运行时:
             'revision':自身.修订,
         }
 
-    def 组合活动(自身,活动):
+    def 组合活动(自身,活动:dict)->dict:
         '无覆盖层则原样返回；有层则按序号后层胜出，并按当前色板取值'
         if len(自身.覆盖层)==0:
             return 活动
         令牌=dict(活动['tokens'])
         层表=list(自身.覆盖层.values())
-        def 按序号(层):
+        def 按序号(层:dict)->object:
             '覆盖层序号'
             return 层['seq']
         层表.sort(key=按序号)
@@ -418,16 +423,16 @@ class 外观状态:
 
 class 外观存储:
     '已接受的外观偏好。修订变大才换值并广播'
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '默认跟随系统，修订 -1'
         自身.上下文=上下文
         自身.状态=外观状态()
 
-    def 读快照(自身):
+    def 读快照(自身)->外观状态:
         '当前已接受偏好。两次变化之间是同一个对象'
         return 自身.状态
 
-    def 同步(自身,偏好,修订):
+    def 同步(自身,偏好:str,修订:int):
         '修订不大于当前则丢弃'
         if 修订<=自身.状态.修订:
             return
@@ -446,7 +451,7 @@ class 字体状态:
 
 class 字体存储:
     '已接受的字体设置。修订变大才换值并广播'
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '缺省字号、空字体列表、修订 -1'
         自身.上下文=上下文
         自身.状态=字体状态(
@@ -454,11 +459,11 @@ class 字体存储:
             字体族表=dict(默认字体族),
         )
 
-    def 读快照(自身):
+    def 读快照(自身)->字体状态:
         '当前已接受字体。两次变化之间是同一个对象'
         return 自身.状态
 
-    def 同步(自身,字号表,字体族表,修订):
+    def 同步(自身,字号表:dict,字体族表:dict,修订:int):
         '修订不大于当前则丢弃'
         if 修订<=自身.状态.修订:
             return
@@ -479,7 +484,7 @@ class 主题界面插件:
     '提供 theme 服务，并登记通用区的外观行和字体设置。样式表由页面挂载时挂进那一页'
     依赖=['slots','configForms']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -492,7 +497,7 @@ class 主题界面插件:
         外观=外观存储(上下文)
         字体=字体存储(上下文)
         已烤=已烤行(外观=None,字体=None)
-        def 同步(快照):
+        def 同步(快照:dict):
             '把快照写进已经烤上的行存储'
             if 已烤.外观 is not None:
                 已烤.外观.同步(快照['preference'],快照['revision'])
@@ -500,19 +505,19 @@ class 主题界面插件:
                 已烤.字体.同步(快照['fontSizes'],快照['fontFamilies'],快照['revision'])
         上下文.监听('theme/change',同步)
         #外观和字体行烤上之后，主题一变就写进这两份存储
-        def 注入外观(*位置参数):
+        def 注入外观(*位置参数:object)->dict:
             '记下外观存储并补当前快照'
             nonlocal 已烤
             已烤=替换(已烤,外观=外观)
             同步(主题.取主题())
-            def 写入主题(标识):
+            def 写入主题(标识:str):
                 '写入偏好'
                 主题.设主题(标识)
             return {
                 'setTheme':写入主题,
                 '外观':外观,
             }
-        def 登记外观():
+        def 登记外观()->object:
             '登记通用区外观行'
             return 上下文.slots.register({
                 'name':'settings.general.item',
@@ -521,22 +526,22 @@ class 主题界面插件:
                 'inject':注入外观,
             },外观行.外观行)
         上下文.slots.inject('settings.general.item',登记外观)
-        def 注入字体(*位置参数):
+        def 注入字体(*位置参数:object)->dict:
             '记下字体存储并补当前快照'
             nonlocal 已烤
             已烤=替换(已烤,字体=字体)
             同步(主题.取主题())
-            def 写入字体(角色,值):
+            def 写入字体(角色:str,值:str):
                 '写入该角色的字体列表'
                 主题.设字体族(角色,值)
-            def 写入字号(角色,像素):
+            def 写入字号(角色:str,像素:int):
                 '写入该角色的字号'
                 主题.设字号(角色,像素)
             return {
                 'setFontFamily':写入字体,'setFontSize':写入字号,
                 '字体':字体,
             }
-        def 登记字体():
+        def 登记字体()->object:
             '登记通用区字体设置'
             return 上下文.slots.register({
                 'name':'settings.general.item',

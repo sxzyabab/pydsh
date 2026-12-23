@@ -1,6 +1,10 @@
 '指针按下时量一次房间。拖动全程不再读页面，命中判定都在 Python 里算'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from ..引擎.几何 import 半格可放,半格测量,分割下限
+if 仅类型检查:
+    from pywebbridge import JavaScript对象
 
 __all__=['无矩形','矩形自','窗格矩形表']
 
@@ -18,7 +22,7 @@ class 窗格读数:
     列可放:bool
 
 
-def 矩形自(元素):
+def 矩形自(元素:JavaScript对象|None)->dict:
     '元素的视口矩形。没有元素时是空矩形'
     if 元素 is None:
         return dict(无矩形)
@@ -26,7 +30,7 @@ def 矩形自(元素):
     return {'x':盒.x,'y':盒.y,'width':盒.width,'height':盒.height}
 
 
-def 窗格矩形表(根,挡住时隐藏分割):
+def 窗格矩形表(根:JavaScript对象,挡住时隐藏分割:bool)->list:
     '''根下每块停靠窗格，连同条带与标签的矩形，连同半格可放的读数。
     一律视口坐标，与指针事件的 clientX/clientY 同一套。
     按下时量一次：结构在手势期间不变，变的只有指针位置。'''

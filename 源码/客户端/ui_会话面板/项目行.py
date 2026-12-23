@@ -1,4 +1,5 @@
 '环境分区里的工作目录行'
+from __future__ import annotations
 import re
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div,span,text
@@ -28,7 +29,7 @@ class 项目行规格:
     目标:object
 
 
-def 取创建目录(快照,会话标识):
+def 取创建目录(快照:dict,会话标识:object)->object|None:
     '会话摘要里记录下来的创建目录。摘要缺席或没有 cwd 就当作没有'
     表=快照['byId']
     if 会话标识 not in 表:
@@ -39,25 +40,25 @@ def 取创建目录(快照,会话标识):
     return 摘要['cwd']
 
 
-def 取工作区路径(快照,会话标识):
+def 取工作区路径(快照:object,会话标识:object)->object|None:
     '列着这一会话的工作区路径。按宿主列出的顺序取第一个；没有 path 的项跳过'
-    for 项 in 快照['items']:
-        if 会话标识 not in 项['sessionIds']:
+    for 项 in 快照.条目:
+        if 会话标识 not in 项.会话标识:
             continue
-        if 'path' not in 项 or 项['path'] == None:
+        if 项.路径 is None:
             continue
-        return 项['path']
+        return 项.路径
     return None
 
 
-def 取家目录(事实):
+def 取家目录(事实:dict)->object|None:
     '宿主事实里的家目录。缺席就是没有，路径不做家目录缩写'
     if 'home' not in 事实 or 事实['home'] == None:
         return None
     return 事实['home']
 
 
-def 读项目行规格(属性):
+def 读项目行规格(属性:dict)->项目行规格|None:
     '''外部服务只在这里读一次，缺省语义如下。
     会话面 的列表里没有本会话或摘要没有 cwd 时创建目录当作没有。
     工作区 列表里没有列本会话的工作区时工作区路径当作没有。
@@ -91,7 +92,7 @@ class 项目行(组件):
     必需份额=('会话面','工作区','宿主信息')
     __监听事件__=(会话列表变了,工作区列表变了)#会话列表或工作区列表变了就换自己
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '路径未知时只交空壳；否则名字、父路径与图标'
         规格=读项目行规格(自身.属性)
         if 规格 == None:

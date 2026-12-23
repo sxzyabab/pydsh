@@ -1,8 +1,9 @@
 '侧栏上的桌面更新提示。宽栏是一颗按钮，折叠栏是一个提示点'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,span
-from ..ui_基础界面组件 import 图标下载16,图标加载描边常规
+from ..ui_基础界面组件 import 具名图标,描边图标集
 from ..ui_基础界面组件 import 组件
 from .桌面更新 import 桌面更新变了
 from .样式_桌面更新指示器 import 样式模块,所有样式
@@ -22,7 +23,7 @@ class 更新提示:
     详情:str
 
 
-def 更新说明(状态):
+def 更新说明(状态:dict)->更新提示:
     '''按阶段取可见字和提示。状态是宿主推来的呈现，只在这里读一次。
     percent 缺席或为 None 时按 0 显示百分比，version 缺席或为 None 时没有版本。
     failure 缺席或不认得时按 install 的失败说明。
@@ -87,12 +88,12 @@ def 更新说明(状态):
     return 更新提示(标签=标签,详情=详情)
 
 
-def 读呈现(状态):
+def 读呈现(状态:object)->object:
     '桌面更新快照里的呈现。没收到状态时是 None'
     return 状态.呈现
 
 
-def 读阶段(呈现):
+def 读阶段(呈现:object)->object:
     '呈现里的阶段。没有呈现或没有阶段时是 None'
     if type(呈现) is not dict:
         return None
@@ -112,7 +113,7 @@ class 桌面更新规格:
     打开:可调用
 
 
-def 读桌面更新规格(属性):
+def 读桌面更新规格(属性:dict)->桌面更新规格:
     '''外部份额只在这里读一次。
     view 是桌面更新存储的快照；呈现为 None 表示还没有状态，
     失败只有 True 才算失败，打开中只有 True 才算正在打开，
@@ -152,7 +153,7 @@ class 桌面更新指示(组件):
     必需份额=('wide','hidden','view','onOpen')
     __监听事件__=(桌面更新变了,)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '出错是红点，忙是转圈，其余是下载图标，后面接可见字。提示文走 title'
         规格=读桌面更新规格(自身.属性)
         表={
@@ -173,9 +174,9 @@ class 桌面更新指示(组件):
             图=span({'class':'errorDot','data-dsh-css':样式模块})
         elif 规格.是否忙碌:
             图=span({'class':'spinner','data-dsh-css':样式模块},
-                图标加载描边常规({'size':14}))
+                描边图标集.加载描边({'size':14}))
         else:
-            图=图标下载16({'size':14})
+            图=具名图标.下载16({'size':14})
         return button(表,
             span({
                 'class':'icon',
@@ -185,7 +186,7 @@ class 桌面更新指示(组件):
             span({},规格.标签),
         )
 
-    def 点击_更新按钮(自身,_事件=None):
+    def 点击_更新按钮(自身,_事件:object=None):
         '不忙才打开更新'
         规格=读桌面更新规格(自身.属性)
         if 规格.是否忙碌:
@@ -201,7 +202,7 @@ class 角标规格:
     提示文:str
 
 
-def 读角标规格(属性):
+def 读角标规格(属性:dict)->角标规格:
     '''外部读出只在这里读一次。
     桌面更新 是服务对象，连接状态 是常量。
     呈现为 None 表示还没有状态，失败只有 True 才算失败。
@@ -240,7 +241,7 @@ class 桌面更新角标(组件):
     必需份额=('桌面更新','连接状态')
     __监听事件__=(桌面更新变了,)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '一个提示点。标签就是读屏名，收起时用 hidden。提示文走 title'
         规格=读角标规格(自身.属性)
         表={

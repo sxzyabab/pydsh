@@ -1,9 +1,10 @@
 '直接移除和行内改键共用的失败句'
+from __future__ import annotations
 
 __all__=['快捷键读取失败','快捷键失败','套用']
 
 
-def 套用(键,位置=None,重载=None,命令们=None):
+def 套用(键:object,位置:object=None,重载:object=None,命令们:object=None)->object:
     '按失败种类给出中文。对不上就原样返回'
     if 键=='unsupported-key':
         return '暂不支持这个按键。'
@@ -40,7 +41,7 @@ def 套用(键,位置=None,重载=None,命令们=None):
         return '无法启用桌面录键保护，请关闭后重试。'
     return 键
 
-def 快捷键读取失败(配置,运行时):
+def 快捷键读取失败(配置:dict,运行时:object)->str:
     '标明读不到的偏好、恢复办法，以及现在还在用的键位'
     if 运行时=='desktop':
         位置='userData/keybindings.json'
@@ -55,7 +56,7 @@ def 快捷键读取失败(配置,运行时):
         使用句='当前继续使用上次读取成功的键位。'
     return 套用(错误键,位置,重载)+' '+使用句
 
-def 快捷键失败(结果,目录,运行时):
+def 快捷键失败(结果:dict,目录:object,运行时:object)->object:
     '描述没写成的偏好。命令名留在句子里'
     if 结果['status']=='unreadable':
         return 快捷键读取失败(结果['snapshot'],运行时)

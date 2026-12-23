@@ -1,7 +1,12 @@
 '桌面壳的私有凭据校验器。凭据只走父进程与宿主之间，从不进浏览器 cookie'
+from __future__ import annotations
 import hmac
+from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.cordis import 服务
 from .异常 import 认证错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['包名','桌面认证插件','桌面认证','认证错误']
 
@@ -9,12 +14,17 @@ __all__=['包名','桌面认证插件','桌面认证','认证错误']
 
 凭据cookie名='dsh-desktop-session'#桌面壳写在 cookie 里的会话名
 
+@数据类(frozen=True)
+class 所有者主体:
+    '桌面认证通过后的主体'
+    种类:str='owner'
+
 
 class 桌面认证(服务):
     '记住桌面壳给的那份凭据，并按 cookie 校验'
     依赖=[]
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '读一次凭据。配置必须给出 readSecret'
         super().__init__(上下文,'connectionAuthenticationDesktop')
         读取凭据=配置值['readSecret'] if 配置值 is not None and 'readSecret' in 配置值 else None
@@ -22,7 +32,7 @@ class 桌面认证(服务):
             raise 认证错误('桌面认证配置必须给出 readSecret')
         自身._期望=读取凭据().encode('ascii')
 
-    def 认证(自身,头表):
+    def 认证(自身,头表:dict)->所有者主体|None:
         '校验桌面会话 cookie。返回所有者对象或 None'
         cookie值=None
         原cookie=头表.get('cookie')
@@ -45,14 +55,14 @@ class 桌面认证(服务):
             return None
         if not hmac.compare_digest(实际,自身._期望):
             return None
-        return {'kind':'owner'}
+        return 所有者主体()
 
 
 class 认证_桌面插件:
     '挂上桌面认证服务'
     依赖=[]
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值

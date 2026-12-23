@@ -1,4 +1,5 @@
 '触发检测和菜单归约的类型。实现在同目录的菜单归约，以及客户端里的控制器'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 
 __all__=[

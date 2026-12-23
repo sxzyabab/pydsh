@@ -2,7 +2,12 @@
 
 码只在这里出现：工具结果按 name 与 code 落盘。领域异常没有码，
 这一层按类型映射成原来的码和给模型看的文案。'''
-from ...模型后端.llm import harness错误,错误链
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
+from ...模型后端.llm import harness错误,异常工具
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 from ...会话检索.会话查询 import (
     会话查询错误,会话查询已中止,会话已损坏,会话事件不存在,会话查询索引失败,
     会话查询游标非法,会话查询过滤非法,会话查询上限非法,会话查询文本非法,
@@ -36,7 +41,7 @@ _失败码表=(
 
 class 工具会话查询错误(harness错误):
     '检索失败在工具边界的投影。name 保持 HarnessError，与已经落盘的工具结果一致'
-    def __init__(自身,消息,码):
+    def __init__(自身,消息:str,码:str):
         '码来自领域类型映射，或本层自己的工具失败'
         super().__init__(消息,码)
         自身.name='HarnessError'
@@ -44,34 +49,34 @@ class 工具会话查询错误(harness错误):
 
 class 会话查询工具未授权(工具会话查询错误):
     '目标不在调用方工作区里'
-    def __init__(自身,消息='session target is outside the caller workspace'):
+    def __init__(自身,消息:str='session target is outside the caller workspace'):
         '码固定为 SESSION_QUERY_TOOL_UNAUTHORIZED'
         super().__init__(消息,'SESSION_QUERY_TOOL_UNAUTHORIZED')
 
 
-def 投影会话查询失败(错误):
+def 投影会话查询失败(错误:object)->工具会话查询错误|None:
     '登记过的类型换成模型安全文案。没登记的返回 None，由调用方收成通用失败'
     for 类型,码,文案 in _失败码表:
         if isinstance(错误,类型):
             return 工具会话查询错误(文案,码)
     return None
 
-def 未授权目标():
+def 未授权目标()->会话查询工具未授权:
     '工作区外目标的稳定未授权错误'
     return 会话查询工具未授权()
 
-def 通用失败():
+def 通用失败()->工具会话查询错误:
     '通用工具失败'
     return 工具会话查询错误('session query operation failed','SESSION_QUERY_TOOL_FAILED')
 
-def 调用(上下文,信号,操作名,执行):
+def 调用(上下文:上下文,信号:object,操作名:str,执行:可调用)->object:
     '内含一次服务调用并消毒错误'
     try:
         return 执行()
     except Exception as 错误:
         raise 消毒错误(上下文,操作名,错误)
 
-def 消毒错误(上下文,操作名,错误):
+def 消毒错误(上下文:上下文,操作名:str,错误:object)->工具会话查询错误:
     '把任意失败收成模型安全的工具错误'
     上下文.日志.警告('tool-session-query: '+操作名+' failed: '+完整错误(错误))#宿主日志留全量诊断
     if isinstance(错误,会话查询错误):
@@ -82,6 +87,6 @@ def 消毒错误(上下文,操作名,错误):
         return 未授权目标()
     return 通用失败()
 
-def 完整错误(错误):
+def 完整错误(错误:object)->str:
     '渲染错误及 cause 链'
-    return 错误链(错误)
+    return 异常工具.错误链(错误)

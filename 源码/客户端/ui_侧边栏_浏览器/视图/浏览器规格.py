@@ -1,4 +1,6 @@
 '浏览器正文份额的形状与读取。外部状态只在这里读一次'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from ..浏览器.帧 import 空浏览器帧
 from ..浏览器.浏览器持久化 import 当前浏览器目标
@@ -6,7 +8,7 @@ from ..浏览器.浏览器持久化 import 当前浏览器目标
 __all__=['空帧','地址失败文','浏览器规格','读浏览器规格']
 
 
-def 地址失败文(失败):
+def 地址失败文(失败:str)->str:
     '地址栏下面的那一句'
     if 失败=='empty':
         return '请输入地址。'
@@ -24,9 +26,9 @@ def 地址失败文(失败):
 空帧=空浏览器帧()
 
 
-def 计算取保存(标识):
+def 计算取保存(标识:str)->可调用:
     '把存储快照读成这一签已保存的导航'
-    def 取保存(状态):
+    def 取保存(状态:object)->dict|None:
         if 状态 is None:
             return None
         if 'byTab' not in 状态:
@@ -40,7 +42,7 @@ def 计算取保存(标识):
     return 取保存
 
 
-def 读初址(签):
+def 读初址(签:dict)->object|None:
     '新签导航参数里的 url。没有则 None'
     if 'navigation' not in 签 or 签['navigation'] is None:
         return None
@@ -53,7 +55,7 @@ def 读初址(签):
     return 参数['url']
 
 
-def 读目标址(目标):
+def 读目标址(目标:dict|None)->str|None:
     '恢复目标里的网址。没有则 None'
     if 目标 is None:
         return None
@@ -61,7 +63,7 @@ def 读目标址(目标):
     return None if 网址 is None else str(网址)
 
 
-def 读错误文(错误):
+def 读错误文(错误:dict|None)->str|None:
     '加载失败的一句。带码与说明时一起写出来'
     if 错误 is None:
         return None
@@ -80,7 +82,7 @@ class 浏览器规格:
     标签标识:str=''
     打开页签:object=None
     标签动作:object=None
-    信号:object=None
+    出现标识:object=None
     修订:int=0
     未知:bool=False
     可后退:bool=False
@@ -113,7 +115,7 @@ class 浏览器规格:
     设沙箱动作:object=None
 
 
-def 读浏览器规格(属性):
+def 读浏览器规格(属性:dict)->浏览器规格:
     '''外部份额只在这里读一次。
     属性不是 dict 时抛 TypeError。
     页签 服务的 tab 里 id 是必需键；actions 缺席时没有打开页签与绑定命令。
@@ -142,7 +144,7 @@ def 读浏览器规格(属性):
     标识=str(签['id'])
     动作=签.get('actions')
     打开页签=None if 动作 is None else 动作.get('openTab')
-    信号=签.get('signal')
+    出现标识=签.get('出现标识')
     初始址=读初址(签)
     保存目标=None
     浏览器存储=属性.get('浏览器存储')
@@ -204,7 +206,7 @@ def 读浏览器规格(属性):
         标签标识=标识,
         打开页签=打开页签,
         标签动作=动作,
-        信号=信号,
+        出现标识=出现标识,
         修订=修订,
         未知=未知,
         可后退=可后退,
@@ -238,7 +240,7 @@ def 读浏览器规格(属性):
     )
 
 
-def 读目标题(目标):
+def 读目标题(目标:dict)->str:
     '恢复目标的标题。没有则空串'
     题=目标.get('title')
     return '' if 题 is None else str(题)

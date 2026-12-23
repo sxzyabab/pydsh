@@ -1,4 +1,5 @@
 '变更视图里的一个文件'
+from __future__ import annotations
 from pywebbridge.元素 import button,div,p,section,span
 from ....客户端.ui_基础界面组件 import 组件
 from .文件标签 import 文件标签
@@ -14,14 +15,14 @@ __all__=['差异文件']
 
 class 行号格(span):
     '差异格里的一个行号'
-    def __init__(自身,文本):
+    def __init__(自身,文本:str):
         '空侧给空串'
         super().__init__({'data-dsh-css':样式模块,'class':'number'},文本)
 
 
 class 代码文字(span):
     '一格差异文本。行号挂在附加属性上'
-    def __init__(自身,文本,附加属性=None):
+    def __init__(自身,文本:str,附加属性:dict|None=None):
         '附加属性由格或行给出'
         属性={'data-dsh-css':样式模块,'class':'text','data-review-code':''}
         if 附加属性 is not None:
@@ -29,7 +30,7 @@ class 代码文字(span):
         super().__init__(属性,文本)
 
 
-def 徽标文(文件):
+def 徽标文(文件:dict)->tuple:
     '新增、删除、重命名、未提交。顺序和原来一致'
     表=[]
     if 文件['status']=='added':
@@ -48,7 +49,7 @@ class 差异文件(组件):
     __样式表__=所有样式
     需要页面能力=True#复制路径要用剪贴板
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只记份额与展开、间隙、强制三份本地状态'
         合并=dict(属性 or {})
         合并.update(关键字参数)
@@ -59,20 +60,20 @@ class 差异文件(组件):
         自身.选中侧=None
         自身.行表=None#展开过的未变更行，由本实例自己读回并留着
 
-    def 取文件(自身):
+    def 取文件(自身)->dict:
         '这一轮的文件'
         return 自身.属性['file']
 
-    def 点击_文件头(自身,事件=None):
+    def 点击_文件头(自身,事件:object|None=None):
         '展开或收起这个文件'
         自身.展开=not 自身.展开
         自身.刷新()
 
-    def 点击_复制按钮(自身,事件=None):
+    def 点击_复制按钮(自身,事件:object|None=None):
         '复制路径'
         自身.属性['页面能力'].写剪贴板(自身.取文件()['path'])
 
-    def 点击_强制按钮(自身,事件=None):
+    def 点击_强制按钮(自身,事件:object|None=None):
         '点开大文件'
         自身.强制=True
         自身.刷新()
@@ -89,19 +90,19 @@ class 差异文件(组件):
         if 判断块吻合(行表,自身.取文件()['hunks']):
             自身.行表=行表
 
-    def 点击_间隙(自身,序号):
+    def 点击_间隙(自身,序号:int):
         '从新侧展开这一段未变更行。行文本由本实例读回，不往上交'
         自身.间隙.add(序号)
         if 自身.行表 is None:
             自身.读行表()
         自身.刷新()
 
-    def 按下(自身,事件=None):
+    def 按下(自身,事件:object|None=None):
         '记下起始侧'
         目标=None if 事件 is None else 事件.target
         自身.选中侧=判断代码侧(事件.currentTarget,目标)
 
-    def 松开(自身,事件=None):
+    def 松开(自身,事件:object|None=None):
         '划选结束后，同一侧的连续行可以评论'
         if 自身.选中侧 is None:
             return
@@ -113,7 +114,7 @@ class 差异文件(组件):
         if 评论 is not None:
             回调(评论)
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '文件名与目录'
         文件=自身.取文件()
         return (('标签',文件标签,{
@@ -121,7 +122,7 @@ class 差异文件(组件):
             'previousPath':文件.get('previousPath'),
         }),)
 
-    def 格描述(自身,侧名,侧格):
+    def 格描述(自身,侧名:str,侧格:dict|None)->object:
         '分栏的一格。空侧没有行号'
         侧向='left' if 侧名=='L' else 'right'
         if 侧格 is None:
@@ -136,7 +137,7 @@ class 差异文件(组件):
             代码文字(侧格['text'],附加),
         )
 
-    def 代码描述(自身,文件):
+    def 代码描述(自身,文件:dict)->object:
         '按统一或分栏把差异段排好。间隙按钮按段序号展开'
         #间隙成按钮，分栏成对，单栏一行三格
         段表=切出差异段(文件,自身.行表,自身.间隙)
@@ -148,7 +149,7 @@ class 差异文件(组件):
                 间隙文='其余未变更的行' if 数量 is None else str(数量)+' 行未变更'
                 序号=段['index']
 
-                def 点击_这段(事件=None,钉序号=序号):
+                def 点击_这段(事件:object|None=None,钉序号:int=序号):
                     '展开这一段'
                     自身.点击_间隙(钉序号)
 
@@ -189,7 +190,7 @@ class 差异文件(组件):
             块属性['data-wrap']=''
         return div(块属性,*子节点)
 
-    def 体描述(自身,文件):
+    def 体描述(自身,文件:dict)->list:
         '收起、说明、大文件或代码，按文件状态各给一段'
         if not 自身.展开:
             return []
@@ -205,7 +206,7 @@ class 差异文件(组件):
             },'文件较大，'+str(行数)+' 行变更已收起')]
         return [自身.代码描述(文件)]
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '文件头在前，差异体按展开态接上'
         文件=自身.取文件()
         表={

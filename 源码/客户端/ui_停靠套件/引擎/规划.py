@@ -1,4 +1,6 @@
 '把一次交互规划成操作。这里不施加，也不持有状态'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from .约束 import 可分割,钳制尺寸,浮动默认尺寸,区位分割
 from .操作 import 施加操作
 from .树 import 停靠窗格标识列表,查找标签窗格,首停靠窗格标识,取节点,取窗格,取标签
@@ -15,7 +17,7 @@ __all__=[
 浮动原点纵=120
 无操作=()
 
-def 查找窗格内容标签(状态,窗格标识,内容标识,种类=None):
+def 查找窗格内容标签(状态:dict,窗格标识:str,内容标识:object,种类:object|None=None)->str|None:
     '这一格里第一张带着该内容标识的标签。种类省略则不限种类'
     for 标签标识 in 取窗格(状态,窗格标识)['tabs']:
         if 标签标识 not in 状态['tabs']:
@@ -25,7 +27,7 @@ def 查找窗格内容标签(状态,窗格标识,内容标识,种类=None):
             return 标签标识
     return None
 
-def 查找内容标签(状态,内容标识,种类=None):
+def 查找内容标签(状态:dict,内容标识:object,种类:object|None=None)->str|None:
     '先搜停靠窗格，再搜浮动窗格，找第一张带着该内容的标签'
     窗格序=[*停靠窗格标识列表(状态),*状态['floats']]
     for 窗格标识 in 窗格序:
@@ -34,32 +36,32 @@ def 查找内容标签(状态,内容标识,种类=None):
             return 找到
     return None
 
-def 活动停靠窗格标识(状态):
+def 活动停靠窗格标识(状态:dict)->str:
     '新标签该进哪一格。活动格若在停靠里就用它，否则用第一块停靠窗格'
     活动=取窗格(状态,状态['activePaneId'])
     if 活动['host']=='dock':
         return 活动['id']
     return 首停靠窗格标识(状态)
 
-def 标签进入(来源,标签标识,到窗格,下标):
+def 标签进入(来源:dict,标签标识:str,到窗格:str,下标:int)->dict:
     '按标签现在的宿主，选收回浮动或搬到别的停靠窗格'
     if 来源['host']=='float':
         return {'type':'unfloat','paneId':来源['id'],'toPaneId':到窗格,'index':下标}
     return {'type':'moveTab','tabId':标签标识,'toPaneId':到窗格,'index':下标}
 
-def 规划设展开(状态,展开):
+def 规划设展开(状态:dict,展开:bool)->list|tuple:
     '展开或折叠停靠区。已经是这个值就没有操作'
     if 状态['expanded']==展开:
         return 无操作
     return [{'type':'setExpanded','expanded':展开}]
 
-def 规划设模式(状态,模式):
+def 规划设模式(状态:dict,模式:str)->list|tuple:
     '切换停靠区的呈现。已经是这个值就没有操作'
     if 状态['mode']==模式:
         return 无操作
     return [{'type':'setMode','mode':模式}]
 
-def 规划分窗格(状态,铸造,窗格标识=None,造窗格标签=None):
+def 规划分窗格(状态:dict,铸造:可调用,窗格标识:str|None=None,造窗格标签:可调用|None=None)->list|tuple:
     '在窗格右侧切开，并给新窗格种一张标签。窗格数到顶就没有操作'
     if not 可分割(状态):
         return 无操作
@@ -84,7 +86,7 @@ def 规划分窗格(状态,铸造,窗格标识=None,造窗格标签=None):
             操作表.append({'type':'openTab','paneId':新窗格,'tab':种子,'index':0})
     return 操作表
 
-def 规划加标签(状态,铸造,窗格标识,造标签=None):
+def 规划加标签(状态:dict,铸造:可调用,窗格标识:str,造标签:可调用|None=None)->list|tuple:
     '把嵌入方的种子标签加到停靠窗格条带末尾'
     if 造标签 is None:
         return 无操作
@@ -98,7 +100,7 @@ def 规划加标签(状态,铸造,窗格标识,造标签=None):
         'index':len(窗格['tabs']),
     }]
 
-def 规划打开内容(状态,铸造,输入):
+def 规划打开内容(状态:dict,铸造:可调用,输入:dict)->dict:
     '打开内容。已经有这张内容就改为聚焦。返回操作和落定的标签标识'
     if 'revealIfOpened' in 输入 and 输入['revealIfOpened'] is False:
         已有=None
@@ -125,7 +127,7 @@ def 规划打开内容(状态,铸造,输入):
         'tabId':标签['id'],
     }
 
-def 规划复制标签(状态,铸造,标签标识):
+def 规划复制标签(状态:dict,铸造:可调用,标签标识:str)->dict:
     '在原标签旁边再开一张独立副本。浮动标签的副本进活动停靠窗格'
     来源=取标签(状态,标签标识)
     窗格=查找标签窗格(状态,标签标识)
@@ -139,7 +141,7 @@ def 规划复制标签(状态,铸造,标签标识):
     标签['id']=铸造('tab')
     return {'ops':[{'type':'openTab','paneId':宿主,'tab':标签,'index':下标}],'tabId':标签['id']}
 
-def 规划安置标签(状态,标签标识,到窗格,下标):
+def 规划安置标签(状态:dict,标签标识:str,到窗格:str,下标:int)->list|tuple:
     '把标签放到条带的明确槽位。同一格是重排，浮动则是收回'
     来源=查找标签窗格(状态,标签标识)
     if 取窗格(状态,到窗格)['host']!='dock':
@@ -155,7 +157,7 @@ def 规划安置标签(状态,标签标识,到窗格,下标):
         return [{'type':'reorderTab','tabId':标签标识,'index':到哪}]
     return [标签进入(来源,标签标识,到窗格,下标)]
 
-def 规划投放标签(状态,铸造,标签标识,目标窗格,区,造标签=None):
+def 规划投放标签(状态:dict,铸造:可调用,标签标识:str,目标窗格:str,区:str,造标签:可调用|None=None)->list|tuple:
     '在窗格正文上松开。中心是移入，边缘是切开再放入'
     来源=查找标签窗格(状态,标签标识)
     目标=取窗格(状态,目标窗格)
@@ -191,7 +193,7 @@ def 规划投放标签(状态,铸造,标签标识,目标窗格,区,造标签=Non
     操作表.append(标签进入(来源,标签标识,新窗格,0))
     return 操作表
 
-def 规划浮出标签(状态,铸造,标签标识,矩形=None):
+def 规划浮出标签(状态:dict,铸造:可调用,标签标识:str,矩形:dict|None=None)->dict:
     '把标签拿成浮动面板。没给矩形就相对上一块往右下错一档'
     步=len(状态['floats'])*浮动级联步
     新窗格=铸造('float')
@@ -207,7 +209,7 @@ def 规划浮出标签(状态,铸造,标签标识,矩形=None):
         'paneId':新窗格,
     }
 
-def 规划收回浮窗(状态,窗格标识,到窗格=None):
+def 规划收回浮窗(状态:dict,窗格标识:str,到窗格:str|None=None)->list:
     '把浮动面板里的标签送回停靠树'
     if 到窗格 is None:
         去处=活动停靠窗格标识(状态)
@@ -220,11 +222,11 @@ def 规划收回浮窗(状态,窗格标识,到窗格=None):
         'index':len(取窗格(状态,去处)['tabs']),
     }]
 
-def 规划调整分割(分割标识,份额表,下限=None):
+def 规划调整分割(分割标识:str,份额表:list,下限:int|float|None=None)->list:
     '记下分割条拖完的份额，并钳到窗格下限'
     return [{'type':'resize','splitId':分割标识,'sizes':钳制尺寸(份额表,下限)}]
 
-def 规划落定(状态,铸造,造标签=None):
+def 规划落定(状态:dict,铸造:可调用,造标签:可调用|None=None)->list:
     '意图之后清掉空的停靠窗格。根窗格空了就重新种一张，没有工厂就留空'
     操作表=[]
     当前=状态

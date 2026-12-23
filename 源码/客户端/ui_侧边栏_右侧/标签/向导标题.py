@@ -1,4 +1,5 @@
 '向导签的标题：罗盘加上类型的字'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import span,text
 from pywebbridge.元素.SVG import svg
@@ -16,7 +17,7 @@ __all__=[
 class 罗盘字形(svg):
     '圆环和指向东北的针。颜色跟 currentColor'
 
-    def __init__(自身,尺寸=16,类名=None):
+    def __init__(自身,尺寸:int=16,类名:str|None=None):
         '尺寸决定图形大小。类名给出时接上模块样式'
         属性={
             'width':str(尺寸),
@@ -37,7 +38,7 @@ class 罗盘字形(svg):
 class 立方字形(svg):
     '等轴方块。没有自己图标的入口用它'
 
-    def __init__(自身,尺寸=16,类名=None):
+    def __init__(自身,尺寸:int=16,类名:str|None=None):
         '尺寸决定图形大小。类名给出时接上模块样式'
         属性={
             'width':str(尺寸),
@@ -61,7 +62,7 @@ class 向导标题规格:
     标题:str=''
 
 
-def 读向导标题规格(属性):
+def 读向导标题规格(属性:object)->向导标题规格:
     '外部协议只在这里读一次。页签里没有 title 时标题是空串。'
     if type(属性) is not dict:
         raise TypeError('向导标题份额必须是 dict')
@@ -80,7 +81,7 @@ class 向导标题(组件):
     必需份额=('页签',)
     __监听事件__=(页签变了,)#这张签的信息变了就重算
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '罗盘和这张签的标题字。文字走文本节点，不当 html 解释'
         规格=读向导标题规格(自身.属性)
         return span({},

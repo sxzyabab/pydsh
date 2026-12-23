@@ -1,6 +1,10 @@
 '设置文档存储：判断宿主有没有可打开的配置文件'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from ...工具.原生命令 import 打开原生文本文件
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['文档状态','设置文档存储','文档变了']
 
@@ -17,13 +21,13 @@ class 文档状态:
 
 class 设置文档存储:
     '跟着设置描述判断有没有可打开的配置文件'
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '空闲。设置描述直接问设置控制器'
         自身.上下文=上下文
         自身.状态=文档状态()
         自身.跟随=None
 
-    def 读快照(自身):
+    def 读快照(自身)->文档状态:
         '当前快照。两次变化之间是同一个对象'
         return 自身.状态
 
@@ -45,7 +49,7 @@ class 设置文档存储:
         状态.错误=None
         自身.上下文.广播(文档变了)
         try:
-            路径=自身.上下文.settings.prepareDocument()
+            路径=自身.上下文.settings.准备文档()
             打开原生文本文件(路径,None)
         except Exception as 错误:
             状态.错误=str(错误)

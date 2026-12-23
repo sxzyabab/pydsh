@@ -1,4 +1,7 @@
 '面板盒子和里面的停靠面'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div
 from ...ui_停靠套件 import 可分割
@@ -11,6 +14,8 @@ from ..约定.槽位 import 席名右侧签正文,席名右侧签标题,席名�
 from ..状态.存储 import 右栏表面
 from .标签槽 import 标签槽
 from .样式_右侧侧栏 import 样式模块,所有样式
+if 仅类型检查:
+    from ..状态.存储 import 右侧侧栏存储,右栏状态
 
 __all__=[
     '侧栏面板','停靠意图','面板规格','读面板规格','呈现值','样式模块','所有样式',
@@ -25,7 +30,7 @@ class 右栏呈现:
     全屏:bool
 
 
-def 呈现值(活动, 表面, 自动全屏):
+def 呈现值(活动:bool,表面:右栏表面|None,自动全屏:bool)->右栏呈现:
     '右栏对帧的呈现。读面板规格与服务层的报告共用这一套推导，保证两边一致'
     全屏=自动全屏 is True
     if 表面 is not None and 表面.布局['mode']=='fullscreen':
@@ -62,7 +67,7 @@ class 面板规格:
     轨道:bool=False
 
 
-def 读面板规格(属性):
+def 读面板规格(属性:object)->面板规格:
     '渲染前把外部份额读成规格。autoFullscreen 由帧按断点给出且只有 True 才算，快捷键不是 list 或 tuple 就抛。'
     # 不是 dict 就拒绝；有存储和会话才取表面
     if type(属性) is not dict:
@@ -71,7 +76,7 @@ def 读面板规格(属性):
     存储=属性.get('存储')
     表面=None
     if 存储 is not None and 会话标识 is not None:
-        def 取表面(状态):
+        def 取表面(状态:右栏状态)->右栏表面|None:
             '存储快照里这一会话的表面'
             return 状态.按会话.get(会话标识)
 
@@ -117,7 +122,7 @@ def 读面板规格(属性):
 class 停靠意图:
     '停靠套件回调的名字保持英文，里面写的是这一会话的存储'
 
-    def __init__(自身,会话标识,存储,打开标签,关闭标签,分栏):
+    def __init__(自身,会话标识:str,存储:右侧侧栏存储,打开标签:可调用,关闭标签:可调用|None,分栏:可调用|None):
         '记下这一会话'
         自身.会话标识=会话标识
         自身.存储=存储
@@ -125,61 +130,61 @@ class 停靠意图:
         自身.关闭标签=关闭标签
         自身.分栏=分栏
 
-    def focusTab(自身,标签标识):
+    def focusTab(自身,标签标识:str):
         '聚焦这张签'
         自身.存储.聚焦标签(自身.会话标识,标签标识)
 
-    def focusPane(自身,窗格标识):
+    def focusPane(自身,窗格标识:str):
         '聚焦这一格'
         自身.存储.聚焦窗格(自身.会话标识,窗格标识)
 
-    def splitPane(自身,窗格标识):
+    def splitPane(自身,窗格标识:str):
         '分栏走控制器。没有就直接写存储'
         if 自身.分栏 is not None:
             自身.分栏(窗格标识)
             return
         自身.存储.分窗格(自身.会话标识,窗格标识)
 
-    def addTab(自身,窗格标识):
+    def addTab(自身,窗格标识:str):
         '新标签是向导，只看这一格'
         自身.打开标签(向导种类,{'paneId':窗格标识,'revealIfOpened':False})
 
-    def closeTab(自身,标签标识):
+    def closeTab(自身,标签标识:str):
         '关闭走控制器，好让资源先清理'
         if 自身.关闭标签 is not None:
             自身.关闭标签(标签标识)
             return
         自身.存储.关闭标签(自身.会话标识,标签标识)
 
-    def duplicateTab(自身,标签标识):
+    def duplicateTab(自身,标签标识:str):
         '复制这张签'
         自身.存储.复制标签(自身.会话标识,标签标识)
 
-    def floatTab(自身,标签标识,矩形=None):
+    def floatTab(自身,标签标识:str,矩形:dict|None=None):
         '浮出'
         自身.存储.浮出标签(自身.会话标识,标签标识,矩形)
 
-    def unfloatPane(自身,窗格标识):
+    def unfloatPane(自身,窗格标识:str):
         '收回浮动窗'
         自身.存储.收回浮窗(自身.会话标识,窗格标识)
 
-    def placeTab(自身,标签标识,到窗,下标):
+    def placeTab(自身,标签标识:str,到窗:str,下标:int):
         '放到条上的这个位置'
         自身.存储.安置标签(自身.会话标识,标签标识,到窗,下标)
 
-    def dropTab(自身,标签标识,窗格标识,区):
+    def dropTab(自身,标签标识:str,窗格标识:str,区:str):
         '投到这一格的这个区位'
         自身.存储.投放标签(自身.会话标识,标签标识,窗格标识,区)
 
-    def moveFloat(自身,窗格标识,横,纵):
+    def moveFloat(自身,窗格标识:str,横:object,纵:object):
         '挪动浮动窗'
         自身.存储.移动浮动(自身.会话标识,窗格标识,横,纵)
 
-    def resizeFloat(自身,窗格标识,矩形):
+    def resizeFloat(自身,窗格标识:str,矩形:dict):
         '缩放浮动窗'
         自身.存储.缩放浮动(自身.会话标识,窗格标识,矩形)
 
-    def resizeSplit(自身,分割标识,尺寸表):
+    def resizeSplit(自身,分割标识:str,尺寸表:list):
         '拖分割条'
         自身.存储.调整分割(自身.会话标识,分割标识,尺寸表)
 
@@ -189,15 +194,15 @@ class 侧栏面板(组件):
     __样式表__=所有样式
     必需份额=('面板规格',)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只记份额'
         super().__init__(属性)
 
-    def 规格(自身):
+    def 规格(自身)->面板规格:
         '这一轮的面板输入'
         return 自身.属性['面板规格']
 
-    def 计算铬材料(自身,规格):
+    def 计算铬材料(自身,规格:面板规格)->dict:
         '条尾两个按钮的份额'
         return {
             '会话标识':规格.会话标识,
@@ -207,7 +212,7 @@ class 侧栏面板(组件):
             '快捷键':规格.快捷,
         }
 
-    def 计算标签表(自身,快捷):
+    def 计算标签表(自身,快捷:tuple)->dict:
         '停靠套件的文案与键帽。分栏与关闭各有自己的快捷键标识'
         分栏键=None
         关闭键=None
@@ -235,24 +240,24 @@ class 侧栏面板(组件):
                 'top':'上分栏','bottom':'下分栏'},
         }
 
-    def 计算材料(自身,规格,表面):
+    def 计算材料(自身,规格:面板规格,表面:右栏表面)->dict:
         '停靠套件的份额'
         布局=表面.布局
         快捷=规格.快捷
-        def 可加(窗格标识):
+        def 可加(窗格标识:str)->bool:
             '这一格还没有向导才能再加'
             地址=页面地址(向导种类)
             return 查找窗格内容标签(布局,窗格标识,地址,向导种类) is None
 
-        def 渲正文(签):
+        def 渲正文(签:dict)->object|None:
             '正文坑。没有类型的签由标签槽自己写明还不能看'
             return 自身.取坑(自身.槽标识('正文',签))
 
-        def 渲标题(签):
+        def 渲标题(签:dict)->object|None:
             '标题坑。没有类型就用打开时记下的字'
             return 自身.取坑(自身.槽标识('标题',签))
 
-        def 渲菜单(签,解散):
+        def 渲菜单(签:dict,解散:可调用)->object|None:
             '菜单尾部的额外项'
             画槽=规格.渲染槽
             if not callable(画槽):
@@ -278,11 +283,11 @@ class 侧栏面板(组件):
             'onRoom':规格.报告房间,
         }
 
-    def 槽标识(自身,席,签):
+    def 槽标识(自身,席:str,签:dict)->str:
         '一张签在一类槽里的子组件标识'
         return 席+':'+str(签['id'])
 
-    def 签材料(自身,规格,签):
+    def 签材料(自身,规格:面板规格,签:dict)->dict:
         '一张签正文或标题的份额'
         return {
             '签':签,
@@ -292,7 +297,7 @@ class 侧栏面板(组件):
             '标签域':规格.标签域,
         }
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '停靠面，以及每张签的正文与标题'
         规格=自身.规格()
         表面=规格.表面
@@ -307,12 +312,12 @@ class 侧栏面板(组件):
             标题材料['后备']=签.get('title')
             声明.append((自身.槽标识('标题',签),标签槽,标题材料))
         return tuple(声明)
-    def 停靠类(自身):
+    def 停靠类(自身)->type:
         '停靠面从套件取，避免本文件重复写一次递归布局'
         from ...ui_停靠套件 import 停靠面
         return 停靠面
 
-    def 宽度样式(自身,规格):
+    def 宽度样式(自身,规格:面板规格)->dict:
         '宽度随全屏与列宽变'
         if 规格.全屏:
             像素='100vw'
@@ -324,7 +329,7 @@ class 侧栏面板(组件):
             像素=str(规格.宽度)+'px'
         return {'width':像素,'--dsh-sidebar-width':像素}
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '面板盒：会话、呈现方式与展开位写在根上，里面只有停靠面的坑'
         规格=自身.规格()
         表面=规格.表面

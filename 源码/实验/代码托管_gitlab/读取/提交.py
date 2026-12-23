@@ -1,12 +1,16 @@
 '合并请求提交列表，最老的在前'
-from ...代码托管 import 托管不可用
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from ...代码托管 import 托管失败,托管不可用
 from ..支撑.网址 import 合并请求路径
+if 仅类型检查:
+    from ..提供方与接口.接口 import gitlab接口
 
 __all__=['读取提交']
 
 页大小=100
 
-def 读取提交(接口,引用,上限,信号=None):
+def 读取提交(接口:gitlab接口,引用:dict,上限:int,信号:object=None)->dict|托管失败:
     '最多上限条提交，最老在前；X-Total 决定翻页'
     #第一页决定总数；空列表或结构不对就失败
     意外=托管不可用('GitLab 对提交列表的响应不符合预期')

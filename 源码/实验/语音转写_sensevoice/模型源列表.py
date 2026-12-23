@@ -1,10 +1,11 @@
+from __future__ import annotations
 import threading
 from urllib.parse import urljoin,urlparse
 import requests
 
 __all__=['排序模型源']
 
-def 探测(网址,结果,探测锁):
+def 探测(网址:str,结果:list,探测锁:object):
     '一次 HEAD'
     try:
         应答=requests.head(网址,allow_redirects=True,timeout=30)
@@ -16,7 +17,7 @@ def 探测(网址,结果,探测锁):
     except Exception:
         return
 
-def 排序模型源(资产网址,源列表):
+def 排序模型源(资产网址:str,源列表:list)->list:
     '先成功的 HEAD 优先，其余保留作下载回退'
     路径=urlparse(资产网址).path
     网址表=[]

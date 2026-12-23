@@ -1,7 +1,9 @@
 '文档预览里的文件关联，接到共用分体按钮。'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from .打开路径 import 桌面变了
 from .文件应用 import 关联租约
-from .打开目标按钮 import 打开目标规格,打开目标控件
+from .打开目标按钮 import 打开目标规格,打开目标控件,打开操作
 
 __all__=['文件必需份额','打开路径动作']
 
@@ -17,13 +19,13 @@ class 打开路径动作(打开目标控件):
     __监听事件__=(桌面变了,)#桌面可用性变了就刷新
     显眼=False
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '记下份额，租约与它的键跨轮复用'
         super().__init__(属性)
         自身.租约=None
         自身.租约键=None
 
-    def 桌面可用(自身):
+    def 桌面可用(自身)->object:
         '没读过就先问一次'
         可用=自身.属性['路径控制器'].读桌面()
         if 可用 is None:
@@ -31,11 +33,11 @@ class 打开路径动作(打开目标控件):
             可用=自身.属性['路径控制器'].读桌面()
         return 可用
 
-    def 要画(自身,规格):
+    def 要画(自身,规格:打开目标规格)->bool:
         '桌面不可用时不画'
         return 自身.桌面可用() is True
 
-    def 换租约(自身,目标,查询):
+    def 换租约(自身,目标:object,查询:可调用):
         '同一目标与查询沿用原租约，换了就退旧的'
         键=(目标,查询)
         if 自身.租约 is not None and 自身.租约键==键:
@@ -51,7 +53,7 @@ class 打开路径动作(打开目标控件):
             自身.租约=None
         自身.租约键=None
 
-    def 读规格(自身):
+    def 读规格(自身)->打开目标规格:
         '桌面可用性、关联结果与打开方式读成一份规格'
         路径=自身.属性['absolutePath']
         if 自身.桌面可用() is not True:
@@ -66,7 +68,7 @@ class 打开路径动作(打开目标控件):
                 break
         打开路径=自身.属性['openPath']
 
-        def 执行(操作):
+        def 执行(操作:打开操作)->str|None:
             '揭示，或用点名的应用打开'
             动作='reveal' if 操作.种类=='reveal' else 'open'
             应用标识=操作.标识 if 操作.种类=='application' else None

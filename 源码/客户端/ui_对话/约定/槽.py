@@ -1,3 +1,4 @@
+from __future__ import annotations
 from ..异常 import 对话错误
 
 __all__=[#仅中文公开名
@@ -87,33 +88,33 @@ __all__=[#仅中文公开名
 
 class 待决审批:
     '渲染身份与问题材料透明转发；answer 拥有线上编码。载体为跨包 dict'
-    def __init__(自身,等待):
+    def __init__(自身,等待:object):
         '记下一次待决审批的运行时载体'
         自身.等待=等待
 
     @property
-    def key(自身):
+    def key(自身)->object:
         '不透明渲染键，从载体转发'
         return 自身.等待['key']
 
     @property
-    def toolName(自身):
+    def toolName(自身)->object:
         '问题所涉工具，从载荷转发'
         return 自身.等待['payload']['toolName']
 
     @property
-    def reason(自身):
+    def reason(自身)->object:
         '人类可读 WHY，从载荷转发'
         载荷=自身.等待['payload']
         return 载荷['reason'] if 'reason' in 载荷 else None
 
     @property
-    def callId(自身):
+    def callId(自身)->object:
         '命令行查找键，从载荷转发'
         载荷=自身.等待['payload']
         return 载荷['callId'] if 'callId' in 载荷 else None
 
-    def answer(自身,结果):
+    def answer(自身,结果:object):
         '被拒绝的载体回执会抛。respond 返回任务'
         回执=自身.等待.respond({
             'ok':True,#成功路径

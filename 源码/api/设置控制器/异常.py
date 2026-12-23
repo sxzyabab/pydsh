@@ -1,9 +1,10 @@
 '设置控制器远程失败。属性 code、message、details 与线路错误字段同名'
+from __future__ import annotations
 __all__=['远程错误']
 
 class 远程错误(Exception):
     '远程错误。附加信息做成属性'
-    def __init__(自身,错误码,消息,详情=None,原因=None):
+    def __init__(自身,错误码:str,消息:str,详情:dict|None=None,原因:BaseException|None=None):
         '原因链只留本进程'
         super().__init__(消息)
         自身.code=错误码

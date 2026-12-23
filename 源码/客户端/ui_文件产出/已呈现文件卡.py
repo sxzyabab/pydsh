@@ -1,8 +1,9 @@
 '一份交付文件的身份、侧栏预览和原生动作'
+from __future__ import annotations
 import re
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import 文件扩展名,文件类型字形
+from ..ui_基础界面组件 import 文件类型分类,文件类型字形
 from ...工具.工作区路径 import 解析工作区路径
 from .已呈现 import 路径末段
 from .呈现打开 import 成功停留毫秒,成功淡出毫秒
@@ -11,14 +12,6 @@ from .样式_产出清单 import 样式模块
 __all__=['新建已呈现文件卡','已呈现文件卡','已呈现文件卡规格','读已呈现文件卡规格']
 
 尾注=re.compile(r'\s*(?:\([^()]*\)|（[^（）]*）)\s*$')
-阶段文表={
-    'opening':'正在打开…',
-    'opened':'已请求打开',
-    'revealing':'正在文件管理器中显示…',
-    'revealed':'已请求在文件管理器中显示',
-    'error':'打开失败，点击重试',
-    'revealError':'无法在文件管理器中显示，请重试',
-}
 
 
 @数据类(frozen=True)
@@ -37,7 +30,7 @@ class 已呈现文件卡规格:
     动作:object|None
 
 
-def 读已呈现文件卡规格(属性):
+def 读已呈现文件卡规格(属性:object)->已呈现文件卡规格|None:
     '''外部份额只在这里读一次。
     属性不是 dict 时抛 TypeError。
     file 必须是 dict 且 path 是非空白字符串，否则返回 None。
@@ -86,9 +79,9 @@ def 读已呈现文件卡规格(属性):
 class 已呈现文件卡(div):
     '文件名、侧栏预览、状态和原生动作。整张卡是一次描述，不建节点'
 
-    def __init__(自身,规格):
+    def __init__(自身,规格:已呈现文件卡规格):
         名称=路径末段(规格.路径)
-        扩展=文件扩展名(名称).upper()
+        扩展=文件类型分类.文件扩展名(名称).upper()
         元数据=扩展 if 扩展 else '文件'
         #说明文字：还没打开时用文件描述，揭示走目录相关的三句话，其余按阶段
         if 规格.阶段 is None:
@@ -103,11 +96,23 @@ class 已呈现文件卡(div):
             状态文='正在打开所在文件夹…'
         elif 规格.文件管理器=='directory' and 规格.阶段=='revealError':
             状态文='无法打开所在文件夹，请重试'
+        elif 规格.阶段=='opening':
+            状态文='正在打开…'
+        elif 规格.阶段=='opened':
+            状态文='已请求打开'
+        elif 规格.阶段=='revealing':
+            状态文='正在文件管理器中显示…'
+        elif 规格.阶段=='revealed':
+            状态文='已请求在文件管理器中显示'
+        elif 规格.阶段=='error':
+            状态文='打开失败，点击重试'
+        elif 规格.阶段=='revealError':
+            状态文='无法在文件管理器中显示，请重试'
         else:
-            状态文=阶段文表[规格.阶段]
+            raise KeyError(规格.阶段)
         成功=规格.阶段=='opened' or 规格.阶段=='revealed'
 
-        def 点击_预览按钮(事件=None):
+        def 点击_预览按钮(事件:object=None):
             '在侧栏预览'
             if 规格.预览 is not None:
                 规格.预览()
@@ -151,7 +156,7 @@ class 已呈现文件卡(div):
             'data-presented-file':''},预览,图标,体)
 
 
-def 新建已呈现文件卡(属性):
+def 新建已呈现文件卡(属性:object)->已呈现文件卡|None:
     '一张交付卡；份额不合形状时没有卡'
     规格=读已呈现文件卡规格(属性)
     if 规格 is None:

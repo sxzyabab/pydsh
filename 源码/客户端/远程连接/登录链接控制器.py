@@ -1,7 +1,13 @@
 '内存中的登录链接与剪贴板结果，与二维码邀请独立'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from ...客户端.样式工具 import 写剪贴板
 from .远程连接控制器 import 变化事件
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from . import 远程连接
 
 __all__=['登录链接控制器','登录链接状态']
 
@@ -18,7 +24,7 @@ class 登录链接状态:
 
 class 登录链接控制器:
     '读登录链接并写剪贴板；拆除后忽略迟到结果'
-    def __init__(自身,远程,取访问地址,可复制凭据,上下文):
+    def __init__(自身,远程:远程连接,取访问地址:可调用,可复制凭据:可调用,上下文:上下文):
         '远程提供 loginUrl；访问地址与是否可复制凭据由部署决定'
         自身.远程=远程
         自身.取访问地址=取访问地址
@@ -29,7 +35,7 @@ class 登录链接控制器:
         自身.读世代=0
         自身.警告世代=0
 
-    def 读快照(自身):
+    def 读快照(自身)->登录链接状态:
         '当前状态。两次变化之间是同一个对象'
         return 自身.状态
 

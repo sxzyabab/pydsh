@@ -1,14 +1,11 @@
 '设置触发器与设置面板：侧栏设置按钮与 shell.overlay 上的设置对话框'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,nav,span
 from ..ui_基础界面组件 import (
-    图标个性化16,
-    图标归档20,
-    图标数据16,
-    图标用户16,
-    图标智能体预设16,
-    图标设置16,
-    图标关闭描边常规,
+    具名图标,
+    描边图标集,
 )
 from ..ui_基础界面组件 import 组件
 from ..ui_槽位 import 解析槽标签
@@ -31,7 +28,7 @@ class 设置触发器规格:
     快捷读法:object
 
 
-def 读设置触发器规格(属性):
+def 读设置触发器规格(属性:dict)->设置触发器规格:
     '''外部份额只在这里读一次。
     wide 只有 True 才算宽栏；打开只有 True 才算设置已开。
     keys 缺席或不是 list/tuple 时没有快捷键；aria 缺席为 None。
@@ -55,7 +52,7 @@ class 设置触发器(组件):
     必需份额=('wide','打开','renderSlot')
     __监听事件__=(壳变了,)#设置开合一变，展开态跟着换
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '按钮的类、无障碍名、展开态与点击回调。内容槽节点原样放进按钮'
         规格=读设置触发器规格(自身.属性)
         类名='trigger'
@@ -77,7 +74,7 @@ class 设置触发器(组件):
             return button(表)
         return button(表,槽)
 
-    def 点击_打开按钮(自身,_事件=None):
+    def 点击_打开按钮(自身,_事件:object=None):
         '打开设置'
         自身.属性['openSettings']()
 
@@ -113,7 +110,7 @@ class 设置面板规格:
     选项:object
 
 
-def 读分区行(槽位):
+def 读分区行(槽位:object)->tuple:
     '按当前账本投影分区行。读发生在渲染时，不缓存'
     行表=[]
     for 条目 in 槽位.读条目('settings.section'):
@@ -132,12 +129,12 @@ def 读分区行(槽位):
     return tuple(设置分区(标识=行.标识,标签=行.标签) for 行 in 行表)
 
 
-def 按序(行):
+def 按序(行:分区序项)->object:
     '分区按登记顺序升序'
     return 行.顺序
 
 
-def 读设置面板规格(属性):
+def 读设置面板规格(属性:dict)->设置面板规格:
     '''外部份额与四个槽出口只在这里读一次。
     壳存储 的快照里 打开 只有 True 才算打开，活动分区标识 缺席为 None。
     activeId 不在行里时落到第一行，没有行时是 None。
@@ -185,12 +182,12 @@ class 设置面板(组件):
     __监听事件__=(壳变了,)
     必需份额=('壳存储','槽位','renderSlot')
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '标题标识按实例生成，aria-labelledby 跨轮不变'
         super().__init__(属性)
         自身.标题标识='settings-title-'+str(id(自身))
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '关着交一个不占布局的空壳；开着是遮罩与面板'
         规格=读设置面板规格(自身.属性)
         if 规格.打开 is not True:
@@ -218,7 +215,7 @@ class 设置面板(组件):
         if 规格.动作 is not None:
             动作子.append(规格.动作)
         动作区=div({'class':'actions','data-dsh-css':样式模块},*动作子)
-        关子=[图标关闭描边常规({'size':14})]
+        关子=[描边图标集.关闭描边({'size':14})]
         if 规格.关闭名 is not None:
             关子.append(span({
                 'class':'hiddenLabel',
@@ -262,7 +259,7 @@ class 设置面板(组件):
             'role':'presentation',
         },遮罩,面板)
 
-    def 计算导航(自身,规格):
+    def 计算导航(自身,规格:设置面板规格)->list:
         '导航单元。选中单元的类和无障碍属性都写在这一轮的描述里'
         单元=[]
         for 行 in 规格.行表:
@@ -286,29 +283,29 @@ class 设置面板(组件):
                 },行.标签)))
         return 单元
 
-    def 导航图标(自身,标识):
+    def 导航图标(自身,标识:object)->object:
         '按分区标识选图标。认不出的分区用设置齿轮'
         if 标识=='account':
-            图=图标用户16({'size':16})
+            图=具名图标.用户16({'size':16})
         elif 标识=='models':
-            图=图标数据16({'size':16})
+            图=具名图标.数据16({'size':16})
         elif 标识=='agent-presets':
-            图=图标智能体预设16({'size':16})
+            图=具名图标.智能体预设16({'size':16})
         elif 标识=='plugins':
-            图=图标个性化16({'size':16})
+            图=具名图标.个性化16({'size':16})
         elif 标识=='archived-sessions':
-            图=图标归档20({'size':16})
+            图=具名图标.归档20({'size':16})
         else:
-            图=图标设置16({'size':16})
+            图=具名图标.设置16({'size':16})
         return span({'class':'navIcon','data-dsh-css':样式模块},图)
 
-    def 选中(自身,标识):
+    def 选中(自身,标识:object)->可调用:
         '选中这一节'
-        def 点击_设置项(_事件=None):
+        def 点击_设置项(_事件:object=None):
             '交给壳存储'
             读设置面板规格(自身.属性).选择分区(标识)
         return 点击_设置项
 
-    def 关闭(自身,_事件=None):
+    def 关闭(自身,_事件:object=None):
         '点关闭'
         读设置面板规格(自身.属性).关闭面板()

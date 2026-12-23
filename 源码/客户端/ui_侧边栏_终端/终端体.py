@@ -1,4 +1,6 @@
 '终端正文：屏幕、状态条与错误条。整棵描述每轮重算'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div,p,section,text
 from pywebbridge.元素.SVG import svg
@@ -39,7 +41,7 @@ class 终端体规格:
     原始:object=None
 
 
-def 读终端体规格(属性):
+def 读终端体规格(属性:dict)->终端体规格:
     '''外部份额只在这里读一次。
     属性不是 dict 时抛 TypeError。
     页签 与 终端视图 必需。
@@ -105,7 +107,7 @@ class 终端体(组件):
     __样式表__=所有样式
     __监听事件__=(页签变了,终端状态变了)#页签与终端状态变了就重算
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '屏幕与模型挂载留到首次渲染'
         super().__init__(属性)
         自身.屏幕=None
@@ -114,7 +116,7 @@ class 终端体(组件):
         自身.规格=None
         自身.规格源=None
 
-    def 取规格(自身):
+    def 取规格(自身)->终端体规格:
         '份额整份换过才重读'
         if 自身.规格源 is 自身.属性:
             return 自身.规格
@@ -122,7 +124,7 @@ class 终端体(组件):
         自身.规格源=自身.属性
         return 自身.规格
 
-    def 换模型(自身,模型):
+    def 换模型(自身,模型:object):
         '同一个模型只挂一次。换模型才退旧挂新'
         if 自身.模型 is 模型:
             return
@@ -138,7 +140,7 @@ class 终端体(组件):
         if 自身.屏幕 is None:
             自身.屏幕=终端屏幕()
 
-    def 计算新建按钮(自身,尺寸):
+    def 计算新建按钮(自身,尺寸:str)->object:
         '带加号的新建终端按钮'
         图=svg({
             'width':'16',
@@ -163,7 +165,7 @@ class 终端体(组件):
             按下=自身.打开新终端,
         )
 
-    def 计算描边按钮(自身,按钮文字,点下):
+    def 计算描边按钮(自身,按钮文字:str,点下:可调用)->object:
         '状态条上的小按钮'
         return 按钮(
             按钮文字,
@@ -172,7 +174,7 @@ class 终端体(组件):
             按下=点下,
         )
 
-    def 计算缺失块(自身):
+    def 计算缺失块(自身)->object:
         '终端已经不在宿主上，只留新建'
         图形=svg({
             'width':'36',
@@ -204,7 +206,7 @@ class 终端体(组件):
             自身.计算新建按钮('md'),
         )
 
-    def 计算状态条(自身,规格):
+    def 计算状态条(自身,规格:终端体规格)->object|None:
         '状态句、只读接管、重试与结束后的新建'
         条子=[]
         if 规格.状态文 is not None:
@@ -231,7 +233,7 @@ class 终端体(组件):
             'role':'status',
         },*条子)
 
-    def 计算错误条(自身,规格):
+    def 计算错误条(自身,规格:终端体规格)->object|None:
         '模型报出的错误单独一行'
         if 规格.错误 is None:
             return None
@@ -241,7 +243,7 @@ class 终端体(组件):
             'role':'alert',
         },text('终端错误：'+规格.错误))
 
-    def 计算屏幕(自身,规格):
+    def 计算屏幕(自身,规格:终端体规格)->object|None:
         '有进程信息才画屏幕。这一轮先吃帧再出描述'
         if 规格.有信息 is not True:
             return None
@@ -249,7 +251,7 @@ class 终端体(组件):
         自身.屏幕.同步(规格.原始,规格.模型)
         return 自身.屏幕.计算描述(规格.原始,规格.可见,'终端')
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '三块固定槽。屏幕、状态条与错误条都在这一轮重算'
         规格=自身.取规格()
         自身.换模型(规格.模型)
@@ -310,7 +312,7 @@ class 终端体(组件):
         super().拆除()
 
 
-def 新建终端体(属性):
+def 新建终端体(属性:dict)->终端体:
     '调用点入口：只按属性交回组件实例'
     if type(属性) is not dict:
         raise TypeError('终端体份额必须是 dict')

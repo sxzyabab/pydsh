@@ -1,4 +1,5 @@
 '一张变更请求。别的界面也可以复用'
+from __future__ import annotations
 from pywebbridge.元素 import a,article,button,div,span
 from ....客户端.ui_基础界面组件 import 按钮
 from ....客户端.ui_基础界面组件 import 组件
@@ -19,14 +20,14 @@ __all__=['变更请求卡片']
 
 class 说明行(div):
     '检查、评审、合并的一行'
-    def __init__(自身,标签文,行值):
+    def __init__(自身,标签文:str,行值:str):
         '标签在前，值在后'
         super().__init__({'data-dsh-css':样式模块,'class':'row'},
             span({'data-dsh-css':样式模块,'class':'rowLabel'},标签文),
             span({'data-dsh-css':样式模块,'class':'rowValue'},行值))
 
 
-def 检查句(种类,次数):
+def 检查句(种类:str,次数:int)->str:
     '检查结果一行字'
     if 种类=='running':
         return '检查中'
@@ -41,7 +42,7 @@ def 检查句(种类,次数):
     return '没有检查'
 
 
-def 评审句(代码):
+def 评审句(代码:str)->str:
     '评审结果一行字'
     if 代码=='approved':
         return '已批准'
@@ -52,7 +53,7 @@ def 评审句(代码):
     return '尚未请求评审'
 
 
-def 合并句(代码,基线):
+def 合并句(代码:str,基线:str)->str:
     '合并结果一行字'
     if 代码=='mergeable':
         return '无冲突'
@@ -61,7 +62,7 @@ def 合并句(代码,基线):
     return '正在检查冲突'
 
 
-def 显示名文(条目,快照,编号):
+def 显示名文(条目:dict,快照:dict|None,编号:int|None)->str:
     '编号优先。没有快照标题就退回地址'
     if 编号 is not None:
         return '#'+str(编号)
@@ -75,31 +76,31 @@ class 变更请求卡片(组件):
     __样式表__=所有样式
     需要页面能力=True#点标题要在浏览器里打开
 
-    def 取条目(自身):
+    def 取条目(自身)->dict:
         '这一轮的条目'
         return 自身.属性.get('entry') or {}
 
-    def 取快照(自身):
+    def 取快照(自身)->dict|None:
         '条目里的快照，没有就是 None'
         条目=自身.取条目()
         快照=条目.get('snapshot')
         return 快照 if isinstance(快照,dict) else None
 
-    def 取展开(自身):
+    def 取展开(自身)->bool:
         '展开状态由份额决定'
         return 自身.属性.get('expanded') is True
 
-    def 点击_打开按钮(自身,事件=None):
+    def 点击_打开按钮(自身,事件:object|None=None):
         '拦住跳转。标题不再可点开外链'
         事件.preventDefault()
 
-    def 点击_切换按钮(自身,事件=None):
+    def 点击_切换按钮(自身,事件:object|None=None):
         '展开或收起，并记住用户的选择'
         回调=自身.属性.get('onToggle')
         if callable(回调):
             回调(not 自身.取展开())
 
-    def 点击_变更按钮(自身,事件=None):
+    def 点击_变更按钮(自身,事件:object|None=None):
         '打开变更视图'
         回调=自身.属性.get('openChanges')
         if not callable(回调):
@@ -110,13 +111,13 @@ class 变更请求卡片(组件):
             'source':{'kind':'change','url':条目.get('url')},
         }))
 
-    def 点击_准备按钮(自身,事件=None):
+    def 点击_准备按钮(自身,事件:object|None=None):
         '草稿标成可评审'
         回调=自身.属性.get('markReady')
         if callable(回调):
             回调(自身.取条目())
 
-    def 点击_合并按钮(自身,事件=None):
+    def 点击_合并按钮(自身,事件:object|None=None):
         '用快照里的第一种合并方式'
         回调=自身.属性.get('merge')
         if not callable(回调):
@@ -126,7 +127,7 @@ class 变更请求卡片(组件):
         方式=(快照.get('mergeMethods') or ['merge'])[0]
         回调(条目,{'method':方式,'headSha':快照.get('headSha')})
 
-    def 状态文(自身):
+    def 状态文(自身)->str:
         '收缩时状态行带上检查、评审与冲突摘要'
         快照=自身.取快照()
         色调名=推导色调(快照)
@@ -145,7 +146,7 @@ class 变更请求卡片(组件):
             文=文+' · 草稿'
         return 文
 
-    def 行描述(自身,快照):
+    def 行描述(自身,快照:dict)->object:
         '三行说明和一行变更入口'
         检查摘要=生成检查摘要(快照)
         值表=(
@@ -162,7 +163,7 @@ class 变更请求卡片(组件):
         },'变更'))
         return div({'data-dsh-css':样式模块,'class':'rows'},*子)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '状态字形在前，标题常驻。展开时接行区与页脚'
         #编号、标题和色调都从这一轮条目取
         条目=自身.取条目()

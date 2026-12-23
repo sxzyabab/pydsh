@@ -1,4 +1,6 @@
 '启动 ACP 应用：基础树加 ACP 桥，连接关闭后拆树'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import os
 from ...acp import acp as ACP插件
 from ...工具.主目录路径 import 解析主目录
@@ -12,7 +14,7 @@ __all__=['启动ACP']
 模型默认='deepseek-v4-flash'#随附模型
 
 
-def 启动ACP(令牌,收集=None):
+def 启动ACP(令牌:list,收集:可调用|None=None):
     '解析 ACP 调用，建基础树，挂桥并等连接关闭'
     程序=ACP命令()
     程序.解析参数(令牌)

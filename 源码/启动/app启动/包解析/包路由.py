@@ -1,7 +1,9 @@
 '进程内包路由：把裸包请求导向世代表选定的目录'
-import os,sys,json,threading
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+import os,sys,threading
 from dataclasses import dataclass as 数据类
-from ....基础设施.通用工具 import 路径转正斜杠
+from ....基础设施.通用工具 import 路径转正斜杠,紧凑json编码
 from ..配置档.模块回退 import 原生包目录
 from ..异常 import 启动错误
 __all__=[#仅中文公开名
@@ -18,7 +20,7 @@ class 包路由登记:
 工作线程解析键='@deepseek-ai/dsh-app-boot/profile-resolution'#工作线程环境键
 _工作线程登记=threading.local()#本线程继承的世代
 
-def 裸包名(请求):
+def 裸包名(请求:str)->str|None:
     '把裸请求拆成包名；非包请求返回 None'
     if not 请求 or 请求[0] in ('.','/','\\','#') or ':' in 请求:#相对、绝对、导入或内建协议
         return None
@@ -32,20 +34,20 @@ def 裸包名(请求):
     第二=请求.find('/',第一+1)
     return 请求 if 第二<0 else 请求[:第二]
 
-def 规范路径(路径):
+def 规范路径(路径:str)->str:
     '能解析则走真实路径，否则收成绝对路径'
     try:
         return os.path.realpath(路径)
     except OSError:#世代可能在目录物化前命名作用域
         return os.path.abspath(路径)
 
-def 前缀列表(路径):
+def 前缀列表(路径:str)->list:
     '配置路径与规范路径各一条带分隔符的前缀'
     配置=os.path.abspath(路径)+os.sep
     规范=规范路径(路径)+os.sep
     return [配置] if 规范==配置 else [配置,规范]
 
-def 编译世代(世代):
+def 编译世代(世代:dict)->dict:
     '把不可变世代表编译成带缓存的查找结构。世代为 dict'
     配置路径=前缀列表(世代['profilesDir'])
     活动=前缀列表(世代['profileDir']) if 世代.get('profileDir') is not None else []
@@ -63,14 +65,14 @@ def 编译世代(世代):
         'cjsRoutes':{},
     }
 
-def 起于(路径,根列表):
+def 起于(路径:str,根列表:list)->bool:
     '路径是否落在任一根前缀下'
     for 根 in 根列表:
         if 路径.startswith(根):
             return True
     return False
 
-def 同一解析(左,右):
+def 同一解析(左:str,右:str)->bool:
     '两条路径或 file URL 是否同一条目'
     if 左==右:
         return True
@@ -85,11 +87,11 @@ def 同一解析(左,右):
 class 解析路由:
     '指向不可变世代数据的可变指针'
 
-    def __init__(自身,世代):
+    def __init__(自身,世代:dict):
         '编译初代'
         自身.当前=编译世代(世代)
 
-    def 替换(自身,世代):
+    def 替换(自身,世代:dict):
         '原子发布加性包表；作用域或已有映射变化则抛'
         条目={}
         for 条目项 in 世代['entries']:
@@ -102,17 +104,17 @@ class 解析路由:
                     or not 同一解析(当前['declarer'],下一['declarer'])
                     or 当前.get('version')!=下一.get('version')
                     or 当前.get('scope')!=下一.get('scope')):
-                raise 启动错误('包路由: 替换 '+json.dumps(包名,ensure_ascii=False)+' 需要重启进程')
+                raise 启动错误('包路由: 替换 '+紧凑json编码(包名)+' 需要重启进程')
         本地=set(世代.get('localPackageNames') or [])
         for 包名 in 自身.当前['localPackageNames']:
             if 包名 not in 本地:
-                raise 启动错误('包路由: 移除本地包 '+json.dumps(包名,ensure_ascii=False)+' 需要重启进程')
+                raise 启动错误('包路由: 移除本地包 '+紧凑json编码(包名)+' 需要重启进程')
         for 包名 in 本地:
             if 包名 not in 自身.当前['localPackageNames'] and 包名 in 自身.当前['entries']:
-                raise 启动错误('包路由: 在本地覆盖 '+json.dumps(包名,ensure_ascii=False)+' 需要重启进程')
+                raise 启动错误('包路由: 在本地覆盖 '+紧凑json编码(包名)+' 需要重启进程')
         自身.当前=编译世代(世代)
 
-    def 作用域路由(自身,请求,父路由,世代,风格):
+    def 作用域路由(自身,请求:str,父路由:dict,世代:dict,风格:str)->dict|None:
         '按世代表决定一条请求的路由。父路由为 dict'
         配置根=父路由['profilesDir']
         请求表=父路由['requests']
@@ -133,7 +135,7 @@ class 解析路由:
             请求表[请求]=状态
         return 状态
 
-    def 本地包路由(自身,请求,父路由,世代):
+    def 本地包路由(自身,请求:str,父路由:dict,世代:dict)->dict|None:
         '活动配置上的本地包走原生'
         包名=裸包名(请求)
         if 包名 is None or not 父路由['activeProfile'] or 包名 not in 世代['localPackageNames']:
@@ -142,7 +144,7 @@ class 解析路由:
         父路由['requests'][请求]=状态
         return 状态
 
-    def 路由网址(自身,请求,父网址):
+    def 路由网址(自身,请求:str,父网址:str)->dict|None:
         '按父 URL 路由一条 ESM 风格请求'
         #父网址不在配置根或活动配置里就钉死，不再路由。
         世代=自身.当前
@@ -179,7 +181,7 @@ class 解析路由:
             return 本地
         return 自身.作用域路由(请求,父路由,世代,'esm')
 
-    def 包目录(自身,说明符,父网址):
+    def 包目录(自身,说明符:str,父网址:str)->str|None:
         '不要求导出即可定位裸包目录'
         包名=裸包名(说明符)
         if 包名 is None:
@@ -201,7 +203,7 @@ class 解析路由:
             状态['packageDir']=找到
         return 找到
 
-def _前缀下标(值,前缀列表):
+def _前缀下标(值:str,前缀列表:list)->int:
     '值落在哪条前缀下；没有则 -1'
     for 下标,前缀 in enumerate(前缀列表):
         转='file:///'+路径转正斜杠(前缀) if not 值.startswith('file:') else 值
@@ -211,7 +213,7 @@ def _前缀下标(值,前缀列表):
             return 下标
     return -1
 
-def _文件网址转路径(网址):
+def _文件网址转路径(网址:str)->str:
     'file URL 转本地路径'
     if not 网址.startswith('file:'):
         return 网址
@@ -222,30 +224,30 @@ def _文件网址转路径(网址):
         路径=路径[2:]
     return 路径.replace('/',os.sep)
 
-def 断言等价(实际,期望,请求,父):
+def 断言等价(实际:str,期望:str,请求:str,父:str):
     '校验与世代解析一致'
     if 同一解析(实际,期望):
         return
     raise 启动错误(
-        '包路由不一致: 请求 '+json.dumps(请求,ensure_ascii=False)+' 的磁盘结果与世代结果不同'
+        '包路由不一致: 请求 '+紧凑json编码(请求)+' 的磁盘结果与世代结果不同'
     )
 
 class _配置查找器:
     '按世代表重定向裸导入的 meta_path 查找器'
 
-    def __init__(自身,路由,行为):
+    def __init__(自身,路由:解析路由,行为:str):
         '绑路由与行为'
         自身.路由=路由
         自身.行为=行为#enforce 或 verify
 
-    def find_spec(自身,全名,路径,目标=None):
+    def find_spec(自身,全名:str,路径:object,目标:object=None)->object:
         '仅处理裸包顶层名'
         包名=裸包名(全名)
         if 包名 is None or 包名!=全名:
             return None
         return None#包目录 API 已覆盖；导入仍走原生以免抢标准库
 
-def 安装包路由(世代,行为='enforce'):
+def 安装包路由(世代:dict,行为:str='enforce')->包路由登记:
     '在本进程安装一代包路由。返回可替换世代或恢复原生的登记'
     路由=解析路由(世代)
     查找器=_配置查找器(路由,行为)
@@ -255,7 +257,7 @@ def 安装包路由(世代,行为='enforce'):
         配置路径=配置路径+前缀列表(世代['profileDir'])
     配置网址=['file:///'+路径转正斜杠(前缀) for 前缀 in 配置路径]
 
-    def 包目录(说明符,父网址):
+    def 包目录(说明符:str,父网址:str)->str|None:
         '公开包目录查找；verify 时对照原生'
         期望=路由.包目录(说明符,父网址)
         if 行为!='verify' or not 起于(父网址,配置网址):
@@ -273,10 +275,10 @@ def 安装包路由(世代,行为='enforce'):
         if 实际 is not None and 期望 is not None and 同一解析(实际,期望):
             return 期望
         raise 启动错误(
-            '包路由不一致: 请求 '+json.dumps(说明符,ensure_ascii=False)+' 的磁盘选择与世代选择不同'
+            '包路由不一致: 请求 '+紧凑json编码(说明符)+' 的磁盘选择与世代选择不同'
         )
 
-    def 替换(下一):
+    def 替换(下一:dict):
         '替换世代'
         路由.替换(下一)
 
@@ -287,7 +289,7 @@ def 安装包路由(世代,行为='enforce'):
 
     return 包路由登记(包目录,替换,拆除)
 
-def 登记工作线程路由(世代,行为='enforce'):
+def 登记工作线程路由(世代:dict,行为:str='enforce')->可调用:
     '为随后创建的工作线程发布一代。返回恢复先前数据的拆除器'
     先前=getattr(_工作线程登记,'值',None)
     _工作线程登记.值={'generation':世代,'behavior':行为}
@@ -296,6 +298,6 @@ def 登记工作线程路由(世代,行为='enforce'):
         _工作线程登记.值=先前
     return 恢复
 
-def 取工作线程登记():
+def 取工作线程登记()->object:
     '读取本线程继承的包路由登记'
     return getattr(_工作线程登记,'值',None)

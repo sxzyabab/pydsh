@@ -1,4 +1,6 @@
 '经一次包路由登记解析出的包元数据'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import os,json
 from dataclasses import dataclass as 数据类
 from ....基础设施.通用工具 import 紧凑json编码
@@ -8,6 +10,8 @@ from .插件展示信息 import 读取插件展示信息
 from ..配置档.模块回退 import 创建配置解析世代
 from ..配置档.补丁层 import 加载配置目录
 from ..异常 import 启动错误
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 __all__=['插件包表','读包']#仅中文公开名
 
@@ -20,7 +24,7 @@ class 包记录:
     清单路径:str
     清单:object
 
-    def 组字典(自身):
+    def 组字典(自身)->dict:
         'manifestPath 等原键留给包外'
         return {
             'name':自身.名称,
@@ -30,7 +34,7 @@ class 包记录:
             'manifest':自身.清单,
         }
 
-def 读包(目录,回退名):
+def 读包(目录:str,回退名:str)->dict|None:
     '读目录上的 package.json 收成包记录'
     清单路径=os.path.join(目录,'package.json')
     if not os.path.exists(清单路径):
@@ -44,7 +48,7 @@ def 读包(目录,回退名):
         目录,清单路径,清单,
     ).组字典()
 
-def 从父解析包目录(名,父网址):
+def 从父解析包目录(名:str,父网址:str)->str|None:
     '无运行时解析器时按父 URL 的 node_modules 查找'
     if 父网址.startswith('file:'):
         父=父网址[5:]
@@ -68,7 +72,7 @@ def 从父解析包目录(名,父网址):
 class 插件包表(服务):
     '一次配置进程内元数据消费方共用的包查找'
 
-    def __init__(自身,上下文,配置=None):
+    def __init__(自身,上下文:上下文,配置:dict|None=None):
         '以 pluginPackages 登记；有世代则安装运行时解析'
         super().__init__(上下文,'pluginPackages')
         if 配置 is None:
@@ -92,7 +96,7 @@ class 插件包表(服务):
             解析器.拆除()
         上下文.副作用(拆除解析,'profile package resolution')#生命周期挂在拥有方上下文上
 
-    def 替换(自身,世代):
+    def 替换(自身,世代:dict):
         '为本进程及随后创建的工作线程发布加性世代'
         if 自身._解析器 is None:
             raise 启动错误('plugin-packages: 运行时解析尚未安装')
@@ -115,11 +119,11 @@ class 插件包表(服务):
             参数['profile']=加载配置目录('dsh',源['profileDir'],源['installAnchor'])
         自身.替换(创建配置解析世代(参数))
 
-    def 元属于(自身,说明符,父网址):
+    def 元属于(自身,说明符:str,父网址:str)->dict|None:
         '读展示信息，不加载也不激活目标插件'
         return 读取插件展示信息(说明符,父网址)
 
-    def 包属于(自身,说明符,父网址):
+    def 包属于(自身,说明符:str,父网址:str)->dict|None:
         '按说明符定位拥有该模块的包，不要求导出'
         包名=裸包名(说明符)
         if 包名 is None:

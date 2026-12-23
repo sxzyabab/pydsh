@@ -1,4 +1,5 @@
 '输入框上方的工作树创建卡片，以及工作树被删掉之后的卡片'
+from __future__ import annotations
 from pywebbridge.元素 import div,li,ol,p,section,span
 from ....客户端.ui_基础界面组件 import 按钮
 from ....客户端.ui_基础界面组件 import 组件
@@ -10,7 +11,7 @@ __all__=['工作树进度']
 
 class 备注段(p):
     '工作树卡片里的一行说明'
-    def __init__(自身,文本):
+    def __init__(自身,文本:str):
         '只有文字不同'
         super().__init__({'data-dsh-css':样式模块,'class':'note'},文本)
 
@@ -21,14 +22,14 @@ class 工作树进度(组件):
     必需份额=('面板',)
     __监听事件__=(面板变了,)#任一会话面板变化后刷新，读自己这一份
 
-    def 取状态(自身):
+    def 取状态(自身)->dict|None:
         '面板没到或还没状态时 None'
         快照=自身.属性['面板'].读快照()
         if not isinstance(快照,dict) or not isinstance(快照.get('state'),dict):
             return None
         return 快照['state']
 
-    def 要画(自身,状态):
+    def 要画(自身,状态:dict|None)->bool:
         '创建、失败、缺失或恢复任一在场才有卡片'
         if 状态 is None:
             return False
@@ -36,16 +37,16 @@ class 工作树进度(组件):
         return (工作树.get('creation') is not None or 工作树.get('failure') is not None
             or 工作树.get('missing') is not None or 工作树.get('restoration') is not None)
 
-    def 挂钮(自身,变体,文案,回调名):
+    def 挂钮(自身,变体:str,文案:str,回调名:str)->object:
         '动作按钮回调里再读当前份额'
-        def 点击_动作按钮(事件=None):
+        def 点击_动作按钮(事件:object|None=None):
             '调用当前动作'
             回调=自身.属性.get(回调名)
             if callable(回调):
                 回调()
         return 按钮(文案,变体=变体,尺寸='sm',按下=点击_动作按钮)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '按创建、失败、缺失、恢复四种状态各写一段'
         #四种都不在场就藏起
         状态=自身.取状态()

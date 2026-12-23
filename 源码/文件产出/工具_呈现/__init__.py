@@ -1,11 +1,17 @@
 '作用域工具：在所属会话中声明文件系统交付'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.schemastery import 数字字段
-from ...内核.工具 import 定义工具
-from ...文件系统.文件系统 import 文件系统错误,路径不存在
-from .类型 import 呈现文件字段#再导出类型面
+from ...内核.工具 import 工具定义工具
+from ...文件系统.文件系统 import 文件系统错误,路径不存在,解析选项
+from . import 异常,类型
+from .类型 import 呈现文件,呈现文件字段
 from .异常 import 呈现错误,收成呈现失败
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行
 
-__all__=['呈现工具插件','配置','呈现文件字段','呈现错误']
+__all__=['呈现工具插件','配置','呈现文件','呈现文件字段','呈现错误']
 
 配置={
     'maxFiles':数字字段(默认值=8),#每次调用最大文件数
@@ -16,7 +22,7 @@ class 呈现工具插件:
     依赖=['tools','fs','sessionProjections','workingDirectory']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         自身.上下文=上下文
         自身.配置值=配置值
 
@@ -29,13 +35,13 @@ class 呈现工具插件:
             raise 呈现错误('present 需要一个正整数 maxFiles')
         #执行上下文是字典，不能当弱引用键，所以按调用号暂存
         待定={}
-        def 渲染(参数,值):
+        def 渲染(参数:dict,值:dict)->list:
             '把结构化结果渲染成 Presented 路径行'
             行表=[]
             for 文件 in 值['files']:
-                行表.append('Presented '+文件['path'])#英文摘要字面量
+                行表.append('Presented '+文件['path'])#模型可见摘要，字面量不译
             return [{'type':'text','text':'\n'.join(行表)}]
-        def 执行(参数,执行上下文):
+        def 执行(参数:dict,执行上下文:工具执行)->dict:
             '校验普通文件后暂存，等 tools/result 成功再发表'
             try:
                 #没有智能体或没有打开的轮次就拒绝
@@ -50,10 +56,10 @@ class 呈现工具插件:
                 文件参数=参数['files']
                 if len(文件参数)==0 or len(文件参数)>最大文件:
                     raise 呈现错误(f'present 接受 1 到 {最大文件} 个文件')
-                工作目录=上下文.workingDirectory.ensure(智能体)
+                工作目录=上下文.workingDirectory.确保目录(智能体)
                 if 工作目录 is None:
                     raise 呈现错误('present 需要一个工作区')
-                选项={'cwd':工作目录}
+                选项=解析选项(工作目录)
 
                 #先看链接本身，再解析后确认是普通文件
                 文件表=[]
@@ -61,28 +67,29 @@ class 呈现工具插件:
                     路径=文件['path']
                     if len(路径.strip())==0:
                         raise 呈现错误('present 需要非空的文件路径')
-                    条目=上下文.fs.链接状态(路径,{'cwd':工作目录})#不跟随末段链接
-                    if 条目 is not None and 条目['type']!='file':
+                    条目=上下文.fs.链接状态(路径,解析选项(工作目录))#不跟随末段链接
+                    if 条目 is not None and 条目.类型!='file':
                         raise 呈现错误(f'无法呈现 {路径}: 不是普通文件')
                     目标=上下文.fs.解析(路径,选项)
                     信息=上下文.fs.状态(目标)
                     if 信息 is None:
                         raise 路径不存在(
                             f'无法呈现 {路径}: 文件不存在。请核对路径，必要时先创建文件再重试。')
-                    if 信息['type']!='file':
+                    if 信息.类型!='file':
                         raise 呈现错误(f'无法呈现 {路径}: 不是普通文件')
-                    声明={'path':路径}
+                    说明=None
                     if 'description' in 文件:
-                        声明['description']=文件['description']
-                    文件表.append(声明)
+                        说明=文件['description']
+                    文件表.append(呈现文件(上下文.fs.进程路径(目标),说明))
 
                 #调用还没结束，先按调用号放下声明
                 调用号=执行上下文.调用号
-                待定[调用号]={'session':智能体.session,'turn':边界['lastTurn'],'files':文件表}
-                return {'turn':边界['lastTurn'],'files':文件表}
+                文件字典=[一项.转字典() for 一项 in 文件表]
+                待定[调用号]={'session':智能体.session,'turn':边界['lastTurn'],'files':文件字典}
+                return {'turn':边界['lastTurn'],'files':文件字典}
             except (文件系统错误,呈现错误) as 错误:
                 收成呈现失败(错误)
-        def 工具结果(派发对象,执行上下文,结果):
+        def 工具结果(派发对象:object,执行上下文:工具执行,结果:dict):
             '成功的最终结果才追加 deliverables/presented'
             交付=待定.pop(执行上下文.调用号,None)
             if 交付 is None or 结果['isError']:
@@ -93,19 +100,20 @@ class 呈现工具插件:
                 'files':交付['files'],
             })
         #登记 present，并在 tools/result 上发表暂存的交付
-        呈现工具=定义工具({
+        呈现工具=工具定义工具.定义工具({
             'name':'present',
             'description':(#面向模型描述，字面量不译
-                '把可通过会话文件系统访问的、已选定的现有文件声明为最终交付物。'
-                +'当用户需要单独的文件交付物时使用 present，尤其是 Office 文档、电子表格和幻灯片。'
-                +'若在最终回复中展示结果已经足够，就优先那样做；创建或编辑文件本身并不要求 present。'
-                +'通常选择最重要的 1-2 个交付物；需要时可以更多，但单次 present 调用最多 4 个文件。'
-                +'文件必须已经存在。用户打开的是当前源文件；其内容不会被复制或保留。'
+                '把已有文件声明为给用户的最终交付物。'
+                +'宿主可能要等本轮结束后才展示这些文件，所以要等文件定稿再调用。'
+                +'若用户需要更早查看，例如在等待答复的工具调用之前，就在消息里链接它们。'
+                +'当用户需要单独的文件时使用，尤其是 Office 文档、电子表格和幻灯片；最终回复已经够用时优先那样做。'
+                +'用户打开的是当前文件；内容不会被复制。'
             ),
             'parameters':{
                 'files':{
                     'type':'array',
                     'required':True,
+                    'description':'通常选最重要的 1-2 个交付物；每次调用最多 4 个。',
                     'items':{
                         'type':'object',
                         'additionalProperties':False,

@@ -1,4 +1,6 @@
 '分支范围有文件、且没有以当前分支为头的打开变更请求时，显示在列表上方'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,div,li,section,span,ul
 from ....客户端.ui_基础界面组件 import 按钮
 from ....客户端.ui_基础界面组件 import 组件
@@ -11,7 +13,7 @@ __all__=['本地变更卡片']
 
 class 本地文件项(li):
     '展开后的一条文件。点它定位到这个文件'
-    def __init__(自身,子节点,按下):
+    def __init__(自身,子节点:tuple|list,按下:可调用):
         '子节点是文件标签'
         super().__init__({},button({
             'data-dsh-css':样式模块,'class':'localFile','type':'button',
@@ -23,14 +25,14 @@ class 本地变更卡片(组件):
     '基准、行数和文件数。点开变更视图，展开后可以定位到某个文件'
     __样式表__=所有样式
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只记份额与展开状态'
         合并=dict(属性 or {})
         合并.update(关键字参数)
         super().__init__(合并)
         自身.展开=False
 
-    def 取文件表(自身):
+    def 取文件表(自身)->list|None:
         '没有本地变更时 None'
         本地=自身.属性.get('local')
         if not isinstance(本地,dict):
@@ -40,12 +42,12 @@ class 本地变更卡片(组件):
             return None
         return 文件表
 
-    def 点击_切换按钮(自身,事件=None):
+    def 点击_切换按钮(自身,事件:object|None=None):
         '展开或收起文件'
         自身.展开=not 自身.展开
         自身.刷新()
 
-    def 打开(自身,路径=None):
+    def 打开(自身,路径:str|None=None):
         '打开本地变更视图，可以定位到文件'
         回调=自身.属性.get('openChanges')
         if callable(回调):
@@ -54,17 +56,17 @@ class 本地变更卡片(组件):
                 'source':{'kind':'local'},
             }),路径)
 
-    def 点击_查看按钮(自身,事件=None):
+    def 点击_查看按钮(自身,事件:object|None=None):
         '不定位到单个文件'
         自身.打开(None)
 
-    def 点击_创建按钮(自身,事件=None):
+    def 点击_创建按钮(自身,事件:object|None=None):
         '从当前分支创建变更请求'
         回调=自身.属性.get('createChangeRequest')
         if callable(回调):
             回调()
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '每个文件一个标签，路径变了标签自己改'
         文件表=自身.取文件表()
         if 文件表 is None:
@@ -77,7 +79,7 @@ class 本地变更卡片(组件):
             }))
         return tuple(项)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '卡片头、统计行，展开时再加文件列表'
         #没有文件时整张卡片藏起
         文件表=自身.取文件表()
@@ -115,7 +117,7 @@ class 本地变更卡片(组件):
             for 文件 in 文件表:
                 路径=文件['path']
 
-                def 点击_文件(事件=None,钉路径=路径):
+                def 点击_文件(事件:object|None=None,钉路径:str=路径):
                     '定位到这个文件'
                     自身.打开(钉路径)
 

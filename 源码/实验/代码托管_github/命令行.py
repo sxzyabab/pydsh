@@ -1,6 +1,11 @@
 '在宿主上运行 gh。子进程只继承擦洗后的环境，并且不交互'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import subprocess,threading,time
 from ...子进程.子进程 import 擦洗父环境
+if 仅类型检查:
+    from . import github配置
 
 __all__=['命令不可用错误','命令超时错误','命令输出超限错误','建立运行器']
 
@@ -13,7 +18,7 @@ class 命令超时错误(Exception):
 class 命令输出超限错误(Exception):
     '一路输出超过 maxOutputBytes。进程继续跑到自己结束'
 
-def 去掉末尾换行(文本):
+def 去掉末尾换行(文本:str)->str:
     '去掉末尾一个换行，与 gh 运行器交付的标准输出一致'
     if 文本.endswith('\n'):
         文本=文本[:-1]
@@ -21,13 +26,13 @@ def 去掉末尾换行(文本):
         文本=文本[:-1]
     return 文本
 
-def 建立运行器(配置):
+def 建立运行器(配置:github配置)->可调用:
     '按可执行文件和限额构造 gh 运行器'
-    命令=配置['ghCommand']
-    超时毫秒=配置['timeoutMs']
-    上限=配置['maxOutputBytes']
+    命令=配置.命令
+    超时毫秒=配置.超时毫秒
+    上限=配置.最大输出字节
 
-    def 读取流(流,盒子,进程):
+    def 读取流(流:object,盒子:dict,进程:object):
         '读一路输出。超过上限只记下来，继续把进程剩下的输出读完'
         数据=bytearray()
         try:
@@ -48,7 +53,7 @@ def 建立运行器(配置):
             except OSError:
                 pass
 
-    def 运行(参数,信号,输入=None):
+    def 运行(参数:list,信号:object,输入:str|bytes|None=None)->dict:
         '跑一次 gh 并等到退出码。参数按字面传递，不经 shell'
         #关掉提示和更新通知，分页器和颜色也不开
         命令名='gh' if len(参数)==0 else 'gh '+参数[0]

@@ -3,7 +3,11 @@
 实现住在 服务器.py，命令行.py 与 入口.py 都从那里取符号；
 若实现留在包根，包根导入它们会撞上「包根还没定义完」的真回边。
 '''
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from . import 入口,命令行,服务器,异常
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 from .异常 import 模拟服务器错误
 from .服务器 import (
@@ -23,7 +27,7 @@ class 模拟服务器插件:
     '模拟服务器由 harness 直接调用，无 Cordis 挂载面'
     依赖=[]
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值

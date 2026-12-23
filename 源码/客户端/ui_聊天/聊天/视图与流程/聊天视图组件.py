@@ -1,13 +1,14 @@
 '聊天视图组件。每一行交给带键的渲染席，流程与导航各占一格'
+from __future__ import annotations
 from pywebbridge.元素 import button,div,text
 from ....ui_基础界面组件 import Markdown委托提供方
 from ....ui_基础界面组件 import 模态
-from ....ui_渲染器 import 收集节点
+from ....ui_渲染器 import 页面节点工具
 from ....ui_基础界面组件 import 组件
 from .....工具.工作区路径 import 解析工作区路径
 from ..卡片.回合导航器 import 回合导航器
 from ..样式_聊天视图 import 样式模块,所有样式
-from .聊天视图规格 import 取字段,打开失败说明,文件媒体,读聊天视图规格
+from .聊天视图规格 import 聊天视图字段读取,聊天视图规格,聊天视图规格读取
 from .渲染条目 import 聊天变了,会话变了,投影变了,呈现变了,会话列表变了
 
 __all__=['聊天视图','所有样式']
@@ -21,7 +22,7 @@ class 聊天视图(组件):
         'renderSlot')
     __监听事件__=(聊天变了,会话变了,投影变了,呈现变了,会话列表变了)#聊天快照要订阅才激活，不订第一次读到空
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '份额只归一一次，打开错误留到实例上'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -31,9 +32,9 @@ class 聊天视图(组件):
         自身.打开序号=0
         自身.委托=Markdown委托提供方({})
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '导航轨与打开失败的对框各占一格'
-        规格=读聊天视图规格(自身.属性)
+        规格=聊天视图规格读取.读聊天视图规格(自身.属性)
         声明=[]
         if len(规格.回合轨)>0:
             声明.append(('导航',回合导航器,{
@@ -45,10 +46,10 @@ class 聊天视图(组件):
             声明.append(('错误框',模态,自身.错误框份额()))
         return tuple(声明)
 
-    def 错误框份额(自身):
+    def 错误框份额(自身)->dict:
         '打开失败的对话框份额。页脚两颗按钮是描述，点击交给这两个方法'
         错误=自身.打开错误
-        说明=取字段(错误,'message') if type(错误) is dict else None
+        说明=聊天视图字段读取.取字段(错误,'message') if type(错误) is dict else None
         return {
             'open':True,
             'onClose':自身.关掉打开错误,
@@ -72,16 +73,16 @@ class 聊天视图(组件):
             ],
         }
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '列与滚动盒，末尾是回合垫'
-        规格=读聊天视图规格(自身.属性)
+        规格=聊天视图规格读取.读聊天视图规格(自身.属性)
         列属性={
             'class':'column',
             'data-dsh-css':样式模块,
             'data-chat-flow':'',
         }
         列子=list(自身.前缀描述(规格))
-        列子.extend(收集节点(自身.画流(规格)))
+        列子.extend(页面节点工具.收集节点(自身.画流(规格)))
         列=div(列属性,*列子)
         垫=div({
             'class':'turnSpacer',
@@ -103,7 +104,7 @@ class 聊天视图(组件):
             子.append(错误坑)
         return div({'class':'frame','data-dsh-css':样式模块},*子)
 
-    def 画流(自身,规格):
+    def 画流(自身,规格:聊天视图规格)->tuple:
         '问流程槽位，结果收成节点列表'
         槽=规格.渲染槽
         if not callable(槽):
@@ -144,19 +145,19 @@ class 聊天视图(组件):
             流=槽('conversation.chat.flow',属主)
         finally:
             自身.委托.拆除()
-        return tuple(收集节点(流))
+        return tuple(页面节点工具.收集节点(流))
 
-    def 解析图(自身,路径):
+    def 解析图(自身,路径:str)->str|None:
         '相对工作目录的图片'
         能力=自身.属性['页面能力']
         try:
             基址=能力.基地址()
         except Exception:
             基址=''
-        工作目录=读聊天视图规格(自身.属性).工作目录
-        return 文件媒体(基址,解析工作区路径(工作目录,路径))
+        工作目录=聊天视图规格读取.读聊天视图规格(自身.属性).工作目录
+        return 聊天视图字段读取.文件媒体(基址,解析工作区路径(工作目录,路径))
 
-    def 请求打开(自身,路径,选项=None):
+    def 请求打开(自身,路径:str,选项:dict|None=None):
         '打开失败就留在页内对话框里'
         #序号先加一，过期的完成不能再改对话框
         自身.打开序号+=1
@@ -176,7 +177,7 @@ class 聊天视图(组件):
                 return
             自身.打开错误={
                 'path':路径,
-                'message':打开失败说明(错误,'无法打开此文件'),
+                'message':聊天视图字段读取.打开失败说明(错误,'无法打开此文件'),
             }
             自身.打开忙=False
             自身.刷新()
@@ -204,7 +205,7 @@ class 聊天视图(组件):
         if type(错误) is dict and 'path' in 错误:
             自身.请求打开(错误['path'])
 
-    def 前缀描述(自身,规格):
+    def 前缀描述(自身,规格:聊天视图规格)->list:
         '载入提示、历史错误和更早按钮'
         子=[]
         if 规格.打开态=='loading':
@@ -213,8 +214,8 @@ class 聊天视图(组件):
                 'data-dsh-css':样式模块,
             },text('载入历史…')))
         if 规格.打开态=='error' and type(规格.历史加载错误) is dict:
-            文='历史加载失败：'+str(取字段(规格.历史加载错误,'message')) \
-                +'（'+str(取字段(规格.历史加载错误,'code'))+'）'
+            文='历史加载失败：'+str(聊天视图字段读取.取字段(规格.历史加载错误,'message')) \
+                +'（'+str(聊天视图字段读取.取字段(规格.历史加载错误,'code'))+'）'
             子.append(div({
                 'class':'openError',
                 'data-dsh-css':样式模块,
@@ -233,8 +234,8 @@ class 聊天视图(组件):
             },button(钮属性,text(文))))
         return 子
 
-    def 点击_更早按钮(自身,事件=None):
+    def 点击_更早按钮(自身,事件:object=None):
         '再要一页更早的历史'
-        加载=读聊天视图规格(自身.属性).加载更早
+        加载=聊天视图规格读取.读聊天视图规格(自身.属性).加载更早
         if callable(加载):
             加载()

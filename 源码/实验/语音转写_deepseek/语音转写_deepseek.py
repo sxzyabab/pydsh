@@ -1,5 +1,8 @@
 '''可选的 DeepSeek 云端语音转写器。每段录音发往 /v1/tools/asr，
 凭证经 deepseekAuth 先取账号登录、再取 API 密钥。启用本身不发音频、不联系服务。'''
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ...账号.deepseek鉴权 import 凭证非法
 from ...基础设施.通用工具 import 当前毫秒
 from .可用性 import 不可用原因,凭据可用性
@@ -17,6 +20,10 @@ from .请求 import (
     打开识别,
 )
 from .音频 import 分段编码,录音秒数
+from ..语音转写.类型 import 提供方信息,准备状态,语音提供方,语音准备,转写结果
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ..语音转写.类型 import 语音输入
 
 __all__=[
     '语音转写_deepseek插件','语音接口路径','凭证种类','尝试顺序','消费者名','日志标签',
@@ -32,7 +39,7 @@ __all__=[
 
 日志标签='[speech-to-text-deepseek]'#诊断前缀，与上游一致
 
-def 候选表(上下文,计费):
+def 候选表(上下文:上下文,计费:str)->list:
     '按计费种类取候选，每个候选都绑好本次语音接口的端点'
     return 上下文.deepseekAuth.候选({
         'consumer':消费者名,
@@ -41,22 +48,22 @@ def 候选表(上下文,计费):
         'destination':{'path':语音接口路径},
     })
 
-def 未解析说明(候选):
+def 未解析说明(候选:dict)->str:
     '配置里那条凭据读不出来时的诊断，不含凭据本身'
     前段='DeepSeek 的 '+str(候选['kind'])+' '+str(候选['unresolved'])
     return 前段+' 无法解析：'+str(候选['error'])
 
-def 探测准备状态(上下文):
+def 探测准备状态(上下文:上下文)->准备状态:
     '某种凭证已配置就是就绪；配置读不出来就是失败；全都没有就等用户登录'
     for 计费 in 尝试顺序:
         for 候选 in 候选表(上下文,计费):
             if 'unresolved' in 候选:
-                return {'phase':'failed','message':未解析说明(候选)}
+                return 准备状态('failed',消息=未解析说明(候选))
             if 候选['configured']():
-                return {'phase':'ready'}
-    return {'phase':'unavailable','reason':不可用原因}
+                return 准备状态('ready')
+    return 准备状态('unavailable',原因=不可用原因)
 
-def 请求授权(上下文):
+def 请求授权(上下文:上下文)->dict:
     '按尝试顺序取第一份能解析的授权；密钥被拒按密钥无效分类'
     for 计费 in 尝试顺序:
         for 候选 in 候选表(上下文,计费):
@@ -70,11 +77,11 @@ def 请求授权(上下文):
                 return 授权
     raise 深求要登录('云端语音转写需要 DeepSeek 账号登录或 DeepSeek API 密钥')
 
-def 转写一次(上下文,选项,输入):
+def 转写一次(上下文:上下文,选项:dict,输入:语音输入)->转写结果:
     '把一次转写走完：校验录音、授权、请求；每种失败都收成分类错误'
     开始=当前毫秒()
-    秒=录音秒数(输入['audio'],选项['maxDurationSeconds'],选项['maxRequestBytes'])
-    分段=分段编码(输入['audio'])
+    秒=录音秒数(输入.音频,选项['maxDurationSeconds'],选项['maxRequestBytes'])
+    分段=分段编码(输入.音频)
     授权=请求授权(上下文)
     调用=识别调用(
         端点=授权['endpoint'],
@@ -88,11 +95,7 @@ def 转写一次(上下文,选项,输入):
     结果=打开识别(调用)
     if isinstance(结果,识别文本):
         音频秒=秒 if 结果.时长毫秒 is None else 结果.时长毫秒/1000
-        return {
-            'text':结果.文本,
-            'audioSeconds':音频秒,
-            'inferenceSeconds':(当前毫秒()-开始)/1000,
-        }
+        return 转写结果(结果.文本,音频秒,(当前毫秒()-开始)/1000)
     if isinstance(结果,凭证被拒):
         上下文.日志.警告(
             日志标签,语音接口路径+' 拒绝了 '+授权['kind']+' 凭证：'+结果.诊断,
@@ -112,7 +115,7 @@ class 语音转写_deepseek插件:
     依赖=['speechToText','deepseekAuth']
     Config=配置模式
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -121,44 +124,34 @@ class 语音转写_deepseek插件:
         '登记提供方，并挂上凭证变化的监听'
         上下文=自身.上下文
         选项=解析选项(自身.配置值)
-        def 检查():
+        def 检查()->准备状态:
             '探测器不接参数，直接读当前凭证'
             return 探测准备状态(上下文)
         可用性=凭据可用性(检查)
-        def 登记停止():
+        def 登记停止()->可调用:
             '停止只在拆除时跑；副作用体本身立即执行一次拿拆除器'
             return 可用性.停止
         上下文.副作用(登记停止,'语音转写_deepseek：可用性')
-        def 凭证变化(*_位置参数):
+        def 凭证变化(*_位置参数:object):
             '凭证事件只带凭据键，探测器自己重读全部候选'
             可用性.刷新()
-        def 服务变化(*参数):
+        def 服务变化(*参数:object):
             '首参是派发上下文，服务名在参数里；只有账号服务出现或消失才影响准备状态'
             if 'deepseekAccount' in 参数:
                 可用性.刷新()
         上下文.监听('credentials/record-updated',凭证变化)
         上下文.监听('credentials/reference-updated',凭证变化)
         上下文.监听('internal/service',服务变化)
-        def 挂():
+        def 挂()->可调用:
             '把云端提供方登记进注册表'
-            def 转写(输入,信号=None):
+            def 转写(输入:语音输入,信号:object=None)->转写结果:
                 '交给转写流程'
                 return 转写一次(上下文,选项,输入)
-            return 上下文.speechToText.登记({
-                'info':{
-                    'id':选项['providerId'],
-                    'name':'DeepSeek',
-                    'location':'cloud',
-                    'languages':['auto'],#服务端自己判语言，列出的提示只有一个
-                },
-                'preparation':{
-                    'snapshot':可用性.快照,
-                    'subscribe':可用性.订阅,
-                    'prepare':可用性.准备,
-                    'cancel':可用性.取消,
-                },
-                'transcribe':转写,
-            })
+            return 上下文.speechToText.登记(语音提供方(
+                提供方信息(选项['providerId'],'DeepSeek','cloud',('auto',)),
+                转写,
+                语音准备(可用性.快照,可用性.订阅,可用性.准备,可用性.取消),
+            ))
         上下文.副作用(挂,'语音转写_deepseek：提供方')
         可用性.刷新()
 

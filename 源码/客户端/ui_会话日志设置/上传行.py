@@ -1,4 +1,5 @@
 '设置里的会话日志上传开关，以及关掉设置后仍在的保存提示'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from collections.abc import Callable as 可调用
 from pywebbridge.元素 import div
@@ -22,7 +23,7 @@ class 上传行规格:
     写入:可调用
 
 
-def 读上传行规格(属性):
+def 读上传行规格(属性:dict)->上传行规格:
     '''份额里的配置表单与写入偏好只在这里读一次。
 
     配置表单 交出宿主设置描述，状态字 loading、ready、unavailable 是线协议
@@ -46,7 +47,7 @@ class 上传行(组件):
     必需份额=('配置表单','写入偏好','setEnabled')
     __监听事件__=(设置解析值变了,设置文档变了,设置命名空间变了,写入变了)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '左边标题与说明，右边开关。开关带的是这一轮的选中态'
         规格=读上传行规格(自身.属性)
         return div({'class':'row','data-dsh-css':样式模块},
@@ -69,7 +70,7 @@ class 上传提示(组件):
     必需份额=('写入偏好',)
     __监听事件__=(写入变了,)
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '有提示时报一条吐司。序号进标识，新提示就是新的一条'
         状态=自身.属性['写入偏好'].读快照()
         提示=状态['notice']
@@ -87,7 +88,7 @@ class 上传提示(组件):
         标识='上传提示吐司'+str(状态['sequence'])
         return ((标识,吐司,吐司属性),)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '吐司的坑就是根；没有提示时交一个不占布局的空壳'
         状态=自身.属性['写入偏好'].读快照()
         if 状态['notice'] is None:

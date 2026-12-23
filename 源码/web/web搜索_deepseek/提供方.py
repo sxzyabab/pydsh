@@ -1,10 +1,16 @@
 '通过 Anthropic 兼容的 Messages 模型调用，使用原生 web_search_20250305 服务端工具做 DeepSeek 搜索'
+from __future__ import annotations
 import json
-import requests
-from ...基础设施.通用工具 import 紧凑json编码
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from json import JSONDecodeError as JSON解码错误
+from requests import Session as 会话
+from requests import RequestException as 请求异常
+from ...基础设施.通用工具 import 紧凑json编码
 from urllib.parse import urlparse as 解析网址
-from ..web import 网络错误,提供方失败,缺少凭据
+from ..web import 网络错误,提供方失败,缺少凭据,搜索来源,搜索结果
+if 仅类型检查:
+    from ..web import 搜索请求
 
 提供方标识='deepseek-official'
 默认基址='https://api.deepseek.com/anthropic/v1'#含 /v1，再拼 /messages；不是 DEEPSEEK_BASE_URL
@@ -13,10 +19,8 @@ from ..web import 网络错误,提供方失败,缺少凭据
 默认最大令牌=4096
 默认最大使用次数=5#每次请求最多几次 web_search 服务端工具
 用户代理='deepseek-harness/0.0.1'#随包版本递增
-会话类=requests.Session
-请求异常=requests.RequestException
 
-def 可解析网址(文字):#对齐 URL.canParse
+def 可解析网址(文字:object)->bool:#对齐 URL.canParse
     """基址可解析则为真（须有 scheme 与 netloc）。
     urlparse 对字串不抛"""
     if not isinstance(文字,str) or len(文字)==0:
@@ -24,7 +28,7 @@ def 可解析网址(文字):#对齐 URL.canParse
     结果=解析网址(文字)
     return len(结果.scheme)>0 and len(结果.netloc)>0
 
-def 引用摘要映射(块列表):
+def 引用摘要映射(块列表:list|None)->dict:
     """从每个 text 块的 citations[] 建 url → cited_text 映射。
     响应块为 dict。
     摘录在 text 块的 citation 里，按 url 键控（先出现的赢）"""
@@ -42,7 +46,7 @@ def 引用摘要映射(块列表):
                 映射[网址]=摘录
     return 映射
 
-def 映射人机响应(响应):
+def 映射人机响应(响应:dict)->搜索结果:
     """把 DeepSeek Anthropic Messages 响应映射成规范化搜索结果。
     响应为 dict。
     web 服务拥有最终的 maxResults 截断，因此这里的 truncated 始终为 false"""
@@ -69,30 +73,26 @@ def 映射人机响应(响应):
             if len(网址)==0 or 网址 in 见过的网址:
                 continue
             见过的网址.add(网址)
-            来源={'url':网址}
-            if 'title' in 条目:
+            标题=None
+            if 'title' in 条目 and 条目['title'] is not None and len(条目['title'])>0:
                 标题=条目['title']
-                if 标题 is not None and len(标题)>0:
-                    来源['title']=标题
-            if 网址 in 摘要表:
-                摘录=摘要表[网址]
-                if 摘录 is not None and len(摘录)>0:
-                    来源['snippet']=摘录
-            if 'page_age' in 条目:
-                页面新旧=条目['page_age']
-                if 页面新旧 is not None and len(页面新旧)>0:
-                    来源['publishedAt']=页面新旧
-            来源列表.append(来源)
-    return {'sources':来源列表,'truncated':False}
+            摘要=None
+            if 网址 in 摘要表 and 摘要表[网址] is not None and len(摘要表[网址])>0:
+                摘要=摘要表[网址]
+            发布于=None
+            if 'page_age' in 条目 and 条目['page_age'] is not None and len(条目['page_age'])>0:
+                发布于=条目['page_age']
+            来源列表.append(搜索来源(网址,标题,摘要,发布于))
+    return 搜索结果(tuple(来源列表),False)
 
-class DeepSeek搜索提供方:
+class 深度求索官方搜索提供方:
     '选项按次快照。重定向以提供方错误拒绝'
-    def __init__(自身,解析选项):
+    def __init__(自身,解析选项:可调用):
         '收下下一次操作的选项 thunk'
         自身.解析选项=解析选项
-        自身.id=提供方标识
+        自身.标识=提供方标识
 
-    def 可用(自身):
+    def 可用(自身)->bool:
         """廉价的本地可用性检查；不得发起网络调用。
         选项为 dict。
         正整数校验写在本入口，先排除 bool"""
@@ -105,14 +105,13 @@ class DeepSeek搜索提供方:
         次数合格=(not isinstance(次数,bool)) and isinstance(次数,int) and 次数>0
         return 有密钥 and 可解析网址(选项['baseURL'] if 'baseURL' in 选项 else None) and 令牌合格 and 次数合格
 
-    def 搜索(自身,请求,信号=None):
+    def 搜索(自身,请求:搜索请求)->搜索结果:
         """跑一次搜索。
-        请求与选项为 dict。
         整次操作一份快照"""
         选项=自身.解析选项()
-        密钥=自身.获取密钥(选项,信号)
+        密钥=自身.获取密钥(选项)
         端点=选项['baseURL']+'/messages'
-        查询=请求['query']
+        查询=请求.查询
         #体里的键是线协议；日志和发出共用这一份，不能带密钥
         体={
             'model':选项['model'],
@@ -140,12 +139,12 @@ class DeepSeek搜索提供方:
             'user-agent':用户代理,
         }
         载荷=紧凑json编码(体).encode('utf-8')#锁三参数
-        会话=会话类()
+        连接=会话()
         响应=None
         try:
             #不跟随重定向，3xx 和其它非 2xx 都当提供方错误
             try:
-                响应=会话.post(端点,data=载荷,headers=请求头,allow_redirects=False)
+                响应=连接.post(端点,data=载荷,headers=请求头,allow_redirects=False)
             except 网络错误:
                 raise
             except 请求异常 as 错误:
@@ -172,7 +171,7 @@ class DeepSeek搜索提供方:
                     if 详情 is not None and len(详情)>0:
                         消息=详情
                 except (JSON解码错误,请求异常):
-                    pass#读不到详情就留只有状态码的消息
+                    消息=消息#读不到详情就留只有状态码的消息
                 raise 提供方失败(消息)
             载荷体=json.loads(响应.text)
             return 映射人机响应(载荷体)
@@ -183,9 +182,9 @@ class DeepSeek搜索提供方:
         finally:
             if 响应 is not None:
                 响应.close()
-            会话.close()
+            连接.close()
 
-    def 获取密钥(自身,选项,信号=None):
+    def 获取密钥(自身,选项:dict)->str:
         """解析一次操作的凭证。
         调用方快照使密钥与发往的端点来自同一段配置。
         解析器已是同步"""
@@ -206,7 +205,6 @@ class DeepSeek搜索提供方:
         if 引用 is None or len(引用)==0:#空串按原来的 || 回退默认名
             引用='DEEPSEEK_API_KEY'
         raise 缺少凭据(
-            'DeepSeek 搜索没有 "'+str(引用)+'" 的 API 密钥；请通过凭据服务存放'
-            +' (the web Models page writes it), export it in the launching environment, or set a literal'
-            +' "apiKey" in the web-search-deepseek config',#字面量不改
+            f'DeepSeek 搜索没有 "{引用}" 的 API 密钥；请通过凭据服务存放'
+            +'（网页的模型页会写入它），或在启动环境里导出，或在网页搜索配置里设置字面量 apiKey',
         )

@@ -1,4 +1,6 @@
 '会话改名：菜单一行，以及浮层里的改名对话框'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div,span
 from ..ui_基础界面组件 import 模态
@@ -10,11 +12,14 @@ from ..ui_通用设置 import 快捷键变了
 from .快捷键 import 快捷控制变了
 from .行基础 import 菜单行
 from .样式_浏览区 import 样式模块,所有样式
+if 仅类型检查:
+    from pywebbridge import JavaScript对象
+    from pywebbridge.元素 import 元素
 
 __all__=['重命名会话菜单项','会话改名对话框','找改名快捷']
 
 
-def 找改名快捷(行列):
+def 找改名快捷(行列:list|None)->dict|None:
     '改名命令的快捷键。没有就是 None'
     for 行 in 行列 or []:
         if 行['id']=='session.rename':
@@ -31,7 +36,7 @@ class 重命名菜单项规格:
     请求改名:object
 
 
-def 读重命名菜单项规格(属性):
+def 读重命名菜单项规格(属性:dict)->重命名菜单项规格:
     'sessionId 与 requestSessionRename 必须有。快捷键服务缺席时没有键位提示'
     if type(属性) is not dict:
         raise TypeError('改名菜单项份额必须是 dict')
@@ -49,15 +54,15 @@ class 重命名会话菜单项(组件):
     '用当前标题打开改名对话框'
     __监听事件__=(快捷键变了,)
 
-    def 规格(自身):
+    def 规格(自身)->重命名菜单项规格:
         '这一轮的规格'
         return 读重命名菜单项规格(自身.属性)
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '一行菜单项'
         规格=自身.规格()
 
-        def 点击_改名(_事件=None):
+        def 点击_改名(_事件:JavaScript对象|None=None):
             '请求改名'
             规格.请求改名(规格.会话号,规格.显示标题)
 
@@ -72,7 +77,7 @@ class 改名对话框规格:
     结束:object
 
 
-def 读改名对话框规格(属性):
+def 读改名对话框规格(属性:dict)->改名对话框规格:
     '快捷控制的快照里给出改名目标，renameSession 与 settleSessionRename 必须有'
     if type(属性) is not dict:
         raise TypeError('会话改名份额必须是 dict')
@@ -89,7 +94,7 @@ class 会话改名对话框(组件):
     __监听事件__=(快捷控制变了,)
     必需份额=('快捷控制','renameSession','settleSessionRename')
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '草稿、进行中与错误留在实例上'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -99,7 +104,7 @@ class 会话改名对话框(组件):
         自身.错误=None
         自身.已请求=None
 
-    def 同步请求(自身):
+    def 同步请求(自身)->object:
         '换了一次请求就用它的当前标题做草稿'
         请求=自身.属性['快捷控制'].读快照().改名目标
         if 请求 is not 自身.已请求:
@@ -140,7 +145,7 @@ class 会话改名对话框(组件):
             ],
         })
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '对话框自己占满浮层，包裹不占布局'
         子=[]
         坑=自身.取坑('对话框')
@@ -148,17 +153,17 @@ class 会话改名对话框(组件):
             子.append(坑)
         return span({'style':'display:contents'},*子)
 
-    def 聚焦(自身,事件):
+    def 聚焦(自身,事件:JavaScript对象):
         '选中全文'
         事件.target.select()
 
-    def 输入时(自身,事件):
+    def 输入时(自身,事件:JavaScript对象):
         '改草稿并清掉错误'
         自身.草稿=事件.target.value
         自身.错误=None
         自身.刷新()
 
-    def 按键(自身,事件):
+    def 按键(自身,事件:JavaScript对象):
         '回车提交，组合中的回车除外'
         if 事件.key=='Enter' and not 事件.isComposing:
             事件.preventDefault()

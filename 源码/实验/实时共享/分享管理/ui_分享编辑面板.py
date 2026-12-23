@@ -1,4 +1,6 @@
 '已存分享的权限区：权限值、到期说明、链接说明和保存反馈'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from datetime import datetime,timezone
 from pywebbridge.元素 import div,fieldset,legend,p,span
 from ....客户端.ui_基础界面组件 import 按钮
@@ -10,7 +12,7 @@ from .样式_分享对话框 import 样式模块,所有样式
 __all__=['分享编辑面板']
 
 
-def 到期日(文本):
+def 到期日(文本:str)->str:
     'UTC 日历日。解析不了就原样'
     try:
         时刻=datetime.fromisoformat(文本.replace('Z','+00:00'))
@@ -23,7 +25,7 @@ def 到期日(文本):
 
 class 说明段(p):
     '链接区里的一行灰色说明'
-    def __init__(自身,文本):
+    def __init__(自身,文本:str):
         '只有文字不同'
         super().__init__({'class':'description','data-dsh-css':样式模块},文本)
 
@@ -33,7 +35,7 @@ class 分享编辑面板(组件):
     __样式表__=所有样式
     需要页面能力=True
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '权限字段由渲染器安放，份额每次刷新重算'
         编辑=自身.属性.get('edit')
         if 编辑 is None:
@@ -48,7 +50,7 @@ class 分享编辑面板(组件):
             'onSessionMode':编辑.挑模式,'onAllowsFork':编辑.挑分叉,'onTier':编辑.挑层级,
         }),)
 
-    def 造链接子(自身,译函数,编辑):
+    def 造链接子(自身,译函数:可调用|object,编辑:object)->list:
         '链接说明区。访问方式或译文变了就换说明'
         不可用文=获取文案(译函数,'dialog.accessUnavailable')
         if 编辑.访问 is None:
@@ -68,7 +70,7 @@ class 分享编辑面板(组件):
             },获取文案(译函数,'dialog.deploymentAccess',{'count':访问.get('deploymentCount')})))
         return 子节点
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '标题、权限字段、到期行、链接区与保存反馈'
         #还不能显示就留空坑
         属性=自身.属性

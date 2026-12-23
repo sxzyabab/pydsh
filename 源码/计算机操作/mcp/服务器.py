@@ -1,17 +1,20 @@
 '一条标准输入上的 MCP 连接，对着一只跑计算机操作程序的智能体'
+from __future__ import annotations
 import json,threading,uuid
+from collections.abc import Callable as 可调用
 from queue import Queue as 队列类
+from threading import Event as 事件,Lock as 锁,Thread as 线程
+from typing import TYPE_CHECKING as 仅类型检查
+from uuid import uuid4 as 生成标识
 from ...启动.命令行 import 内部流
 from .异常 import 计算机操作协议错误
 from .同意 import 创建同意应答
 from .投影 import 截图投递,投影工具结果
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具定义
 
 __all__=['服务器选项','创建服务器']
-
-线程=threading.Thread
-事件=threading.Event
-锁=threading.Lock
-生成标识=uuid.uuid4
 
 服务器名='dsh_cua'
 服务器版本='0.2.2-rc.3'#上游 package.json 的 version，本树不迁 package.json
@@ -66,15 +69,15 @@ __all__=['服务器选项','创建服务器']
 无提供方=('此宿主上没有计算机操作：cua-mcp 配置没有活动的 CUA 提供方。'
     +'macOS 和原生 Windows 有提供方；在那些宿主上，服务器的 stderr 会写明提供方为什么没有启动。')
 
-def 文本结果(文本):
+def 文本结果(文本:str)->dict:
     '一条成功的 MCP 文本结果'
     return {'content':[{'type':'text','text':文本}]}
 
-def 失败结果(文本):
+def 失败结果(文本:str)->dict:
     '一条失败的 MCP 文本结果。协议本身仍然成功'
     return {'content':[{'type':'text','text':文本}],'isError':True}
 
-def 投影程序工具(定义):
+def 投影程序工具(定义:工具定义)->dict:
     '从登记里去掉沙箱升级字段。表示不成 JSON 的登记让这次列出失败'
     参数模式=定义.参数模式
     if not isinstance(参数模式,dict):
@@ -112,14 +115,14 @@ def 投影程序工具(定义):
 
 class 服务器选项:
     '一次连接的同意模式和已经准备好的工作目录'
-    def __init__(自身,同意,工作目录):
+    def __init__(自身,同意:str,工作目录:str):
         '同意是 allow 或 elicit'
         自身.同意=同意
         自身.工作目录=工作目录
 
 class 协议服务器:
     '还没接上标准输入的协议端、它的智能体，以及停下两者的方法'
-    def __init__(自身,上下文,智能体,句柄):
+    def __init__(自身,上下文:上下文,智能体:object,句柄:object):
         '先记下智能体。应答注销和截图投递在登记完成后再挂上'
         自身.上下文=上下文
         自身.智能体=智能体
@@ -143,7 +146,7 @@ class 协议服务器:
         自身.重置锁=锁()
         自身.重置中=None
 
-    def 支持征询(自身):
+    def 支持征询(自身)->bool:
         '客户端在 initialize 里给出 elicitation 能力才算能问人'
         return 'elicitation' in 自身.客户端能力
 
@@ -179,7 +182,7 @@ class 协议服务器:
 
     def 读循环(自身):
         '一行一条 JSON-RPC。空读表示客户端关掉了标准输入'
-        def 请求退出(码):
+        def 请求退出(码:int):
             '退出可能同步拆掉插件。放在别的线程，拆除才等得上这条读线程'
             def 发出():
                 '读线程离开这次读取之后再请求退出'
@@ -205,7 +208,7 @@ class 协议服务器:
                 continue
             自身.处理行(文本)
 
-    def 处理行(自身,文本):
+    def 处理行(自身,文本:str):
         '请求给应答，没有方法的报文是对我们征询的回答，通知不回包'
         try:
             报文=json.loads(文本)
@@ -227,7 +230,7 @@ class 协议服务器:
         except Exception as 错误:
             自身.回复错误(报文['id'],-32603,str(错误))
 
-    def 处理通知(自身,报文):
+    def 处理通知(自身,报文:dict):
         '取消通知记下请求号，并放开正在等的征询'
         if 报文['method']!='notifications/cancelled':
             return
@@ -251,7 +254,7 @@ class 协议服务器:
             if 当前 is not None:
                 当前.set()
 
-    def 处理请求(自身,报文):
+    def 处理请求(自身,报文:dict):
         'initialize 之后才接受工具。未知方法按协议返回找不到'
         方法=报文['method']
         标识=报文['id']
@@ -273,7 +276,7 @@ class 协议服务器:
             return
         自身.回复错误(标识,-32601,'Method not found')
 
-    def 应答初始化(自身,标识,参数):
+    def 应答初始化(自身,标识:object,参数:object):
         '协商协议版本，并记下客户端能力。征询只认 2025 这一代服务端请求'
         请求版本=''
         if isinstance(参数,dict) and 'protocolVersion' in 参数:
@@ -294,7 +297,7 @@ class 协议服务器:
             'instructions':使用说明,
         })
 
-    def 列出工具(自身):
+    def 列出工具(自身)->list:
         '每次列出都重读 cua_run_code。没有这份登记就不把它放进清单'
         工具=[参考工具]
         定义=自身.上下文.tools.获取(程序工具名,自身.智能体)
@@ -303,7 +306,7 @@ class 协议服务器:
         工具.append(重置工具)
         return 工具
 
-    def 调用工具(自身,标识,参数):
+    def 调用工具(自身,标识:object,参数:object):
         '参考和重置不进程序队列。只有清单里的程序工具才会执行'
         if not isinstance(参数,dict) or 'name' not in 参数:
             自身.回复错误(标识,-32602,'Invalid params')
@@ -354,7 +357,7 @@ class 协议服务器:
             else:
                 自身.回复(条目['id'],结果)
 
-    def 跑程序(自身,实参,标识):
+    def 跑程序(自身,实参:dict,标识:object)->dict:
         '拒绝沙箱升级字段，等重置结束，再作为该智能体的维护活动执行'
         # 沙箱升级字段不能从这次调用进来
         命中=[]
@@ -375,9 +378,9 @@ class 协议服务器:
         取消=事件()
         自身.当前调用=标识
         自身.当前取消=取消
-        def 维护():
+        def 维护()->object:
             '这次调用是智能体的维护活动，拆除会等到它结束'
-            def 执行():
+            def 执行()->object:
                 '参数原样交给执行器，发起方是本连接的智能体'
                 return 自身.上下文.tools.执行({
                     'callId':'cua-mcp-'+str(次数),
@@ -399,7 +402,7 @@ class 协议服务器:
             推迟=结局['additionalContexts']
         return 投影工具结果(结局,推迟,自身.投递)
 
-    def 接口参考(自身):
+    def 接口参考(自身)->dict:
         '读本智能体的计算机操作指引。这段文字不保留连接状态'
         组装=自身.上下文.systemPrompt.组装({'scope':自身.智能体})
         指引=None
@@ -411,7 +414,7 @@ class 协议服务器:
             return 失败结果(无提供方)
         return 文本结果('## cua API 参考\n\n'+指引)
 
-    def 重置环境(自身):
+    def 重置环境(自身)->dict:
         '并发重置共用同一次释放。没有程序服务就告诉调用方计算机操作不可用'
         程序=自身.上下文.获取服务('cuaPrograms')
         if 程序 is None:
@@ -462,7 +465,7 @@ class 协议服务器:
             if 等待['错误'] is not None:
                 raise 等待['错误']
 
-    def 征询(自身,消息,标签,取消):
+    def 征询(自身,消息:str,标签:list,取消:object)->dict:
         '向客户端发出 elicitation/create，直到它回答或这次调用被取消'
         # 发出 elicitation/create，回答和取消都记在这张等待表上
         if 自身.已停:
@@ -519,7 +522,7 @@ class 协议服务器:
             raise 计算机操作协议错误('征询没有得到回答')
         return 报文['result']
 
-    def 是否取消(自身,标识):
+    def 是否取消(自身,标识:object)->bool:
         '读线程写入、程序线程读取的取消集合'
         with 自身.取消锁:
             return 标识 in 自身.已取消
@@ -533,7 +536,7 @@ class 协议服务器:
         if 当前 is not None:
             当前.set()
 
-    def 交付响应(自身,报文):
+    def 交付响应(自身,报文:dict):
         '把客户端对我们请求的回答交给对应的征询'
         if 'id' not in 报文:
             return
@@ -543,11 +546,11 @@ class 协议服务器:
         等待['报文']=报文
         等待['完成'].set()
 
-    def 回复(自身,标识,结果):
+    def 回复(自身,标识:object,结果:dict):
         '写一条成功的 JSON-RPC 应答'
         自身.写出({'jsonrpc':'2.0','id':标识,'result':结果})
 
-    def 回复错误(自身,标识,码,消息):
+    def 回复错误(自身,标识:object,码:int,消息:str):
         '写一条 JSON-RPC 错误。执行器没能落定的调用走这里，而不是 isError'
         自身.写出({
             'jsonrpc':'2.0',
@@ -555,19 +558,19 @@ class 协议服务器:
             'error':{'code':码,'message':消息},
         })
 
-    def 写出(自身,报文):
+    def 写出(自身,报文:dict):
         '标准输出只写协议。一行一条，写完就刷出'
         行=json.dumps(报文,ensure_ascii=False,separators=(',',':'))+'\n'
         with 自身.写出锁:
             内部流['stdout'].write(行)
             内部流['stdout'].flush()
 
-def 创建服务器(上下文,选项):
+def 创建服务器(上下文:上下文,选项:服务器选项)->协议服务器:
     '先创建智能体并挂上默认预设。返回的服务器还没有开始读标准输入'
     标识='cua-mcp-'+str(生成标识())
-    def 设置(智能体上下文,智能体):
+    def 设置(智能体上下文:上下文,智能体:object):
         '挂上默认预设。不返回提交口，挂载结果没有提交方法'
-        上下文.agentPresets.mount(智能体上下文)
+        上下文.agentPresets.挂载(智能体上下文)
     句柄=上下文.agents.创建({
         'sessionId':标识,
         'meta':{
@@ -577,7 +580,7 @@ def 创建服务器(上下文,选项):
         'setup':设置,
     })
     智能体=句柄.智能体
-    def 属于(候选):
+    def 属于(候选:object)->bool:
         '只有这一只智能体的提问由本连接回答'
         return 候选 is 智能体
     服务器=协议服务器(上下文,智能体,句柄)
@@ -585,7 +588,7 @@ def 创建服务器(上下文,选项):
         服务器.注销=上下文.监听(
             'user-questions/request',
             创建同意应答(选项.同意,属于,服务器))
-        def 截图目标(图像):
+        def 截图目标(图像:dict)->object:
             '提供方公布了 cuaPrograms 时，投递程序看到的请求版本'
             程序=上下文.获取服务('cuaPrograms')
             if 程序 is None:

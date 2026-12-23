@@ -1,4 +1,5 @@
 '把 glab 命令绑到会话上的合并请求选择规则'
+from __future__ import annotations
 import re
 from urllib.parse import unquote
 
@@ -15,7 +16,7 @@ __all__=['glab命令规则']
 宿主规则=re.compile(r'^[a-z\d.-]+(?::\d+)?$',re.I)
 当前项目={':fullpath',':id'}
 
-def 查找参数(编号,仓库=None):
+def 查找参数(编号:str,仓库:str|None=None)->list:
     'glab mr view 打出 web_url 的参数表'
     参数=['glab','mr','view',编号]
     if 仓库 is not None:
@@ -23,14 +24,14 @@ def 查找参数(编号,仓库=None):
     参数.extend(['--output','json','--jq','.web_url'])
     return 参数
 
-def 解码路径(编码):
+def 解码路径(编码:str)->str|None:
     'URL 解码项目路径；畸形则 None'
     try:
         return unquote(编码)
     except Exception:
         return None
 
-def 选合并请求(参数):
+def 选合并请求(参数:dict)->dict|None:
     'mr view/update/checkout：网址直接绑，数字加 --repo 再解'
     操作数=参数.get('operands') or []
     取值=参数.get('values') or []
@@ -52,7 +53,7 @@ def 选合并请求(参数):
         return {'url':项目.group(1)+'/'+项目.group(2)+'/-/merge_requests/'+选择器}
     return {'lookup':查找参数(选择器,仓库)}
 
-def 选接口合并请求(参数):
+def 选接口合并请求(参数:dict)->dict|None:
     'glab api：REST 路径点名的合并请求'
     操作数=参数.get('operands') or []
     取值=参数.get('values') or []
@@ -81,7 +82,7 @@ def 选接口合并请求(参数):
         return None
     return {'url':'https://'+宿主+'/'+路径+'/-/merge_requests/'+编号}
 
-def 选择(命令):
+def 选择(命令:dict)->dict|None:
     '按命令种类选出绑定'
     if 命令.get('kind')=='api-request':
         return 选接口合并请求(命令)

@@ -1,7 +1,9 @@
 '只读的 Cordis 定义卡：展开后有宿主和客户端源码'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,div,pre,section,span
 from ...客户端.ui_基础界面组件 import 组件
-from ...客户端.ui_基础界面组件 import 描述代码块
+from ...客户端.ui_基础界面组件 import 代码块规格
 from ...客户端.ui_基础界面组件 import 代码块样式
 from .卡片模型 import 定义卡片
 from .状态 import 可见状态,清单变了
@@ -28,7 +30,7 @@ class 定义行(组件):
     必需份额=('block','callId','清单','已加载')
     __监听事件__=(清单变了,)
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只记展开态与选中的源码页，其余每轮从份额算'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -40,7 +42,7 @@ class 定义行(组件):
         序号=序号+1
         自身.标识='cordis-src-'+str(序号)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '先按这一轮份额算读数、名字、源码页与可展状态，再交卡片与展开体'
         属性=自身.属性
         if 属性.get('phase')=='preparing':
@@ -54,7 +56,7 @@ class 定义行(组件):
             自身.已初选=True
         #已移除优先；否则按可见状态，没有行就是 idle
         行数据=自身.查行(清单快照,卡片.插件标识)
-        已移除=卡片.插件标识 is not None and 卡片.插件标识 in 清单快照['removed']
+        已移除=卡片.插件标识 is not None and 卡片.插件标识 in 清单快照.已移除
         if 已移除:
             读数='removed'
         elif 行数据 is not None and 卡片.包标识 is not None:
@@ -96,7 +98,7 @@ class 定义行(组件):
             子节点.append(自身.造体())
         return div(卡属性,*子节点)
 
-    def 算无障碍(自身,卡片):
+    def 算无障碍(自身,卡片:object)->str|None:
         '进行中、失败和中断各有一句读屏文案'
         if 卡片.状态=='running':
             return '正在定义插件'
@@ -106,7 +108,7 @@ class 定义行(组件):
             return '定义已中断'
         return None
 
-    def 定源(自身,卡片):
+    def 定源(自身,卡片:object)->str:
         '选中的源码页还在就用它，否则按有客户端优先'
         if 自身.选中源=='client' and 卡片.客户端代码 is not None:
             return 'client'
@@ -116,16 +118,16 @@ class 定义行(组件):
             return 'client'
         return 'host'
 
-    def 查行(自身,清单快照,插件标识):
+    def 查行(自身,清单快照:object,插件标识:object)->object:
         '在清单里找这个插件的行'
         if 插件标识 is None:
             return None
-        for 候选 in 清单快照['rows']:
-            if 候选['pluginId']==插件标识:
+        for 候选 in 清单快照.行列表:
+            if 候选.插件标识==插件标识:
                 return 候选
         return None
 
-    def 造行(自身):
+    def 造行(自身)->object:
         '披露行的横排：前导、标题、分隔点、名字和读数'
         行属性={'data-dsh-css':样式模块,'class':'row'}
         行样式=None
@@ -160,7 +162,7 @@ class 定义行(组件):
                 span({'data-dsh-css':样式模块,'class':'statusLabel'},读数文[自身.读数])))
         return div(行属性,*子节点,样式=行样式)
 
-    def 造体(自身):
+    def 造体(自身)->object:
         '正文：源码页、结果、面板提示和检查按钮'
         卡片=自身.卡片
         子节点=[]
@@ -186,7 +188,7 @@ class 定义行(组件):
             },检视图标,'查看'))
         return div({'data-dsh-css':样式模块,'class':'bodyWrap'},*子节点)
 
-    def 造源区(自身):
+    def 造源区(自身)->object:
         '页签条和当前页的代码块'
         钮列=[]
         for 源 in ('client','host'):
@@ -211,7 +213,7 @@ class 定义行(组件):
             'aria-label':'插件代码',
         },*钮列)
         #代码块没有状态也没有事件，整段内容都由这一轮份额决定，所以按纯描述函数造，不交给渲染器安放
-        块=描述代码块({
+        块=代码块规格.描述({
             'code':自身.当前代码,
             'lang':'javascript',
             'copyLabel':'复制',
@@ -226,26 +228,26 @@ class 定义行(组件):
         },块)
         return section({'data-dsh-css':样式模块,'class':'sourceCard'},页签,面板)
 
-    def 切换(自身,事件=None):
+    def 切换(自身,事件:object=None):
         '展开或收起'
         自身.已展开=not 自身.已展开
         自身.刷新()
 
-    def 按键(自身,事件):
+    def 按键(自身,事件:object):
         '回车和空格也切换'
         if 事件.key!='Enter' and 事件.key!=' ':
             return
         事件.preventDefault()
         自身.切换()
 
-    def 点击_源码页(自身,源):
+    def 点击_源码页(自身,源:str)->可调用:
         '切换源码页的点击回调'
-        def 点击_源码页(事件=None):
+        def 点击_源码页(事件:object=None):
             自身.选中源=源
             自身.刷新()
         return 点击_源码页
 
-    def 点击_查看按钮(自身,事件=None):
+    def 点击_查看按钮(自身,事件:object=None):
         '打开这一次调用的检查'
         回调=自身.属性.get('inspect')
         if 回调 is not None:

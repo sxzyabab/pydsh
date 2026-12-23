@@ -1,8 +1,10 @@
 '共享任务分区：把这一场会话的 agentTeam 投影画成可展开的任务行'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,p,span,text
 from ..ui_基础界面组件 import 组件,状态点标记,状态点所有样式
-from ..ui_基础界面组件 import 图标下chevron14,图标上chevron14
+from ..ui_基础界面组件 import 具名图标
 from .槽位 import 投影键,会话变了,投影变了
 from .样式_任务板 import 样式模块,所有样式
 
@@ -31,19 +33,19 @@ class 共享任务分区(组件):
     必需份额=('会话面','会话标识')
     __监听事件__=(投影变了,会话变了)#投影或界面会话变了就重读这一场
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只留展开的那一条'
         super().__init__(属性)
         自身.展开标识=None
 
-    def 读投影(自身):
+    def 读投影(自身)->object:
         '这一场会话的 agentTeam 投影。绑定不在线或投影没登记时是 None'
         绑定=自身.属性['会话面'].binding(自身.属性['会话标识'])
         if 绑定 is None:
             return None
         return 绑定.session.projections.面(投影键).取快照()
 
-    def 排任务(自身,原始列):
+    def 排任务(自身,原始列:list)->list:
         '进行中在前，待处理居中，已完成按源序倒过来。墓碑不进投影'
         进行=[]
         待处理=[]
@@ -59,7 +61,7 @@ class 共享任务分区(组件):
         已完成.reverse()
         return 进行+待处理+已完成
 
-    def 读行(自身,任务):
+    def 读行(自身,任务:dict)->任务行态:
         '把投影里的一条任务收成行态。没有负责人时写未分配'
         标识=任务.get('id')
         状态=任务.get('status')
@@ -76,7 +78,7 @@ class 共享任务分区(组件):
             负责人=str(任务.get('ownerName') or 任务.get('ownerId') or '未分配'),
         )
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '没开启或没任务时交收束标记，样式表据此把整块分区藏掉'
         投影=自身.读投影()
         if not isinstance(投影,dict) or 投影.get('enabled') is not True:
@@ -95,9 +97,9 @@ class 共享任务分区(组件):
             子.append(自身.画行(自身.读行(任务)))
         return div({'class':'root','data-dsh-css':样式模块},*子)
 
-    def 画行(自身,行态):
+    def 画行(自身,行态:任务行态)->object:
         '一行是状态点、标题与箭头。展开的那一条下面接详情'
-        箭头=图标上chevron14({}) if 行态.展开 else 图标下chevron14({})
+        箭头=具名图标.上chevron14({}) if 行态.展开 else 具名图标.下chevron14({})
         行=button({
             'type':'button','class':'row','data-dsh-css':样式模块,
             'aria-expanded':'true' if 行态.展开 else 'false',
@@ -114,7 +116,7 @@ class 共享任务分区(组件):
             return div({'class':'item','data-dsh-css':样式模块},行)
         return div({'class':'item','data-dsh-css':样式模块},行,自身.画详情(行态))
 
-    def 画详情(自身,行态):
+    def 画详情(自身,行态:任务行态)->object:
         '详情只放存在的整段说明，阻塞说明与负责人各占一行'
         子=[]
         if 行态.说明!='':
@@ -130,9 +132,9 @@ class 共享任务分区(组件):
         ))
         return div({'class':'details','data-dsh-css':样式模块},*子)
 
-    def 点击_行(自身,标识):
+    def 点击_行(自身,标识:object)->可调用:
         '点这一行开合它的详情。换一行就收起上一行'
-        def 行被点击(_事件=None):
+        def 行被点击(_事件:object=None):
             '同一行再点一次收起'
             if 自身.展开标识==标识:
                 自身.展开标识=None

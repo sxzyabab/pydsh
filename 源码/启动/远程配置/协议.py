@@ -1,11 +1,12 @@
 '''已校验的远程配置、本地保守默认值与只读快照。未知服务器字段一律忽略'''
+from __future__ import annotations
 from .异常 import 远程配置版本不符,远程配置字段非法
 __all__=['默认特性','构造快照','解析配置']
 
 更新通道表=('stable','develop','nightly')#已知的更新通道推荐
 默认特性={'auto_enable_experimental_plugins':False}#没有可用配置时采用的保守值
 
-def 构造快照(来源,配置,特性,最近成功时刻):
+def 构造快照(来源:str,配置:dict|None,特性:dict,最近成功时刻:int|None)->dict:
     '只读快照，键名沿用上游。来源是 default、cache 或 remote；配置为空表示仅默认，时刻是纪元毫秒。'
     return {
         'source':来源,
@@ -14,7 +15,7 @@ def 构造快照(来源,配置,特性,最近成功时刻):
         'lastSuccessAt':最近成功时刻,
     }
 
-def 解析配置(报文值):
+def 解析配置(报文值:object)->dict:
     '''校验一份解析后的报文；返回只含已知字段的配置。
     版本不对抛远程配置版本不符，其余字段不合规抛远程配置字段非法。'''
     if type(报文值) is not dict:

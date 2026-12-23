@@ -1,4 +1,6 @@
 '语音输入。浏览器入口由网页壳按清单启动，宿主无行为'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from . import (
     准备卡片,
     准备部件,
@@ -16,6 +18,8 @@ from . import (
     音频,
     样式_语音输入,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '语音输入界面插件',
@@ -29,7 +33,7 @@ class 语音输入界面插件:
     '宿主标记。浏览器行为由各模块导出提供'
     依赖=[]
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值

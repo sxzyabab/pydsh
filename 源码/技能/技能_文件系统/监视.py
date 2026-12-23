@@ -1,9 +1,16 @@
 '技能根的宿主监视：原生目录事件或轮询，根缺失时盯祖先'
+from __future__ import annotations
 import os,stat,threading,time
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from dataclasses import replace as 替换
+from typing import TYPE_CHECKING as 仅类型检查
+from ...基础设施.通用工具 import 重载运算符
 from .发现 import 规范化监视路径,校验正整数,错误消息,是否缺失路径错误
 from .异常 import 技能文件系统错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from .发现 import 技能根
 
 __all__=[
     '默认监视稳定阈值毫秒','默认监视轮询间隔毫秒','默认监视项目上限',
@@ -31,7 +38,8 @@ class 监视模式:
     锚点:str
     下一路径:str=None
 
-    def 相同(自身,另一):
+    @重载运算符('==')
+    def 相同(自身,另一:监视模式)->bool:
         '两次探测是不是同一种盯法'
         if 自身.种类!=另一.种类 or 自身.锚点!=另一.锚点:
             return False
@@ -60,7 +68,7 @@ class 监视句柄:
     关闭:object
     监视器:object=None
 
-def 解析监视配置(配置):
+def 解析监视配置(配置:dict)->监视配置:
     '解析并校验监视配置。配置是 dict'
     稳定阈值毫秒=配置['watchStabilityThresholdMs'] if 'watchStabilityThresholdMs' in 配置 else None
     if 稳定阈值毫秒 is None:
@@ -85,7 +93,7 @@ def 解析监视配置(配置):
         跟随=True
     return 监视配置(开监视,用轮询,稳定阈值毫秒,探测间隔毫秒,项目上限,跟随)
 
-def 解析根监视模式(技能根,跟随符号链接):
+def 解析根监视模式(技能根:str,跟随符号链接:bool)->监视模式:
     '根存在则 root，否则祖先'
     候选=技能根
     while True:
@@ -115,7 +123,7 @@ def 解析根监视模式(技能根,跟随符号链接):
             return 监视模式('ancestor',候选,技能根)
         候选=父路径
 
-def 包含段(技能根,路径):
+def 包含段(技能根:str,路径:str)->list|None:
     'path 相对 root 的段，越界则 None'
     try:
         相对=os.path.relpath(路径,技能根)
@@ -127,7 +135,7 @@ def 包含段(技能根,路径):
         return None
     return 相对.split(os.sep)
 
-def 是否相关监视事件(技能根,事件,路径):
+def 是否相关监视事件(技能根:技能根,事件:str,路径:str)->bool:
     '事件是否可能改变技能目录'
     段列表=包含段(技能根.路径,路径)
     if 段列表 is None:
@@ -142,7 +150,7 @@ def 是否相关监视事件(技能根,事件,路径):
         return 段列表[0].endswith('.md')
     return len(段列表)==2 and 段列表[1]=='SKILL.md' and 事件!='addDir' and 事件!='unlinkDir'
 
-def 是否潜在技能路径(技能根,路径):
+def 是否潜在技能路径(技能根:技能根,路径:str)->bool:
     '宿主变更路径是否可能是技能'
     段列表=包含段(技能根.路径,路径)
     if 段列表 is None or len(段列表)==0 or len(段列表)>2:
@@ -153,15 +161,22 @@ def 是否潜在技能路径(技能根,路径):
         return 段列表[0].endswith('.md')
     return 段列表[1]=='SKILL.md'
 
-def 等待监视器打开(打开):
+class 监视打开:
+    '一次监视器打开的结算'
+    def __init__(自身):
+        '事件未置位，错误为空'
+        自身.事件=threading.Event()
+        自身.错误=None
+
+def 等待监视器打开(打开:监视打开|None):
     '等打开结束。失败留在结果里，不往上抛。打开是一次结果或 None'
     if 打开 is None:
         return
-    打开['事件'].wait()
+    打开.事件.wait()
 
 class 祖先路径监视器:
     '轮询下一路径出现，不拖住进程'
-    def __init__(自身,路径,间隔毫秒,回调):
+    def __init__(自身,路径:str,间隔毫秒:int,回调:可调用):
         '用路径、轮询间隔与变化回调构造监视器'
         自身.路径=路径
         自身.间隔毫秒=间隔毫秒
@@ -175,7 +190,7 @@ class 祖先路径监视器:
         自身.停止标志.set()
         if 自身.监视线程.is_alive() and threading.current_thread() is not 自身.监视线程:#不能 join 自己
             自身.监视线程.join()
-    def 快照(自身):
+    def 快照(自身)->tuple:
         '读取目标的存在性、mtime、大小与模式；缺席为 missing'
         try:
             信息=os.stat(自身.路径)
@@ -195,7 +210,7 @@ class 祖先路径监视器:
             上次=现在
             自身.回调()
 
-def 建原生目录等待(路径):
+def 建原生目录等待(路径:str)->_Windows目录等待|_Linux目录等待|None:
     '打开非轮询目录事件等待；不支持的平台返回 None'
     系统=os.name
     if 系统=='nt':
@@ -209,7 +224,7 @@ def 建原生目录等待(路径):
 
 class _Windows目录等待:
     'Windows 目录事件。bWatchSubtree 盖住 depth 1'
-    def __init__(自身,路径):
+    def __init__(自身,路径:str):
         '打开可列目录句柄并准备重叠 I/O'
         import ctypes
         from ctypes import wintypes
@@ -239,7 +254,7 @@ class _Windows目录等待:
         自身.重叠结构.hEvent=自身.等待句柄
         自身.监视掩码=0x00000001|0x00000002|0x00000004|0x00000008|0x00000010|0x00000040#名/目录/属性/大小/写入/创建
         自身.已关闭=False
-    def 等待(自身,超时秒):
+    def 等待(自身,超时秒:float)->bool:
         '有变化返回 True，超时返回 False；拆除中返回 False'
         if 自身.已关闭:
             return False
@@ -278,7 +293,7 @@ class _Windows目录等待:
 
 class _Linux目录等待:
     'Linux inotify，监视根和直接子目录'
-    def __init__(自身,路径):
+    def __init__(自身,路径:str):
         '打开 inotify 并监视根与现有子目录'
         import ctypes,select
         自身.ctypes模块=ctypes
@@ -299,7 +314,7 @@ class _Linux目录等待:
         自身.已关闭=False
         自身.加监视(路径)
         自身.刷新子目录()
-    def 加监视(自身,目标):
+    def 加监视(自身,目标:str):
         '为路径加监视；已存在则刷新掩码'
         if 自身.已关闭:
             return
@@ -319,7 +334,7 @@ class _Linux目录等待:
                     continue
         except OSError:
             return
-    def 等待(自身,超时秒):
+    def 等待(自身,超时秒:float)->bool:
         '有变化返回 True，超时返回 False'
         if 自身.已关闭:
             return False
@@ -349,7 +364,7 @@ class _Linux目录等待:
 
 class 根目录监视器:
     '忽略初扫，depth 止于 1。usePolling 切换后端'
-    def __init__(自身,路径,稳定毫秒,轮询毫秒,跟随符号链接,用轮询=False):
+    def __init__(自身,路径:str,稳定毫秒:int,轮询毫秒:int,跟随符号链接:bool,用轮询:bool=False):
         '记下监视路径、落定期窗口与是否强制轮询'
         自身.路径=路径
         自身.稳定毫秒=稳定毫秒
@@ -360,7 +375,7 @@ class 根目录监视器:
         自身.停止=threading.Event()
         自身.线程=None
         自身.原生等待=None
-    def on(自身,事件,回调):
+    def on(自身,事件:str,回调:可调用)->根目录监视器:
         '登记一个监视事件回调'
         自身.监听[事件].append(回调)
         return 自身
@@ -386,7 +401,7 @@ class 根目录监视器:
                 pass
         if 自身.线程 is not None and 自身.线程.is_alive() and threading.current_thread() is not 自身.线程:#不能 join 自己
             自身.线程.join()
-    def 发出(自身,事件,*位置参数):
+    def 发出(自身,事件:str,*位置参数:object):
         '同步调用该事件的全部回调'
         for 回调 in list(自身.监听[事件]):
             回调(*位置参数)
@@ -401,7 +416,7 @@ class 根目录监视器:
         except OSError as 错误:
             自身.发出('error',错误)
             自身.停止.wait(间隔秒)#失败后先睡一拍，避免紧自旋
-    def 拍快照(自身):
+    def 拍快照(自身)->dict|None:
         '根与直接子项以及子目录内文件的存在性签名；根缺失则为 None'
         锚点=自身.路径
         跟随=自身.跟随符号链接
@@ -454,7 +469,7 @@ class 根目录监视器:
             elif stat.S_ISREG(信息.st_mode):
                 结果[绝对]=('file',信息.st_mtime_ns,信息.st_size)
         return 结果
-    def 发出差异(自身,旧,新):
+    def 发出差异(自身,旧:dict|None,新:dict|None):
         '把两次快照收成 add/addDir/change/unlink/unlinkDir'
         if 旧 is None and 新 is None:
             return
@@ -522,7 +537,7 @@ class 根目录监视器:
 
 class 技能根监视:
     '拥有有界宿主监视器，发现与读取仍走文件系统服务'
-    def __init__(自身,上下文,失效,配置):
+    def __init__(自身,上下文:上下文,失效:可调用,配置:监视配置):
         '注入失效回调与已解析配置'
         自身.ctx=上下文
         自身.使失效=失效
@@ -535,11 +550,11 @@ class 技能根监视:
         自身.失效已排队=False
         自身.锁=threading.Lock()
 
-    def 观察根(自身,根列表):
-        '按当前发现根保留监视。根是 dict'
+    def 观察根(自身,根列表:list):
+        '按当前发现根保留监视'
         自身.观察根体(根列表)
 
-    def 观察根体(自身,根列表):
+    def 观察根体(自身,根列表:list):
         '分类共享根与项目根并保留/释放'
         if 自身.拆除中:
             return
@@ -583,7 +598,7 @@ class 技能根监视:
         if 逐出项目:#覆盖变了，目录可能已经过期
             自身.使失效()
 
-    def 观察宿主变更(自身,路径):
+    def 观察宿主变更(自身,路径:str):
         '第一方写/编辑路径'
         if 自身.拆除中:
             return
@@ -614,8 +629,8 @@ class 技能根监视:
             if 监视器 is not None:
                 自身.关闭监视器(监视器)
 
-    def 保留根(自身,技能根,所有者):
-        '增加一个所有者。根是 dict'
+    def 保留根(自身,技能根:技能根,所有者:str):
+        '增加一个所有者'
         with 自身.锁:
             状态=自身.根[技能根.路径] if 技能根.路径 in 自身.根 else None
             if 状态 is None:
@@ -625,7 +640,7 @@ class 技能根监视:
         if 自身.配置.是否开监视 is True:
             自身.确保监视器(状态)
 
-    def 释放根(自身,路径,所有者):
+    def 释放根(自身,路径:str,所有者:str):
         '去掉一个所有者'
         with 自身.锁:
             状态=自身.根[路径] if 路径 in 自身.根 else None
@@ -642,39 +657,39 @@ class 技能根监视:
             if 监视器 is not None:
                 自身.关闭监视器(监视器)
 
-    def 确保监视器(自身,状态):
-        '确保有健康监视。状态是本包 dict'
+    def 确保监视器(自身,状态:根监视状态):
+        '确保有健康监视'
         if 自身.拆除中 or 自身.配置.是否开监视 is False:
             return
         进行中的打开=状态.打开中
         if 进行中的打开 is not None:
-            进行中的打开['事件'].wait()
-            错误=进行中的打开['错误']
+            进行中的打开.事件.wait()
+            错误=进行中的打开.错误
             if 错误 is not None:
                 raise 错误
             return
-        打开={'事件':threading.Event(),'错误':None}#一次结果，不能再往上挂链
+        打开=监视打开()#一次结果，不能再往上挂链
         状态.打开中=打开
         try:
             自身.确保当前监视器(状态)
         except BaseException as 错误:
-            打开['错误']=错误
-            打开['事件'].set()
+            打开.错误=错误
+            打开.事件.set()
             状态.打开中=None
             raise 错误
-        打开['事件'].set()
+        打开.事件.set()
         状态.打开中=None
 
-    def 确保当前监视器(自身,状态):
+    def 确保当前监视器(自身,状态:根监视状态):
         '核对现有句柄或替换'
         监视器=状态.监视器
         if 监视器 is not None and 状态.不健康 is False:
             当前=解析根监视模式(状态.技能根.路径,自身.配置.跟随)
-            if 状态.不健康 is False and 监视器.模式.相同(当前):
+            if 状态.不健康 is False and 监视器.模式 == 当前:
                 return
         自身.替换监视器(状态)
 
-    def 替换监视器(自身,状态):
+    def 替换监视器(自身,状态:根监视状态):
         '替换监视句柄'
         旧句柄=状态.监视器
         状态.监视器=None
@@ -697,7 +712,7 @@ class 技能根监视:
                 自身.ctx.日志.警告('skill-filesystem：监视 '+状态.技能根.路径+' 失败：'+错误消息(错误))
             raise 错误
 
-    def 打开稳定监视器(自身,状态):
+    def 打开稳定监视器(自身,状态:根监视状态)->监视句柄|None:
         '打开与现模式一致的句柄'
         while 自身.拆除中 is False and len(状态.所有者)>0:#两次探测之间模式变了就关掉重开
             模式=解析根监视模式(状态.技能根.路径,自身.配置.跟随)
@@ -706,12 +721,12 @@ class 技能根监视:
             else:
                 监视器=自身.打开根监视器(状态,模式)
             当前=解析根监视模式(状态.技能根.路径,自身.配置.跟随)
-            if 模式.相同(当前):
+            if 模式 == 当前:
                 return 监视器
             自身.关闭监视器(监视器)
         return None
 
-    def 打开祖先监视器(自身,状态,模式):
+    def 打开祖先监视器(自身,状态:根监视状态,模式:监视模式)->监视句柄:
         '监视缺失根的下一路径'
         def 监听():
             '祖先路径变化'
@@ -722,7 +737,7 @@ class 技能根监视:
             监视器.关闭()#只摘这一路，不动别的监视
         return 监视句柄(模式,关闭句柄)
 
-    def 处理祖先监视事件(自身,状态,模式):
+    def 处理祖先监视事件(自身,状态:根监视状态,模式:监视模式):
         '祖先路径变化'
         def 处理后台祖先事件():
             '再探模式并按需重监视'
@@ -732,7 +747,7 @@ class 技能根监视:
                 if 自身.拆除中 is False and len(状态.所有者)>0:
                     自身.处理监视错误(状态,错误)
                 return
-            if 自身.拆除中 or len(状态.所有者)==0 or 模式.相同(当前):
+            if 自身.拆除中 or len(状态.所有者)==0 or 模式 == 当前:
                 return
             自身.排队失效()
             状态.不健康=True
@@ -741,7 +756,7 @@ class 技能根监视:
         工作.daemon=True
         工作.start()
 
-    def 打开根监视器(自身,状态,模式):
+    def 打开根监视器(自身,状态:根监视状态,模式:监视模式)->监视句柄:
         '目录监视已存在的根；watchUsePolling 传入根监视器以切换原生/轮询后端'
         监视器=根目录监视器(模式.锚点,自身.配置.稳定毫秒,自身.配置.探测毫秒,自身.配置.跟随,自身.配置.用轮询)
         def 关闭句柄():
@@ -752,7 +767,7 @@ class 技能根监视:
         就绪事件=threading.Event()
         就绪错误=None
         就绪锁=threading.Lock()
-        def 结算就绪(成功,原因=None):
+        def 结算就绪(成功:bool,原因:object=None):
             'error、ready 或拆除谁先到谁结算'
             nonlocal 就绪错误
             with 就绪锁:
@@ -777,13 +792,13 @@ class 技能根监视:
         if 已拆:
             自身.关闭监视器(句柄)
             raise 自身.拆除原因
-        def 收到错误(错误):
+        def 收到错误(错误:object):
             '监视 error'
             if 已就绪 is False:
                 结算就绪(False,错误)
                 return
             自身.处理监视错误(状态,错误)
-        def 收到就绪(*位置参数):
+        def 收到就绪(*位置参数:object):
             '首次就绪'
             nonlocal 已就绪
             已就绪=True
@@ -791,9 +806,9 @@ class 技能根监视:
         监视器.on('error',收到错误)
         监视器.on('ready',收到就绪)
         for 事件 in ('add','addDir','change','unlink','unlinkDir'):
-            def 绑定(事件名):
+            def 绑定(事件名:str)->可调用:
                 '循环变量不能直接进闭包，这里钉住事件名'
-                def 收到(路径):
+                def 收到(路径:str):
                     '用绑定时的事件名'
                     自身.处理监视事件(状态,模式,事件名,路径)
                 return 收到
@@ -814,7 +829,7 @@ class 技能根监视:
                     自身.未就绪.remove(结算就绪)
         return 句柄
 
-    def 处理监视事件(自身,状态,模式,事件,路径):
+    def 处理监视事件(自身,状态:根监视状态,模式:监视模式,事件:str,路径:str):
         '根监视事件'
         目标=os.path.abspath(路径)
         过滤根=替换(状态.技能根,路径=模式.锚点)#过滤用监视锚点，根路径和锚点在祖先模式下不是同一个
@@ -825,7 +840,7 @@ class 技能根监视:
             状态.不健康=True
             自身.调度重监视(状态)
 
-    def 处理监视错误(自身,状态,错误):
+    def 处理监视错误(自身,状态:根监视状态,错误:object):
         '运行时监视错误'
         if 自身.拆除中:
             return
@@ -834,7 +849,7 @@ class 技能根监视:
         自身.排队失效()
         自身.调度重监视(状态)
 
-    def 调度重监视(自身,状态):
+    def 调度重监视(自身,状态:根监视状态):
         '等当前打开结束后再确保句柄'
         当前打开=状态.打开中
         def 执行重监视():
@@ -864,7 +879,7 @@ class 技能根监视:
         工作.daemon=True
         工作.start()
 
-    def 关闭监视器(自身,监视器):
+    def 关闭监视器(自身,监视器:监视句柄):
         '关闭句柄并收容错误。监视器是本包句柄 dict'
         try:
             监视器.关闭()

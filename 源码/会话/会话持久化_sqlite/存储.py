@@ -1,15 +1,19 @@
 'SQLite 段的存取。事务、崩溃恢复与并发全交给 sqlite3，本模块只管语句与段链'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import json
 import os
 import sqlite3
 import threading
 import uuid
 from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 最大安全整数
+from ...基础设施.通用工具 import 建私有目录
 from ..会话持久化 import 持久化错误,会话持久化损坏错误,会话格式不支持错误,会话持久化未找到错误,会话已存在错误,会话快照
-from ..会话持久化 import 断言已存标识,断言版本
+from ..会话持久化 import 存储契约工具
 from .编解码 import 解码头,建头文本,解码事件
-from .帧 import 编码帧,解码帧,帧codec约束
+from .帧 import 编码帧,解码帧,帧codec约束,帧载荷
+if 仅类型检查:
+    from ..会话持久化 import 会话快照 as 会话快照类型
 
 __all__=['数据库','sqlite存储']
 
@@ -71,7 +75,7 @@ class 会话元数据:
     逻辑条数:int
 
     @staticmethod
-    def 从(行):
+    def 从(行:object)->会话元数据:
         'SQL 行转记录。列名固定，缺列说明 schema 与代码不同步'
         return 会话元数据(行['trace_uuid'],行['header'],行['tail_segment_uuid'],行['inherited_count'],行['base_seq'],行['event_count'])
 
@@ -86,7 +90,7 @@ class 段信息:
     段条数:int
 
     @staticmethod
-    def 从(行):
+    def 从(行:object)->段信息:
         'SQL 行转记录'
         return 段信息(行['segment_uuid'],行['parent_segment_uuid'],行['parent_end_seq'],行['base_seq'],行['event_count'])
 
@@ -98,7 +102,7 @@ class 祖先段:
     可见终点:int
 
     @staticmethod
-    def 从(行):
+    def 从(行:object)->祖先段:
         'SQL 行转记录'
         return 祖先段(段信息.从(行),行['visible_end'])
 
@@ -112,7 +116,7 @@ class 帧行:
     载荷:bytes
 
     @staticmethod
-    def 从(行):
+    def 从(行:object)->帧行:
         'SQL 行转记录'
         return 帧行(行['start_seq'],行['end_seq'],行['codec'],行['payload'])
 
@@ -120,7 +124,7 @@ class 帧行:
 class 数据库:
     '一个已打开的库。schema 版本与应用的认领在这里核，绝不自作主张重建'
 
-    def __init__(自身,路径):
+    def __init__(自身,路径:str):
         '打开连接并核对 schema。库不存在就建'
         自身.路径=路径
         自身._锁=threading.RLock()
@@ -163,7 +167,7 @@ class 数据库:
             自身._连接.execute(f'PRAGMA application_id = {应用标识}')
             自身._连接.execute(f'PRAGMA user_version = {数据库格式版本}')
 
-    def _事务(自身):
+    def _事务(自身)->_事务上下文:
         '一段显式事务。提交失败时状态未知，连接随即作废'
         return _事务上下文(自身)
 
@@ -172,18 +176,18 @@ class 数据库:
         with 自身._锁:
             自身._连接.close()
 
-    def 查询元数据(自身,标识):
+    def 查询元数据(自身,标识:str)->会话元数据|None:
         '取一条会话的元数据'
         with 自身._锁:
             行=自身._连接.execute(元数据查询+' WHERE t.trace_uuid = ?',(标识,)).fetchone()
         return None if 行 is None else 会话元数据.从(行)
 
-    def 列举元数据(自身):
+    def 列举元数据(自身)->list:
         '取全部会话的元数据'
         with 自身._锁:
             return [会话元数据.从(行) for 行 in 自身._连接.execute(元数据查询+' ORDER BY t.trace_uuid')]
 
-    def 查询段(自身,段号):
+    def 查询段(自身,段号:str)->段信息:
         '取一个段'
         with 自身._锁:
             行=自身._连接.execute(段查询,(段号,)).fetchone()
@@ -191,13 +195,13 @@ class 数据库:
             raise 持久化错误('session-persistence-sqlite: 段链引用了不存在的段')
         return 段信息.从(行)
 
-    def 查询祖先(自身,段号,偏移):
+    def 查询祖先(自身,段号:str,偏移:int)->祖先段|None:
         '取覆盖该偏移的最近祖先段'
         with 自身._锁:
             行=自身._连接.execute(祖先查询,(段号,偏移)).fetchone()
         return None if 行 is None else 祖先段.从(行)
 
-    def 读帧(自身,段号,起,止):
+    def 读帧(自身,段号:str,起:int,止:int)->list:
         '取与某个区间重叠的帧，按起始序号排序'
         with 自身._锁:
             return [帧行.从(行) for 行 in 自身._连接.execute(
@@ -205,14 +209,14 @@ class 数据库:
                 ' WHERE segment_uuid = ? AND end_seq > ? AND start_seq < ? ORDER BY start_seq',
                 (段号,起,止))]
 
-    def 写会话(自身,标识,头文本,头段号,继承条数,帧列表):
+    def 写会话(自身,标识:str,头文本:str,头段号:str,继承条数:int,帧列表:list):
         '在一个事务里写会话头、根段与全部帧'
         with 自身._锁,自身._事务():
             自身._连接.execute('INSERT INTO segments VALUES (?, NULL, NULL, 0)',(头段号,))
             自身._连接.execute('INSERT INTO traces VALUES (?, ?, ?, ?)',(标识,头文本,头段号,继承条数))
             自身._写帧(头段号,0,帧列表)
 
-    def 写分叉(自身,标识,头文本,父标识,父条数,切点段号,切点条数,继承条数,帧列表):
+    def 写分叉(自身,标识:str,头文本:str,父标识:str,父条数:int,切点段号:str,切点条数:int,继承条数:int,帧列表:list):
         '共享父前缀，并在同一次事务里写子会话'
         with 自身._锁,自身._事务():
             父=自身._连接.execute(元数据查询+' WHERE t.trace_uuid = ?',(父标识,)).fetchone()
@@ -227,12 +231,12 @@ class 数据库:
             自身._连接.execute('INSERT INTO traces VALUES (?, ?, ?, ?)',(标识,头文本,新段号,继承条数))
             自身._写帧(新段号,0,帧列表)
 
-    def 追加帧(自身,段号,起始,帧列表):
+    def 追加帧(自身,段号:str,起始:int,帧列表:list):
         '在既有段末尾追加帧'
         with 自身._锁,自身._事务():
             自身._写帧(段号,起始,帧列表)
 
-    def 写段尾(自身,标识,条数):
+    def 写段尾(自身,标识:str,条数:int)->str:
         '新开一个段承接后续追加，并把会话的尾指向它'
         with 自身._锁,自身._事务():
             行=自身._连接.execute(元数据查询+' WHERE t.trace_uuid = ?',(标识,)).fetchone()
@@ -245,7 +249,7 @@ class 数据库:
             自身._连接.execute('UPDATE traces SET tail_segment_uuid = ? WHERE trace_uuid = ?',(新段号,标识))
         return 新段号
 
-    def _写帧(自身,段号,起始,帧列表):
+    def _写帧(自身,段号:str,起始:int,帧列表:list):
         '按顺序插入帧，末帧的终点即段的条数'
         序号=起始
         for 帧 in 帧列表:
@@ -254,7 +258,7 @@ class 数据库:
                 (段号,序号,序号+帧.条数,帧.存储编码,帧.字节))
             序号+=帧.条数
 
-    def 是否存在(自身,标识):
+    def 是否存在(自身,标识:str)->bool:
         '该会话是否有行'
         with 自身._锁:
             return 自身._连接.execute('SELECT 1 FROM traces WHERE trace_uuid = ?',(标识,)).fetchone() is not None
@@ -262,15 +266,15 @@ class 数据库:
 
 class _事务上下文:
     '显式事务的上下文。回滚失败时把连接标记为不可用'
-    def __init__(自身,库):
+    def __init__(自身,库:数据库):
         自身.库=库
 
-    def __enter__(自身):
+    def __enter__(自身)->object:
         '开事务'
         自身.库._连接.execute('BEGIN IMMEDIATE')
         return 自身.库._连接
 
-    def __exit__(自身,类型,值,回溯):
+    def __exit__(自身,类型:object,值:object,回溯:object)->bool:
         '成功提交，失败回滚'
         if 类型 is None:
             自身.库._连接.execute('COMMIT')
@@ -285,7 +289,7 @@ class _事务上下文:
 class sqlite存储:
     '一套段链读写。句柄不记游标，游标由协调器唯一持有'
 
-    def __init__(自身,数据库路径,每帧事件数,压缩方式):
+    def __init__(自身,数据库路径:str,每帧事件数:int,压缩方式:str):
         '记下路径与帧参数，库在首次使用时打开'
         自身.路径=数据库路径
         自身.每帧事件数=每帧事件数
@@ -293,7 +297,7 @@ class sqlite存储:
         自身._库=None
         自身._打开锁=threading.Lock()
 
-    def 库(自身):
+    def 库(自身)->数据库:
         '惰性打开库'
         if 自身._库 is not None:
             return 自身._库
@@ -301,7 +305,7 @@ class sqlite存储:
             if 自身._库 is None:
                 目录=os.path.dirname(自身.路径)
                 if 目录!='':
-                    os.makedirs(目录,mode=0o700,exist_ok=True)
+                    建私有目录(目录)
                 自身._库=数据库(自身.路径)
         return 自身._库
 
@@ -312,7 +316,7 @@ class sqlite存储:
                 自身._库.关闭()
                 自身._库=None
 
-    def 编码批次(自身,事件列表):
+    def 编码批次(自身,事件列表:list)->list:
         '把一批事件切成若干帧。每帧自带 codec，写入后不再变'
         帧列表=[]
         for 起 in range(0,len(事件列表),自身.每帧事件数):
@@ -321,20 +325,20 @@ class sqlite存储:
             帧列表.append(编码帧(行列表,自身.压缩方式))
         return 帧列表
 
-    def 创建(自身,标识,头文本,继承条数,帧列表):
+    def 创建(自身,标识:str,头文本:str,继承条数:int,帧列表:list):
         '写一条全新会话。已存在则拒绝'
         库=自身.库()
         if 库.是否存在(标识):
             raise 会话已存在错误(标识)
         库.写会话(标识,头文本,str(uuid.uuid4()),继承条数,帧列表)
 
-    def 读取(自身,标识,偏移,长度):
+    def 读取(自身,标识:str,偏移:int,长度:int|None)->list:
         '读一段连续逻辑事件。段链与帧按索引取，不整库扫'
         库=自身.库()
         元=库.查询元数据(标识)
         if 元 is None:
             raise 会话持久化未找到错误(标识)
-        止=偏移+min(长度,max(0,元.逻辑条数-偏移))
+        止=元.逻辑条数 if 长度 is None else 偏移+min(长度,max(0,元.逻辑条数-偏移))
         区间列表=自身._段链区间(库,元,偏移)
         行文本=[]
         for 段,段终点 in reversed(区间列表):
@@ -354,7 +358,7 @@ class sqlite存储:
         return 事件列表
 
     @staticmethod
-    def _段链区间(库,元,偏移):
+    def _段链区间(库:数据库,元:会话元数据,偏移:int)->list:
         '从尾段沿祖先链向根走，收集与 [偏移, 尾) 相交的段以及它在偏移上的可见终点'
         区间列表=[]
         当前=库.查询段(元.尾段号)
@@ -376,7 +380,7 @@ class sqlite存储:
             终点=上.可见终点
 
     @staticmethod
-    def _读段区间(库,标识,段号,起,尽):
+    def _读段区间(库:数据库,标识:str,段号:str,起:int,尽:int)->list:
         '把一个段内 [起,尽) 的帧拼成行文本。中间断档即段损坏'
         行文本=[]
         预期=起
@@ -391,14 +395,14 @@ class sqlite存储:
             raise 持久化错误(f'session-persistence-sqlite: 会话 {标识!r} 的段 {段号!r} 不完整')
         return 行文本
 
-    def 载入(自身,标识):
+    def 载入(自身,标识:str)->dict|None:
         '读一条完整会话：头、继承条数、事件。协调器再做校验与收养'
         库=自身.库()
         元=库.查询元数据(标识)
         if 元 is None:
             return None
         头=自身._解元头(元,标识)
-        事件列表=自身.读取(标识,0,最大安全整数)
+        事件列表=自身.读取(标识,0,None)
         return {
             'meta':头,
             'inheritedEventCount':元.继承条数,
@@ -408,25 +412,25 @@ class sqlite存储:
             'status':'current',
         }
 
-    def _解元头(自身,元,标识):
+    def _解元头(自身,元:会话元数据,标识:str)->dict:
         '把库里存的头文本还原成会话头，并核身份与版本'
         try:
             头对象=json.loads(元.头文本)
         except json.JSONDecodeError as 错误:
             raise 会话持久化损坏错误(f'会话 {标识!r} 的 SQLite 头不是合法 JSON',错误) from 错误
         头=解码头(头对象,标识)
-        断言已存标识(标识,头)
-        断言版本(头,{'kind':'sqlite','path':自身.路径})
+        存储契约工具.断言已存标识(标识,头)
+        存储契约工具.断言版本(头,{'kind':'sqlite','path':自身.路径})
         return 头
 
-    def 观察(自身,标识):
+    def 观察(自身,标识:str)->会话快照类型|None:
         '只看元数据，不读事件'
         元=自身.库().查询元数据(标识)
         if 元 is None:
             return None
         return 会话快照(自身._解元头(元,标识),修订单(元),'current',带格式状态=True)
 
-    def 列举(自身):
+    def 列举(自身)->list:
         '列出全部会话快照'
         结果=[]
         for 元 in 自身.库().列举元数据():
@@ -437,12 +441,12 @@ class sqlite存储:
             结果.append(会话快照(头,修订单(元),'current',带格式状态=True))
         return 结果
 
-    def 修订(自身,标识):
+    def 修订(自身,标识:str)->str|None:
         '取一条会话的修订串'
         元=自身.库().查询元数据(标识)
         return None if 元 is None else 修订单(元)
 
-    def 追加(自身,标识,会话头,事件列表,已物化,继承事件数):
+    def 追加(自身,标识:str,会话头:dict,事件列表:list,已物化:bool,继承事件数:int):
         '追加一批。未物化时若库里没有日志就是创建'
         if len(事件列表)==0 and 已物化:
             return
@@ -457,6 +461,6 @@ class sqlite存储:
         库.追加帧(元.尾段号,元.逻辑条数-元.基序号,帧列表)
 
 
-def 修订单(元):
+def 修订单(元:会话元数据)->str:
     '一条会话的修订串：尾段加逻辑条数，任一项变都算语料变了'
     return f'{元.尾段号}:{元.逻辑条数}'

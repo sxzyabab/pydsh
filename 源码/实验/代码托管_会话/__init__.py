@@ -1,19 +1,25 @@
 '把变更请求绑到创建、推送或跟踪它们的会话，并监视还可见的那些'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import json,threading
 from dataclasses import dataclass as 数据类
 from ...依赖.工具 import 设置内部数据
 from ...依赖.cordis import 服务
-from ...内核.会话 import 追加插件记录,解析插件记录
+from ...内核.会话 import 插件记录工具
 from ...工具.超时 import 定时器延迟上限毫秒
-from ...基础设施.通用工具 import 是否正安全整数
+from ...基础设施.通用工具 import 是否整值数
 from ..代码托管 import 变更请求键
 from .类型 import 绑定记录
 from .命令 import 同一变更请求网址
 from .投影 import 变更请求投影
 from .引用查找 import 观察引用
-from . import 引用,类型,投影
+from . import 引用,类型,投影,命令,引用查找
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话,会话事件
 
-__all__=['配置','代码托管会话插件','类型','投影','绑定记录','变更请求投影']
+__all__=['配置','代码托管会话插件','绑定记录','变更请求投影']
 
 @数据类(frozen=True)
 class 会话监视:
@@ -22,9 +28,14 @@ class 会话监视:
     绑定:object
     代码托管监视:dict
 
+@数据类(frozen=True)
+class 会话发现配置:
+    '校验后的会话变更请求发现截止'
+    发现超时毫秒:int
+
 class 配置模式:
     '一次分支查找的截止。缺省 30000 毫秒'
-    def 校验数据(自身,数据=None):
+    def 校验数据(自身,数据:dict|None=None)->会话发现配置:
         '没写 discoveryTimeoutMs 时用 30000。范围留到构造时检查'
         if 数据 is None:
             数据={}
@@ -33,7 +44,7 @@ class 配置模式:
         超时=30000
         if 'discoveryTimeoutMs' in 数据 and 数据['discoveryTimeoutMs'] is not None:
             超时=数据['discoveryTimeoutMs']
-        return {'discoveryTimeoutMs':超时}
+        return 会话发现配置(超时)
 
 配置=配置模式()
 
@@ -42,13 +53,13 @@ class 代码托管会话插件(服务):
     依赖=['forge','sessions','sessionProjections']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '校验发现截止，卸下时等到还没完成的查找'
         super().__init__(上下文,'forgeSession')
-        if not isinstance(配置值,dict) or 'discoveryTimeoutMs' not in 配置值:
+        if not isinstance(配置值,会话发现配置):
             配置值=配置.校验数据({} if not isinstance(配置值,dict) else 配置值)
-        超时=配置值['discoveryTimeoutMs']
-        if isinstance(超时,bool) or not 是否正安全整数(超时) or 超时>定时器延迟上限毫秒:
+        超时=配置值.发现超时毫秒
+        if not 是否整值数(超时) or 超时<=0 or 超时>定时器延迟上限毫秒:
             raise RuntimeError('forge-session：discoveryTimeoutMs 必须是不大于 '+str(定时器延迟上限毫秒)+' 的正整数')
         自身.发现超时毫秒=int(超时)
         自身.锁=threading.RLock()
@@ -77,17 +88,17 @@ class 代码托管会话插件(服务):
                 拆除投影()
             return 拆
         自身.ctx.副作用(卸下投影,'forge-session: projection')
-        def 会话事件(派发对象,会话,事件):
+        def 会话事件(派发对象:object,会话:会话,事件:会话事件):
             '推送结果和绑定记录到达后发现，并刷新监视'
             自身._反应(会话,事件)
         自身.ctx.监听('session/event',会话事件)
-        def 记录引用(会话,网址):
+        def 记录引用(会话:会话,网址:str):
             '还没有这条绑定时追加 reference。已经隐藏的不恢复'
             if any(同一变更请求网址(绑定项['url'],网址) for 绑定项 in 自身._状态(会话)['bindings']):
                 return
-            追加插件记录(会话,绑定记录,{'action':'reference','url':网址})
+            插件记录工具.追加插件记录(会话,绑定记录,{'action':'reference','url':网址})
         观察引用(自身.ctx,自身.发现超时毫秒,记录引用)
-        def 提供方变了(*_参数):
+        def 提供方变了(*_参数:object):
             '提供方变化后，已有监视按新的认领结果重接轮询'
             with 自身.锁:
                 快照=list(自身.监视中.items())
@@ -99,11 +110,11 @@ class 代码托管会话插件(服务):
                 自身._通知(监视)
         自身.ctx.监听('forge/providers-changed',提供方变了)
 
-    def 列出变更请求(自身,会话):
+    def 列出变更请求(自身,会话:会话)->list:
         '按首次记录的顺序返回还没隐藏的绑定，每条带上最近一次轮询'
         return 自身._条目(自身._状态(会话)['bindings'])
 
-    def 跟踪(自身,会话,网址):
+    def 跟踪(自身,会话:会话,网址:str):
         '按提供方的规范网址绑定，或恢复已隐藏的绑定。没有提供方认出这个网址就抛错'
         引用=自身.ctx.forge.从网址找变更请求(网址)
         if 引用 is None:
@@ -112,22 +123,22 @@ class 代码托管会话插件(服务):
         for 绑定 in 自身._状态(会话)['bindings']:
             if 同一变更请求网址(绑定['url'],规范):
                 if 绑定['dismissed']:
-                    追加插件记录(会话,绑定记录,{'action':'track','url':规范})
+                    插件记录工具.追加插件记录(会话,绑定记录,{'action':'track','url':规范})
                 return
-        追加插件记录(会话,绑定记录,{'action':'track','url':规范})
+        插件记录工具.追加插件记录(会话,绑定记录,{'action':'track','url':规范})
 
-    def 发现分支(自身,会话,远端,分支):
+    def 发现分支(自身,会话:会话,远端:str,分支:str):
         '查找这个远端上以该分支为头的打开变更请求。记录完或失败后才返回'
         自身._发现(会话,远端,分支,True)
 
-    def 隐藏(自身,会话,网址):
+    def 隐藏(自身,会话:会话,网址:str):
         '隐藏一条还可见的绑定。没绑过或已经隐藏的网址不写日志'
         for 绑定 in 自身._状态(会话)['bindings']:
             if (not 绑定['dismissed']) and 同一变更请求网址(绑定['url'],网址):
-                追加插件记录(会话,绑定记录,{'action':'dismiss','url':绑定['url']})
+                插件记录工具.追加插件记录(会话,绑定记录,{'action':'dismiss','url':绑定['url']})
                 return
 
-    def 监视(自身,会话,监听):
+    def 监视(自身,会话:会话,监听:可调用)->可调用:
         '在调用方纤程上监视可见变更请求。返回停止这一次监视的函数'
         def 装():
             '第一条监视先接上轮询，再收下监听'
@@ -155,11 +166,11 @@ class 代码托管会话插件(服务):
             拆除()
         return 停止监视
 
-    def _状态(自身,会话):
+    def _状态(自身,会话:会话)->dict:
         '读 forgeChangeRequests。注册表上的方法是 状态'
         return 自身.ctx.sessionProjections.状态(会话,'forgeChangeRequests')
 
-    def _条目(自身,绑定表):
+    def _条目(自身,绑定表:list)->list:
         '跳过已隐藏的。没有提供方时 ref 和 update 都是 None'
         结果=[]
         for 绑定 in 绑定表:
@@ -172,7 +183,7 @@ class 代码托管会话插件(服务):
             结果.append({'url':绑定['url'],'origin':绑定['origin'],'ref':引用,'update':更新})
         return 结果
 
-    def _确保监视(自身,会话):
+    def _确保监视(自身,会话:会话)->tuple:
         '返回监视和是否刚建。刚建的还没有接上轮询'
         with 自身.锁:
             现有监视=自身.监视中.get(会话)
@@ -187,7 +198,7 @@ class 代码托管会话插件(服务):
             自身.监视中[会话]=监视
         return 监视,True
 
-    def _同步(自身,监视):
+    def _同步(自身,监视:会话监视):
         '只轮询提供方认得出的可见变更请求'
         #先按当前绑定算出还要轮询的键
         with 自身.锁:
@@ -210,7 +221,7 @@ class 代码托管会话插件(服务):
             with 自身.锁:
                 if 请求键 in 监视.代码托管监视:
                     continue
-            def 轮询到了(*_参数,当前=监视):
+            def 轮询到了(*_参数:object,当前:会话监视=监视):
                 '轮询有结果时把整份可见列表交给监听'
                 自身._通知(当前)
             停止=自身.ctx.forge.监视(引用,轮询到了)
@@ -223,7 +234,7 @@ class 代码托管会话插件(服务):
             if 多余 is not None:
                 多余()
 
-    def _通知(自身,监视):
+    def _通知(自身,监视:会话监视):
         '监听抛错只记日志，后面的监听继续收'
         with 自身.锁:
             绑定=监视.绑定
@@ -235,14 +246,14 @@ class 代码托管会话插件(服务):
             except Exception as 错误:
                 自身.ctx.日志.警告('forge-session：变更请求监听失败：'+监听文本(错误))
 
-    def _反应(自身,会话,事件):
+    def _反应(自身,会话:会话,事件:会话事件):
         '只对这次结果新报上来的推送做发现。绑定数组换了才刷新监听'
-        记录=解析插件记录(事件)
-        if 事件['type']!='tool/result' and (记录 is None or 记录['type']!=绑定记录):
+        记录=插件记录工具.解析插件记录(事件)
+        if 事件.类型!='tool/result' and (记录 is None or 记录['type']!=绑定记录):
             return
         状态=自身._状态(会话)
         for 推送 in 状态['pushes']:
-            if 推送['seq']==事件['seq']:
+            if 推送['seq']==事件.序号:
                 自身._发现(会话,推送['remote'],推送['branch'],False)
         with 自身.锁:
             监视=自身.监视中.get(会话)
@@ -252,7 +263,7 @@ class 代码托管会话插件(服务):
         自身._同步(监视)
         自身._通知(监视)
 
-    def _发现(自身,会话,远端,分支,等待):
+    def _发现(自身,会话:会话,远端:str,分支:str,等待:bool):
         '没有提供方认领这个远端时直接返回。等待为真时等到查找结束'
         仓库=自身.ctx.forge.从远端找仓库(远端)
         if 仓库 is None:
@@ -275,10 +286,10 @@ class 代码托管会话插件(服务):
         if 等待:
             完成.wait()
 
-    def _查找(自身,会话,仓库,分支):
+    def _查找(自身,会话:会话,仓库:dict,分支:str):
         '查找打开的变更请求。墙钟到点在这次调用返回后抛出 FORGE_DISCOVERY_TIMEOUT'
-        from ...工具.超时 import 截止,取超时
-        时限=截止(自身.发现超时毫秒,'FORGE_DISCOVERY_TIMEOUT')
+        from ...工具.超时 import 到点句柄,取超时
+        时限=到点句柄.建立截止(自身.发现超时毫秒,'FORGE_DISCOVERY_TIMEOUT')
         try:
             引用表=自身.ctx.forge.按头查找(仓库,分支,None)
             到期=取超时(时限,'FORGE_DISCOVERY_TIMEOUT')
@@ -290,11 +301,11 @@ class 代码托管会话插件(服务):
                 网址=自身.ctx.forge.变更请求网址(引用)
                 if any(同一变更请求网址(绑定项['url'],网址) for 绑定项 in 自身._状态(会话)['bindings']):
                     continue
-                追加插件记录(会话,绑定记录,{'action':'discover','url':网址})
+                插件记录工具.追加插件记录(会话,绑定记录,{'action':'discover','url':网址})
         finally:
             时限.释放()
 
-def 监听文本(错误):
+def 监听文本(错误:object)->str:
     '异常写成名字加消息，对齐 Error 的文本'
     if isinstance(错误,BaseException):
         消息=str(错误)

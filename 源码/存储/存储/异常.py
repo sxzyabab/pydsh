@@ -1,4 +1,5 @@
 '存储枢纽与后端的错误。调用方按异常类型分支，消息给人看'
+from __future__ import annotations
 __all__=[
     '存储错误',
     '后端未找到错误','形态未挂载错误','后端重复注册错误','形态重复挂载错误',
@@ -7,7 +8,7 @@ __all__=[
 
 class 存储错误(Exception):
     '存储失败基类'
-    def __init__(自身,消息,原因=None):
+    def __init__(自身,消息:str,原因:object=None):
         super().__init__(消息)
         if 原因 is not None:
             自身.__cause__=原因

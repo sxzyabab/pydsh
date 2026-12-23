@@ -1,25 +1,25 @@
 'LSP 基础协议的 Content-Length 帧。头段以 CRLF CRLF 结束，只认 Content-Length，其它头忽略'
-import json
+from __future__ import annotations
+from ...基础设施.通用工具 import 重载运算符
+from .异常 import 帧协议错误
 
 头段结束=b'\r\n\r\n'#基础协议的头体分隔
 
-class 帧协议错误(Exception):
-    '头超限、Content-Length 非法，或正文超过调用方上限'
-
-def 编码内容长度帧(正文):
+def 编码内容长度帧(正文:bytes)->bytes:
     '正文是 UTF-8 字节。头里的长度是字节数，不是字符数'
     头=b'Content-Length: '+str(len(正文)).encode('ascii')+头段结束
     return 头+正文
 
 class 内容长度帧解码器:
     '缓冲入站字节，每次推入返回已经到齐的正文，尚未到齐的留在缓冲'
-    def __init__(自身,最大消息字节,头段上限字节):
+    def __init__(自身,最大消息字节:int,头段上限字节:int):
         '两个上限都由调用方传入，本模块不另写死'
         自身._最大消息字节=最大消息字节
         自身._头段上限字节=头段上限字节
         自身._缓冲=b''
 
-    def 推入(自身,输入块):
+    @重载运算符('<<')
+    def 推入(自身,输入块:bytes)->list:
         '追加一块字节，返回本轮切出的正文列表。头或长度非法时抛帧协议错误'
         自身._缓冲+=输入块
         正文列表=[]
@@ -28,10 +28,10 @@ class 内容长度帧解码器:
             分隔位置=自身._缓冲.find(头段结束)
             if 分隔位置<0:
                 if len(自身._缓冲)>自身._头段上限字节:#分隔一直不来
-                    raise 帧协议错误('LSP header exceeded '+str(自身._头段上限字节)+' bytes without a terminator')#措辞对齐上游
+                    raise 帧协议错误(f'语言服务器头超过 {自身._头段上限字节} 字节仍没有结束符')
                 return 正文列表
             if 分隔位置>自身._头段上限字节:
-                raise 帧协议错误('LSP header exceeded '+str(自身._头段上限字节)+' bytes')
+                raise 帧协议错误(f'语言服务器头超过 {自身._头段上限字节} 字节')
             try:#头必须是 ASCII
                 头文本=自身._缓冲[:分隔位置].decode('ascii')
             except UnicodeDecodeError as 解码错误:
@@ -51,13 +51,13 @@ class 内容长度帧解码器:
                             十进制=False
                             break
                 if not 十进制:
-                    raise 帧协议错误('invalid Content-Length header: '+json.dumps(行,ensure_ascii=False))
+                    raise 帧协议错误(f'Content-Length 头不合法：{行}')
                 正文长度=int(值文本)#第一个 Content-Length 生效
                 break
             if 正文长度 is None:
-                raise 帧协议错误('LSP 头块缺少 Content-Length：'+json.dumps(头文本,ensure_ascii=False))
+                raise 帧协议错误(f'语言服务器头块缺少 Content-Length：{头文本}')
             if 正文长度>自身._最大消息字节:#超限就不再等正文
-                raise 帧协议错误('LSP message length '+str(正文长度)+' exceeds the '+str(自身._最大消息字节)+'-byte limit')
+                raise 帧协议错误(f'语言服务器消息长度 {正文长度} 超过 {自身._最大消息字节} 字节上限')
             正文起点=分隔位置+len(头段结束)
             正文终点=正文起点+正文长度#长度 0 时与起点相同
             #正文未到齐时不消费头，留给下一块

@@ -1,4 +1,5 @@
 '与表面无关的基础插件行：一个进程一棵树的共用底盘'
+from __future__ import annotations
 import os
 
 __all__=['计划模式指导','基础条目']
@@ -14,7 +15,7 @@ __all__=['计划模式指导','基础条目']
 )
 
 
-def 基础条目(主目录,工作根):
+def 基础条目(主目录:str,工作根:str)->list:
     '按依赖序给出基础插件行。每项是 (标识,模块,配置)'
     from ...内核 import 会话,工具,工具注册表_原生,智能体,智能体_默认模型,智能体循环,系统提示词
     from ...存储 import 存储,存储_json,存储域
@@ -22,7 +23,7 @@ def 基础条目(主目录,工作根):
         会话持久化_sqlite,会话投影,会话投影缓存,会话日志_deepseek,会话标题,
         会话标题_首提示词_llm,会话检查点策略,工作目录,
     )
-    from ...上下文 import 工作目录上下文
+    from ...上下文 import 工作目录上下文,工作区根目录上下文
     from ...会话检索 import 会话查询_sqlite
     from ...工作区 import 工作区
     from ...附件 import 本地附件
@@ -30,7 +31,7 @@ def 基础条目(主目录,工作根):
     from ...文件系统 import 文件系统沙盒,文件系统工具,文件搜索工具,字符串替换工具
     from ...子进程 import 本地子进程
     from ...沙盒 import 本地沙盒,沙盒策略
-    from ...命令 import 命令_环境,powershell工具,powershell沙盒
+    from ...命令 import 命令_环境,powershell沙盒
     from ...终端 import 终端 as 终端包
     from ...模型后端 import (
         llm,llm_deepseek,deepseek_llm_api_扩展,llm_retry,token计数器,
@@ -78,7 +79,7 @@ def 基础条目(主目录,工作根):
         ('shell-env',命令_环境,None),
         ('shell',powershell沙盒,None),
         ('terminals',终端包,None),
-        ('tool-pwsh',powershell工具,{}),
+        #不挂 tool-pwsh：命令执行只留给人类，模型侧没有 pwsh 工具
         #三、模型
         ('llm',llm,{}),
         ('deepseek-llm-api-extensions',deepseek_llm_api_扩展,None),
@@ -102,6 +103,7 @@ def 基础条目(主目录,工作根):
         ('session-checkpoint-policy',会话检查点策略,None),
         ('working-directory',工作目录,None),
         ('working-directory-context',工作目录上下文,None),
+        ('workspace-root-context',工作区根目录上下文,None),
         ('session-query-sqlite',会话查询_sqlite,{'path':':memory:','openAt':'never'}),
         #五、工具
         ('tool-jobs',工具_任务,None),

@@ -1,7 +1,9 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from ..异常 import pdf工作线程失败
 __all__=['打开pdf']
 
-def 打开pdf(数据,信号,报告失败):
+def 打开pdf(数据:object,报告失败:可调用)->dict:
     '用本进程工作线程打开整份 PDF。无 PDF.js 时报告失败并拆除'
     已关=[False]
 

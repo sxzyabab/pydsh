@@ -1,5 +1,7 @@
 'JSON 校验基元：问题记录、字段规格、各类型检查器与对象/联合检查'
+from __future__ import annotations
 import json,math,re
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from dataclasses import replace as 替换
 from ...基础设施.通用工具 import 严格解码base64
@@ -45,7 +47,7 @@ class 字段规格:
 class 参数错误(Exception):
     '模型操作没通过准入'
 
-    def __init__(自身,消息):
+    def __init__(自身,消息:str):
         '记下给调用方看的说明'
         super().__init__(消息)
         自身.name='Error'#与普通 Error 同一身份
@@ -54,12 +56,12 @@ class 参数错误(Exception):
 class 协议错误(Exception):
     '原生结果没通过校验'
 
-    def __init__(自身,消息):
+    def __init__(自身,消息:str):
         '记下说明'
         super().__init__(消息)
         自身.message=消息
 
-def 收到类型(输入值):
+def 收到类型(输入值:object)->str:
     '给校验说明用的输入类别名'
     if 输入值 is None:
         return 'null'
@@ -77,12 +79,12 @@ def 收到类型(输入值):
         return 'object'
     return type(输入值).__name__
 
-def 问题(错误码,路径,消息,多余键=None,错误=None):
+def 问题(错误码:str,路径:list,消息:str,多余键:object=None,错误:object=None)->校验问题:
     '一条校验问题。路径从被校验值的根算起'
     键=None if 多余键 is None else list(多余键)
     return 校验问题(错误码,list(路径),消息,键,错误)
 
-def 请求问题消息(问题列表,父路径=None):
+def 请求问题消息(问题列表:list,父路径:list|None=None)->str:
     '把问题收成字段说明。联合只保留问题最少的那些支'
     if 父路径 is None:
         父路径=[]
@@ -110,7 +112,7 @@ def 请求问题消息(问题列表,父路径=None):
             文本.append(前缀+': '+问题项.说明)
     return '; '.join(dict.fromkeys(文本))
 
-def 检查数(输入值,路径,最小=None,最大=None,整数=False,正=False,非负=False):
+def 检查数(输入值:object,路径:list,最小:int|float|None=None,最大:int|float|None=None,整数:bool=False,正:bool=False,非负:bool=False)->list:
     '有限数字。整数不接受小数，布尔不是数字'
     if isinstance(输入值,float) and math.isnan(输入值):
         return [问题('invalid_type',路径,'输入无效：期望 number，收到 NaN')]
@@ -130,9 +132,9 @@ def 检查数(输入值,路径,最小=None,最大=None,整数=False,正=False,�
         return [问题('too_big',路径,'过大：期望 number <='+str(最大))]
     return []
 
-def 数检查器(最小=None,最大=None,整数=False,正=False,非负=False):
+def 数检查器(最小:int|float|None=None,最大:int|float|None=None,整数:bool=False,正:bool=False,非负:bool=False)->可调用:
     '做成字段检查函数'
-    def 检查(输入值,路径):
+    def 检查(输入值:object,路径:list)->list:
         '按约束检查一个数字'
         return 检查数(输入值,路径,最小=最小,最大=最大,整数=整数,正=正,非负=非负)
     return 检查
@@ -147,7 +149,7 @@ def 数检查器(最小=None,最大=None,整数=False,正=False,非负=False):
 非负数检查=数检查器(非负=True)
 正数检查=数检查器(正=True)
 
-def 检查字符串(输入值,路径,最小长=None,消息=None,正则=None):
+def 检查字符串(输入值:object,路径:list,最小长:int|None=None,消息:str|None=None,正则:object=None)->list:
     '字符串长度和模式'
     if not isinstance(输入值,str):
         return [问题('invalid_type',路径,'输入无效：期望 string，收到 '+收到类型(输入值))]
@@ -159,33 +161,33 @@ def 检查字符串(输入值,路径,最小长=None,消息=None,正则=None):
         问题列表.append(问题('invalid_string',路径,消息 or '字符串无效'))
     return 问题列表
 
-def 非空字符串(输入值,路径):
+def 非空字符串(输入值:object,路径:list)->list:
     '至少 1 个字符'
     return 检查字符串(输入值,路径,最小长=1)
 
-def 任意字符串(输入值,路径):
+def 任意字符串(输入值:object,路径:list)->list:
     '任意字符串，允许空串'
     return 检查字符串(输入值,路径)
 
-def 检查查询(输入值,路径):
+def 检查查询(输入值:object,路径:list)->list:
     '搜索词不能为空，也不能只有空白'
     return 检查字符串(输入值,路径,最小长=1,消息='期望非空搜索字符串',正则=非空白)
 
-def 检查布尔(输入值,路径):
+def 检查布尔(输入值:object,路径:list)->list:
     '只接受布尔'
     if not isinstance(输入值,bool):
         return [问题('invalid_type',路径,'输入无效：期望 boolean，收到 '+收到类型(输入值))]
     return []
 
-def 检查可空布尔(输入值,路径):
+def 检查可空布尔(输入值:object,路径:list)->list:
     '布尔或空'
     if 输入值 is None:
         return []
     return 检查布尔(输入值,路径)
 
-def 检查字面(期望):
+def 检查字面(期望:object)->可调用:
     '只接受这一个值'
-    def 检查(输入值,路径):
+    def 检查(输入值:object,路径:list)->list:
         '比对字面量'
         if 输入值!=期望:
             return [问题('invalid_value',路径,'输入无效：期望 '+json.dumps(期望,ensure_ascii=False))]
@@ -195,9 +197,9 @@ def 检查字面(期望):
 检查真=检查字面(True)
 检查假=检查字面(False)
 
-def 检查枚举(允许):
+def 检查枚举(允许:tuple)->可调用:
     '只接受列出的值'
-    def 检查(输入值,路径):
+    def 检查(输入值:object,路径:list)->list:
         '比对枚举'
         if 输入值 not in 允许:
             展示='|'.join(json.dumps(枚举项,ensure_ascii=False) for 枚举项 in 允许)
@@ -205,7 +207,7 @@ def 检查枚举(允许):
         return []
     return 检查
 
-def 检查修饰键(输入值,路径):
+def 检查修饰键(输入值:object,路径:list)->list:
     '修饰键数组，每一项都必须是已知键'
     if not isinstance(输入值,list):
         return [问题('invalid_type',路径,'输入无效：期望 array，收到 '+收到类型(输入值))]
@@ -217,13 +219,13 @@ def 检查修饰键(输入值,路径):
         下标+=1
     return 问题列表
 
-def 检查点击次数(输入值,路径):
+def 检查点击次数(输入值:object,路径:list)->list:
     '只接受 1 或 2'
     if 输入值==1 or 输入值==2:
         return []
     return 检查数(输入值,路径,整数=True,最小=1,最大=2)
 
-def 检查字符串数组(输入值,路径):
+def 检查字符串数组(输入值:object,路径:list)->list:
     '字符串数组'
     if not isinstance(输入值,list):
         return [问题('invalid_type',路径,'输入无效：期望 array，收到 '+收到类型(输入值))]
@@ -234,7 +236,7 @@ def 检查字符串数组(输入值,路径):
         下标+=1
     return 问题列表
 
-def 检查图像64(输入值,路径):
+def 检查图像64(输入值:object,路径:list)->list:
     '非空且再编码后与原文一致的 base64'
     问题列表=检查字符串(输入值,路径,最小长=1)
     if len(问题列表)>0:
@@ -245,7 +247,7 @@ def 检查图像64(输入值,路径):
         return [问题('invalid_string',路径,'期望规范的 base64 图像数据')]
     return []
 
-def 检查摘要(输入值,路径):
+def 检查摘要(输入值:object,路径:list)->list:
     '64 位小写十六进制'
     问题列表=检查字符串(输入值,路径,最小长=1)
     if len(问题列表)>0:
@@ -254,7 +256,7 @@ def 检查摘要(输入值,路径):
         return [问题('invalid_string',路径,'应用程序标识无效')]
     return []
 
-def 检查对象(输入值,路径,字段表,严格):
+def 检查对象(输入值:object,路径:list,字段表:dict,严格:bool)->tuple:
     '按字段表校验对象。字面量不符记为矛盾，供联合丢掉错误的支'
     if not isinstance(输入值,dict):
         return [问题('invalid_type',路径,'输入无效：期望 object，收到 '+收到类型(输入值))],True,None
@@ -282,14 +284,14 @@ def 检查对象(输入值,路径,字段表,严格):
             问题列表.append(问题('unrecognized_keys',路径,'',多余))
     return 问题列表,矛盾,结果
 
-def 对象结果(输入值,路径,字段表,严格=True):
+def 对象结果(输入值:object,路径:list,字段表:dict,严格:bool=True)->tuple:
     '单对象。有问题就没有结果'
     问题列表,_矛盾,结果=检查对象(输入值,路径,字段表,严格)
     if len(问题列表)>0:
         return 问题列表,None
     return [],结果
 
-def 检查联合(输入值,路径,分支列表):
+def 检查联合(输入值:object,路径:list,分支列表:list)->tuple:
     '对象联合。字面量对得上的支优先；仍并列时只留问题最少的支'
     记录=[]
     不矛盾=[]
@@ -310,7 +312,7 @@ def 检查联合(输入值,路径,分支列表):
         相对.append(相对化(分支项[0],路径))
     return [问题('invalid_union',路径,'',错误=相对)],None
 
-def 相对化(问题列表,前缀):
+def 相对化(问题列表:list,前缀:list)->list:
     '去掉联合节点自己的路径，格式化时再加回去'
     结果=[]
     长度=len(前缀)
@@ -323,12 +325,12 @@ def 相对化(问题列表,前缀):
         结果.append(副本)
     return 结果
 
-def 要求(问题列表,结果):
+def 要求(问题列表:list,结果:object)->object:
     '有问题就抛，否则返回收下的值'
     if len(问题列表)>0:
         raise 协议错误(请求问题消息(问题列表) or '原生结果无效')
     return 结果
 
-def 字段(检查,必填=True,期望='value',字面=None,可空=False):
+def 字段(检查:可调用,必填:bool=True,期望:str='value',字面:object=None,可空:bool=False)->字段规格:
     '字段规格'
     return 字段规格(必填,检查,期望,字面,可空)

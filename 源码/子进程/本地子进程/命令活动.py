@@ -1,6 +1,11 @@
 '私有 shell 生命周期文件；普通输出从不授权终端回收'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import os,re,tempfile#路径、状态解析与临时目录
 from dataclasses import dataclass as 数据类
+from ..子进程.类型 import 进程环境
+if 仅类型检查:
+    from ..子进程 import 终端启动规格
 
 __all__=('命令活动','准备命令活动',)
 
@@ -12,13 +17,13 @@ class 命令活动观测:
 
 状态模式=re.compile(r'^(\d+):(\d+):(idle|busy)\n?\Z')
 
-def 单引号(原文):
+def 单引号(原文:str)->str:
     '单引号 shell 转义'
     return "'"+原文.replace("'","'\\''")+"'"
 
 class 命令活动:
     '一次普通交互 shell 的可选启动集成与修订跟踪'
-    def __init__(自身,目录,参数表,环境):
+    def __init__(自身,目录:str,参数表:list,环境:进程环境):
         '记下私有目录、启动参数与环境'
         自身.目录=目录
         自身.参数表=参数表
@@ -34,7 +39,7 @@ class 命令活动:
         自身.修订+=1
         自身.状态='unknown'
 
-    def 检查(自身,进程号):
+    def 检查(自身,进程号:int)->命令活动观测:
         '读取最新顶层 shell 跃迁'
         记录=自身._读取状态文件()
         if 记录!=自身.观察记录:
@@ -65,19 +70,19 @@ class 命令活动:
         except OSError:
             pass
 
-    def _读取状态文件(自身):
+    def _读取状态文件(自身)->str:
         try:
             with open(os.path.join(自身.目录,'state'),'r',encoding='utf-8') as 文件:
                 return 文件.read()
         except OSError:
             return ''
 
-def 准备命令活动(规格,环境,平台):
+def 准备命令活动(规格:终端启动规格,环境:进程环境,平台:str)->命令活动|None:
     '为普通、非登录交互启动准备可选的 Bash 或 Zsh 集成'
     #只接普通交互 bash/zsh；Windows 和复杂 argv 不做
-    if 规格.get('shellActivity') is not True or 平台=='win32':
+    if 规格.观测命令活动 is not True or 平台=='win32':
         return None
-    参数表=规格.get('argv') or []
+    参数表=list(规格.参数)
     if len(参数表)!=2 or 参数表[1]!='-i':
         return None
     壳名=os.path.basename(参数表[0])
@@ -117,7 +122,7 @@ def 准备命令活动(规格,环境,平台):
             return 命令活动(目录,[参数表[0],'--rcfile',配置,'-i'],环境)
         #zsh 把启动目录当成 ZDOTDIR，原值写进 .zshenv
         with open(os.path.join(目录,'.zshenv'),'x',encoding='utf-8') as 文件:
-            原点=环境.get('ZDOTDIR')
+            原点=环境.取值('ZDOTDIR')
             文件.write('\n'.join([#片段
                 'unset ZDOTDIR' if 原点 is None else f'ZDOTDIR={单引号(原点)}',
                 '[[ ! -r ${ZDOTDIR:-$HOME}/.zshenv ]] || builtin source "${ZDOTDIR:-$HOME}/.zshenv"',
@@ -146,9 +151,9 @@ def 准备命令活动(规格,环境,平台):
                 'precmd_functions+=(__dsh_shell_init)',
                 '',
             ]))
-        下一环境=dict(环境)
-        下一环境['ZDOTDIR']=目录
-        return 命令活动(目录,参数表,下一环境)
+        条目=list(环境.项)
+        条目.append(('ZDOTDIR',目录))
+        return 命令活动(目录,参数表,进程环境(tuple(条目)))
     except (OSError,UnicodeError):
-        命令活动(目录,[],{}).拆除()
+        命令活动(目录,[],进程环境(())).拆除()
         raise

@@ -1,10 +1,16 @@
+'具名识别器注册表，消费者先解析再执行'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import threading
 from ...依赖.cordis import 服务
 from ...依赖.schemastery import 字符串字段,字典字段
-from .类型 import 语音提供方标识
-from . import (
-    波形,
+from .类型 import (
+    语音提供方标识,准备状态,提供方视图,语音选择,语音快照,语音输入,转写结果,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from .类型 import 语音提供方
 
 __all__=['配置','语音转写']
 
@@ -13,7 +19,7 @@ __all__=['配置','语音转写']
     'language':字符串字段(最小长度=1,默认值='auto'),
 })
 
-def 读取易失(字段):
+def 读取易失(字段:object)->object:
     '插件配置易失字段；有 get 则调，否则当值'
     if hasattr(字段,'get') and callable(字段.get):
         return 字段.get()
@@ -24,22 +30,22 @@ class 语音转写(服务):
     依赖=[]
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '登记服务并监听易失配置更新'
         super().__init__(上下文,'speechToText')
         自身.上下文=上下文
         自身.配置=配置值 if 配置值 is not None else {}
         自身.提供方表={}
         自身.监听者=set()
-        纤程=getattr(上下文,'fiber',None)
-        条目=None if 纤程 is None else getattr(纤程,'entry',None)
-        选项=None if 条目 is None else getattr(条目,'options',None)
-        if isinstance(选项,dict):
-            自身.条目标识=选项.get('id')
+        纤程=上下文.fiber
+        条目=None if 纤程 is None else 纤程.entry
+        选项=None if 条目 is None else 条目.options
+        if type(选项) is dict:
+            自身.条目标识=选项['id'] if 'id' in 选项 else None
         else:
-            自身.条目标识=None if 选项 is None else getattr(选项,'id',None)
+            自身.条目标识=None if 选项 is None else 选项.id
         上下文.监听('loader/volatile-update',自身.通知变化)
-        def 拆服务():
+        def 拆服务()->可调用:
             '卸掉全部注册'
             def 拆():
                 '等已接收工作结清'
@@ -49,25 +55,19 @@ class 语音转写(服务):
             return 拆
         上下文.副作用(拆服务)
 
-    def 登记(自身,提供方):
+    def 登记(自身,提供方:语音提供方)->可调用:
         '重复 id 失败且不替换原注册'
-        信息=提供方['info']
-        标识=信息['id']
+        标识=提供方.信息.标识
         if 标识 in 自身.提供方表:
-            raise RuntimeError('Speech provider already registered: '+str(标识))
-        准备=提供方.get('preparation')
-        if 准备 is None:
+            raise RuntimeError(f'语音提供方已经登记：{标识}')
+        if 提供方.准备 is None:
             def 空退订():
                 '无准备订阅'
                 return
             退订=空退订
         else:
-            退订=准备['subscribe'](自身.通知变化)
-        注册={
-            'provider':提供方,
-            'pending':set(),
-            'unsubscribe':退订,
-        }
+            退订=提供方.准备.订阅(自身.通知变化)
+        注册={'提供方':提供方,'在途':set(),'退订':退订}
         自身.提供方表[标识]=注册
         自身.通知变化()
         def 卸():
@@ -75,20 +75,23 @@ class 语音转写(服务):
             return 自身.移除(注册)
         return 卸
 
-    def 移除(自身,注册):
+    def 移除(自身,注册:dict):
         '幂等卸掉一条注册。当前线程等到已接收工作全部结清后返回'
-        信息=注册['provider']['info']
-        if 自身.提供方表.get(信息['id']) is not 注册:
+        标识=注册['提供方'].信息.标识
+        if 标识 not in 自身.提供方表 or 自身.提供方表[标识] is not 注册:
             return None
-        del 自身.提供方表[信息['id']]
-        注册['unsubscribe']()
+        del 自身.提供方表[标识]
+        注册['退订']()
         自身.通知变化()
-        for 完成 in list(注册['pending']):
+        for 完成 in list(注册['在途']):
             完成.wait()
 
-    def 列出提供方(自身):
+    def 列出提供方(自身)->list:
         '按登记顺序给出公开事实'
-        return [注册['provider']['info'] for 注册 in 自身.提供方表.values()]
+        结果=[]
+        for 注册 in 自身.提供方表.values():
+            结果.append(注册['提供方'].信息)
+        return 结果
 
     def 通知变化(自身):
         '通知快照观察者'
@@ -115,89 +118,117 @@ class 语音转写(服务):
         finally:
             自身.监听者.discard(通知)
 
-    def 获取快照(自身):
+    def 获取快照(自身)->语音快照:
         '提供方就绪与当前偏好'
         视图=[]
         for 注册 in 自身.提供方表.values():
-            提供方=注册['provider']
-            准备=提供方.get('preparation')
-            态={'phase':'ready'} if 准备 is None else 准备['snapshot']()
-            视图.append({**提供方['info'],'preparation':态})
-        return {
-            'providers':视图,
-            'selection':{
-                'providerId':语音提供方标识(读取易失(自身.配置['defaultProvider'])),
-                'language':读取易失(自身.配置['language']),
-            },
-        }
+            提供方=注册['提供方']
+            if 提供方.准备 is None:
+                态=准备状态('ready')
+            else:
+                态=提供方.准备.快照()
+            信息=提供方.信息
+            视图.append(提供方视图(
+                信息.标识,信息.名称,信息.位置,信息.语言,态,信息.安装估算,信息.下载源,
+            ))
+        return 语音快照(
+            tuple(视图),
+            语音选择(
+                语音提供方标识(读取易失(自身.配置['defaultProvider'])),
+                读取易失(自身.配置['language']),
+            ),
+        )
 
-    def 配置选择(自身,补丁):
+    def 配置选择(自身,补丁:选择补丁):
         '把传入字段写入本插件 profile 条目。当前线程写完，随后的实时更新也在返回前做完'
         设置=自身.上下文.获取服务('settings')
         条目=自身.条目标识
         if 设置 is None or 条目 is None:
-            raise RuntimeError('Speech selection requires the settings service and a profile entry')
-        标识=补丁['providerId'] if 'providerId' in 补丁 and 补丁['providerId'] is not None else 语音提供方标识(读取易失(自身.配置['defaultProvider']))
-        语言=补丁['language'] if 'language' in 补丁 and 补丁['language'] is not None else 读取易失(自身.配置['language'])
+            raise RuntimeError('语音选择需要设置服务与配置档条目')
+        标识=补丁.提供方标识 if 补丁.提供方标识 is not None else 语音提供方标识(读取易失(自身.配置['defaultProvider']))
+        语言=补丁.语言 if 补丁.语言 is not None else 读取易失(自身.配置['language'])
         自身.选定提供方(标识,语言)
         更新={}
-        if 'providerId' in 补丁 and 补丁['providerId'] is not None:
-            更新['defaultProvider']=补丁['providerId']
-        if 'language' in 补丁 and 补丁['language'] is not None:
-            更新['language']=补丁['language']
-        return 设置.update(条目,更新)
+        if 补丁.提供方标识 is not None:
+            更新['defaultProvider']=补丁.提供方标识
+        if 补丁.语言 is not None:
+            更新['language']=补丁.语言
+        return 设置.合并用户节(条目,更新)
 
-    def 选定提供方(自身,标识,语言):
+    def 选定提供方(自身,标识:object,语言:object)->语音提供方:
         '缺失或不支持语言则明确失败'
-        注册=自身.提供方表.get(标识)
-        if 注册 is None:
-            raise RuntimeError('Speech provider is unavailable: '+str(标识))
-        if 语言 not in 注册['provider']['info']['languages']:
-            raise RuntimeError('Speech provider '+str(标识)+' does not support language: '+语言)
-        return 注册['provider']
+        if 标识 not in 自身.提供方表:
+            raise RuntimeError(f'语音提供方不可用：{标识}')
+        注册=自身.提供方表[标识]
+        if 语言 not in 注册['提供方'].信息.语言:
+            raise RuntimeError(f'语音提供方 {标识} 不支持语言：{语言}')
+        return 注册['提供方']
 
-    def 准备(自身,标识,选项=None):
+    def 准备(自身,标识:str,选项:dict|None=None):
         '启动或加入提供方拥有的准备任务'
-        注册=自身.提供方表.get(标识)
-        if 注册 is None:
-            raise RuntimeError('Speech provider is unavailable: '+str(标识))
-        准备=注册['provider'].get('preparation')
+        if 标识 not in 自身.提供方表:
+            raise RuntimeError(f'语音提供方不可用：{标识}')
+        准备=自身.提供方表[标识]['提供方'].准备
         if 准备 is not None:
-            准备['prepare'](选项)
+            准备.准备(选项)
 
-    def 取消准备(自身,标识):
+    def 取消准备(自身,标识:str):
         '显式取消准备。当前线程等到准备任务结清后返回'
-        注册=自身.提供方表.get(标识)
-        if 注册 is None:
-            raise RuntimeError('Speech provider is unavailable: '+str(标识))
-        准备=注册['provider'].get('preparation')
+        if 标识 not in 自身.提供方表:
+            raise RuntimeError(f'语音提供方不可用：{标识}')
+        准备=自身.提供方表[标识]['提供方'].准备
         if 准备 is not None:
-            return 准备['cancel']()
+            return 准备.取消()
         return None
 
-    def 解析(自身,请求):
+    def 解析(自身,请求:语音请求)->语音规格:
         '套组合默认并钉死已登记提供方'
-        标识=请求['providerId'] if 'providerId' in 请求 and 请求['providerId'] is not None else 语音提供方标识(读取易失(自身.配置['defaultProvider']))
-        语言=请求['language'] if 'language' in 请求 and 请求['language'] is not None else 读取易失(自身.配置['language'])
-        return {
-            'provider':自身.选定提供方(标识,语言),
-            'audio':请求['audio'],
-            'language':语言,
-        }
+        标识=请求.提供方标识 if 请求.提供方标识 is not None else 语音提供方标识(读取易失(自身.配置['defaultProvider']))
+        语言=请求.语言 if 请求.语言 is not None else 读取易失(自身.配置['language'])
+        return 语音规格(自身.选定提供方(标识,语言),请求.音频,语言)
 
-    def 转写(自身,规格):
+    def 转写(自身,规格:语音规格)->转写结果:
         '只走已解析提供方，不回退'
-        提供方=规格['provider']
-        标识=提供方['info']['id']
-        注册=自身.提供方表.get(标识)
-        if 注册 is None or 注册['provider'] is not 提供方:
-            raise RuntimeError('Resolved speech provider is no longer registered')
+        提供方=规格.提供方
+        标识=提供方.信息.标识
+        if 标识 not in 自身.提供方表 or 自身.提供方表[标识]['提供方'] is not 提供方:
+            raise RuntimeError('已解析的语音提供方已经不在登记表里')
         完成=threading.Event()
-        注册['pending'].add(完成)#卸载时要等它
+        自身.提供方表[标识]['在途'].add(完成)#卸载时要等它
         try:
-            return 提供方['transcribe']({'audio':规格['audio'],'language':规格['language']},None)
+            结局=提供方.转写(语音输入(规格.音频,规格.语言),None)
+            if type(结局) is 转写结果:
+                return 结局
+            return 转写结果.从原始(结局)
         finally:#无论成败都摘除
-            注册['pending'].discard(完成)
+            自身.提供方表[标识]['在途'].discard(完成)
             完成.set()
+
+
+class 语音请求:
+    '调用方尚未套默认值的转写请求'
+    def __init__(自身,音频:object,提供方标识:str|None=None,语言:str|None=None):
+        '录音与可选选择'
+        自身.音频=音频
+        自身.提供方标识=提供方标识
+        自身.语言=语言
+
+
+class 语音规格:
+    '已经钉死提供方的转写规格'
+    def __init__(自身,提供方:语音提供方,音频:object,语言:str):
+        '提供方、录音与语言'
+        自身.提供方=提供方
+        自身.音频=音频
+        自身.语言=语言
+
+
+class 选择补丁:
+    '用户改过的偏好字段。缺席表示不改'
+    def __init__(自身,提供方标识:str|None=None,语言:str|None=None):
+        '可选提供方与语言'
+        自身.提供方标识=提供方标识
+        自身.语言=语言
+
 
 default=语音转写

@@ -1,10 +1,15 @@
 '流水线重试、请评审、候选评审人与变基'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import re
 from urllib.parse import quote
 from ...代码托管 import (
     托管失败,托管要登录,托管已变,托管找不到,托管不可用,托管被拒,成失败字典,
 )
 from ..支撑.网址 import 头像网址,核对项目,合并请求路径
+if 仅类型检查:
+    from ..提供方与接口.接口 import gitlab接口
 
 __all__=['重跑检查','请求评审','评审候选人','更新分支','评审人查询','设置评审人变更','再请评审变更','候选人查询']
 
@@ -34,7 +39,7 @@ __all__=['重跑检查','请求评审','评审候选人','更新分支','评审�
     '}'
 )
 
-def 重跑检查(接口,读取,引用,请求,信号=None):
+def 重跑检查(接口:gitlab接口,读取:可调用,引用:dict,请求:dict,信号:object=None)->dict|None:
     '头流水线失败且无在跑作业时重试'
     #头已经变了就是 stale；收集失败且没有在跑的流水线
     快照=读取()
@@ -73,7 +78,7 @@ def 重跑检查(接口,读取,引用,请求,信号=None):
             return 成失败字典(写出['failure'])
     return None
 
-def 请求评审(接口,引用,请求,信号=None):
+def 请求评审(接口:gitlab接口,引用:dict,请求:dict,信号:object=None)->dict|None:
     '追加评审人；已有的再请一次'
     #先读当前评审人；读不懂就失败
     评审表=请求.get('reviewers') or []
@@ -119,7 +124,7 @@ def 请求评审(接口,引用,请求,信号=None):
             return 成失败字典(再)
     return None
 
-def 评审候选人(接口,引用,查询,信号=None):
+def 评审候选人(接口:gitlab接口,引用:dict,查询:str,信号:object=None)->list|dict:
     '可请评审的账号，最多 20，不含作者'
     宿主=引用['repository']['host']
     变量={'path':核对项目(引用),'iid':str(引用['number']),'search':查询.strip()}
@@ -152,7 +157,7 @@ def 评审候选人(接口,引用,查询,信号=None):
             break
     return 结果
 
-def 更新分支(接口,引用,请求,信号=None):
+def 更新分支(接口:gitlab接口,引用:dict,请求:dict,信号:object=None)->dict|None:
     '只支持 rebase；头变了返回 stale'
     if 请求.get('method')!='rebase':
         return 成失败字典(托管被拒('GitLab 只能通过变基来更新合并请求的分支'))

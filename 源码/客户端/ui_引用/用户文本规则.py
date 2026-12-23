@@ -1,4 +1,5 @@
 '在原文里认出文件和文件夹，不读事实，也不做发现'
+from __future__ import annotations
 import re
 
 __all__=['文件引用规则','文件夹引用规则']
@@ -6,7 +7,7 @@ __all__=['文件引用规则','文件夹引用规则']
 令牌表达式=re.compile(r'(?<!\S)(@"[^"\n]+"|@[^\s]+)')#空白边界上的 @ 或 @"
 标点尾巴=re.compile(r'[.,;:!?，。；：！？]+$')#句末标点，引号路径不剥
 
-def 下一路径(文本,起点,文件夹):
+def 下一路径(文本:str,起点:int,文件夹:bool)->dict|None:
     '从起点起找下一个文件或目录引用'
     for 匹配 in 令牌表达式.finditer(文本,起点):
         令牌=匹配.group(0)
@@ -35,7 +36,7 @@ def 下一路径(文本,起点,文件夹):
         }
     return None
 
-def 匹配文件(文本,起点,读取上下文=None):
+def 匹配文件(文本:str,起点:int,读取上下文:object=None)->dict|None:
     '最近一条不带尾斜杠的文件引用。不读事实'
     候选=下一路径(文本,起点,False)
     if 候选 is None:
@@ -44,7 +45,7 @@ def 匹配文件(文本,起点,读取上下文=None):
     结果.update(候选)
     return 结果
 
-def 匹配文件夹(文本,起点,读取上下文=None):
+def 匹配文件夹(文本:str,起点:int,读取上下文:object=None)->dict|None:
     '最近一条带尾斜杠的目录引用。不读事实'
     候选=下一路径(文本,起点,True)
     if 候选 is None:

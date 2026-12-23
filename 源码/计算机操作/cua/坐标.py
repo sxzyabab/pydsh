@@ -1,4 +1,5 @@
 '把观察到的截图像素或整数比例换算成原生窗口点'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from .原生客户端 import 原生错误
 
@@ -24,7 +25,7 @@ class 计算机操作坐标:
         '每个应用程序句柄一张窗口表'
         自身._应用程序={}
 
-    def 观察(自身,应用程序句柄,窗口列表,窗口标识=None):
+    def 观察(自身,应用程序句柄:str,窗口列表:list,窗口标识:int|None=None):
         '窗口关闭或改变尺寸时让截图映射失效。省略窗口标识表示整份应用程序清单'
         先前=自身._应用程序.get(应用程序句柄)
         if 窗口标识 is None or 先前 is None:
@@ -43,7 +44,7 @@ class 计算机操作坐标:
                 当前[窗口['windowId']]=窗口帧(宽度,高度)
         自身._应用程序[应用程序句柄]=当前
 
-    def 截图(自身,应用程序句柄,窗口标识,边界,图像):
+    def 截图(自身,应用程序句柄:str,窗口标识:int,边界:dict,图像:dict):
         '把交给模型的那张图钉在原生窗口尺寸上'
         窗口帧表=自身._应用程序.get(应用程序句柄)
         if 窗口帧表 is None:
@@ -54,7 +55,7 @@ class 计算机操作坐标:
             窗口尺寸(图像['width'],图像['height']),
         )
 
-    def 参数(自身,请求):
+    def 参数(自身,请求:dict)->dict:
         '在发到原生之前把已准入的坐标换算一次，并去掉只给宿主用的坐标选项'
         参数=请求['params']
         原生=dict(参数)
@@ -67,7 +68,7 @@ class 计算机操作坐标:
         相对=参数.get('relative') is True
         if not 相对 and 窗口帧.截图 is None:
             raise 原生错误('使用绝对像素坐标之前请先截取新的截图')
-        def 换算(数值,轴):
+        def 换算(数值:int|float,轴:str)->int|float:
             '把一个轴从像素或千分比换成窗口点'
             图=窗口帧.截图
             if 轴=='width':

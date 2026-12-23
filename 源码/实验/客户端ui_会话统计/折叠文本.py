@@ -1,4 +1,5 @@
 '折叠前的文本与参数归整：截断、短路径、行差与工具提示'
+from __future__ import annotations
 import json
 import re
 
@@ -13,7 +14,7 @@ __all__=[
 代码模式名=re.compile(r'^run_?code$',re.I)
 
 
-def 截断(文本,上限):
+def 截断(文本:object,上限:int)->str|None:
     '收成一行，并限制长度'
     if not isinstance(文本,str):
         return None
@@ -25,7 +26,7 @@ def 截断(文本,上限):
     return 值[:上限-1]+'…'
 
 
-def 短路径(值):
+def 短路径(值:str|None)->str|None:
     '只留最后两段。完整路径对格子没有用'
     if 值 is None or 值=='':
         return None
@@ -35,7 +36,7 @@ def 短路径(值):
     return '/'.join(段[-2:])
 
 
-def 参数对象(原始):
+def 参数对象(原始:object)->dict|None:
     '工具参数收成字段表。代码模式可以是已经解析的对象'
     if isinstance(原始,dict):
         return 原始
@@ -50,7 +51,7 @@ def 参数对象(原始):
     return None
 
 
-def 有界文本(文本,上限):
+def 有界文本(文本:str,上限:int)->dict:
     '保留前若干字符，并标出是否被截'
     if 文本=='':
         return {'text':None,'truncated':False}
@@ -59,7 +60,7 @@ def 有界文本(文本,上限):
     return {'text':文本[:上限],'truncated':True}
 
 
-def 原始参数(原始):
+def 原始参数(原始:object)->str|None:
     '检查器用的参数文本。结构化的先收成字符串'
     if isinstance(原始,str):
         return 有界文本(原始,参数上限)['text']
@@ -71,7 +72,7 @@ def 原始参数(原始):
         return None
 
 
-def 行数(文本):
+def 行数(文本:str)->int:
     '空串是零行。末尾换行不再多算一行'
     if 文本=='':
         return 0
@@ -84,12 +85,12 @@ def 行数(文本):
     return 行
 
 
-def 取格(值列,下标):
+def 取格(值列:list,下标:int)->int:
     '下标由外层循环保证'
     return 值列[下标]
 
 
-def 公共子序列长度(左,右):
+def 公共子序列长度(左:list,右:list)->int:
     '最长公共子序列的长度。一行滚动，两侧不超过四百行'
     宽=len(右)+1
     上一=[0]*宽
@@ -114,7 +115,7 @@ def 公共子序列长度(左,右):
     return 取格(上一,len(右))
 
 
-def 行差(之前,之后):
+def 行差(之前:str,之后:str)->dict:
     '一次替换真正增加和删除的行'
     左=[] if 之前=='' else 之前.split('\n')
     右=[] if 之后=='' else 之后.split('\n')
@@ -131,7 +132,7 @@ def 行差(之前,之后):
     return {'added':len(右)-公共,'removed':len(左)-公共}
 
 
-def 挑选(参数,键列):
+def 挑选(参数:dict,键列:tuple)->str|None:
     '按键顺序取第一个字符串'
     for 字段名 in 键列:
         字段值=参数.get(字段名)
@@ -140,7 +141,7 @@ def 挑选(参数,键列):
     return None
 
 
-def 编辑增量(名称,原始):
+def 编辑增量(名称:object,原始:object)->dict|None:
     '编辑或写入的行差。这种工具没有该度量时为空'
     if 名称 not in ('edit','write','apply_patch'):
         return None
@@ -170,7 +171,7 @@ def 编辑增量(名称,原始):
     }
 
 
-def 挑非空(参数,键列):
+def 挑非空(参数:dict,键列:tuple)->str|None:
     '按键顺序取第一个非空白字符串'
     for 字段名 in 键列:
         字段值=参数.get(字段名)
@@ -179,7 +180,7 @@ def 挑非空(参数,键列):
     return None
 
 
-def 工具提示(名称,原始):
+def 工具提示(名称:object,原始:object)->str|None:
     '短说明：文件、模式、命令，或第一个值得点名的参数'
     参数=参数对象(原始)
     if 参数 is None:
@@ -216,12 +217,12 @@ def 工具提示(名称,原始):
     return 截断(挑非空(参数,('description','query','path','file_path','provider','method','name')),30)
 
 
-def 是代码模式(名称):
+def 是代码模式(名称:object)->bool:
     '这个名字是不是代码模式的运行器'
     return isinstance(名称,str) and 代码模式名.search(名称) is not None
 
 
-def 调用参数(名称,原始):
+def 调用参数(名称:object,原始:object)->dict:
     '原生调用和代码模式派发共用的参数字段'
     增量=编辑增量(名称,原始)
     if 增量 is None:

@@ -1,4 +1,5 @@
 '在应用中打开的应用目录：按平台声明、按顺序尝试的启动器来源'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 
 __all__=[
@@ -15,7 +16,7 @@ class 启动器:
     环境:object=None
     隐藏窗口:object=None
 
-    def 组字典(自身):
+    def 转字典(自身)->dict:
         '穷尽失败时按原键组回'
         结果={'kind':自身.种类}
         if 自身.种类=='argv':
@@ -46,7 +47,7 @@ class 定位器:
     启动:object=None
     需要桌面:bool=False
 
-    def 组字典(自身):
+    def 转字典(自身)->dict:
         '穷尽失败时按原键组回'
         结果={'kind':自身.种类}
         if 自身.种类=='app':
@@ -73,7 +74,7 @@ class 定位器:
             结果['relativeLauncher']=自身.相对启动器
             结果['args']=自身.参数
         elif 自身.种类=='fixed':
-            结果['launch']=None if 自身.启动 is None else 自身.启动.组字典()
+            结果['launch']=None if 自身.启动 is None else 自身.启动.转字典()
             结果['iconPath']=自身.图标路径
         elif 自身.种类=='desktop':
             结果['desktopId']=自身.桌面标识
@@ -96,31 +97,31 @@ class 应用条目:
 
 路径令牌='{path}'#工作区路径占位
 
-def 苹果应用(*文件系统名):
+def 苹果应用(*文件系统名:object)->平台规格:
     '在 /Applications 和 ~/Applications 里查找这些 bundle'
     return 平台规格((定位器('app',文件系统名=文件系统名),))#只有应用包定位
 
-def 规格(*定位器列):
+def 规格(*定位器列:object)->平台规格:
     '由定位器链构成、不带桌面图标标识的平台规格'
     return 平台规格(tuple(定位器列))#按书写顺序尝试
 
-def 桌面规格(桌面标识,*定位器列):
+def 桌面规格(桌面标识:object,*定位器列:object)->平台规格:
     '定位器链，加上拥有图标的 Linux desktop 标识'
     return 平台规格(tuple(定位器列),桌面标识)#图标走 Icon=
 
-def 命令行(名称,*参数):
+def 命令行(名称:object,*参数:object)->定位器:
     '进程内解析 PATH 名，再启动解析到的可执行文件'
     return 定位器('cli',名称=名称,参数=参数)#裸名，不是 shell 字符串
 
-def 文件(候选列表,*参数):
+def 文件(候选列表:object,*参数:object)->定位器:
     '取第一个存在的展开候选文件'
     return 定位器('file',候选=tuple(候选列表),参数=参数)#模板按书写顺序
 
-def 应用路径(可执行名,*参数):
+def 应用路径(可执行名:object,*参数:object)->定位器:
     '读 Windows App Paths 里这个已注册可执行名'
     return 定位器('app-paths',可执行名=可执行名,参数=参数)#注册表键名
 
-def 安装记录(显示名前缀,相对启动器=None,*参数):
+def 安装记录(显示名前缀:object,相对启动器:object=None,*参数:object)->定位器:
     '读 Windows Uninstall 记录，并核验它指向的可执行文件'
     if 相对启动器 is None:#没写就改看 DisplayIcon
         return 定位器('install-record',显示名前缀=显示名前缀,参数=参数)
@@ -129,7 +130,7 @@ def 安装记录(显示名前缀,相对启动器=None,*参数):
         相对启动器=相对启动器,带相对启动器=True,
     )#InstallLocation 下的相对路径
 
-def jetbrains产品(标识,产品名,命令行名,窗口可执行,苹果名列表):
+def jetbrains产品(标识:str,产品名:str,命令行名:str,窗口可执行:str,苹果名列表:tuple)->应用条目:
     'JetBrains：macOS 用 bundle 名，Windows 用版本目录或卸载记录，Linux 用 PATH 或 Toolbox 脚本'
     return 应用条目(标识,{
         'darwin':苹果应用(*苹果名列表),#直接下载和 Toolbox 的拼写

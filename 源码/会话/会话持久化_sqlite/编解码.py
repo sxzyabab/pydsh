@@ -1,4 +1,5 @@
 '把库里存的头与事件还原成逻辑会话。校验留在这里，收养由上层做'
+from __future__ import annotations
 import json
 from ...内核.会话 import 会话格式版本,会话头字段
 from ...内核.会话 import 会话事件信封字段
@@ -14,12 +15,12 @@ __all__=['解码头','物化创建头','解码事件','建头文本']
 必需头字段=('version','id','createdAt','isSeeded')#缺一个就是坏头。全允许集合见 会话头字段
 
 
-def _是否整数(值):
+def _是否整数(值:object)->bool:
     '非布尔的整数'
     return (not isinstance(值,bool)) and isinstance(值,int)
 
 
-def 解码头(值,标识):
+def 解码头(值:object,标识:object)->dict:
     '把库里解析出的头还原成会话头。字段不认识或类型不对就报损坏'
     if not isinstance(值,dict):
         raise 会话持久化损坏错误(f'会话 {标识!r} 的 SQLite 头不是对象')
@@ -65,25 +66,27 @@ def 解码头(值,标识):
     return 结果
 
 
-def 物化创建头(会话头,继承事件数=None):
+def 物化创建头(会话头:dict,继承事件数:int|None=None)->dict:
     '创建或导入前把头规整好。已播种会话必须给继承条数，未播种必须为 0'
-    if 会话头.get('isSeeded') and 继承事件数 is None:
+    已播种='isSeeded' in 会话头 and 会话头['isSeeded']
+    if 已播种 and 继承事件数 is None:
         raise 持久化错误('已播种的会话头必须给出继承事件数')
-    if (not 会话头.get('isSeeded')) and 继承事件数 not in (None,0):
+    if (not 已播种) and 继承事件数 not in (None,0):
         raise 持久化错误('未播种的会话头继承事件数必须为 0')
     try:
         快照=快照json值(会话头)#深快照，之后写进库的就是这份
     except ValueError:
         raise 持久化错误('会话头无法无损 JSON 序列化') from None
-    return 解码头(快照,快照.get('id'))#与读回来的头走同一套字段校验
+    标识=快照['id'] if 'id' in 快照 else None
+    return 解码头(快照,标识)#与读回来的头走同一套字段校验
 
 
-def 建头文本(会话头):
+def 建头文本(会话头:dict)->str:
     '把会话头编成库里存的 JSON 文本'
     return json.dumps(会话头,ensure_ascii=False,separators=(',',':'),sort_keys=True)
 
 
-def 解码事件(值,标识,序号):
+def 解码事件(值:object,标识:str,序号:int)->dict:
     '把库里解析出的事件还原成逻辑事件。词汇门由上层过'
     if not isinstance(值,dict):
         raise 会话持久化损坏错误(f'会话 {标识!r} 的第 {序号} 条事件不是对象')

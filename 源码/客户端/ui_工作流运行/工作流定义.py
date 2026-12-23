@@ -1,9 +1,10 @@
 '把 tool-workflow 事件折成一个持久的 workflow-run 聊天节点'
+from __future__ import annotations
 from .异常 import 工作流运行错误
 
 __all__=['工作流运行定义']
 
-def 匹配(事件):
+def 匹配(事件:dict)->dict|None:
     'run-start 开节点，同一 runId 的后续事件更新'
     类型=事件['type']
     if 类型=='tool-workflow/run-start':
@@ -12,14 +13,14 @@ def 匹配(事件):
         return {'id':str(事件['data']['runId']),'role':'update'}
     return None
 
-def 起始(上下文,匹配结果,读取=None):
+def 起始(上下文:object,匹配结果:dict,读取:object=None)->dict:
     '开节点必须是 tool-workflow/run-start'
     事件=匹配结果['event']
     if 事件['type']!='tool-workflow/run-start':
         raise 工作流运行错误('workflow-run start requires tool-workflow/run-start')
     return {'name':事件['data']['name'],'members':[]}#还没有成员
 
-def 更新(上下文,匹配结果):
+def 更新(上下文:dict,匹配结果:dict)->dict:
     '未知类型保持原状态'
     事件=匹配结果['event']
     状态=上下文['state']
@@ -54,7 +55,7 @@ def 更新(上下文,匹配结果):
         return 新状态
     return 状态
 
-def 建视图节点(上下文):
+def 建视图节点(上下文:dict)->dict|None:
     '还没有起始就不发表。阶段按第一次出现的顺序分组'
     if 'start' not in 上下文 or 上下文['start'] is None:
         return None

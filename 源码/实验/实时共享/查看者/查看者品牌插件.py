@@ -1,4 +1,7 @@
 '查看页的侧栏品牌。标记仍是鱼标，名称链回分享目录'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import re
 from pywebbridge.元素 import a,span
 from ....客户端.ui_基础界面组件 import 鱼形画稿 as 鱼标
@@ -8,6 +11,8 @@ from ..所有者身份 import 获取身份主体标签
 from ..分享选项 import 获取文案
 from .查看者状态 import 查看者变了
 from .样式_查看者品牌 import 样式模块,所有样式
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 __all__=['查看者品牌插件','查看者品牌优先级','查看者品牌标记','查看者品牌名称']
 
@@ -19,7 +24,7 @@ class 查看者品牌插件:
     '品牌座位登记在官方品牌下面，盖住它'
     依赖=['slots']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -28,11 +33,11 @@ class 查看者品牌插件:
         上下文=自身.上下文
         查看者页=上下文.get('liveshareViewerPage',False)
 
-        def 注入(*位置参数):
+        def 注入(*位置参数:object)->dict:
             '这一页的查看状态'
             return {'查看者':查看者页}
 
-        def 装名称():
+        def 装名称()->可调用:
             '标记和名称一起登记'
             卸标记=上下文.slots.register({
                 'name':'sidebar.brand.mark','priority':查看者品牌优先级,
@@ -51,7 +56,7 @@ class 查看者品牌插件:
 
             return 卸下
 
-        def 登记():
+        def 登记()->object:
             '名称槽跟着标记槽'
             return 上下文.slots.inject('sidebar.brand.name',装名称)
 
@@ -64,7 +69,7 @@ class 查看者品牌标记(组件):
     '侧栏标记用发出的鱼标。鱼标本身只描述一次'
     __样式表__=所有样式
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '按份额里的尺寸画鱼标'
         边长=自身.属性.get('size')
         if 边长 is None:
@@ -78,7 +83,7 @@ class 查看者品牌名称(组件):
     必需份额=('查看者',)
     __监听事件__=(查看者变了,)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '按这一轮份额与事实算出链接、提示和两行字'
         #窗口上的查看者目标给出基路径
         属性=自身.属性

@@ -1,13 +1,16 @@
 '一张提供方卡片：只写密钥，自定义区里是地址、协议和模型目录'
+from __future__ import annotations
 import copy
-from pywebbridge.元素 import div
+from typing import TYPE_CHECKING as 仅类型检查
+if 仅类型检查:
+    from .模型表行 import 校验结果
 from ..ui_基础界面组件 import 组件
-from .模型设置规格 import 读提供方编辑器规格
-from .DeepSeek模型编辑器 import 模型目录编辑,模型草稿表,校验DeepSeek模型
+from .模型设置规格 import 提供方编辑器规格
+from .模型表行 import 模型草稿
+from .DeepSeek模型编辑器 import 模型目录编辑
 from .模型列表编辑器组件 import 模型列表编辑
 from .模型列表编辑器渲染 import 候选对话框
-from .模型推理强度 import 校验推理强度
-from .存储 import 推理档位选项
+from .存储 import 设置模式选项
 from .提供方编辑器渲染 import 提供方编辑器渲染
 from .提供方编辑器交互 import 提供方编辑器交互
 from .编辑器页脚 import 模型分区样式
@@ -19,10 +22,10 @@ class 提供方编辑器(提供方编辑器渲染,提供方编辑器交互,组�
     '一张提供方卡片：只写密钥，自定义区里是地址、协议和模型目录'
     __样式表__=模型分区样式
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '按份额初始化草稿，再留给本地状态'
         super().__init__(属性)
-        自身.规格=读提供方编辑器规格(自身.属性)
+        自身.规格=提供方编辑器规格.从原始(自身.属性)
         自身.草稿={}
         自身.已提交原稿=None
         自身.期望修订=None
@@ -54,9 +57,9 @@ class 提供方编辑器(提供方编辑器渲染,提供方编辑器交互,组�
         if type(子树) is dict:
             自身.草稿=copy.deepcopy(子树)
 
-    def 重读规格(自身):
+    def 重读规格(自身)->提供方编辑器规格:
         '份额换了就重读。打开身份变了，草稿跟着重开'
-        自身.规格=读提供方编辑器规格(自身.属性)
+        自身.规格=提供方编辑器规格.从原始(自身.属性)
         名字=None
         if 自身.规格.命名空间 is not None:
             名字=自身.规格.命名空间.名字
@@ -65,17 +68,17 @@ class 提供方编辑器(提供方编辑器渲染,提供方编辑器交互,组�
             自身.初始化草稿()
         return 自身.规格
 
-    def 候选层(自身):
+    def 候选层(自身)->object:
         '候选对话框长在这张卡的描述树里。候选的勾选要跟着卡片一起换，不能交给子件'
         if 自身.列表 is None:
             return None
         return 候选对话框(自身.列表)
 
-    def 禁用(自身,规格):
+    def 禁用(自身,规格:提供方编辑器规格)->bool:
         '这一轮能不能改'
         return 规格.只读 or 自身.忙
 
-    def 字符串于(自身,记录,键名):
+    def 字符串于(自身,记录:object,键名:str)->str|None:
         '空白视作没有这个字段'
         if 记录 is None or 自身.规格.模式 is None:
             return None
@@ -84,14 +87,14 @@ class 提供方编辑器(提供方编辑器渲染,提供方编辑器交互,组�
             return 取值
         return None
 
-    def 回退值(自身,规格):
+    def 回退值(自身,规格:提供方编辑器规格)->object:
         '命名空间里合并后的有效值'
         if 规格.模式 is None or 规格.命名空间 is None:
             return None
         return 规格.模式.取路径(规格.命名空间.设置值,规格.设置路径)
 
-    def 模型行(自身,规格):
-        '这一轮要在目录里显示的模型数组'
+    def 模型行(自身,规格:提供方编辑器规格)->模型草稿:
+        '这一轮要在目录里显示的模型草稿'
         已覆盖=规格.模式.有路径(自身.草稿,['models'])
         自定义模型=规格.模式.取路径(自身.草稿,['models'])
         钉住=规格.模式.取路径(
@@ -105,13 +108,13 @@ class 提供方编辑器(提供方编辑器渲染,提供方编辑器交互,组�
                 元=模型节点['meta']
                 if type(元) is dict and 'default' in 元:
                     继承=元['default']
-        return 模型草稿表(自定义模型 if 已覆盖 else 继承)
+        return 模型草稿.从原始(自定义模型 if 已覆盖 else 继承)
 
-    def 模型已覆盖(自身,规格):
+    def 模型已覆盖(自身,规格:提供方编辑器规格)->bool:
         '用户层有没有自己的模型数组'
         return 规格.模式.有路径(自身.草稿,['models'])
 
-    def 容量默认(自身,规格,键名):
+    def 容量默认(自身,规格:提供方编辑器规格,键名:str)->object:
         '目录占位用的那一个继承值。布尔不是容量'
         回退=自身.回退值(规格)
         值=规格.模式.取路径(回退,[键名])
@@ -119,27 +122,28 @@ class 提供方编辑器(提供方编辑器渲染,提供方编辑器交互,组�
             return None
         return 值
 
-    def 校验模型(自身,模型值):
+    def 校验模型(自身,模型值:object)->校验结果|None:
         '目录行，以及手写路由才检查的推理档位'
-        错=校验DeepSeek模型(模型值)
+        草稿=模型草稿.从原始(模型值)
+        错=草稿.校验()
         if 错 is not None:
             return 错
         规格=自身.规格
         if 规格.命名空间 is None or 规格.模式 is None:
             return None
         if 规格.命名空间.名字=='llm-pi-ai' and 规格.声明 is True:
-            档=推理档位选项(规格.命名空间,规格.模式)
+            档=设置模式选项.推理档位(规格.命名空间,规格.模式)
             if len(档)>0:
-                return 校验推理强度(模型值)
+                return 草稿.校验推理档位()
         return None
 
-    def 目录描述(自身,规格,布局):
+    def 目录描述(自身,规格:提供方编辑器规格,布局:str)->object:
         '目录是这张卡里的一段描述，整块随卡片一起换'
         if 布局=='deepseek':
             if 自身.目录 is None:
                 自身.目录=模型目录编辑(自身.刷新)
             return 自身.目录.新建目录节({
-                'models':自身.模型行(规格),
+                'models':自身.模型行(规格).成列表(),
                 'overridden':自身.模型已覆盖(规格),
                 'disabled':自身.禁用(规格),
                 'onChange':自身.改模型,
@@ -153,7 +157,7 @@ class 提供方编辑器(提供方编辑器渲染,提供方编辑器交互,组�
             return 自身.列表.新建列表节(自身.计算列表属性(规格))
         return None
 
-    def 计算列表属性(自身,规格):
+    def 计算列表属性(自身,规格:提供方编辑器规格)->dict:
         'pi-ai 目录这一轮的份额'
         回退=自身.回退值(规格)
         探询基址=自身.字符串于(自身.草稿,'baseURL')
@@ -175,12 +179,12 @@ class 提供方编辑器(提供方编辑器渲染,提供方编辑器交互,组�
             探询['apiKey']=密钥值
         默认输入=规格.模式.取路径(回退,['defaultInput'])
         return {
-            'models':自身.模型行(规格),
+            'models':自身.模型行(规格).成列表(),
             'overridden':自身.模型已覆盖(规格),
             'disabled':自身.禁用(规格),
             'onChange':自身.改模型,
             'onReset':自身.重置模型,
-            'reasoningLevels':推理档位选项(规格.命名空间,规格.模式)
+            'reasoningLevels':设置模式选项.推理档位(规格.命名空间,规格.模式)
                 if 规格.声明 is True else (),
             'defaultInput':默认输入 if type(默认输入) is list else None,
             'catalogProvider':None if 规格.声明 is True else 规格.提供方,

@@ -1,10 +1,11 @@
 '''一条助手消息上的赞和踩。
 已记下的评分再点一次就撤回，其余打开反馈对话框。
 '''
+from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,span
-from ..ui_基础界面组件 import 描边图标
+from ..ui_基础界面组件 import 描边图标工具
 from ..ui_基础界面组件 import 组件
 from .控制器 import 反馈变了
 from .样式_反馈动作 import 样式模块,所有样式
@@ -29,7 +30,7 @@ class 反馈动作规格:
     打开对话框:可调用
 
 
-def 读反馈动作规格(属性):
+def 读反馈动作规格(属性:object)->反馈动作规格:
     '''外部份额只在这里读一次。
     属性不是 dict 时抛 TypeError。
     messageId、反馈控制器、ensure、current、retract、openDialog
@@ -74,7 +75,7 @@ class 消息反馈动作(组件):
     )
     __监听事件__=(反馈变了,)#整份反馈视图换了就重算这一条的评分
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只留本地交互状态，并读一次份额'
         super().__init__(属性)
         自身.规格=读反馈动作规格(自身.属性)
@@ -82,7 +83,7 @@ class 消息反馈动作(组件):
         自身.失败=None
         自身.已播种=False
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '赞、踩，以及加载失败或这一次动作的失败。动作条不占布局，和行动作排在同一行'
         自身.规格=读反馈动作规格(自身.属性)
         条目,加载失败=自身.取这条()
@@ -104,7 +105,7 @@ class 消息反馈动作(组件):
             },失败文))
         return span({'style':'display:contents'},*子)
 
-    def 取这条(自身):
+    def 取这条(自身)->tuple:
         '一次读出这一条消息的已提交项，以及列表是不是加载失败'
         消息标识=自身.规格.消息标识
         视图=自身.规格.读取反馈()
@@ -112,17 +113,17 @@ class 消息反馈动作(组件):
         条目=表[消息标识] if 消息标识 in 表 else None
         return (条目,视图.状态=='error')
 
-    def 画按钮(自身,文字,按下,点下,是赞):
+    def 画按钮(自身,文字:str,按下:bool,点下:可调用,是赞:bool)->object:
         '一颗评分按钮。按下时用填色字形，标签同时作原生悬停提示'
         路径=赞路径 if 是赞 else 踩路径
         if 按下:
-            图=描边图标(
+            图=描边图标工具.描边图标(
                 {},
                 '0 0 16 16',
                 [{'d':路径,'fill':'currentColor','stroke':'currentColor'}],
             )
         else:
-            图=描边图标({},'0 0 16 16',[路径])
+            图=描边图标工具.描边图标({},'0 0 16 16',[路径])
         属性={
             'type':'button',
             'class':'action',
@@ -139,14 +140,14 @@ class 消息反馈动作(组件):
             属性['data-active']='true'
         return button(属性,图)
 
-    def 播种(自身,_事件=None):
+    def 播种(自身,_事件:object=None):
         '第一次悬停或聚焦才读这一场的反馈'
         if 自身.已播种:
             return
         自身.已播种=True
         自身.规格.确保加载反馈()
 
-    def 选择(自身,下一评价):
+    def 选择(自身,下一评价:str):
         '先读已存评分。对得上就撤回，否则打开对话框'
         规格=自身.规格
         自身.进行中=True
@@ -169,10 +170,10 @@ class 消息反馈动作(组件):
                 自身.失败='反馈保存失败'
         自身.刷新()
 
-    def 选赞(自身,_事件=None):
+    def 选赞(自身,_事件:object=None):
         '点赞这一条'
         自身.选择('positive')
 
-    def 选踩(自身,_事件=None):
+    def 选踩(自身,_事件:object=None):
         '点踩这一条'
         自身.选择('negative')

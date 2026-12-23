@@ -4,6 +4,7 @@
 标题、段落与列表项各成一行，强调、链接与行内代码只留文字。
 上游用 mdast 解析器，本仓库没有 Markdown 语法后端，所以这里是对同一套规则的直译。
 '''
+from __future__ import annotations
 import re
 
 __all__=['语音文本']
@@ -32,7 +33,7 @@ __all__=['语音文本']
 空白行内=re.compile(r'[ \t]+')#同一行里的多个空白压成一个
 
 
-def _切代码(行):
+def _切代码(行:str)->list:
     '一行里的行内代码切成「是代码」与「不是代码」两种片段'
     片段=[]
     上次=0
@@ -44,7 +45,7 @@ def _切代码(行):
     return 片段
 
 
-def _读公式(匹配):
+def _读公式(匹配:object)->str:
     '短的行内公式按字面读，长的与块公式都不读'
     内容=匹配.group(1)
     if 内容 is None or len(内容)>内联公式上限:
@@ -52,7 +53,7 @@ def _读公式(匹配):
     return 内容
 
 
-def _去标记(片段):
+def _去标记(片段:str)->str:
     '一段非代码文字里，去掉一切不读出声的标记'
     文本=图片.sub('',片段)
     文本=行内公式.sub(_读公式,文本)
@@ -65,7 +66,7 @@ def _去标记(片段):
     return 空白行内.sub(' ',文本)
 
 
-def _成行(行):
+def _成行(行:str)->str:
     '一行 Markdown 收成一句可读的话；行内代码里的标记原样留着'
     出=[]
     for 是代码,片段 in _切代码(行):
@@ -76,7 +77,7 @@ def _成行(行):
     return ''.join(出).strip()
 
 
-def _去围栏(行表):
+def _去围栏(行表:list)->list:
     '围栏代码块整块丢掉，围栏行本身也不读'
     结果=[]
     围栏=None#围栏用的字符，None 表示不在围栏里
@@ -92,7 +93,7 @@ def _去围栏(行表):
     return 结果
 
 
-def _去表格(行表):
+def _去表格(行表:list)->list:
     '表格整块丢掉：表头、分隔行与随后的竖线行'
     结果=[]
     序号=0
@@ -111,7 +112,7 @@ def _去表格(行表):
     return 结果
 
 
-def 语音文本(markdown):
+def 语音文本(markdown:object)->str:
     '把回复 Markdown 压成一行一块的纯文本；没有可读正文时是空串'
     源='' if markdown is None else str(markdown)
     行表=_去围栏(块公式.sub('',源).split('\n'))

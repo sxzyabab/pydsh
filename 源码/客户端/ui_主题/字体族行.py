@@ -1,4 +1,5 @@
 '一个角色的字体列表。失焦或回车后规范化再写入，空串恢复内置栈'
+from __future__ import annotations
 from pywebbridge.元素 import div
 from ..ui_基础界面组件 import 受控输入规格,受控输入
 from ..ui_基础界面组件 import 组件
@@ -21,12 +22,12 @@ class 字体族行(组件):
     必需份额=('字体','role','setFontFamily')
     __监听事件__=(字体设置变了,)
 
-    def 读当前(自身):
+    def 读当前(自身)->str:
         '这一行要显示的已存字体列表'
         角色=自身.属性['role']
         return 自身.属性['字体'].读快照().字体族表[角色]
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '左侧标题说明，右侧输入框'
         角色=自身.属性['role']
         if 角色=='code':
@@ -61,13 +62,13 @@ class 字体族行(组件):
             ),
         )
 
-    def 失焦(自身,事件):
+    def 失焦(自身,事件:object):
         '规范化后写入。空串恢复内置栈'
         输入框=事件.currentTarget
         输入框.value=规范化字体族(输入框.value)
         自身.属性['setFontFamily'](输入框.value)
 
-    def 按下(自身,事件):
+    def 按下(自身,事件:object):
         '组合输入不提交；回车让输入框失焦'
         if 事件.isComposing or 事件.keyCode==229:
             return

@@ -1,6 +1,7 @@
 '把新产出的会话日志与磁盘夹具对齐：消息身份、易变字段与打包成员时间'
+from __future__ import annotations
 import json
-from ...内核.会话 import 是否可进表面类型
+from ...内核.会话 import 表面查询工具
 from .归一化 import (
     提取快照溢出路径,归一化会话日志,
 )
@@ -16,7 +17,7 @@ __all__=[
     '收集归一化字符串映射','构建归一化字符串映射','稳定刷新日志',
 ]
 
-def 完整消息(值):
+def 完整消息(值:object)->dict|None:
     '收窄为 fixture 保留的完整已识别消息形状'
     if not isinstance(值,dict):
         return None
@@ -26,10 +27,10 @@ def 完整消息(值):
         return None
     return 值
 
-def 表面事件消息(记录):
+def 表面事件消息(记录:dict)->dict|None:
     '返回一个表面事件携带的完整已识别消息'
     类型=记录.get('type')
-    if not isinstance(类型,str) or not 是否可进表面类型(类型):
+    if not isinstance(类型,str) or not 表面查询工具.是否可进表面类型(类型):
         return None
     数据=记录.get('data')
     if not isinstance(数据,dict):
@@ -42,7 +43,7 @@ def 表面事件消息(记录):
         raise 会话快照错误(f'acp-snapshot：不支持的表面事件类型 "{类型}"')
     return 完整消息(消息)
 
-def 列出记录消息(记录):
+def 列出记录消息(记录:dict)->list:
     '返回一个持久记录结构上拥有的完整消息身份'
     表面=表面事件消息(记录)
     if 表面 is not None:
@@ -56,7 +57,7 @@ def 列出记录消息(记录):
             结果.append(消息)
     return 结果
 
-def 规范JSON(值):
+def 规范JSON(值:object)->str:
     '按值而非插入顺序序列化'
     if isinstance(值,list):
         return '['+','.join(规范JSON(项) for 项 in 值)+']'
@@ -64,7 +65,7 @@ def 规范JSON(值):
         return '{'+','.join(f'{json.dumps(键,ensure_ascii=False)}:{规范JSON(值[键])}' for 键 in sorted(值))+'}'
     return json.dumps(值,ensure_ascii=False)
 
-def 唯一消息标识(日志列表):
+def 唯一消息标识(日志列表:list)->dict:
     '索引 ID 与指纹相互唯一的无身份消息值'
     指纹按标识={}
     标识按指纹={}
@@ -86,7 +87,7 @@ def 唯一消息标识(日志列表):
         唯一[指纹]=标识
     return 唯一
 
-def 夹具消息标识替换(日志列表,夹具列表):
+def 夹具消息标识替换(日志列表:list,夹具列表:list)->dict:
     '跨场景把这次产出的日志和磁盘夹具对齐，匹配没变过的完整消息'
     新产标识对照=唯一消息标识(日志列表)
     夹具标识对照=唯一消息标识(夹具列表)
@@ -98,14 +99,14 @@ def 夹具消息标识替换(日志列表,夹具列表):
         替换[新标识]=旧标识
     return 替换
 
-def 应用字面替换(内容,替换列表):
+def 应用字面替换(内容:str,替换列表:list)->str:
     '应用字面 fixture 替换，不改其他新产出的值'
     稳定=内容
     for 项 in 替换列表:
         稳定=稳定.replace(项['from'],项['to'])
     return 稳定
 
-def 应用夹具消息标识(内容,替换):
+def 应用夹具消息标识(内容:str,替换:dict)->str:
     '仅重写已校验持久消息 ID 字段'
     行列表=[]
     for 行 in 内容.split('\n'):
@@ -123,12 +124,12 @@ def 应用夹具消息标识(内容,替换):
         行列表.append(json.dumps(记录,ensure_ascii=False,separators=(',',':')) if 改 else 行)
     return '\n'.join(行列表)
 
-def 稳定夹具消息标识(日志列表,夹具列表):
+def 稳定夹具消息标识(日志列表:list,夹具列表:list)->list:
     '把已提交 UUID 带入这次产出的会话 fixture 里未变、无歧义的消息'
     替换=夹具消息标识替换(日志列表,夹具列表)
     return [应用夹具消息标识(日志,替换) for 日志 in 日志列表]
 
-def 列出打包纪元毫秒(记录):
+def 列出打包纪元毫秒(记录:dict)->list|None:
     '一个打包行的成员时间，或普通记录为 None'
     if 记录.get('type') not in 打包块行类型:
         return None
@@ -139,7 +140,7 @@ def 列出打包纪元毫秒(记录):
         纪元毫秒列表.append(纪元毫秒列表[-1]+间隙值)
     return 纪元毫秒列表
 
-def 展开逻辑记录(记录列表):
+def 展开逻辑记录(记录列表:list)->list:
     '展开打包计时信封，使刷新对齐跟随逻辑事件而非物理行'
     结果=[]
     for 记录 in 记录列表:
@@ -151,7 +152,7 @@ def 展开逻辑记录(记录列表):
                 结果.append({'type':'assistant/chunk','time':时间})
     return 结果
 
-def 未知工具调用标识(原始日志):
+def 未知工具调用标识(原始日志:str)->list:
     '找到结构化结果报告 UNKNOWN_TOOL 的工具调用'
     结果=[]
     for 记录 in 解析JSONL记录(原始日志):
@@ -169,7 +170,7 @@ def 未知工具调用标识(原始日志):
         结果.append(调用 if isinstance(调用,str) else '<missing callId>')
     return 结果
 
-def 刷新夹具替换(日志列表,夹具列表):
+def 刷新夹具替换(日志列表:list,夹具列表:list)->list:
     '为每日志会话 id、cwd 与溢出路径构建刷新回写替换'
     替换=[]
     for 索引,日志 in enumerate(日志列表):
@@ -191,7 +192,7 @@ def 刷新夹具替换(日志列表,夹具列表):
                 替换.append({'from':新产溢出,'to':夹具溢出})
     return 替换
 
-def 保留夹具易变(新产记录,夹具记录):
+def 保留夹具易变(新产记录:dict,夹具记录:dict|None):
     '把夹具记录里的易变字段抄进这次的新产记录'
     if 夹具记录 is None or 夹具记录.get('type')!=新产记录.get('type'):
         return
@@ -209,7 +210,7 @@ def 保留夹具易变(新产记录,夹具记录):
     if isinstance(数据,dict) and isinstance(夹具数据,dict) and 'durationMs' in 数据 and 'durationMs' in 夹具数据:
         数据['durationMs']=夹具数据['durationMs']
 
-def 保留打包成员时间(记录,夹具成员列表):
+def 保留打包成员时间(记录:dict,夹具成员列表:list):
     '把逻辑成员时间带入这次产出的打包行，同时不碰其片段数组'
     if 记录.get('type') not in 打包块行类型:
         return
@@ -235,7 +236,7 @@ def 保留打包成员时间(记录,夹具成员列表):
         return
     数据['dt']=间隙
 
-def 保留归一化易变(新产节点,夹具节点,归一新产,归一夹具,字符串映射):
+def 保留归一化易变(新产节点:object,夹具节点:object,归一新产:object,归一夹具:object,字符串映射:dict)->object:
     '归一化之后和这次产出相同的叶子，改回夹具里的原文'
     if isinstance(新产节点,list) and isinstance(夹具节点,list) and isinstance(归一新产,list) and isinstance(归一夹具,list):
         if len(新产节点)!=len(夹具节点) or len(新产节点)!=len(归一新产) or len(新产节点)!=len(归一夹具):
@@ -254,11 +255,11 @@ def 保留归一化易变(新产节点,夹具节点,归一新产,归一夹具,�
         return 夹具节点 if 字符串映射.get(键)==夹具节点 else 新产节点
     return 夹具节点 if 归一新产 is 归一夹具 or 归一新产==归一夹具 else 新产节点
 
-def 归一化刷新记录(记录,上下文):
+def 归一化刷新记录(记录:dict,上下文:dict)->dict:
     '用 fixture 比较同一契约归一化一条对齐记录'
     return json.loads(归一化会话日志(json.dumps(记录,ensure_ascii=False)+'\n',上下文))
 
-def 收集归一化字符串映射(新产节点,夹具节点,归一新产,归一夹具,排除字符串,正向,反向):
+def 收集归一化字符串映射(新产节点:object,夹具节点:object,归一新产:object,归一夹具:object,排除字符串:set,正向:dict,反向:dict)->bool:
     '把归一化等价字符串替换加入双射'
     # 数组和对象按位往下走。长度对不齐时以新产节点为准
     if isinstance(新产节点,list) and isinstance(夹具节点,list) and isinstance(归一新产,list) and isinstance(归一夹具,list):
@@ -294,7 +295,7 @@ def 收集归一化字符串映射(新产节点,夹具节点,归一新产,归一
     反向[夹具映射键]=新产节点
     return True
 
-def 构建归一化字符串映射(记录列表,新产记录列表,夹具记录列表,新产日志上下文,夹具日志上下文):
+def 构建归一化字符串映射(记录列表:list,新产记录列表:list,夹具记录列表:list,新产日志上下文:dict,夹具日志上下文:dict)->dict|None:
     '为归一化等价字符串构建日志级双射'
     排除=set()
     for 记录 in [*新产记录列表,*夹具记录列表]:
@@ -325,7 +326,7 @@ def 构建归一化字符串映射(记录列表,新产记录列表,夹具记录�
         夹具游标+=成员数
     return 正向 if 夹具游标==len(夹具记录列表) else None
 
-def 稳定刷新日志(新产日志,夹具日志,替换列表,新产日志上下文):
+def 稳定刷新日志(新产日志:str,夹具日志:str,替换列表:list,新产日志上下文:dict)->str:
     '重写这次产出的回放日志，使重复刷新不搅动夹具里的易变字段'
     # 字面替换之后展开夹具的打包行，再按逻辑事件对齐
     新产记录列表=解析JSONL记录(新产日志)

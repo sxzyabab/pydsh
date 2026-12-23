@@ -1,4 +1,5 @@
 '一代阅读跟随的帧队列。推入或关闭会唤醒正在读的一方'
+from __future__ import annotations
 import threading
 from collections import deque
 
@@ -13,7 +14,7 @@ class 阅读跟随者:
         自身.已关闭=False
         自身.失败=None
 
-    def 推入(自身,帧):
+    def 推入(自身,帧:dict):
         '缓冲一帧并唤醒。已经关闭的代不再接收'
         with 自身.条件:
             if 自身.已关闭:
@@ -21,7 +22,7 @@ class 阅读跟随者:
             自身.帧.append(帧)
             自身.条件.notify_all()
 
-    def 关闭(自身,失败=None):
+    def 关闭(自身,失败:object|None=None):
         '结束这一代。第一次的失败留下，后面的关闭不再覆盖'
         with 自身.条件:
             if 自身.已关闭:

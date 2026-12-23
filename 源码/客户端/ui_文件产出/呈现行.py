@@ -1,8 +1,9 @@
 'present 调用的状态行，以及可展开的结果文本'
+from __future__ import annotations
 import json
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,pre,span
-from ..ui_基础界面组件 import 描边图标
+from ..ui_基础界面组件 import 描边图标工具
 from ..ui_基础界面组件 import 披露条,披露行样式表
 from ..ui_基础界面组件 import 组件
 from ...基础设施.通用工具 import 紧凑json编码
@@ -34,7 +35,7 @@ class 呈现规格:
     可检视:bool
 
 
-def 读呈现规格(属性):
+def 读呈现规格(属性:object)->呈现规格:
     '''外部份额只在这里读一次。
     属性不是 dict 时抛 TypeError。
     phase 为 preparing 时不读块，只画静止行。
@@ -125,9 +126,9 @@ def 读呈现规格(属性):
     )
 
 
-def 交付图标():
+def 交付图标()->object:
     '上游 IconDeliverDocRegular。基础界面组件还没有这个公开函数'
-    return 描边图标({'size':14},'0 0 16 16',[
+    return 描边图标工具.描边图标({'size':14},'0 0 16 16',[
         'M6.15479 4.91687H9.84543',
         'M11.8798 9.55347V2.71525C11.8798 2.37416 11.564 2.09766 11.1744 2.09766H4.82577C4.43618 2.09766 4.12036 2.37416 4.12036 2.71525V9.55347',
         'M2.28735 13.8022V8.84792C2.28735 8.77514 2.36262 8.72673 2.42884 8.75693L13.2936 13.7112C13.3914 13.7558 13.3596 13.9022 13.2521 13.9022H2.38735C2.33213 13.9022 2.28735 13.8575 2.28735 13.8022Z',
@@ -141,12 +142,12 @@ class 呈现行(组件):
     __样式表__=所有样式
     必需份额=('phase','block')
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '展开状态跟着这一条调用'
         super().__init__(属性)
         自身.展开=False
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '图标在前，披露行在后，两样装进同一棵根'
         规格=读呈现规格(自身.属性)
         根属性={
@@ -192,12 +193,12 @@ class 呈现行(组件):
         )
         return div(根属性,交付图标(),行)
 
-    def 切换(自身,事件=None):
+    def 切换(自身,事件:object=None):
         '展开或收起结果'
         自身.展开=自身.展开 is not True
         自身.刷新()
 
-    def 点击_检视按钮(自身,事件=None):
+    def 点击_检视按钮(自身,事件:object=None):
         '查看这次调用'
         检视=自身.属性.get('inspect')
         if callable(检视):

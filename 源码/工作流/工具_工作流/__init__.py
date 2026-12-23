@@ -1,10 +1,21 @@
 '面向模型的 `workflow` 工具：运行一份向外扇出子智能体的 JavaScript 编排脚本，并返回脚本的最终值'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import json
 from dataclasses import dataclass as 数据类
-from ...内核.工具 import 定义工具
+from ...内核.工具 import 工具定义工具
 from ...基础设施.通用工具 import 截断utf8字节,utf8字节数
 from ..工作流 import 渲染监听错误,工作流启动请求,工作流错误
+from . import 异常,类型,记录
 from .记录 import 工作流记录镜像
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话
+    from ...内核.工具 import 工具执行
+    from ...后台任务.后台任务 import 任务注册表
+    from ..工作流 import (
+        工作流结果,工作流运行身份,工作流智能体信息,工作流智能体结束信息,
+    )
 
 __all__=[#仅中文公开名；Cordis 英文槽不入表
     '工具_工作流插件','配置','描述','工作流工具配置',
@@ -12,7 +23,7 @@ __all__=[#仅中文公开名；Cordis 英文槽不入表
     '渲染结果','工作流工具错误',
 ]
 
-@数据类
+@数据类(frozen=True)
 class 工作流工具配置:
     '面向模型的工具名、结果字节上限，以及是否允许后台跑'
     工具名:str
@@ -21,7 +32,7 @@ class 工作流工具配置:
 
 class 工作流工具配置模式:
     '缺省是 workflow、50000 字节、允许后台'
-    def 校验数据(自身,数据):
+    def 校验数据(自身,数据:dict|None)->工作流工具配置:
         '缺省当空对象。工具名必须是字符串，上限必须是正整数'
         if 数据 is None:
             数据={}
@@ -65,14 +76,14 @@ from .类型 import (
 
 class 工作流记录器:
     '把顶层运行投影进父会话。写失败就停掉这一次的记录，不影响工具'
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '订上成员起止'
         自身.上下文=上下文
         自身.活跃={}
         上下文.监听('workflow/agent-start',自身._智能体开始)
         上下文.监听('workflow/agent-end',自身._智能体结束)
 
-    def _追加(自身,会话,类型,数据):
+    def _追加(自身,会话:会话,类型:str,数据:dict)->bool:
         '成功才继续记这次运行'
         try:
             会话.追加(类型,数据)
@@ -81,47 +92,43 @@ class 工作流记录器:
             自身.上下文.日志.警告('tool-workflow：'+类型+' 追加失败后已停用耐久记录：'+渲染监听错误(错误))
             return False
 
-    def _智能体开始(自身,信息,智能体,*其余):
+    def _智能体开始(自身,信息:工作流运行身份,智能体:工作流智能体信息,*其余:object):
         '成员开始写进会话日志'
         会话=自身.活跃[信息.标识] if 信息.标识 in 自身.活跃 else None
         if 会话 is None:
             return
         记录=工具工作流智能体开始数据(信息.标识,智能体.序号,智能体.标签,智能体.子标识,智能体.阶段)
-        数据={'runId':记录.运行标识,'seq':记录.序号,'label':记录.标签,'childId':记录.子标识}
-        if 记录.阶段 is not None:
-            数据['phase']=记录.阶段
-        if 自身._追加(会话,'tool-workflow/agent-start',数据) is False:
+        if 自身._追加(会话,'tool-workflow/agent-start',记录.转字典()) is False:
             自身.活跃.pop(信息.标识,None)
 
-    def _智能体结束(自身,信息,智能体,*其余):
+    def _智能体结束(自身,信息:工作流运行身份,智能体:工作流智能体结束信息,*其余:object):
         '成员结束写进会话日志'
         会话=自身.活跃[信息.标识] if 信息.标识 in 自身.活跃 else None
         if 会话 is None:
             return
         记录=工具工作流智能体结束数据(信息.标识,智能体.序号,智能体.结局)
-        数据={'runId':记录.运行标识,'seq':记录.序号,'outcome':记录.结局}
-        if 自身._追加(会话,'tool-workflow/agent-end',数据) is False:
+        if 自身._追加(会话,'tool-workflow/agent-end',记录.转字典()) is False:
             自身.活跃.pop(信息.标识,None)
 
-    def 开始(自身,会话,运行):
+    def 开始(自身,会话:会话,运行:object):
         '先写下运行开始，成功才跟踪'
         记录=工具工作流运行开始数据(运行.id,运行.meta.名称)
-        if 自身._追加(会话,'tool-workflow/run-start',{'runId':记录.运行标识,'name':记录.名称}):
+        if 自身._追加(会话,'tool-workflow/run-start',记录.转字典()):
             自身.活跃[运行.id]=会话
 
-    def 完成(自身,运行号,停止原因):
+    def 完成(自身,运行号:str,停止原因:str):
         '写下运行结束并停止跟踪'
         会话=自身.活跃[运行号] if 运行号 in 自身.活跃 else None
         if 会话 is not None:
             记录=工具工作流运行结束数据(运行号,停止原因)
-            自身._追加(会话,'tool-workflow/run-end',{'runId':记录.运行标识,'stopReason':记录.停止原因})
+            自身._追加(会话,'tool-workflow/run-end',记录.转字典())
         自身.活跃.pop(运行号,None)
 
-    def 放弃(自身,运行号):
+    def 放弃(自身,运行号:str):
         '丢掉跟踪，不再写结束'
         自身.活跃.pop(运行号,None)
 
-def 呈现工作流调用(参数):
+def 呈现工作流调用(参数:dict)->dict:
     """进行中卡片：按工作流 meta 名标题的通用卡片。
     参数是 dict
     """
@@ -131,11 +138,11 @@ def 呈现工作流调用(参数):
         'rawInput':参数['script'],
     }
 
-def 呈现工作流结果(参数,结果):
+def 呈现工作流结果(参数:object,结果:object)->dict:
     '只返回通用卡片标记，标题与内容由客户端自取'
     return {'card':'generic'}
 
-def 停止原因错误(结果):
+def 停止原因错误(结果:工作流结果)->工作流工具错误|None:
     '没有干净结束时，返回已经带上码的工具失败'
     if 结果.停止原因=='completed':
         return None
@@ -147,7 +154,7 @@ def 停止原因错误(结果):
         return 工作流工具错误('工作流运行失败：'+说明,'RUN_FAILED')
     return 工作流工具错误('工作流运行异常结束（'+结果.停止原因+'）','RUN_FAILED')
 
-def 渲染结果(名称值,已启动智能体数,返回值,最大字节):
+def 渲染结果(名称值:str,已启动智能体数:int,返回值:object,最大字节:int)->str:
     """渲染运行结局文本：meta 名、智能体计数、以及（有上限的）JSON 值。
     上限按 UTF-8 字节
     """
@@ -159,7 +166,7 @@ def 渲染结果(名称值,已启动智能体数,返回值,最大字节):
         渲染文本=渲染文本+'\n… [截断：另有 '+str(丢掉)+' 字节]'
     return '工作流 "'+名称值+'" 已完成（'+str(已启动智能体数)+' 个智能体）。\n返回值：\n'+渲染文本
 
-def 任务结局于(结果,名称值,最大字节):
+def 任务结局于(结果:工作流结果,名称值:str,最大字节:int)->dict:
     '把已结算的后台运行映射成任务注册表要的结局'
     if 结果.停止原因=='completed':
         return {
@@ -173,16 +180,16 @@ def 任务结局于(结果,名称值,最大字节):
         return {'status':'failed','detail':结果.错误 if 结果.错误 is not None else '未知错误'}
     return {'status':'failed','detail':'工作流运行异常结束（'+结果.停止原因+'）'}
 
-def 启动后台运行(上下文,参数,父智能体,写记录,记录器,镜像,最大字节):
+def 启动后台运行(上下文:上下文,参数:dict,父智能体:object,写记录:bool,记录器:工作流记录器,镜像:工作流记录镜像,最大字节:int)->dict:
     '把一次运行登记为所属任务并立刻返回任务 id'
-    任务服务=上下文.获取服务('jobs',False)
+    任务服务:任务注册表|None=上下文.获取服务('jobs',False)
     if 任务服务 is None:
         raise 工作流工具错误(
             '后台任务不可用：请加载 @deepseek-ai/dsh-jobs 和 @deepseek-ai/dsh-tool-jobs',
             'TOOL_CONTEXT_UNAVAILABLE','ToolContextUnavailableError',
         )
     运行持有=None
-    def 任务体(任务):
+    def 任务体(任务:object)->dict:
         '在任务启动器内拉起引擎运行'
         nonlocal 运行持有
         启动请求=工作流启动请求(参数['script'],参数['meta'],父智能体,参数['args'] if 'args' in 参数 else None)
@@ -196,7 +203,7 @@ def 启动后台运行(上下文,参数,父智能体,写记录,记录器,镜像,
             记录器.开始(父智能体.session,运行)
         class 结局任务:
             '给任务注册表 get 的结局包装'
-            def get(自身,超时=None):
+            def get(自身,超时:object=None)->dict:
                 '阻塞到任务结局。失败抛出'
                 try:
                     结果=运行.取结果(超时)
@@ -223,7 +230,7 @@ def 启动后台运行(上下文,参数,父智能体,写记录,记录器,镜像,
                     raise 工作流工具错误('工作流运行结束时没有结果','RUN_FAILED')
                 return 任务结局于(结果,参数['meta']['name'],最大字节)
 
-            def 等待(自身,超时=None):
+            def 等待(自身,超时:object=None)->dict:
                 '阻塞到任务结局'
                 return 自身.get(超时)#与 get 同一条路
         return {'done':结局任务()}
@@ -242,7 +249,7 @@ class 工具_工作流插件:
     依赖=['tools','workflowEngine','systemPrompt']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:工作流工具配置|dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -264,7 +271,7 @@ class 工具_工作流插件:
             'text':'仅当用户明确要求工作流或大规模多智能体编排时，才使用 '+工具名+' 工具：你写一段 JavaScript 脚本（工具描述写明了确切格式），把工作扇出到许多子智能体，并带有阶段和结构化结果。一两处委派请优先用普通的 subagent 调用。',
         })
 
-        def 渲染输出(参数,结果值):
+        def 渲染输出(参数:dict,结果值:dict)->list:
             '把结构化结果渲成文本块'
             if 结果值.get('kind')=='background':
                 文本='工作流 "'+str(参数['meta']['name'])+'" 已作为任务 '+str(结果值['jobId'])+' 在后台启动。返回值随完成通知到达；用 job_output 查看，用 job_kill 停止。'
@@ -272,7 +279,7 @@ class 工具_工作流插件:
                 文本=渲染结果(参数['meta']['name'],结果值['agentsStarted'],结果值['result'],最大字节)
             return [{'type':'text','text':文本}]
 
-        def 执行(参数,执行上下文):
+        def 执行(参数:dict,执行上下文:工具执行)->dict:
             '启动工作流运行，等到结束后返回。后台则立刻返回任务 id'
             #没有调用方不能记父；后台走任务，前台在这条线程上等
             if 执行上下文.智能体 is None:
@@ -325,7 +332,7 @@ class 工具_工作流插件:
                     记录器.放弃(运行.id)
 
         #按是否允许后台登记；后台字段只在开启时出现
-        上下文.tools.登记(定义工具({
+        上下文.tools.登记(工具定义工具.定义工具({
             'name':工具名,
             'description':描述+(后台收尾 if 后台启用 else 前台收尾),
             'parameters':{

@@ -1,5 +1,6 @@
-'QQ 机器人绑定：扫码创建或绑定一个人的机器人，再把凭据交给调用方。'
-'平台交来的密钥是 AES-256-GCM 密文，这里用 cryptography 包的 AESGCM 解密，不手写分组密码'
+'QQ 机器人绑定：扫码创建或绑定一个人的机器人，再把凭据交给调用方。平台交来的密钥是 AES-256-GCM 密文，这里用 cryptography 包的 AESGCM 解密，不手写分组密码'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import base64,secrets
 from urllib.parse import urlencode
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM as 认证加密
@@ -17,7 +18,7 @@ __all__=['绑定来源','绑定页面地址','解密密钥','绑定机器人','�
 class 提交者:
     '一条绑定请求的 JSON POST。不论 HTTP 状态都交回解码后的 JSON 体'
 
-    def 提交(自身,地址,数据,超时毫秒):
+    def 提交(自身,地址:str,数据:dict,超时毫秒:int|float)->object:
         '发一份 JSON'
         raise NotImplementedError('提交者.提交')
 
@@ -25,12 +26,12 @@ class 提交者:
 class 系统等待:
     '轮询之间的计时'
 
-    def 等待(自身,毫秒):
+    def 等待(自身,毫秒:int|float):
         '等一段时间'
         raise NotImplementedError('系统等待.等待')
 
 
-def 绑定页面地址(任务标识):
+def 绑定页面地址(任务标识:str)->str:
     '一个绑定任务的页面'
     return 绑定主机+'/qqbot/openclaw/connect.html?'+urlencode({
         'task_id':任务标识,
@@ -39,7 +40,7 @@ def 绑定页面地址(任务标识):
     })
 
 
-def 解密密钥(密文,密钥):
+def 解密密钥(密文:str,密钥:bytes)->str:
     '解密一个已绑定机器人的密钥：base64 的 IV(12 字节)、密文与认证标签(16 字节)'
     try:
         字节=base64.b64decode(密文,validate=True)
@@ -55,7 +56,7 @@ def 解密密钥(密文,密钥):
     return 明文.decode('utf-8')
 
 
-def 绑定机器人(提交,等待,通告页,超时毫秒):
+def 绑定机器人(提交:提交者,等待:系统等待,通告页:可调用,超时毫秒:int|float)->dict:
     '让人类扫一次码绑定一个机器人，交回它的凭据。任务过期就换一张新页面重来'
     while True:
         密钥=secrets.token_bytes(32)
@@ -70,7 +71,7 @@ def 绑定机器人(提交,等待,通告页,超时毫秒):
             return 已绑
 
 
-def 任务标识之(创建):
+def 任务标识之(创建:object)->str|None:
     '创建回答里的任务 id；回答不可读或状态码非零就是 None'
     if not isinstance(创建,dict) or 创建.get('retcode')!=0:
         return None
@@ -80,7 +81,7 @@ def 任务标识之(创建):
     return 数据.get('task_id')
 
 
-def 创建原因(创建):
+def 创建原因(创建:object)->str:
     '创建失败的原因文本'
     if not isinstance(创建,dict):
         return '响应不符合预期'
@@ -89,7 +90,7 @@ def 创建原因(创建):
     return 'retcode '+str(创建.get('retcode'))
 
 
-def 轮询(提交,等待,任务标识,密钥,超时毫秒):
+def 轮询(提交:提交者,等待:系统等待,任务标识:str,密钥:bytes,超时毫秒:int|float)->dict|None:
     '轮询一个任务直到绑定（交回凭据）或过期（交回 None）'
     while True:
         try:

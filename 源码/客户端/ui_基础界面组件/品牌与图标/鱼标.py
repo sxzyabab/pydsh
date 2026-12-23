@@ -1,3 +1,4 @@
+from __future__ import annotations
 from pywebbridge.元素 import span
 from ..icons import path,svg
 
@@ -11,7 +12,7 @@ __all__=['鱼形画稿','鱼路径','默认尺寸']#仅中文公开名
 class 鱼形画稿(span):
     '官方鱼形标志。span 包一枚按比例缩放的 svg'
 
-    def __init__(自身,边长像素=默认尺寸,类名=None):
+    def __init__(自身,边长像素:int|float=默认尺寸,类名:str|None=None):
         '类名为空时只用官方类名。高度按上游画稿同一比例算'
         高度像素=(边长像素*17.04)/23.16
         标记类='鱼标' if 类名 is None else '鱼标 '+类名

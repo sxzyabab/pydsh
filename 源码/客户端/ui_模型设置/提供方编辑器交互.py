@@ -1,6 +1,11 @@
 '提供方编辑器的事件块：草稿写入、提交与明文切换'
+from __future__ import annotations
 import json
-from .存储 import 推导密钥引用
+from typing import TYPE_CHECKING as 仅类型检查
+if 仅类型检查:
+    from .模型设置规格 import 提供方编辑器规格
+from .存储 import 密钥引用工具,已写入,写入冲突
+from .模型表行 import 模型草稿
 
 __all__=['提供方编辑器交互']
 
@@ -8,7 +13,7 @@ __all__=['提供方编辑器交互']
 class 提供方编辑器交互:
     '一张提供方卡片的交互块。靠混入拼进 提供方编辑器，状态都在那个实例上'
 
-    def 设字段(自身,字段名,下一取值):
+    def 设字段(自身,字段名:str,下一取值:str|None):
         '纯空白清空，不把空格写进档案'
         if 自身.规格.模式 is None:
             return
@@ -17,38 +22,41 @@ class 提供方编辑器交互:
             return
         自身.草稿=自身.规格.模式.设路径(自身.草稿,[字段名],下一取值)
 
-    def 改名(自身,事件):
+    def 改名(自身,事件:object):
         '写入显示名'
         自身.设字段('displayName',事件.target.value)
         自身.刷新()
 
-    def 改址(自身,事件):
+    def 改址(自身,事件:object):
         '空串清掉地址'
         文=事件.target.value
         自身.设字段('baseURL',None if 文=='' else 文)
         自身.刷新()
 
-    def 改协议(自身,事件):
+    def 改协议(自身,事件:object):
         '写入协议'
         自身.设字段('api',事件.target.value)
         自身.刷新()
 
-    def 改密钥(自身,事件):
+    def 改密钥(自身,事件:object):
         '只记密钥草稿。换内容就重新遮住，提交后才重画'
         自身.明文=None
         自身.密钥草稿=事件.target.value
         自身.刷新()
 
-    def 切换明文(自身,明文值):
+    def 切换明文(自身,明文值:str|None):
         '在这份草稿上打开或关掉明文'
         自身.明文=明文值
         自身.刷新()
 
-    def 改模型(自身,下一模型列):
+    def 改模型(自身,下一模型:模型草稿):
         '整份模型数组写入草稿'
         if 自身.规格.模式 is None:
             return
-        自身.草稿=自身.规格.模式.设路径(自身.草稿,['models'],list(下一模型列))
+        if type(下一模型) is not 模型草稿:
+            raise TypeError('改模型只收模型草稿')
+        自身.草稿=自身.规格.模式.设路径(
+            自身.草稿,['models'],下一模型.成列表())
         自身.刷新()
 
     def 重置模型(自身):
@@ -58,12 +66,12 @@ class 提供方编辑器交互:
         自身.草稿=自身.规格.模式.删路径(自身.草稿,['models'])
         自身.刷新()
 
-    def 列表忙变(自身,忙):
+    def 列表忙变(自身,忙:object):
         '端点探询在飞'
         if 自身.规格.忙变 is not None:
             自身.规格.忙变(忙 is True)
 
-    def 切换自定义(自身,事件):
+    def 切换自定义(自身,事件:object):
         '折叠区自己管开合，不让原生 details 抢走状态'
         事件.preventDefault()
         自身.自定义开=自身.自定义开 is not True
@@ -98,7 +106,7 @@ class 提供方编辑器交互:
             return
         规格.关闭(True)
 
-    def 提交一次(自身,规格,布局,节点):
+    def 提交一次(自身,规格:提供方编辑器规格,布局:str,节点:object)->str|None:
         '返回失败说明。没有失败就是 None'
         模式=规格.模式
         命名空间=规格.命名空间
@@ -111,7 +119,7 @@ class 提供方编辑器交互:
             环境变量名=档案['apiKeyEnv']
             if type(环境变量名) is str and len(环境变量名)>0:
                 点名=环境变量名
-        密钥引用=点名 if 点名 is not None else 推导密钥引用(规格.提供方)
+        密钥引用=点名 if 点名 is not None else 密钥引用工具.推导(规格.提供方)
         #pi-ai 没点名密钥时，有草稿就把推导出的引用写进档案
         下一=自身.草稿
         if 布局=='pi-ai':
@@ -122,7 +130,7 @@ class 提供方编辑器交互:
         if 规格.仅凭据 is not True:
             错=自身.校验模型(模式.取路径(下一,['models']))
             if 错 is not None:
-                return '模型 '+str(错['index']+1)+': '+错['key']
+                return 错.说明文()
         if 规格.仅凭据 is not True and 节点 != None and len(路径)==0:
             节错=模式.校验(节点,下一)
             if 节错 is not None:
@@ -141,11 +149,11 @@ class 提供方编辑器交互:
         if len(操作表)>0:
             写出=规格.操作.写设置(
                 命名空间.名字,操作表,自身.期望修订)
-            if 写出['kind']!='written':
-                if 写出['kind']=='conflict':
+            if type(写出) is not 已写入:
+                if type(写出) is 写入冲突:
                     return '这张卡片打开期间，这些设置已被其他地方改动。请关闭后重新打开，在当前值上编辑。'
-                return 写出['message']
-            视图=写出['view']
+                return 写出.消息
+            视图=写出.视图
             用户=None
             if type(视图) is dict and 'user' in 视图:
                 用户=视图['user']
@@ -161,7 +169,7 @@ class 提供方编辑器交互:
         自身.明文=None
         return None
 
-    def 路径操作(自身,基路径,之前,之后):
+    def 路径操作(自身,基路径:tuple,之前:object,之后:dict)->list:
         '只点名卡片看见的字段。两边都没有的字段不产生操作'
         先前={}
         if type(之前) is dict:

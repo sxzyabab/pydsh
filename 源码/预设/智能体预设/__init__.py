@@ -1,6 +1,12 @@
 '一条预设声明：把子插件列表交给注册表，不接管正在用旧修订的智能体'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.schemastery import 字符串字段,数字字段,列表字段,任意字段
 from ...依赖.loader import 标记为组插件
+from ...预设.智能体预设注册表 import 预设声明
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['智能体预设','配置']
 
@@ -17,17 +23,17 @@ class 智能体预设:
     依赖=['agentPresets']
     Config=配置
 
-    def __init__(自身,上下文,配置值):
+    def __init__(自身,上下文:上下文,配置值:dict):
         '记下上下文与配置'
-        自身.ctx=上下文
-        自身.配置=配置值
+        自身.上下文=上下文
+        自身.配置=预设声明.从原始(配置值)
 
     def 初始化(自身):
         '登记本行。注销器交给副作用表，纤程拆除时撤回这条声明'
-        def 登记():
+        def 登记()->可调用:
             '登记声明，返回注册表给的注销器'
-            return 自身.ctx.agentPresets.注册预设(自身.配置)
-        自身.ctx.副作用(登记,'agent-preset.register()')
+            return 自身.上下文.agentPresets.注册预设(自身.配置)
+        自身.上下文.副作用(登记,'agent-preset.register()')
 
 标记为组插件(智能体预设)#配置是插件行列表，保持字面量，不做表达式插值
 default=智能体预设

@@ -1,10 +1,11 @@
 '面板顶行怎么描述会话所在的检出'
+from __future__ import annotations
 from ....工具.工作区路径 import 缩写家目录路径
 
 __all__=['生成检出标签']
 
 
-def 生成检出标签(状态,家目录,翻译):
+def 生成检出标签(状态:dict,家目录:object,翻译:object)->dict|None:
     '成功检查之后才有标签。被删掉的工作树仍显示它的分支'
     创建记录=(状态.get('worktree') or {}).get('created')
     缺失=(状态.get('worktree') or {}).get('missing')

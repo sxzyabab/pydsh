@@ -8,6 +8,6 @@ from . import (
 )
 from .计算机操作_mcp import 计算机操作_mcp插件,配置
 
-__all__=['配置','异常','同意','投影','服务器','计算机操作_mcp']
+__all__=['计算机操作_mcp插件','配置']
 
 default=计算机操作_mcp插件

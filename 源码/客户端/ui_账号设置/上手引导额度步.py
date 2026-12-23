@@ -1,7 +1,8 @@
 '额度页。已有额度时继续在前，没有额度时充值在前'
+from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,h1,p
+from pywebbridge.元素 import div,h1,p,元素
 from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
 from ..ui_基础界面组件 import 组件
 from .上手引导状态 import 引导变了
@@ -13,7 +14,7 @@ __all__=['上手引导额度步','额度步规格','读额度步规格','所有�
 所有样式=(*桌面样式,*按钮样式)
 
 
-def 图对():
+def 图对()->tuple:
     '充值图用中文配图'
     return 'onboarding-recharge-zh.webp','onboarding-recharge-zh-dark.webp'
 
@@ -34,7 +35,7 @@ class 额度步规格:
     稍后:可调用|None=None
 
 
-def 读额度步规格(属性):
+def 读额度步规格(属性:dict)->额度步规格:
     '外部份额只在这里读一次'
     if type(属性) is not dict:
         raise TypeError('上手引导额度步份额必须是 dict')
@@ -53,7 +54,7 @@ class 上手引导额度步(组件):
     __样式表__=所有样式
     __监听事件__=(引导变了,)#父级只换份额，画由这一层自己刷
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '插图、说明和两个按钮'
         规格=读额度步规格(自身.属性)
         浅,深=图对()
@@ -76,7 +77,7 @@ class 上手引导额度步(组件):
         )
         return div({'data-dsh-css':样式模块,'class':'content credit'},图,文)
 
-    def 点击_主要按钮(自身,_事件=None):
+    def 点击_主要按钮(自身,_事件:object=None):
         '已有额度则继续，否则去充值'
         规格=读额度步规格(自身.属性)
         if 规格.已有额度:
@@ -86,7 +87,7 @@ class 上手引导额度步(组件):
         if 回调 is not None:
             回调()
 
-    def 点击_次要按钮(自身,_事件=None):
+    def 点击_次要按钮(自身,_事件:object=None):
         '已有额度则去充值，否则稍后再说'
         规格=读额度步规格(自身.属性)
         if 规格.已有额度:
@@ -96,7 +97,7 @@ class 上手引导额度步(组件):
         if 回调 is not None:
             回调()
 
-    def 主按钮(自身,规格):
+    def 主按钮(自身,规格:额度步规格)->元素:
         '主按钮的文字与禁用随额度变化'
         文字='继续' if 规格.已有额度 else '去充值'
         return 按钮(
@@ -108,7 +109,7 @@ class 上手引导额度步(组件):
             额外属性={'data-dsh-css':样式模块},
         )
 
-    def 次按钮(自身,规格):
+    def 次按钮(自身,规格:额度步规格)->元素:
         '次按钮的文字与禁用随额度变化'
         文字='去充值' if 规格.已有额度 else '下一步'
         return 按钮(

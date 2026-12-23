@@ -1,9 +1,11 @@
 '提供改动摘要与对比，并打开经会话文件系统校验的已声明或已改动工作区文件'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 import re
 import threading
 from dataclasses import dataclass as 数据类,field as 字段
 from urllib.parse import urlparse,parse_qs
-from ...基础设施.通用工具 import 是否非负安全整数
 from ...基础设施.通用工具 import 紧凑json编码
 from ...会话检索.会话查询 import 会话不存在,会话事件不存在
 from .异常 import 文件产出错误
@@ -15,6 +17,9 @@ from .已呈现 import (
 from .改动 import (
     已改文件网址,已改文件路径,改动对比路径,改动打开路径,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ..ui_入口 import 页面
 
 __all__=['登记呈现打开','成功停留毫秒','成功淡出毫秒','已呈现打开控制器','文件引用引导插件']
 
@@ -29,13 +34,13 @@ __all__=['登记呈现打开','成功停留毫秒','成功淡出毫秒','已呈�
 )
 
 
-def 查询(请求):
+def 查询(请求:dict)->可调用:
     '取查询串里的第一个值'
     网址=请求['url'] if 'url' in 请求 else ''
     解析=urlparse(网址)
     参数=parse_qs(解析.query)
 
-    def 取(名):
+    def 取(名:str)->str|None:
         '缺席为 None'
         列=参数[名] if 名 in 参数 else None
         if 列 is None or len(列)==0:
@@ -45,7 +50,7 @@ def 查询(请求):
     return 取
 
 
-def 文本应答(状态,正文):
+def 文本应答(状态:int,正文:str)->dict:
     '纯文本应答，不缓存'
     return {
         'status':状态,
@@ -57,7 +62,7 @@ def 文本应答(状态,正文):
     }
 
 
-def 应答json(载荷):
+def 应答json(载荷:object)->dict:
     'JSON 应答，不缓存'
     return {
         'status':200,
@@ -69,22 +74,19 @@ def 应答json(载荷):
     }
 
 
-def 空应答(状态):
+def 空应答(状态:int)->dict:
     '无正文'
     return {'status':状态,'headers':{'cache-control':'no-store'},'body':None}
 
 
-def 坐标数(值):
-    '纯数字且在安全整数内'
+def 坐标数(值:object)->int|None:
+    '纯数字'
     if type(值) is not str or 数字形态.match(值) is None:
         return None
-    数=int(值)
-    if 是否非负安全整数(数) is not True:
-        return None
-    return 数
+    return int(值)
 
 
-def 失败状态(错误):
+def 失败状态(错误:object)->int:
     '''找不到是 404，其余 500。
 
     会话检索和文件系统按类型认。工作区文件与会话控制器仍把缺失
@@ -96,18 +98,18 @@ def 失败状态(错误):
     return 500
 
 
-def 打开已校验(上下文,请求,路径,动作):
+def 打开已校验(上下文:上下文,请求:dict,路径:str,动作:str)->dict:
     '文件经会话文件系统往返校验。目录只做宿主映射'
     信号=请求['signal'] if 'signal' in 请求 else None
     映射=上下文.fs.宿主路径转进程路径(路径)
     解析=None
     if 映射 is not None:
-        解析=上下文.fs.解析(映射,{'signal':信号})
+        解析=上下文.fs.解析(映射)
     if 映射 is None or 上下文.fs.进程路径(解析)!=路径:
         return 文本应答(422,'路径没有经过校验的宿主路径。')
     方法=请求['method'] if 'method' in 请求 else None
     if 方法=='GET':
-        应用表=上下文.sessionController.workspacePathApplications(
+        应用表=上下文.sessionController.工作区路径应用(
             {'path':路径},信号)
         return 应答json(应用表)
     应用=查询(请求)('application')
@@ -116,11 +118,11 @@ def 打开已校验(上下文,请求,路径,动作):
         参数['action']='reveal'
     elif 应用 is not None:
         参数['application']=应用
-    上下文.sessionController.openWorkspacePath(参数,信号)
+    上下文.sessionController.打开工作区路径(参数,信号)
     return 空应答(204)
 
 
-def 处理呈现打开(上下文,请求):
+def 处理呈现打开(上下文:上下文,请求:dict)->dict:
     '打开一条已声明文件，或在 GET 时返回能打开它的应用'
     取=查询(请求)
     动作=取('action')
@@ -135,7 +137,7 @@ def 处理呈现打开(上下文,请求):
         return 文本应答(400,'已呈现文件的坐标无效。')
     信号=请求['signal'] if 'signal' in 请求 else None
     try:
-        桌面=上下文.sessionController.workspaceDesktop()
+        桌面=上下文.sessionController.工作区桌面()
         if 桌面['available'] is not True:
             return 文本应答(409,'宿主桌面不可用。')
         读得=上下文.sessionQuery.读取事件({
@@ -158,8 +160,8 @@ def 处理呈现打开(上下文,请求):
         if type(会话) is dict and 'cwd' in 会话:
             工作目录=会话['cwd']
         if 工作目录 is None:
-            工作目录=上下文.sandboxPolicy.workspaceRoot
-        状态=上下文.workspaceFiles.stat({
+            工作目录=上下文.sandboxPolicy.工作区根
+        状态=上下文.workspaceFiles.读取状态({
             'sessionId':标识,
             'workspaceRoot':工作目录,
         },文件.路径,信号)
@@ -168,7 +170,7 @@ def 处理呈现打开(上下文,请求):
         return 文本应答(失败状态(错误),'已呈现文件不可用。')
 
 
-def 处理改动摘要(上下文,请求):
+def 处理改动摘要(上下文:上下文,请求:dict)->dict:
     '一条 workspace/changes 宣告的摘要，不含工作目录'
     取=查询(请求)
     标识=取('sessionId')
@@ -187,7 +189,7 @@ def 处理改动摘要(上下文,请求):
     })
 
 
-def 改动文件坐标(请求):
+def 改动文件坐标(请求:dict)->dict:
     '查询里的会话、序号和下标。缺了就是 400 应答'
     取=查询(请求)
     标识=取('sessionId')
@@ -198,7 +200,7 @@ def 改动文件坐标(请求):
     return {'id':标识,'seq':序号,'index':下标}
 
 
-def 处理改动对比(上下文,请求):
+def 处理改动对比(上下文:上下文,请求:dict)->dict:
     '所列文件的对比。宿主不再提供时 404'
     坐标=改动文件坐标(请求)
     if 'status' in 坐标:
@@ -214,7 +216,7 @@ def 处理改动对比(上下文,请求):
         return 文本应答(失败状态(错误),'改动对比不可用。')
 
 
-def 处理改动打开(上下文,请求):
+def 处理改动打开(上下文:上下文,请求:dict)->dict:
     '打开摘要里的一个已改文件'
     取=查询(请求)
     动作=取('action')
@@ -227,7 +229,7 @@ def 处理改动打开(上下文,请求):
         return 坐标
     信号=请求['signal'] if 'signal' in 请求 else None
     try:
-        桌面=上下文.sessionController.workspaceDesktop()
+        桌面=上下文.sessionController.工作区桌面()
         if 桌面['available'] is not True:
             return 文本应答(409,'宿主桌面不可用。')
         改动=上下文.workspaceChanges.摘要(坐标['id'],坐标['seq'])
@@ -237,7 +239,7 @@ def 处理改动打开(上下文,请求):
         if 坐标['index']>=len(文件表):
             return 文本应答(404,'这份摘要里找不到已改文件。')
         文件=文件表[坐标['index']]
-        状态=上下文.workspaceFiles.stat({
+        状态=上下文.workspaceFiles.读取状态({
             'sessionId':坐标['id'],
             'workspaceRoot':改动['cwd'],
         },文件['path'],信号)
@@ -246,12 +248,12 @@ def 处理改动打开(上下文,请求):
         return 文本应答(失败状态(错误),'已改文件不可用。')
 
 
-def 登记呈现打开(上下文):
+def 登记呈现打开(上下文:上下文):
     '桌面元数据、改动摘要与对比、已声明与已改文件打开'
 
-    def 宿主应答(请求):
+    def 宿主应答(请求:dict)->dict:
         'GET present.host'
-        return 应答json(上下文.sessionController.workspaceDesktop())
+        return 应答json(上下文.sessionController.工作区桌面())
 
     上下文.webServer.登记获取({
         'path':呈现宿主路径,
@@ -260,7 +262,7 @@ def 登记呈现打开(上下文):
         'fetch':宿主应答,
     })
 
-    def 摘要应答(请求):
+    def 摘要应答(请求:dict)->dict:
         'GET changes.summary'
         return 处理改动摘要(上下文,请求)
 
@@ -277,15 +279,15 @@ def 登记呈现打开(上下文):
         for 完成 in list(在飞):
             完成.wait()
 
-    def 登记寿命():
+    def 登记寿命()->可调用:
         '纤程卸下时拆除'
         return 拆除
 
     上下文.副作用(登记寿命)
 
-    def 包一层(处理):
+    def 包一层(处理:可调用)->可调用:
         '记下在飞，拆除时能等到'
-        def 应答(请求):
+        def 应答(请求:dict)->dict:
             '带寿命调用处理'
             完成=threading.Event()
             在飞.add(完成)
@@ -332,36 +334,36 @@ class 已呈现打开控制器:
     '''交付卡与改动卡共用的原生打开状态。
     这个网页引擎不再通过浏览器请求宿主，每次打开都立刻落到失败态，
     状态按文件动作地址存放，桌面元数据单独一份。'''
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '按地址的状态与桌面元数据各一份，变化走 context 广播'
         自身.上下文=上下文
         自身.状态=打开状态()
         自身.宿主=宿主状态()
 
-    def 读快照(自身):
+    def 读快照(自身)->打开状态:
         '按地址的打开状态。两次变化之间是同一个对象'
         return 自身.状态
 
-    def 读宿主快照(自身):
+    def 读宿主快照(自身)->宿主状态:
         '桌面元数据的状态'
         return 自身.宿主
 
-    def 接页面(自身,页面):
+    def 接页面(自身,页面:页面|None):
         '挂载把这一页交进来，没有页面说明装配错了'
         if 页面 is None:
             raise 文件产出错误('调用方没有传入页面')
 
-    def 打开(自身,会话标识,序号,下标,动作='open',应用=None):
+    def 打开(自身,会话标识:object,序号:object,下标:object,动作:str='open',应用:object=None)->str|None:
         '打开已声明文件。同一地址正在打开时不再发'
         网址=已呈现文件网址(会话标识,序号,下标)
         return 自身._按网址打开(网址,动作)
 
-    def 打开改动(自身,会话标识,序号,下标,动作='open',应用=None):
+    def 打开改动(自身,会话标识:object,序号:object,下标:object,动作:str='open',应用:object=None)->str|None:
         '打开已记录的改动文件'
         网址=已改文件网址(会话标识,序号,下标)
         return 自身._按网址打开(网址,动作)
 
-    def _按网址打开(自身,网址,动作):
+    def _按网址打开(自身,网址:str,动作:str)->str|None:
         '同一地址正在打开或揭示时直接返回'
         快照=自身.状态.按址
         if 网址 in 快照:
@@ -372,14 +374,14 @@ class 已呈现打开控制器:
         自身._发布(网址,进行)
         return 自身._请求(网址,动作)
 
-    def _请求(自身,网址,动作):
+    def _请求(自身,网址:str,动作:str)->str:
         '没有宿主可取，打开与揭示都落到失败态'
         自身._发布(网址,'error' if 动作=='open' else 'revealError')
         if 动作=='reveal':
             return 'revealError'
         return 'openError'
 
-    def _发布(自身,网址,阶段):
+    def _发布(自身,网址:str,阶段:str):
         '把一个地址的阶段写进快照。换一份新快照，订阅者按身份比'
         按址=dict(自身.状态.按址)
         按址[网址]=阶段
@@ -417,7 +419,7 @@ class 文件引用引导插件:
         'fs','sandboxPolicy','workspaceChanges','webServer',
     ]
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         自身.上下文=上下文
         自身.配置值=配置值
 

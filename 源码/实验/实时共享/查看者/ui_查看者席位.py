@@ -1,4 +1,6 @@
 '查看页陈述一项事实。readOnly 时是标签，否则是同一份描述上的按钮'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import span
 from .样式_查看者席位 import 样式模块
 
@@ -7,7 +9,7 @@ __all__=['查看者席位优先级','席位描述']
 查看者席位优先级=-10
 
 
-def 席位描述(种类,数值,标题,说明,只读,选择=None):
+def 席位描述(种类:object,数值:object,标题:object,说明:object,只读:object,选择:可调用|None=None)->object:
     '一颗席位。可点性与种类写在根上，回调由调用方给'
     属性={
         'class':'seat','role':'button','data-dsh-css':样式模块,

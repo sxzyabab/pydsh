@@ -1,4 +1,5 @@
 '行内物理键录制，并按用户核对过的修订保存'
+from __future__ import annotations
 import re
 from dataclasses import dataclass as 数据类
 from collections.abc import Callable as 可调用
@@ -39,7 +40,7 @@ class 编辑器规格:
     出错:可调用|None=None
 
 
-def 读命令行(目标):
+def 读命令行(目标:object)->tuple:
     'target 只在这里读一次'
     if type(目标) is not dict:
         raise TypeError('编辑器的 target 必须是 dict')
@@ -47,7 +48,7 @@ def 读命令行(目标):
     return str(目标['id']),str(目标['label']),绑定
 
 
-def 读编辑器规格(属性):
+def 读编辑器规格(属性:object)->编辑器规格:
     '份额只在这里读一次。目标与四个回调缺席时抛 KeyError'
     if type(属性) is not dict:
         raise TypeError('快捷键编辑器份额必须是 dict')
@@ -71,7 +72,7 @@ def 读编辑器规格(属性):
     )
 
 
-def 读配置字段(配置):
+def 读配置字段(配置:object)->tuple:
     '配置快照的状态与修订'
     if type(配置) is not dict:
         raise TypeError('快捷键配置快照必须是 dict')
@@ -86,7 +87,7 @@ class 快捷键编辑器(组件):
     __样式表__=参考样式表
     __监听事件__=(快捷键状态变了,)
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '记下命令和录键态'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -108,7 +109,7 @@ class 快捷键编辑器(组件):
         自身.已拦=False
         自身.已启用=False
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '恢复、录键、说明与过期重试。根是一行行内编辑器'
         规格=读编辑器规格(自身.属性)
         #忙、过期或配置没就绪时，恢复和移除都不可按
@@ -161,7 +162,7 @@ class 快捷键编辑器(组件):
             'aria-busy':'true' if 自身.忙 else 'false',
         },*子)
 
-    def 计算录钮(自身,规格):
+    def 计算录钮(自身,规格:编辑器规格)->object:
         '录键钮。已捕获且没有消息时显示录到的键'
         类名='recorder'
         if 自身.消息!='':
@@ -190,7 +191,7 @@ class 快捷键编辑器(组件):
                 'display':'inline-flex','align-items':'center'}))
         return button(属性,'按下快捷键')
 
-    def 启用录制(自身,规格):
+    def 启用录制(自身,规格:编辑器规格):
         '打开录键保护。宿主没有原生支持时把说明留在这一轮的文案里'
         if 自身.已启用:
             return
@@ -202,19 +203,19 @@ class 快捷键编辑器(组件):
             自身.原生就绪=False
             自身.消息='无法启用桌面录键保护，请关闭后重试。'
 
-    def 桌面和弦(自身):
+    def 桌面和弦(自身)->bool:
         '桌面 macOS 和 Windows 用和弦录制'
         规格=读编辑器规格(自身.属性)
         return 规格.运行时=='desktop' and (规格.平台=='macos' or 规格.平台=='windows')
 
-    def 过期(自身):
+    def 过期(自身)->bool:
         '草稿修订落后于当前配置'
         规格=读编辑器规格(自身.属性)
         配置=规格.快捷键.读配置()
         _,修订=读配置字段(配置)
         return 自身.修订!=修订
 
-    def 报告(自身,规格,文本):
+    def 报告(自身,规格:编辑器规格,文本:str):
         '写下失败句并交给速查吐司'
         自身.消息=文本
         if 规格.出错 is not None:
@@ -228,7 +229,7 @@ class 快捷键编辑器(组件):
         自身.已拦=False
         自身.已死=False
 
-    def 保存(自身,规格,操作,已核修订=None):
+    def 保存(自身,规格:编辑器规格,操作:dict,已核修订:object=None):
         '串行写入。保存成功就交给关闭，失败留下可重试的草稿'
         if 自身.写入中:
             return
@@ -252,7 +253,7 @@ class 快捷键编辑器(组件):
         固定=list(规格.快捷键.读固定目录())
         自身.报告(规格,快捷键失败(结果,目录+固定,规格.运行时))
 
-    def 捕获(自身,规格,绑定,标识):
+    def 捕获(自身,规格:编辑器规格,绑定:object,标识:str):
         '校验冲突和修订后再保存'
         自身.候选=绑定
         自身.已捕获=True
@@ -292,7 +293,7 @@ class 快捷键编辑器(组件):
             return
         自身.保存(规格,{'type':'set','id':标识,'binding':绑定})
 
-    def 按下(自身,事件):
+    def 按下(自身,事件:object):
         '捕获阶段记录物理键。Esc 退出，修饰键只更新和弦'
         if 自身.已死 is True:
             return
@@ -383,7 +384,7 @@ class 快捷键编辑器(组件):
             自身.待定=None
             自身.报告(规格,'暂不支持这个按键。')
 
-    def 抬起(自身,事件):
+    def 抬起(自身,事件:object):
         '松开时提交已经录到的组合'
         if 自身.已死 is True:
             return
@@ -422,7 +423,7 @@ class 快捷键编辑器(组件):
             return
         自身.捕获(规格,绑定,规格.目标标识)
 
-    def 页面失焦(自身,事件=None):
+    def 页面失焦(自身,事件:object=None):
         '窗口或合成开始时清掉桌面和弦。录键过程中的失焦不算'
         if 自身.已死:
             return
@@ -432,31 +433,31 @@ class 快捷键编辑器(组件):
             自身.已捕获=False
             自身.刷新()
 
-    def 焦点进入(自身,事件):
+    def 焦点进入(自身,事件:object):
         '焦点离开录键钮时，桌面和弦作废'
         在录钮=事件.target.getAttribute('data-录制钮') != None
         if not 在录钮:
             自身.页面失焦()
 
-    def 录钮失焦(自身,事件):
+    def 录钮失焦(自身,事件:object):
         '失去录键钮焦点时清掉和弦'
         if 事件.target.getAttribute('data-录制钮') == None:
             return
         自身.重置缓冲()
 
-    def 点击_恢复按钮(自身,事件=None):
+    def 点击_恢复按钮(自身,事件:object=None):
         '把这条命令恢复成默认'
         规格=读编辑器规格(自身.属性)
         自身.保存(规格,{'type':'reset','id':规格.目标标识})
 
-    def 点击_清除按钮(自身,事件=None):
+    def 点击_清除按钮(自身,事件:object=None):
         '去掉这条命令的快捷键'
         规格=读编辑器规格(自身.属性)
         自身.保存(规格,{
             'type':'set','id':规格.目标标识,'binding':None,
         })
 
-    def 点击_核对按钮(自身,事件=None):
+    def 点击_核对按钮(自身,事件:object=None):
         '接受当前配置修订，清掉过期提示'
         规格=读编辑器规格(自身.属性)
         配置=规格.快捷键.读配置()
@@ -465,14 +466,14 @@ class 快捷键编辑器(组件):
         自身.消息=''
         自身.刷新()
 
-    def 点击_重试按钮(自身,事件=None):
+    def 点击_重试按钮(自身,事件:object=None):
         '用上次没写成的组合再试一次'
         if 自身.重试 is None:
             return
         规格=读编辑器规格(自身.属性)
         自身.捕获(规格,自身.重试,规格.目标标识)
 
-    def 点击_录制按钮(自身,事件=None):
+    def 点击_录制按钮(自身,事件:object=None):
         '清空缓冲，准备再录'
         if 自身.写入中:
             return
@@ -482,7 +483,7 @@ class 快捷键编辑器(组件):
         自身.重试=None
         自身.刷新()
 
-    def 帮助文(自身,规格):
+    def 帮助文(自身,规格:编辑器规格)->str:
         '没有错误时，按平台给出录键说明'
         if 自身.消息!='':
             return 自身.消息

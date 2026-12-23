@@ -1,4 +1,6 @@
 '登记面向模型的字符串替换编辑工具'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from . import 异常,变更政策,字符串替换工具
 from .字符串替换工具 import (
     截断消息,
@@ -20,6 +22,8 @@ from .字符串替换工具 import (
     登记字符串替换编辑器,
     解析配置,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '截断消息','默认描述','配置',
@@ -36,7 +40,7 @@ class 字符串替换工具插件:
     依赖=['tools','fs']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置。登记等依赖就绪后在 初始化 里做'
         自身.上下文=上下文
         自身.配置值=配置值

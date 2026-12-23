@@ -1,8 +1,10 @@
 'PDF 页占位、加载与失败重试'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div
 from ..异常 import pdf工作线程失败
-from .存储 import pdf存储变了
+from .存储 import pdf存储变了,pdf存储
 from ...ui_侧边栏_右侧 import 页签变了
 from .运行时 import 打开pdf
 from ..面板.加载指示器 import 加载描述
@@ -28,7 +30,7 @@ class pdf模型:
 默认pdf视图={'page':1}
 
 
-def 失败说明(错误):
+def 失败说明(错误:object)->str:
     '把结构化失败写成中文。说明用错误自己的消息'
     if isinstance(错误,pdf工作线程失败):
         return 'PDF 渲染进程无法继续，请重试'
@@ -38,26 +40,25 @@ def 失败说明(错误):
     return f'无法显示 PDF：{消息}'
 
 
-def pdf体(内容,页签,存储,保留标签):
+def pdf体(内容:dict,页签:object,存储:pdf存储,保留标签:可调用)->pdf模型:
     '产出 PDF 读取器结构。本树没有 PDF.js 后端，打开态只给加载文与页占位'
     标签=页签.读()['tab']
 
-    def 取视图(状态):
+    def 取视图(状态:object)->object:
         '本标签的视图，还没有就第一页'
         return 状态.按签.get(标签['id'],默认pdf视图)
 
     视图=取视图(存储.读快照())
     数据=内容['data'] if 内容.get('kind')=='bytes' else None
-    信号=标签['signal'] if 'signal' in 标签 else None
-    保留标签(标签['id'],信号)
+    保留标签(标签['id'])
     if 数据 is None:
         return pdf模型(种类='pdf-status',状态='unsupported',消息='PDF 预览需要完整文件内容')
 
-    def 忽略失败(错误):
+    def 忽略失败(错误:object):
         '打开失败由下面的异常接住'
         return None
 
-    会话=打开pdf(数据,信号,忽略失败)
+    会话=打开pdf(数据,忽略失败)
     try:
         文档=会话['document']()
         页数=文档.numPages if hasattr(文档,'numPages') else 0
@@ -72,12 +73,12 @@ def pdf体(内容,页签,存储,保留标签):
         )
 
 
-def _键齐(属性):
+def _键齐(属性:dict)->bool:
     '内容、页签和存储都在才画'
     return 'content' in 属性 and '页签' in 属性 and '存储' in 属性
 
 
-def 新建pdf面板(属性):
+def 新建pdf面板(属性:dict)->object|None:
     '调用点入口：只按属性交回组件实例'
     if not _键齐(属性):
         return None
@@ -90,13 +91,13 @@ class pdf面板(组件):
     必需份额=('页签','存储')
     __监听事件__=(页签变了,pdf存储变了)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只记打开结果与缓存键'
         super().__init__(属性)
         自身.缓存键=None
         自身.模型=None
 
-    def 取模型(自身):
+    def 取模型(自身)->pdf模型:
         '内容变了才重新打开'
         内容=自身.属性['content']
         数据=内容['data'] if 内容.get('kind')=='bytes' else None
@@ -108,7 +109,7 @@ class pdf面板(组件):
         存储=自身.属性['存储']
         保留=自身.属性.get('retainTab')
         if 保留 is None:
-            def 空保留(*参数):
+            def 空保留(*参数:object):
                 '无保留钩子时不做事'
                 return None
 
@@ -116,10 +117,10 @@ class pdf面板(组件):
         自身.模型=pdf体(内容,取标签,存储,保留)
         return 自身.模型
 
-    def 绑定重试(自身):
+    def 绑定重试(自身)->可调用:
         '重试清掉缓存再读一次'
 
-        def 重试(事件=None):
+        def 重试(事件:object=None):
             '丢掉打开结果'
             自身.缓存键=None
             自身.模型=None
@@ -127,7 +128,7 @@ class pdf面板(组件):
 
         return 重试
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '这一轮的状态句或页占位'
         模型=自身.取模型()
         if 模型.种类=='pdf-status':

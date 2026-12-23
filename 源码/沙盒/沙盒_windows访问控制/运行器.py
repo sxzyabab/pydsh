@@ -1,4 +1,5 @@
 'windows-acl 隔离运行器：沙箱 seam 用来代替调用方命令生成的 argv 前缀包装'
+from __future__ import annotations
 import os,sys,tempfile,shutil
 from dataclasses import dataclass as 数据类
 
@@ -26,12 +27,12 @@ class 运行参数:
 运行器签名='windows-acl-run'
 运行器失败退出=127
 
-def 失败(细节):
+def 失败(细节:str):
     '打印运行器失败签名行并展开'
     sys.stderr.write(运行器签名+': '+细节+'\n')
     raise 运行器失败(细节)#签名已经打过，外层不再重复
 
-def 解析参数(原始):
+def 解析参数(原始:list)->运行参数:
     '解析运行器 argv 为工作区、临时目录、模式、SID 和命令'
     工作区=None
     临时=None
@@ -74,12 +75,12 @@ def 解析参数(原始):
         失败('在 -- 之后缺少命令')
     return 运行参数(工作区,临时,模式,写入SID,解析临时写入SID,参数表[0],参数表[1:])
 
-def 要求目录(标签,路径):
+def 要求目录(标签:str,路径:str):
     '要求路径是已存在目录'
     if not os.path.exists(路径) or not os.path.isdir(路径):
         失败(标签+' 不是已存在的目录')
 
-def 启动运行器():
+def 启动运行器()->int:
     '解析参数、物化沙箱、生成隔离子进程并镜像退出码'
     解析=解析参数(sys.argv[1:])
     要求目录('--workspace',解析.工作区)

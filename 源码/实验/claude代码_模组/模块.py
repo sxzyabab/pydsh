@@ -1,4 +1,5 @@
 '跑模组的 register，并按加载顺序选出钩子'
+from __future__ import annotations
 import os,re
 from .值 import 消息,浅冻结副本
 from .匹配器 import 引擎事件,事件命中,是事件图案,描述匹配器
@@ -14,11 +15,11 @@ class 钩子注册表:
         自身.钩子=[]
         自身.模组=[]
 
-    def 列出(自身):
+    def 列出(自身)->list:
         '加载顺序上的模组'
         return list(自身.模组)
 
-    def 添加(自身,模组,钩子):
+    def 添加(自身,模组:dict,钩子:list):
         '放入一个模组。同名必须先卸掉'
         for 在册模组 in 自身.模组:
             if 在册模组['name']==模组['name']:
@@ -26,7 +27,7 @@ class 钩子注册表:
         自身.模组.append(模组)
         自身.钩子.extend(钩子)
 
-    def 移除(自身,名字):
+    def 移除(自身,名字:str):
         '卸掉一个模组和它的钩子'
         下标=-1
         序号=0
@@ -44,7 +45,7 @@ class 钩子注册表:
                 自身.钩子.pop(倒序)
             倒序-=1
 
-    def 选择(自身,事件,引发者=None):
+    def 选择(自身,事件:str,引发者:dict|None=None)->list:
         '图案选中这个事件的钩子，外层在前。模组自己的 $ 只让更早加载的模组看见'
         选中=[]
         for 钩子 in 自身.钩子:
@@ -55,7 +56,7 @@ class 钩子注册表:
         选中.sort(key=lambda 钩子:钩子['mod']['order'])
         return 选中
 
-    def 未服务(自身,模组,会引发的事件):
+    def 未服务(自身,模组:dict,会引发的事件:frozenset)->list:
         '这个模组按精确名挂上、但宿主从不引发的引擎事件'
         名字=[]
         for 钩子 in 自身.钩子:
@@ -65,7 +66,7 @@ class 钩子注册表:
             名字.append(事件)
         return 名字
 
-    def 描述(自身,模组):
+    def 描述(自身,模组:dict)->str:
         'claude plugin validate 那种 hooks 行'
         段=[]
         for 钩子 in 自身.钩子:
@@ -73,15 +74,15 @@ class 钩子注册表:
                 段.append(钩子['event']+描述匹配器(钩子['matcher']))
         return ', '.join(段)
 
-def 是匹配器(值):
+def 是匹配器(值:object)->bool:
     '匹配器必须是对象，不能是列表'
     return isinstance(值,dict)
 
-def 创建on(模组):
+def 创建on(模组:dict)->dict:
     '做出 register 收到的 on，并收集它登记的钩子'
     钩子=[]
     无匹配=set()#同一事件不带匹配器只能登记一次
-    def on(事件,匹配器或钩子,也许钩子=None):
+    def on(事件:object,匹配器或钩子:object,也许钩子:object=None)->object:
         'on(事件, 钩子) 或 on(事件, 匹配器, 钩子)。返回带 catch 的登记'
         if not isinstance(事件,str):
             raise TypeError(模组['name']+'：传给 on() 的事件名不是字符串')
@@ -99,7 +100,7 @@ def 创建on(模组):
             无匹配.add(事件)
         钩子登记={'mod':模组,'event':事件,'matcher':匹配器,'hook':钩子函数,'catchHandler':None,'reported':set()}
         钩子.append(钩子登记)
-        def catch(处理函数):
+        def catch(处理函数:object):
             '挂上这条钩子的失败处理'
             if not callable(处理函数):
                 raise TypeError(模组['name']+'：on("'+事件+'").catch 需要处理函数')
@@ -109,7 +110,7 @@ def 创建on(模组):
         return 登记
     return {'on':on,'hooks':钩子}
 
-def 登记模组(定义,顺序):
+def 登记模组(定义:dict,顺序:int)->dict:
     '跑 register。抛错时用钩子模块没加载的文案包起来'
     名字=定义['name']
     if 插件名规则.fullmatch(名字) is None:

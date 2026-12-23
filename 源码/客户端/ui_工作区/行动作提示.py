@@ -1,24 +1,30 @@
 '浮层提示：把当前那一条提示变成共享吐司。归档提示还带撤销与筛选两个动作'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import span
 from ..ui_基础界面组件 import 吐司
 from ..ui_基础界面组件 import 材料图标
 from ..ui_基础界面组件 import 组件
 from .存储 import 行提示变了,浏览状态变了
+if 仅类型检查:
+    from pywebbridge import JavaScript对象
+    from pywebbridge.元素 import 元素
 
 __all__=['行动作提示']
 
 
-def 撤销按钮(会话号,撤销归档):
+def 撤销按钮(会话号:object,撤销归档:可调用)->dict:
     '归档提示上的撤销'
-    def 点击_撤销(_事件=None):
+    def 点击_撤销(_事件:JavaScript对象|None=None):
         '撤销'
         撤销归档(会话号)
     return {'label':'撤销','onClick':点击_撤销}
 
 
-def 筛选按钮(显示已归档):
+def 筛选按钮(显示已归档:可调用)->dict:
     '切到显示已归档'
-    def 点击_筛选(_事件=None):
+    def 点击_筛选(_事件:JavaScript对象|None=None):
         '筛选'
         显示已归档()
     return {'label':'筛选已归档会话','onClick':点击_筛选}
@@ -29,7 +35,7 @@ class 行动作提示(组件):
     __监听事件__=(行提示变了,浏览状态变了)
     必需份额=('行提示',)
 
-    def 提示(自身):
+    def 提示(自身)->dict|None:
         '当前提示。没有就是 None'
         return 自身.属性['行提示'].读快照()
 
@@ -40,7 +46,7 @@ class 行动作提示(组件):
             return
         yield ('吐司',吐司,自身.展示(提示))
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '吐司由渲染器安放在自己的坑里，这层包裹不占布局'
         子=[]
         坑=自身.取坑('吐司')
@@ -48,7 +54,7 @@ class 行动作提示(组件):
             子.append(坑)
         return span({'style':'display:contents'},*子)
 
-    def 展示(自身,提示):
+    def 展示(自身,提示:dict)->dict:
         '把一条提示收成吐司的份额。认识的种类给对应文案，其余用默认失败'
         种类=提示.get('kind')
         动作=[]
@@ -70,7 +76,7 @@ class 行动作提示(组件):
         return 字段
 
 
-def _文案(种类,提示):
+def _文案(种类:object,提示:dict)->tuple:
     '提示种类到文案、语气与保持时长。保持为 None 时用吐司默认'
     if 种类=='sessionIdCopied':
         return '会话 ID 已复制','success',None

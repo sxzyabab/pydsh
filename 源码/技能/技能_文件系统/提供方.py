@@ -1,6 +1,8 @@
 '把本地项目/用户技能根映射进 ctx.skills 的提供方'
+from __future__ import annotations
 import os
 from dataclasses import replace as 替换
+from typing import TYPE_CHECKING as 仅类型检查
 from ..技能 import 技能提供方,技能提供方观察,目录基址
 from .发现 import (
     项目dsh排名,
@@ -17,12 +19,15 @@ from .发现 import (
     技能根,
 )
 from .监视 import 技能根监视,解析监视配置
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ..技能 import 技能,查找选项,提供方控制
 
 __all__=['文件系统技能提供方']
 
 class 文件系统技能提供方(技能提供方):
     '把本地项目/用户技能根映射进 ctx.skills 的提供方'
-    def __init__(自身,上下文,控制,配置=None):
+    def __init__(自身,上下文:上下文,控制:提供方控制,配置:dict|None=None):
         '解析配置。配置是插件配置，控制是这次注册'
         if 配置 is None:
             配置={}
@@ -53,7 +58,7 @@ class 文件系统技能提供方(技能提供方):
             自身.捆绑技能目录=os.path.abspath(捆绑)
         自身.已拆除=False
 
-    def 列出(自身,选项):
+    def 列出(自身,选项:查找选项|None)->技能提供方观察:
         '为对工作目录敏感的发现。监视器起不来就把已读到的候选标成不完整'
         工作目录=None if 选项 is None else 选项.工作目录
         根列表=自身.根列表(工作目录)
@@ -68,11 +73,9 @@ class 文件系统技能提供方(技能提供方):
         for 扫描根 in 根列表:
             for 一份 in 发现根(扫描根,自身.ctx,自身.名):
                 候选列表.append(一份)
-        if 完整 is True:
-            return 候选列表
-        return 技能提供方观察(候选列表,False)
+        return 技能提供方观察(候选列表,完整)
 
-    def 获取(自身,候选,选项):
+    def 获取(自身,候选:技能,选项:查找选项|None)->技能|None:
         '从候选的文件定位器加载正文。文件没了则 None'
         定位器=候选.定位器
         解析结果=解析技能文件(定位器.路径,自身.ctx,候选.来源=='bundled')#捆绑根不走文件系统服务，直接读宿主
@@ -80,7 +83,7 @@ class 文件系统技能提供方(技能提供方):
             return None
         return 替换(解析结果,来源=候选.来源,提供方名=自身.名,资源基址=目录基址(定位器.目录))
 
-    def 观察宿主变更(自身,路径):
+    def 观察宿主变更(自身,路径:str):
         '第一方文件系统变更后同步使本提供方失效'
         自身.监视.观察宿主变更(路径)
 
@@ -91,7 +94,7 @@ class 文件系统技能提供方(技能提供方):
         自身.已拆除=True
         自身.监视.拆除()
 
-    def 根列表(自身,工作目录):
+    def 根列表(自身,工作目录:str|None)->list:
         '解析本查找的扫描根'
         根列表=[]
         if 自身.包含默认根 is True and 工作目录 is not None:

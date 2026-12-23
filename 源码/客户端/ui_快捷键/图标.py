@@ -1,4 +1,5 @@
 '快捷键控件和反馈用的图。颜色跟所属界面走'
+from __future__ import annotations
 from ..ui_基础界面组件 import path,svg
 画稿={
     'edit':(
@@ -17,7 +18,7 @@ from ..ui_基础界面组件 import path,svg
 
 __all__=['快捷键图标']
 
-def 快捷键图标(种类,类名=None,样式=None):
+def 快捷键图标(种类:str,类名:object=None,样式:object=None)->object:
     '按种类画出装饰图。接线进属性，建树同一次挂好样式模块'
     if 种类=='edit':
         尺寸=12

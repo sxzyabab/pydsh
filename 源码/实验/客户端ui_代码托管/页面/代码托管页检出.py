@@ -1,4 +1,5 @@
 '代码托管页的检出顶行和登录横幅'
+from __future__ import annotations
 from pywebbridge.元素 import code,div,span
 from ....客户端.ui_基础界面组件 import 按钮
 from .代码托管页公共 import 样式模块
@@ -8,20 +9,20 @@ __all__=[]
 
 class 代码托管页检出:
     '顶部检出行和未登录、不可用的横幅'
-    def 点击_复制检出按钮(自身,事件=None):
+    def 点击_复制检出按钮(自身,事件:object|None=None):
         '复制工作树或项目路径'
         标签=自身.取检出标签()
         if 标签 is None:
             return
         自身.属性['页面能力'].写剪贴板(标签['path'])
 
-    def 点击_恢复按钮(自身,事件=None):
+    def 点击_恢复按钮(自身,事件:object|None=None):
         '恢复缺失的检出'
         回调=自身.属性.get('restore')
         if callable(回调):
             回调()
 
-    def 检出描述(自身,标签):
+    def 检出描述(自身,标签:dict|None)->object|None:
         '缺省没有标签。工作树不可用时整行用警告色'
         if 标签 is None:
             return None
@@ -42,7 +43,7 @@ class 代码托管页检出:
             子.append(按钮('恢复',变体='ghost',尺寸='sm',按下=自身.点击_恢复按钮))
         return div(行属性,*子)
 
-    def 横幅描述(自身,状态):
+    def 横幅描述(自身,状态:dict)->object|None:
         '未登录或不可用才有横幅'
         就绪=状态.get('readiness')
         if not isinstance(就绪,dict) or 就绪.get('state') in (None,'ready'):

@@ -1,10 +1,11 @@
+from __future__ import annotations
 import csv,io
 from ..异常 import 表格编码错误,表格过大
 from .模型 import 格式化单元格,初始选区
 
 __all__=['转换分隔文本']
 
-def 转换分隔文本(字节,格式,上限):
+def 转换分隔文本(字节:bytes,格式:str,上限:dict)->dict:
     '按字面保留每个字段，不做类型推断'
     #带 BOM 时用 UTF-16，否则 UTF-8；解不开就是编码错误
     if len(字节)>=2 and 字节[0]==0xff and 字节[1]==0xfe:

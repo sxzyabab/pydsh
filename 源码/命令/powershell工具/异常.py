@@ -3,6 +3,7 @@
 参数问题默认记 ToolArgsError，消息保持抛出处原文。
 沙箱领域失败没有码，离开执行函数时从类型映射成已经落盘的 name 与 code。
 升级四类不在沙盒的取失败码里，本文件单独对上 SANDBOX_ESCALATION_*。'''
+from __future__ import annotations
 from ...模型后端.llm import harness错误
 from ...沙盒.沙盒 import (
     沙箱不可用错误,
@@ -37,12 +38,12 @@ _沙箱名字表=(
 
 class 命令工具错误(harness错误):
     'pwsh 失败在工具结果上的投影，保留 name 与 code'
-    def __init__(自身,消息,码='INVALID_ARGS',名字='ToolArgsError'):
+    def __init__(自身,消息:str,码:str='INVALID_ARGS',名字:str='ToolArgsError'):
         '参数问题用默认码。缺服务由调用处传入别的码'
         super().__init__(消息,码)
         自身.name=名字
 
-def 收成沙箱失败(错误):
+def 收成沙箱失败(错误:Exception):
     '''执行函数出口：沙箱失败换成工具结果能记下的框架错误。
 
     未登记的类型当场 KeyError。沙箱错误是领域基类，不直接对应一个码'''

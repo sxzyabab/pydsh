@@ -1,4 +1,5 @@
 '纯文本渲染和文档滚动共用的源行'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 
 __all__=['行们','已载页','最后一行']
@@ -11,13 +12,13 @@ class 源页:
     行数:int
 
 
-def 行们(页):
+def 行们(页:源页)->list:
     '拆开一页源行。零行页是空列表，空文本但行数为 1 时仍保留一行'
     if 页.行数==0:
         return []
     return 页.文本.split('\n')
 
-def 已载页(页表):
+def 已载页(页表:dict)->list:
     '按源位置排好已加载的页'
     列=[]
     for 偏移,页 in 页表.items():
@@ -25,11 +26,11 @@ def 已载页(页表):
     列.sort(key=按偏移)
     return 列
 
-def 按偏移(页):
+def 按偏移(页:源页)->int:
     '源位置'
     return 页.偏移
 
-def 最后一行(页列):
+def 最后一行(页列:list)->int:
     '已加载前缀的最后一行。没有则 0'
     if len(页列)==0:
         return 0

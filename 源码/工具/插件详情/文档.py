@@ -1,10 +1,11 @@
 '插件详情文档的选择：显示语言里 locale 的 meta.detail 指向的 Markdown，否则是包的 README；以及文档旁边的图片'
+from __future__ import annotations
 import json
 import posixpath#图片路径按 POSIX 折叠，不随宿主分隔符变化
 import re#模块层编译一次
 from urllib.parse import unquote_to_bytes
 from typing import Literal,TypedDict
-from .文件 import 详情无效,拼接路径
+from .文件 import 详情无效,拼接路径,详情文件
 
 __all__=[
     '语言链','取markdown','包文档','读包文档','详情图片',
@@ -30,7 +31,7 @@ markdown后缀=re.compile(r'\.(?:md|markdown)\Z',re.ASCII|re.IGNORECASE)
     '.svg':'image/svg+xml',
 }
 
-def 语言链(语言):
+def 语言链(语言:str)->list:
     '文档选用的语言：该语言、每个更短的前缀，然后是英文。不是语言 id 时抛出'
     标识=语言.lower()
     if 语言标识.fullmatch(标识) is None:
@@ -48,7 +49,7 @@ def 语言链(语言):
             结果.append(项)
     return 结果
 
-def 详情路径(值,标签):
+def 详情路径(值:object,标签:str)->str|None:
     '校验 locale 的 meta.detail：相对包内、以 / 分隔、以 Markdown 结尾的路径。缺席时没有返回'
     if 值 is 未提供:
         return None
@@ -64,14 +65,14 @@ def 详情路径(值,标签):
         raise 详情无效(标签+' must name a Markdown file')
     return 值
 
-def 地区大写(语言):
+def 地区大写(语言:str)->str:
     '两字母地区改成大写；对不上的名字原样返回'
     匹配=地区名.fullmatch(语言)
     if 匹配 is None:
         return 语言
     return 匹配.group(1)+'-'+匹配.group(2).upper()
 
-def 地区详情(文件,目录,语言表,最大字节,信号):
+def 地区详情(文件:详情文件,目录:str,语言表:list,最大字节:int,信号:object)->str|None:
     '沿语言链读 locale/<语言>.json，返回第一个声明的 meta.detail'
     for 语言 in 语言表:
         名称集=[]
@@ -102,7 +103,7 @@ def 地区详情(文件,目录,语言表,最大字节,信号):
             break
     return None
 
-def 取markdown(字节):
+def 取markdown(字节:bytes)->str:
     '把 Markdown 解成 UTF-8 文本，去掉字节顺序标记和开头的 YAML front matter'
     文本=字节.decode('utf-8',errors='replace')
     if 文本.startswith('\ufeff'):
@@ -115,7 +116,7 @@ class 包文档(TypedDict):
     path:str#文档在文件来源里的 / 分隔路径
     markdown:str#取markdown 解码后的文本
 
-def 读包文档(文件,目录,语言表,最大字节,信号):
+def 读包文档(文件:详情文件,目录:str,语言表:list,最大字节:int,信号:object)->包文档|None:
     '读包的详情文档：语言链上第一个 meta.detail 指向的 Markdown，否则 README。两者都没有时没有返回'
     详情=地区详情(文件,目录,语言表,最大字节,信号)
     if 详情 is not None:
@@ -129,7 +130,7 @@ def 读包文档(文件,目录,语言表,最大字节,信号):
         return None
     return {'origin':'readme','path':自述['path'],'markdown':取markdown(自述['bytes'])}
 
-def 解码组件(文本):
+def 解码组件(文本:str)->str:
     '按百分号解码。损坏的转义或非法 UTF-8 抛出'
     if 百分号坏.search(文本) is not None:
         raise ValueError('百分号转义损坏')
@@ -138,7 +139,7 @@ def 解码组件(文本):
     except UnicodeDecodeError as 错误:
         raise ValueError('百分号转义损坏') from 错误
 
-def 详情图片(文档,写成):
+def 详情图片(文档:str,写成:str)->dict|None:
     '解析文档写出的图片目标。相对该文档；以 / 开头则相对文件根。查询和片段忽略。坏目标、跑出根或其他类型没有返回'
     try:
         解码=解码组件(查询片段.sub('',写成))

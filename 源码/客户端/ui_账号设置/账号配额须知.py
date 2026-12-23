@@ -1,10 +1,11 @@
 '账号余额用尽时接管全帧额度通知'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import span
+from pywebbridge.元素 import span,元素
 from ..ui_基础界面组件 import 按钮
 from ..ui_基础界面组件 import 模态
 from ..ui_基础界面组件 import 吐司
-from ..ui_基础界面组件 import 图标警告16
+from ..ui_基础界面组件 import 具名图标
 from ..ui_基础界面组件 import 组件
 from .登记环境 import 账号变了
 from .平台页 import 平台页变了
@@ -34,7 +35,7 @@ class 账号配额须知规格:
     占住回调:object=None
 
 
-def 读账号配额须知规格(属性):
+def 读账号配额须知规格(属性:dict)->账号配额须知规格:
     '外部份额只在这里读一次，渲染只读字段'
     通知=属性['matched'] if 'matched' in 属性 else None
     if type(通知) is not dict:
@@ -87,7 +88,7 @@ class 账号配额须知(组件):
     必需份额=('matched','账号操作')
     __监听事件__=(账号变了,平台页变了)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '提示条与对话框的开合和占用留在实例上'
         super().__init__(属性)
         自身.已打开=False
@@ -96,7 +97,7 @@ class 账号配额须知(组件):
         自身.放开页面=None
         自身.本轮坑名=None
 
-    def 读本轮(自身):
+    def 读本轮(自身)->tuple:
         '这一轮该出吐司、对话框还是都不出。读里有副作用，一次渲染只走一遍'
         规格=读账号配额须知规格(自身.属性)
         已登录=规格.账号状态=='credential-stored'
@@ -113,7 +114,7 @@ class 账号配额须知(组件):
             return 规格,'无'
         return 规格,'模态'
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '吐司或充值对话框，二选一。两者都不听事件，标识带这一轮的内容签名'
         规格,形=自身.读本轮()
         自身.本轮坑名=None
@@ -121,7 +122,7 @@ class 账号配额须知(组件):
             自身.本轮坑名='吐司'+规格.消息
             return ((自身.本轮坑名,吐司,{
                 'text':规格.消息,
-                'icon':图标警告16({'size':18}),
+                'icon':具名图标.警告16({'size':18}),
                 'onDone':自身.点击_取消按钮,
             }),)
         if 形=='模态':
@@ -139,7 +140,7 @@ class 账号配额须知(组件):
             }),)
         return ()
 
-    def 渲染(自身):
+    def 渲染(自身)->元素|None:
         '吐司与对话框都是子组件，宿主把这一轮的坑交出去'
         if 自身.本轮坑名 is None:
             return span({'style':'display:contents'})
@@ -163,11 +164,11 @@ class 账号配额须知(组件):
         if 规格.关闭回调 is not None:
             规格.关闭回调()
 
-    def 点击_取消按钮(自身,_事件=None):
+    def 点击_取消按钮(自身,_事件:object=None):
         '关掉额度通知'
         自身.关通知()
 
-    def 点击_充值按钮(自身,_事件=None):
+    def 点击_充值按钮(自身,_事件:object=None):
         '先占住通知，再打开充值页。返回后关闭通知'
         规格=读账号配额须知规格(自身.属性)
         if 规格.占住回调 is not None and 自身.放开占住 is None:
@@ -175,7 +176,7 @@ class 账号配额须知(组件):
         if 规格.打开平台页 is None:
             return
 
-        def 返回(_原因=None):
+        def 返回(_原因:object=None):
             '充值页结束'
             自身.放开页面=None
             自身.关通知()

@@ -1,4 +1,6 @@
 '在主对话上盖一层接住点击的罩，鼠标移过预览命中，点一下选定'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import div
 from .....客户端.样式工具 import 开尺寸观察,开结构观察
 from ...样式_检查器 import 样式模块
@@ -14,7 +16,7 @@ __all__=['聊天选取器']
 按页=2#WheelEvent.DOM_DELTA_PAGE
 
 
-def 读尺寸值(文本):
+def 读尺寸值(文本:object)->float|None:
     '从样式值开头读一个数。读不出来交回 None'
     数字=''
     for 字 in str(文本).strip():
@@ -34,7 +36,7 @@ class 聊天选取器:
     命中不从事件目标读，而是按指针坐标向下列元素再跳过罩与预览框，
     这样预览跟着指针走，罩本身却永远不算被选中。'''
 
-    def __init__(自身,获取对话根,所属按钮,选定回调,取消回调,释放回调,锚表):
+    def __init__(自身,获取对话根:可调用,所属按钮:object,选定回调:可调用,取消回调:可调用,释放回调:可调用,锚表:object):
         '''获取对话根 交回当前会话的主对话列，这一页没有时是 None。
         所属按钮 是发起选取的那枚按钮：它被藏起或摘掉，这次选取就作废。
         选定回调 收匹配到的目标，交回 True 表示选完了，False 表示留着罩继续选。
@@ -64,7 +66,7 @@ class 聊天选取器:
         自身.定位句柄=自身.定位
         自身.核对句柄=自身.核对
 
-    def 开始(自身):
+    def 开始(自身)->bool:
         '在可见的主对话上装罩。一个实例只管一次手势，没有可见的对话或按钮时交回 False'
         if 自身.已拆:
             return False#释放过的实例不再持有任何 DOM，再起手没人能收它
@@ -146,7 +148,7 @@ class 聊天选取器:
         自身.隐藏()
         自身.释放回调()
 
-    def 当前根(自身):
+    def 当前根(自身)->object:
         '这次手势对齐的那一列。换了会话、藏起来或按钮不见了就没有'
         根=自身.页面根
         if 根 == None:
@@ -155,12 +157,12 @@ class 聊天选取器:
             return None
         return 根
 
-    def 定位(自身,事件=None,观察者=None):
+    def 定位(自身,事件:object=None,观察者:object=None):
         '滚动、窗口尺寸或对话盒子变了：先收起预览，再按新矩形重装罩'
         自身.隐藏()
         自身.核对()
 
-    def 核对(自身,记录=None,观察者=None):
+    def 核对(自身,记录:object=None,观察者:object=None):
         '罩还在，并且仍然对齐一个可见的对话；否则取消这次选取'
         if 自身.点击罩 == None:
             return
@@ -168,7 +170,7 @@ class 聊天选取器:
         if 根 == None or not 放置聊天高亮(自身.点击罩,根):
             自身.取消()
 
-    def 命中(自身,事件):
+    def 命中(自身,事件:object)->dict|None:
         '指针下最靠上的一个对话元素与它所在的列'
         if 自身.点击罩 == None:
             return None
@@ -184,7 +186,7 @@ class 聊天选取器:
             return None
         return None
 
-    def 隐藏(自身,事件=None):
+    def 隐藏(自身,事件:object=None):
         '收起预览框'
         框=自身.预览矩形
         if 框 == None:
@@ -192,14 +194,14 @@ class 聊天选取器:
         自身.预览矩形=None
         框.remove()
 
-    def 取消(自身,事件=None):
+    def 取消(自身,事件:object=None):
         '停掉这次手势，并清掉发起方的选取状态'
         if 自身.点击罩 == None:
             return
         自身.释放()
         自身.取消回调()
 
-    def 移动(自身,事件):
+    def 移动(自身,事件:object):
         '指针移过时预览指针下那一块的身份'
         命中=自身.命中(事件)
         匹配=None if 命中 == None else 匹配聊天元素(命中['element'],命中['root'],自身.锚表)
@@ -221,12 +223,12 @@ class 聊天选取器:
         if 自身.预览矩形 == None:
             自身.预览矩形=文档.body.追加子节点(框)
 
-    def 压下(自身,事件):
+    def 压下(自身,事件:object):
         '指针动作不再落到下面的对话上'
         事件.preventDefault()
         事件.stopImmediatePropagation()
 
-    def 点击(自身,事件):
+    def 点击(自身,事件:object):
         '左键点一下选定。选定回调交回 False 就留着罩再选'
         自身.压下(事件)
         if 事件.button != 0:
@@ -236,7 +238,7 @@ class 聊天选取器:
         if 匹配 != None and 自身.选定回调(匹配['target']):
             自身.释放()
 
-    def 滚轮(自身,事件):
+    def 滚轮(自身,事件:object):
         '把滚轮转给指针下的对话滚动口。罩接住了这一滚，就只能自己转'
         自身.压下(事件)
         命中=自身.命中(事件)
@@ -269,7 +271,7 @@ class 聊天选取器:
                     return
             当前=当前.parentElement
 
-    def 按键(自身,事件):
+    def 按键(自身,事件:object):
         'Escape 取消这次选取'
         if 事件.key!='Escape':
             return

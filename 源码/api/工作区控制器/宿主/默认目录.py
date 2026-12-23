@@ -1,4 +1,5 @@
 '校验宿主文档目录。不相对当前工作目录解析'
+from __future__ import annotations
 import sys
 import ntpath as 窗口路径
 import posixpath as 正斜杠路径
@@ -6,7 +7,7 @@ import posixpath as 正斜杠路径
 __all__=['校验文档目录']
 
 
-def 校验文档目录(目录,平台=None):
+def 校验文档目录(目录:str,平台:str|None=None)->str:
     '目录必须是完全限定路径。win32 上只有盘符或 UNC 根算数，单斜杠根不算'
     if 平台 is None:
         平台=sys.platform

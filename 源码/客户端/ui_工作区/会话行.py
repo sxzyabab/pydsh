@@ -1,13 +1,18 @@
 '侧栏会话行：状态点、标题、时间、置顶标记与省略菜单'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,span
 from ..ui_基础界面组件 import 菜单
 from ..ui_基础界面组件 import 材料图标
 from ..ui_基础界面组件 import 图标
 from ..ui_基础界面组件 import 组件
-from ..ui_渲染器 import 收集槽产出
+from ..ui_渲染器 import 页面节点工具
 from .行基础 import 展示标题,时间标签,会话状态列,状态点组,行半,滚动标题
 from .样式_行 import 样式模块,所有样式
+if 仅类型检查:
+    from pywebbridge import JavaScript对象
+    from pywebbridge.元素 import 元素
 
 __all__=['会话行']
 
@@ -43,7 +48,7 @@ class 会话行规格:
     渲染槽:object
 
 
-def 读拖规格(原文):
+def 读拖规格(原文:object)->拖规格|None:
     '拖动字段只认 dict。active 只有 True 才接经过与放下'
     if type(原文) is not dict:
         return None
@@ -58,7 +63,7 @@ def 读拖规格(原文):
     )
 
 
-def 读会话行规格(属性):
+def 读会话行规格(属性:dict)->会话行规格:
     '只收节点、当前号、现在和三个回调。空白或归档行不可拖'
     if type(属性) is not dict:
         raise TypeError('会话行份额必须是 dict')
@@ -93,14 +98,14 @@ class 会话行(组件):
     __样式表__=所有样式
     必需份额=('node','now','onOpen','onRenameRequest','renderSlot')
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '菜单开合留在实例上'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
         自身.菜单开=False
 
-    def 规格(自身):
+    def 规格(自身)->会话行规格:
         '这一轮的规格。子组件与渲染读同一份读法'
         return 读会话行规格(自身.属性)
 
@@ -122,26 +127,26 @@ class 会话行(组件):
             'side':'bottom',
         })
 
-    def 收起菜单(自身,_标识=None):
+    def 收起菜单(自身,_标识:object=None):
         '菜单点选或点外之后回到收起'
         if 自身.菜单开 is not True:
             return
         自身.菜单开=False
         自身.刷新()
 
-    def 菜单项(自身,规格):
+    def 菜单项(自身,规格:会话行规格)->list:
         '菜单项由槽位交回'
-        return 收集槽产出(规格.渲染槽('sidebar.workspaces.session.menu.item',{
+        return 页面节点工具.收集槽产出(规格.渲染槽('sidebar.workspaces.session.menu.item',{
             'sessionId':规格.会话号,'displayTitle':规格.标题原文,
         }))
 
-    def 动作项(自身,规格):
+    def 动作项(自身,规格:会话行规格)->list:
         '行尾动作由槽位交回'
-        return 收集槽产出(规格.渲染槽('sidebar.workspaces.session.row.action',{
+        return 页面节点工具.收集槽产出(规格.渲染槽('sidebar.workspaces.session.row.action',{
             'sessionId':规格.会话号,'displayTitle':规格.标题原文,
         }))
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '前导格、标题、时间或紧凑标签、置顶标记与动作条'
         # 非归档、非空白时放状态点或前导槽
         规格=自身.规格()
@@ -150,7 +155,7 @@ class 会话行(组件):
             if 规格.状态列[0].状态!='idle':
                 标签.append(状态点组(规格.状态列))
             else:
-                for 节点 in 收集槽产出(规格.渲染槽(
+                for 节点 in 页面节点工具.收集槽产出(规格.渲染槽(
                         'sidebar.session.row.leading',{'sessionId':规格.会话号})):
                     标签.append(节点)
         # 标题之后是时间或紧凑标签，置顶再加一枚标记
@@ -183,7 +188,7 @@ class 会话行(组件):
             },*动作子))
         return div(自身.行属性(规格),*列)
 
-    def 计算省略钮(自身,规格):
+    def 计算省略钮(自身,规格:会话行规格)->元素:
         '省略钮。菜单开着时它是菜单里那一份，收起时画回动作条'
         return button({
             'type':'button','class':'iconButton','data-dsh-css':样式模块,
@@ -192,7 +197,7 @@ class 会话行(组件):
             '被点击时':自身.点击_锚,
         },图标('ellipsis-16',{'size':16}))
 
-    def 行属性(自身,规格):
+    def 行属性(自身,规格:会话行规格)->dict:
         '行的类、键、树项、选中与拖动'
         # 选中、菜单、归档和插入线写进类名
         类列=['sessionRow']
@@ -226,16 +231,16 @@ class 会话行(组件):
             表['draggable']='true'
         return 表
 
-    def 点击_行(自身,_事件=None):
+    def 点击_行(自身,_事件:JavaScript对象|None=None):
         '打开这一条'
         规格=自身.规格()
         规格.打开会话(规格.会话号)
 
-    def 点击_动作按钮(自身,事件):
+    def 点击_动作按钮(自身,事件:JavaScript对象):
         '动作条上的点击不打开行'
         事件.stopPropagation()
 
-    def 点击_锚(自身,事件):
+    def 点击_锚(自身,事件:JavaScript对象):
         '切换菜单'
         事件.stopPropagation()
         值=自身.菜单开 is not True
@@ -244,7 +249,7 @@ class 会话行(组件):
         自身.菜单开=值
         自身.刷新()
 
-    def 双击(自身,事件):
+    def 双击(自身,事件:JavaScript对象):
         '双击标题打开改名。空白行不响应'
         规格=自身.规格()
         if 规格.空白:
@@ -252,7 +257,7 @@ class 会话行(组件):
         事件.stopPropagation()
         规格.改名请求(规格.会话号,规格.标题原文)
 
-    def 拖开始(自身,事件):
+    def 拖开始(自身,事件:JavaScript对象):
         '开始拖会话'
         规格=自身.规格()
         if 规格.可拖 is not True or 规格.拖动 is None:
@@ -262,13 +267,13 @@ class 会话行(组件):
         if 规格.拖动.开始拖动 is not None:
             规格.拖动.开始拖动()
 
-    def 拖结束(自身,_事件=None):
+    def 拖结束(自身,_事件:JavaScript对象|None=None):
         '结束拖会话'
         规格=自身.规格()
         if 规格.拖动 is not None and 规格.拖动.结束拖动 is not None:
             规格.拖动.结束拖动()
 
-    def 经过(自身,事件):
+    def 经过(自身,事件:JavaScript对象):
         '报告指针在上半还是下半'
         规格=自身.规格()
         if 规格.拖动 is None or 规格.拖动.活动 is not True:
@@ -278,7 +283,7 @@ class 会话行(组件):
         if 规格.拖动.悬停拖动 is not None:
             规格.拖动.悬停拖动(行半(事件))
 
-    def 放下(自身,事件):
+    def 放下(自身,事件:JavaScript对象):
         '提交落点'
         规格=自身.规格()
         if 规格.拖动 is None or 规格.拖动.活动 is not True:

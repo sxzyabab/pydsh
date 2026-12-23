@@ -1,17 +1,17 @@
 '只看一层的运行时对象。不转 JSON，也不去调用取值器'
-
+from __future__ import annotations
 import datetime
 import json
 import re
 
 class 集合属性:
     '数组或类型化数组上、下标以外的自有属性'
-    def __init__(自身,原值,长度):
+    def __init__(自身,原值:object,长度:int):
         '记下原集合和当时的长度，展开时再枚举'
         自身.原值=原值
         自身.长度=长度
 
-def 字段(原值,字段名,下标):
+def 字段(原值:object,字段名:object,下标:int)->dict:
     '一个自有字段。没有描述符时算空槽，只有取值器时不执行'
     if isinstance(原值,dict):
         return {'key':str(字段名),'name':str(字段名),'value':原值.get(字段名)}
@@ -29,7 +29,7 @@ def 字段(原值,字段名,下标):
 
 class 检查器对象值:
     '一层的类型或标量预览。子项的取值器留到它自己展开时'
-    def __init__(自身,原值):
+    def __init__(自身,原值:object):
         '记下原值，并生成不访问子项的标签'
         自身.原值=原值
         #容器才能展开；日期、正则和函数不能

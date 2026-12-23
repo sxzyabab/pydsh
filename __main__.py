@@ -201,13 +201,13 @@ def main():
     'web 交给网页插件；tui 进终端；配置档走加载器'
     令牌=sys.argv[1:]
     if len(令牌)>0 and 令牌[0]=='web':
-        from .源码.组合包.web应用.启动 import 启动网页
-        启动网页(令牌[1:])#--debug 由 web 自己的旗标表解析，入口只负责转发
+        from .源码.组合包.web应用 import 网页启动工具
+        网页启动工具.启动网页(令牌[1:])#--debug 由 web 自己的旗标表解析，入口只负责转发
         return
     if len(令牌)>0 and 令牌[0]=='tui':
-        from .源码.组合包.TUI应用.启动 import 启动TUI,解析tui参数
-        工作根,恢复会话号=解析tui参数(令牌[1:])
-        启动TUI(工作根,恢复会话号)
+        from .源码.组合包.TUI应用 import 启动器,启动参数
+        工作根,恢复会话号=启动参数.解析(令牌[1:])
+        启动器.启动(工作根,恢复会话号)
         return
     调用=解析dsh命令行参数(令牌)
     if 调用.模式=='profile':

@@ -1,4 +1,6 @@
 '受限令牌构造：打开当前进程令牌，抽出其登录 SID，构建众所周知 SID，并用限制 SID 允许列表调用 CreateRestrictedToken'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import os,ctypes
 from dataclasses import dataclass as 数据类
 from .ffi import (
@@ -17,8 +19,10 @@ from .ffi import (
 from .异常 import 访问控制错误
 from .acl import 构建显式访问
 from . import win32_abi as abi
+if 仅类型检查:
+    from .ffi import Win32绑定表
 
-def 打开当前进程令牌(接口):
+def 打开当前进程令牌(接口:Win32绑定表)->object:
     '以 CreateRestrictedToken 所需权限打开当前进程的访问令牌'
     进程句柄=接口.openProcess(abi.进程查询信息,0,os.getpid())
     if 是否空指针(进程句柄):
@@ -36,7 +40,7 @@ def 打开当前进程令牌(接口):
         抛Win32(接口,'OpenProcessToken',接口.getLastError(),'空令牌句柄')
     return 令牌
 
-def 查找登录SID(接口,令牌):
+def 查找登录SID(接口:Win32绑定表,令牌:object)->object:
     '查找并复制令牌的登录会话 SID（SE_GROUP_LOGON_ID）'
     #第一次查询只问大小，缓冲不够是预期
     所需槽=分配无符号32()
@@ -71,7 +75,7 @@ def 查找登录SID(接口,令牌):
         return 副本
     raise 访问控制错误(f'CreateRestrictedToken 的前置条件失败：在 {组数} 个令牌组里没找到登录 SID')
 
-def 制作众所周知SID(接口,类型):
+def 制作众所周知SID(接口:Win32绑定表,类型:int)->object:
     '创建一个众所周知 SID（68 字节缓冲）并断言其有效'
     sid=接口.localAlloc(0x40,abi.安全最大SID大小)#LMEM_ZEROINIT，供后续 LocalFree
     if 是否空指针(sid):
@@ -86,7 +90,7 @@ def 制作众所周知SID(接口,类型):
         抛上次错误(接口,'IsValidSid','CreateWellKnownSid type '+str(类型))
     return sid
 
-def 设令牌默认DACL授予(接口,令牌,sid指针):
+def 设令牌默认DACL授予(接口:Win32绑定表,令牌:object,sid指针:object):
     '把 sid 的一条完全访问允许 ACE 合并进令牌的默认 DACL'
     所需槽=分配无符号32()
     接口.getTokenInformation(令牌,abi.令牌默认DACL,None,0,所需槽)#预期 ERROR_INSUFFICIENT_BUFFER
@@ -116,7 +120,7 @@ def 设令牌默认DACL授予(接口,令牌,sid指针):
         抛Win32(接口,'SetTokenInformation',win32码,'TokenDefaultDacl')
     接口.localFree(新DACL)
 
-def 构建限制SID数组(SID列表):
+def 构建限制SID数组(SID列表:list)->bytearray:
     '打包 `SID_AND_ATTRIBUTES[count]`（Attributes 保持 0）'
     缓冲=bytearray(abi.SID与属性大小*len(SID列表))
     for 下标,条目SID in enumerate(SID列表):
@@ -129,7 +133,7 @@ class 已知身份:
     'CreateRestrictedToken 要用的众所周知 SID'
     世界:object
 
-def 创建受限令牌(接口,当前令牌,登录SID,写入SID列表,已知,模式):
+def 创建受限令牌(接口:Win32绑定表,当前令牌:object,登录SID:object,写入SID列表:list,已知:已知身份,模式:str)->object:
     '用按模式选择的限制列表创建写入受限令牌'
     if 模式=='read-only':
         限制列表=[登录SID,已知.世界]

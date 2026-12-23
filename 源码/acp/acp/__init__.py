@@ -1,17 +1,29 @@
 '''把 ACP 的 initialize、authenticate、newSession、prompt 接到本机智能体。桥创建会话，静止时拆除，同一会话同时只能有一条进行中提示。
 '''
+from __future__ import annotations
 import os,sys,threading,uuid
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from ...依赖.工具 import 聚合错误
 from ...依赖.schemastery import 字符串字段
-from ...模型后端.llm import 创建用户消息
-from ...模型后端.llm import 错误链
+from ...模型后端.llm import 消息工具
+from ...模型后端.llm import 异常工具
 from ...内核.会话 import 会话标识
-from . import 内容
+from . import (
+    内容,
+    编解码,
+    线路,
+    更新,
+    异常,
+)
 from .编解码 import ACP提示转文本,提示含不受支持内容,回合结束到停止原因
 from .线路 import 协议版本,NDJSON流,智能体侧连接,一次结果,初始化结果
 from .更新 import 桥接文本更新
 from .异常 import 请求错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话,会话事件
 
 __all__=['包名','acp插件','配置']
 
@@ -43,15 +55,15 @@ class 已校验会话:
     '校验会话参数读完字典后留下的字段'
     工作目录:str
 
-def 非法参数(细节):
+def 非法参数(细节:str)->请求错误:
     '把非法参数细节保留在线路错误消息里'
     return 请求错误.非法参数(None,细节)
 
-def 内部错误(细节):
+def 内部错误(细节:str)->请求错误:
     '把失败回合细节保留为内部错误'
     return 请求错误.内部错误(None,细节)
 
-def 校验会话参数(参数):
+def 校验会话参数(参数:dict)->已校验会话:
     '只在这里读 cwd、mcpServers、additionalDirectories'
     工作目录=参数['cwd'] if 'cwd' in 参数 else None
     if not os.path.isabs(工作目录):
@@ -67,7 +79,7 @@ def 校验会话参数(参数):
 
 class 自动化桥:
     '带 initialize、authenticate、newSession、prompt 的 ACP 智能体'
-    def __init__(自身,上下文,配置值):
+    def __init__(自身,上下文:上下文,配置值:dict|None):
         '记下上下文。提供方和模型只在这里从配置读出'
         自身.上下文=上下文
         自身.日志器=上下文.日志
@@ -82,7 +94,7 @@ class 自动化桥:
         自身.静止锁=threading.Lock()
         自身.静止已开始=False
 
-    def initialize(自身):
+    def initialize(自身)->初始化结果:
         '单版本智能体'
         return 初始化结果(协议版本,'deepseek-harness-acp','0.0.1',False,False,False)
 
@@ -90,7 +102,7 @@ class 自动化桥:
         '空操作成功'
         return None
 
-    def newSession(自身,参数):
+    def newSession(自身,参数:dict)->str:
         '以绝对路径作为主 cwd 创建新 agent，返回会话 id'
         自身.断言开放()
         会话参数=校验会话参数(参数)
@@ -111,7 +123,7 @@ class 自动化桥:
         自身.会话表[会话号]=会话记录(句柄.智能体,句柄)
         return 会话号
 
-    def prompt(自身,会话号,提示块):
+    def prompt(自身,会话号:object,提示块:list)->object:
         '每个会话只允许一个正在处理的请求。阻塞到停止原因落定'
         自身.断言开放()
         标识=会话标识(会话号)
@@ -127,7 +139,7 @@ class 自动化桥:
             raise 非法参数('empty prompt')
         if 自身.上下文.agents.获取(记录.智能体.id) is not 记录.智能体:
             raise 内部错误('提示未能入队：智能体在桥之外已被拆除')
-        消息=创建用户消息({'content':[{'type':'text','text':文本}],'source':{'kind':'user'}})
+        消息=消息工具.创建用户消息({'content':[{'type':'text','text':文本}],'source':{'kind':'user'}})
         飞行=进行中提示(一次结果(),消息.id)
         记录.进行中=飞行
         try:
@@ -156,7 +168,7 @@ class 自动化桥:
         if 自身.已拆除:
             raise 内部错误('ACP 桥已被拆除')
 
-    def 拥有记录(自身,智能体):
+    def 拥有记录(自身,智能体:object)->会话记录|None:
         '同 id 冒充者一律拒绝'
         标识=智能体.session.id
         记录=自身.会话表[标识] if 标识 in 自身.会话表 else None
@@ -164,7 +176,7 @@ class 自动化桥:
             return 记录
         return None
 
-    def 结算提示(自身,记录,原因):
+    def 结算提示(自身,记录:会话记录,原因:object):
         '无进行中提示则忽略'
         飞行=记录.进行中
         if 飞行 is None:
@@ -172,14 +184,14 @@ class 自动化桥:
         记录.进行中=None
         飞行.结果.解决(原因)
 
-    def 通知文本(自身,会话标识,文本):
+    def 通知文本(自身,会话标识:str,文本:str):
         '不让已断开的客户端把智能体回合打失败'
         try:
             自身.连接.发送会话更新(会话标识,桥接文本更新(文本))
         except BaseException as 错误:
             自身.日志器.警告('acp: session/update failed: '+str(错误))
 
-    def 会话事件(自身,派发对象,会话,事件):
+    def 会话事件(自身,派发对象:object,会话:会话,事件:会话事件):
         '只发出已提交的助手文本'
         #不是这座桥持有的会话就不管
         标识=会话.id
@@ -188,8 +200,8 @@ class 自动化桥:
             return
 
         #已提交的助手文本和图像才通知客户端
-        类型=事件['type'] if 'type' in 事件 else None
-        数据=事件['data'] if 'data' in 事件 else None
+        类型=事件.类型
+        数据=事件.数据
         try:
             if 类型=='assistant/message' and isinstance(数据,dict) and 'message' in 数据:
                 消息=数据['message']
@@ -227,7 +239,7 @@ class 自动化桥:
                     飞行.已结束=True
                     飞行.结束种类=种类
 
-    def 收件箱认领(自身,派发对象,载荷):
+    def 收件箱认领(自身,派发对象:object,载荷:dict):
         '同一消息则记下回合'
         记录=自身.拥有记录(载荷['agent'] if 'agent' in 载荷 else None)
         飞行=None if 记录 is None else 记录.进行中
@@ -236,7 +248,7 @@ class 自动化桥:
         if 飞行 is not None and 飞行.消息标识==消息号:
             飞行.回合=载荷['turn'] if 'turn' in 载荷 else None
 
-    def 智能体错误(自身,派发对象,载荷):
+    def 智能体错误(自身,派发对象:object,载荷:dict):
         '其他回合的错误仍拒绝 prompt'
         记录=自身.拥有记录(载荷['agent'] if 'agent' in 载荷 else None)
         飞行=None if 记录 is None else 记录.进行中
@@ -245,9 +257,9 @@ class 自动化桥:
             return
         记录.进行中=None
         错误=载荷['error'] if 'error' in 载荷 else None
-        飞行.结果.拒绝(内部错误('turn failed: '+错误链(错误)))
+        飞行.结果.拒绝(内部错误('turn failed: '+异常工具.错误链(错误)))
 
-    def 审批请求(自身,派发对象,请求,下一步):
+    def 审批请求(自身,派发对象:object,请求:dict,下一步:可调用)->object:
         '只提供一次性选项。阻塞到客户端答复'
         调用标识=请求['callId'] if 'callId' in 请求 else None
         记录=自身.拥有记录(请求['agent'] if 'agent' in 请求 else None)
@@ -295,14 +307,14 @@ class 自动化桥:
                 except BaseException as 错误:
                     失败列表.append(错误)
             if len(失败列表)>0:
-                细节='; '.join(错误链(失败) for 失败 in 失败列表)
+                细节='; '.join(异常工具.错误链(失败) for 失败 in 失败列表)
                 raise 聚合错误(失败列表,'ACP 智能体拆除失败，共 '+str(len(失败列表))+' 个会话：'+细节)
             自身.静止闸.解决(None)
         except BaseException as 错误:
             自身.静止闸.拒绝(错误)
             raise
 
-    def 接上(自身,连接):
+    def 接上(自身,连接:智能体侧连接)->自动化桥:
         '记下连接。本对象就是智能体'
         自身.连接=连接
         return 自身
@@ -326,7 +338,7 @@ class 自动化桥:
             except BaseException as 错误:
                 自身.日志器.警告('acp: connection-close teardown failed: '+str(错误))
         threading.Thread(target=连接关闭后, daemon=True).start()
-        def 生命周期():
+        def 生命周期()->可调用:
             '返回拆除函数'
             def 拆除():
                 '跑同一次静止'
@@ -339,7 +351,7 @@ class acp插件:
     依赖=['agents']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值

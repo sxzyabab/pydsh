@@ -1,364 +1,350 @@
-from ..支撑.复制代码 import 压缩中断错误#界面渲染前的稳定标记
-from .布局 import 包围用户轮次,预览内容,详情内容,摘要调用,摘要结果,挂用量,有限时间,时长秒,源块,结果当文本,详情结果,输入格详情#积木
-from .布局展开 import 展开助手,展开子调用,带子调用,收束布局,组成布局条目#展开
+'把轨迹快照折成轮次 → 组 → 格'
+from __future__ import annotations
+from dataclasses import dataclass as 数据类
+from ..支撑.轨迹记录 import 账本格,账本组,账本轮次,轨迹时长工具
+from ..支撑.轨迹节点 import 助手节点,助手流式,工具块,转向消息,轨迹快照
+from .布局 import (
+    系统条目,节点条目,压缩条目,请求条目,已铺格,布局条目工具,输入落位,
+)
+from .布局展开 import 工具索引,布局展开,布局条目
 
-__all__=['派生轨迹布局']
+__all__=['轨迹布局输入','轨迹布局生成']
 
-def 派生轨迹布局(输入):
-    '把快照折成 turn → Message/Step 组，并展开单元格'
-    #工具结果和仍在跑的调用合成一张表，并记下助手已经发出的 callId
-    节点列表=输入.get('nodes') or []
-    位置表=输入.get('eventLocations')
-    流式=输入.get('partial')
-    运行中=输入.get('runningCalls') or []
-    请求列表=输入.get('requests') or []
-    模式表=输入.get('callSchemas')
-    结果表={}
-    for 节点 in 节点列表:
-        if isinstance(节点,dict) and 节点.get('kind')=='tool-result':
-            结果表[节点.get('callId')]=节点
-    调用表=dict(结果表)
-    for 调用 in 运行中:
-        if isinstance(调用,dict):
-            调用表[调用.get('callId')]=调用
-    已发出=set()
-    for 节点 in 节点列表:
-        if isinstance(节点,dict) and 节点.get('kind')=='assistant':
-            for 块 in 节点.get('blocks') or []:
-                if isinstance(块,dict) and 块.get('kind')=='tool-call':
-                    已发出.add(块.get('callId'))
-    #倒序记下每个节点后面的下一个助手，供用户消息找回合
-    后续=[]
-    助手=None
-    for 节点 in reversed(节点列表):
-        后续.append(助手)
-        if isinstance(节点,dict) and 节点.get('kind')=='assistant':
-            助手=节点
-    后续.reverse()
-    开始表={}
-    for 结果 in 结果表.values():
-        起点=有限时间(结果.get('callTime'))
-        if 起点 is not None:
-            开始表[结果.get('callId')]=起点
-    for 调用 in 运行中:
-        if not isinstance(调用,dict) or 调用.get('phase')=='preparing':
-            continue
-        起点=有限时间(调用.get('time'))
-        if 起点 is not None:
-            开始表[调用.get('callId')]=起点
-    轮次表={}
-    独立压缩=[]
-    下标=0
-    上一绝对=None
-    最近助手轮=None
+消息组名='消息'
 
-    def 桶(回合):
-        '按回合取组桶，没有就建'
-        已有=轮次表.get(回合)
-        if 已有 is None:
-            已有={'groups':[]}
-            轮次表[回合]=已有
-        return 已有
 
-    def 推消息(回合,已铺):
-        '并进 Message 组，没有则新开'
-        组列表=桶(回合)['groups']
-        最后=组列表[-1] if len(组列表)>0 else None
-        if 最后 is not None and 最后['title']=='消息':
-            最后['laid'].append(已铺)
+@数据类(frozen=True)
+class 轨迹布局输入:
+    '一次折叠的输入：快照、流式块与运行中调用'
+    快照:轨迹快照
+    流式:助手流式|None=None
+    运行中:tuple=()
+
+
+class 轮次桶:
+    '折叠过程中的可变回合桶。组按标题去重并就地追加'
+    def __init__(自身,回合:object):
+        '一个回合一个桶'
+        自身.回合=回合
+        自身.组列=[]
+
+    def 推消息(自身,已铺:已铺格):
+        '并进消息组，没有则新开'
+        最后=自身.组列[-1] if len(自身.组列)>0 else None
+        if 最后 is not None and 最后.标题==消息组名:
+            最后.格列.append(已铺)
             return
-        组列表.append({'title':'消息','laid':[已铺]})
+        自身.组列.append(账本组(标题=消息组名,格列=[已铺]))
 
-    def 推步骤(回合,步号,已铺列表):
-        '并进 Step 组'
+    def 推步骤(自身,步号:object,已铺列表:tuple|list):
+        '并进这一步的组'
         if len(已铺列表)==0:
             return
-        组列表=桶(回合)['groups']
         标题='第 '+str(步号)+' 步'
-        for 组 in 组列表:
-            if 组['title']==标题:
-                组['laid'].extend(已铺列表)
+        for 组 in 自身.组列:
+            if 组.标题==标题:
+                组.格列.extend(已铺列表)
                 return
-        组列表.append({'title':标题,'laid':list(已铺列表)})
+        自身.组列.append(账本组(标题=标题,格列=list(已铺列表)))
 
-    #请求、系统变更和压缩先铺进回合桶
-    条目=组成布局条目(输入,节点列表,流式,运行中,请求列表)
-    for 条目项 in 条目:
-        if 条目项['kind']=='request':
-            请求=条目项['request']
-            下标+=1
-            格={
-                'index':下标,
-                'kind':'message',
-                'text':'',
-                'sourceSeq':请求.get('startSeq'),
-                'requestOnly':True,
-                'timeSeconds':None if 请求.get('completedAt') is None else 时长秒(请求.get('completedAt'),请求.get('startedAt')),
-                'startedAt':有限时间(请求.get('startedAt')),
-            }
-            if 请求.get('status')=='error':
-                格['isError']=True
-            推步骤(请求.get('turn'),请求.get('step'),[{'absTime':有限时间(请求.get('startedAt')),'cell':格}])
-            完成=有限时间(请求.get('completedAt'))
-            开始=有限时间(请求.get('startedAt'))
-            上一绝对=完成 if 完成 is not None else 开始 if 开始 is not None else 上一绝对
-            continue
-        if 条目项['kind']=='system':
-            变更=条目项['change']
-            if 变更.get('kind')=='initial':
-                回合号列表=[]
-                for 节点 in 节点列表:
-                    if isinstance(节点,dict) and 节点.get('kind')=='assistant' and 节点.get('turn',0)>0:
-                        回合号列表.append(节点['turn'])
-                if isinstance(流式,dict) and 流式.get('turn',0)>0:
-                    回合号列表.append(流式['turn'])
-                回合=1 if len(回合号列表)==0 else min(回合号列表)
-            else:
-                下一=None
-                for 节点 in 节点列表:
-                    if isinstance(节点,dict) and 节点.get('seq',0)>变更.get('seq',0) and 节点.get('kind')=='assistant' and 节点.get('step',0)>0:
-                        下一=节点
-                        break
-                if isinstance(下一,dict):
-                    回合=下一['turn']
-                else:
-                    回合=流式['turn'] if isinstance(流式,dict) else 1
-            下标+=1
-            格={
-                'index':下标,
-                'kind':'system',
-                'text':{
-                    'initial':'初始系统提示词',
-                    'system':'系统提示词已更新',
-                    'tools':'工具已更新',
-                }.get(变更.get('kind'),'系统提示词和工具已更新'),
-                'sourceSeq':变更.get('seq'),
-                'timeSeconds':0,
-                'startedAt':有限时间(变更.get('time')),
-            }
-            请求=条目项.get('request')
-            if isinstance(请求,dict) and 请求.get('prompt') is not None:
-                格['promptDetail']=请求['prompt']
-            if 条目项.get('systemPrompt') is not None:
-                格['systemPromptDetail']=条目项['systemPrompt']
-            if 变更.get('previous') is not None:
-                格['previousPromptDetail']=变更['previous']
-            推消息(回合,{'absTime':有限时间(变更.get('time')),'cell':格})
-            时刻=有限时间(变更.get('time'))
-            上一绝对=时刻 if 时刻 is not None else 上一绝对
-            continue
-        if 条目项['kind']=='compaction':
-            请求=条目项['request']
-            原始=请求.get('rawOutput') if 请求.get('rawOutput') is not None else 请求.get('summary')
-            思考=''
-            if isinstance(原始,list):
-                思考段=[]
-                for 块 in 原始:
-                    if isinstance(块,dict) and 块.get('type')=='reasoning' and isinstance(块.get('text'),str):
-                        思考段.append(块['text'])
-                思考='\n'.join(思考段)
-            下标+=1
-            if 请求.get('status')=='running':
-                文本='正在压缩上下文…'
-            elif 请求.get('status')=='error':
-                if 请求.get('error')==压缩中断错误:
-                    文本='上下文压缩在完成前被中断。'
-                elif 请求.get('error') is not None:
-                    文本=请求['error']
-                else:
-                    文本='上下文压缩失败'
-            elif 请求.get('summary') is None:
-                文本='上下文已压缩'
-            else:
-                文本=''
-            格={
-                'index':下标,
-                'kind':'compacted',
-                'text':文本,
-                'sourceSeq':请求.get('startSeq'),
-                'timeSeconds':None if 请求.get('completedAt') is None else 时长秒(请求.get('completedAt'),请求.get('startedAt')),
-                'startedAt':有限时间(请求.get('startedAt')),
-            }
-            if 请求.get('status')=='complete' and 请求.get('summary') is not None:
-                预览=预览内容(请求['summary'])
-                if 预览 is not None:
-                    格['previewMarkdown']=预览
-            if 请求.get('summary') is not None:
-                格['outputDetail']=详情内容(请求['summary'])
-                格['outputBlocks']=[源块(块) for 块 in 请求['summary']]
-            if 思考!='':
-                格['thinkingDetail']=思考
-            if isinstance(原始,list):
-                格['sourceBlocks']=[源块(块) for 块 in 原始]
-            if 请求.get('status')=='error':
-                格['isError']=True
-            挂用量(格,请求.get('usage') if isinstance(请求.get('usage'),dict) else None)
-            压缩桶={'groups':[{'title':'压缩 '+str(请求.get('startSeq')),'laid':[{'absTime':有限时间(请求.get('startedAt')),'cell':格}]}]}
-            if 请求.get('turn') is None:
-                独立压缩.append(压缩桶)
-            else:
-                桶(请求['turn'])['groups'].extend(压缩桶['groups'])
-            完成=有限时间(请求.get('completedAt'))
-            开始=有限时间(请求.get('startedAt'))
-            上一绝对=完成 if 完成 is not None else 开始 if 开始 is not None else 上一绝对
-            continue
-        #用户、转向、助手、上下文，以及助手没发出的工具结果
-        节点=条目项['node']
-        节点下标=条目项['nodeIndex']
-        if not isinstance(节点,dict):
-            continue
-        if 节点.get('kind')=='user':
-            回合=包围用户轮次(后续[节点下标] if 节点下标<len(后续) else None,流式,最近助手轮)
-            下标+=1
-            格={'index':下标,'kind':'user','opensTurn':True}
-            格.update(输入格详情(节点))
-            推消息(回合,{'absTime':有限时间(节点.get('time')),'cell':格})
-            时刻=有限时间(节点.get('time'))
-            上一绝对=时刻 if 时刻 is not None else 上一绝对
-            continue
-        if 节点.get('kind')=='steering':
-            后续助手=后续[节点下标] if 节点下标<len(后续) else None
-            位置=None if 位置表 is None else 位置表.get(节点.get('seq'))
-            if isinstance(位置,dict) and 位置.get('kind')=='step':
-                回合=位置.get('turn',{}).get('turn') if isinstance(位置.get('turn'),dict) else None
-                步号=位置.get('step',{}).get('step') if isinstance(位置.get('step'),dict) else None
-                安放={'turn':回合,'step':步号}
-            else:
-                定位回合=位置['turn']['turn'] if isinstance(位置,dict) and 位置.get('kind')=='turn' and isinstance(位置.get('turn'),dict) else None
-                if 后续助手 is not None and (定位回合 is None or 后续助手.get('turn')==定位回合):
-                    安放={'turn':后续助手['turn']}
-                    if 后续助手.get('step',0)>0:
-                        安放['step']=后续助手['step']
-                elif isinstance(流式,dict) and (定位回合 is None or 流式.get('turn')==定位回合):
-                    安放={'turn':流式['turn']}
-                    if 流式.get('step',0)>0:
-                        安放['step']=流式['step']
-                elif 定位回合 is not None:
-                    安放={'turn':定位回合}
-                else:
-                    安放={'turn':1 if 最近助手轮 is None else 最近助手轮}
-            下标+=1
-            格={'index':下标,'kind':'user'}
-            格.update(输入格详情(节点))
-            已铺={'absTime':有限时间(节点.get('time')),'cell':格}
-            if 'step' not in 安放:
-                推消息(安放['turn'],已铺)
-            else:
-                组列表=桶(安放['turn'])['groups']
-                标题='第 '+str(安放['step'])+' 步'
-                已有=None
-                for 组 in 组列表:
-                    if 组['title']==标题:
-                        已有=组
-                        break
-                if 已有 is None:
-                    组列表.append({'title':标题,'laid':[已铺]})
-                else:
-                    请求位=-1
-                    for 位,项 in enumerate(已有['laid']):
-                        if 项['cell'].get('requestOnly'):
-                            请求位=位
-                            break
-                    if 请求位==-1:
-                        已有['laid'].append(已铺)
-                    else:
-                        已有['laid'][请求位:请求位]=[已铺]
-            时刻=有限时间(节点.get('time'))
-            上一绝对=时刻 if 时刻 is not None else 上一绝对
-            continue
-        if 节点.get('kind')=='assistant':
-            已铺列表=带子调用(展开助手(节点,下标+1,上一绝对,结果表,开始表,调用表,False,None))
-            if 节点.get('step',0)>0:
-                推步骤(节点.get('turn'),节点.get('step'),已铺列表)
-            else:
-                for 已铺 in 已铺列表:
-                    推消息(节点.get('turn'),已铺)
-            if len(已铺列表)>0:
-                下标=已铺列表[-1]['cell']['index']
-            时刻=有限时间(节点.get('time'))
-            上一绝对=时刻 if 时刻 is not None else 上一绝对
-            最近助手轮=节点.get('turn')
-            continue
-        if 节点.get('kind')=='context':
-            回合=包围用户轮次(后续[节点下标] if 节点下标<len(后续) else None,流式,最近助手轮)
-            下标+=1
-            格={'index':下标,'kind':'context'}
-            格.update(输入格详情(节点))
-            推消息(回合,{'absTime':有限时间(节点.get('time')),'cell':格})
-            时刻=有限时间(节点.get('time'))
-            上一绝对=时刻 if 时刻 is not None else 上一绝对
-            continue
-        if 节点.get('kind')=='compaction':
-            时刻=有限时间(节点.get('time'))
-            上一绝对=时刻 if 时刻 is not None else 上一绝对
-            continue
-        if 节点.get('kind')=='tool-result' and 节点.get('callId') not in 已发出:
-            调用=节点.get('call')
-            工具名=调用.get('name') if isinstance(调用,dict) else None
-            预览=摘要结果(节点)
-            下标+=1
-            格={
-                'index':下标,
-                'kind':'tool',
-                'sourceSeq':节点.get('seq'),
-                'outputDetail':详情结果(节点),
-                'outputBlocks':[源块(块) for 块 in 节点.get('content') or []],
-                'callId':节点.get('callId'),
-                'isError':节点.get('isError'),
-                'timeSeconds':时长秒(节点.get('time'),节点.get('callTime')),
-                'startedAt':有限时间(节点.get('callTime')),
-            }
-            if isinstance(调用,dict):
-                格.update(摘要调用(调用.get('name') or '',调用.get('argsRaw') or ''))
-                格['inputDetail']=调用.get('argsRaw')
-            else:
-                格.update(结果当文本(预览))
-            格.update(预览)
-            已铺列表=[{
-                'absTime':有限时间(节点.get('callTime') if 节点.get('callTime') is not None else 节点.get('time')),
-                'callId':节点.get('callId'),
-                'subCalls':节点.get('subCalls'),
-                'cell':格,
-            }]
-            if 工具名 is not None:
-                已铺列表[0]['toolName']=工具名
-            for 已铺 in 展开子调用(节点.get('subCalls'),下标):
-                已铺列表.append(已铺)
-                下标=已铺['cell']['index']
-            推步骤(0,1,已铺列表)
-            时刻=有限时间(节点.get('time'))
-            上一绝对=时刻 if 时刻 is not None else 上一绝对
-    #流式助手和还没出现过的运行中调用最后补上
-    if isinstance(流式,dict):
-        假={'kind':'assistant','seq':9007199254740991,'time':0,'turn':流式.get('turn'),'step':流式.get('step'),'blocks':流式.get('blocks') or []}
-        已铺列表=带子调用(展开助手(假,下标+1,上一绝对,结果表,开始表,调用表,True,流式.get('timing')))
-        if 流式.get('step',0)>0:
-            推步骤(流式.get('turn'),流式.get('step'),已铺列表)
+    def 步骤组(自身,步号:object)->账本组|None:
+        '按步号找已有的组；没有则 None'
+        标题='第 '+str(步号)+' 步'
+        for 组 in 自身.组列:
+            if 组.标题==标题:
+                return 组
+        return None
+
+    def 收成(自身)->账本轮次:
+        '可变桶收成不可变轮次'
+        return 账本轮次(
+            回合=自身.回合,
+            组列=tuple(账本组(标题=组.标题,格列=tuple(格 for 格 in 组.格列)) for 组 in 自身.组列),
+        )
+
+
+class 轨迹布局:
+    '一次折叠的全部中间状态：回合桶、独立压缩与格序号游标'
+    def __init__(自身,输入:轨迹布局输入):
+        '按快照建索引，桶与游标从零起'
+        自身.快照=输入.快照
+        自身.索引=工具索引(输入.快照.事件节点,输入.运行中)
+        自身.后续助手=轨迹布局.后续助手列(输入.快照.事件节点)
+        自身.轮次表={}
+        自身.独立压缩=[]
+        自身.下标=0
+        自身.上一绝对=None
+        自身.最近助手轮=None
+
+    @staticmethod
+    def 后续助手列(节点列:tuple)->list:
+        '每个节点后面最近的那条助手节点'
+        后续=[None]*len(节点列)
+        助手=None
+        for 位 in range(len(节点列)-1,-1,-1):
+            后续[位]=助手
+            if isinstance(节点列[位],助手节点):
+                助手=节点列[位]
+        return 后续
+
+    @staticmethod
+    def 首个可见回合(快照:轨迹快照)->object:
+        '最早带号的助手回合；都没有时是 1'
+        回合列=[]
+        for 节点 in 快照.事件节点:
+            if isinstance(节点,助手节点) and 节点.回合 is not None and 节点.回合>0:
+                回合列.append(节点.回合)
+        流式=快照.流式
+        if 流式 is not None and 流式.回合 is not None and 流式.回合>0:
+            回合列.append(流式.回合)
+        if len(回合列)==0:
+            return 1
+        return min(回合列)
+
+    @staticmethod
+    def 包围提示回合(快照:轨迹快照,序号:object)->object:
+        '更新提示之后第一条带号助手所在的回合；没有就跟着流式或 1'
+        for 节点 in 快照.事件节点:
+            if isinstance(节点,助手节点) and (节点.序号 or 0)>(序号 or 0) and 节点.步号 is not None and 节点.步号>0:
+                return 节点.回合
+        流式=快照.流式
+        if 流式 is not None:
+            return 流式.回合
+        return 1
+
+    def 桶(自身,回合:object)->轮次桶:
+        '按回合取桶，没有就建'
+        已有=自身.轮次表.get(回合)
+        if 已有 is None:
+            已有=轮次桶(回合)
+            自身.轮次表[回合]=已有
+        return 已有
+
+    def 推进绝对(自身,时刻:object):
+        '记下这一格之后的时间游标'
+        时刻=轨迹时长工具.有限时间(时刻)
+        if 时刻 is not None:
+            自身.上一绝对=时刻
+
+    def 推进步骤(自身,回合:object,步号:object,已铺列表:tuple|list):
+        '插进这一步：已有请求分隔锚点时排在它前面'
+        组=自身.桶(回合).步骤组(步号)
+        if 组 is None:
+            自身.桶(回合).推步骤(步号,已铺列表)
+            return
+        分隔位=-1
+        for 位,项 in enumerate(组.格列):
+            if 项.格.只请求:
+                分隔位=位
+                break
+        if 分隔位==-1:
+            组.格列.extend(已铺列表)
+        else:
+            组.格列[分隔位:分隔位]=list(已铺列表)
+
+    def 收请求条目(自身,条目:请求条目):
+        '一次没有可见记录的助手请求：一个只请求格'
+        请求=条目.请求
+        自身.下标+=1
+        格=账本格.只请求格(自身.下标,请求)
+        自身.桶(请求.回合).推步骤(请求.步号,[已铺格(格=格)])
+        完成=轨迹时长工具.有限时间(请求.完成于)
+        开始=轨迹时长工具.有限时间(请求.开始于)
+        自身.上一绝对=完成 if 完成 is not None else 开始 if 开始 is not None else 自身.上一绝对
+
+    def 收系统条目(自身,条目:系统条目):
+        '系统提示或工具目录的一次变更'
+        变更=条目.变更
+        if 变更.get('kind')=='initial':
+            回合=轨迹布局.首个可见回合(自身.快照)
+        else:
+            回合=轨迹布局.包围提示回合(自身.快照,变更.get('seq'))
+        自身.下标+=1
+        格=账本格.系统格(
+            自身.下标,
+            {None:'系统提示词和工具已更新','initial':'初始系统提示词','system':'系统提示词已更新','tools':'工具已更新'}.get(变更.get('kind'),'系统提示词和工具已更新'),
+            变更.get('seq'),
+            轨迹时长工具.有限时间(变更.get('time')),
+            提示=None if 条目.请求 is None else 条目.请求.提示,
+            系统提示=条目.提示,
+            先前提示=变更.get('previous'),
+            请求选项=None if 条目.请求 is None else 条目.请求.请求选项,
+        )
+        if 条目.请求 is not None:
+            自身.推进步骤(回合,条目.请求.步号,[已铺格(格=格)])
+        else:
+            自身.桶(回合).推消息(已铺格(格=格))
+        自身.推进绝对(变更.get('time'))
+
+    def 收压缩条目(自身,条目:压缩条目):
+        '一次上下文压缩请求。轮次为 None 的单独成段'
+        请求=条目.请求
+        自身.下标+=1
+        格=账本格.压缩格(自身.下标,请求)
+        组=账本组(标题='压缩 '+str(请求.起始序号),格列=[已铺格(格=格)])
+        if 请求.回合 is None:
+            桶=轮次桶(None)
+            桶.组列.append(组)
+            自身.独立压缩.append(桶)
+        else:
+            自身.桶(请求.回合).组列.append(组)
+        自身.推进绝对(请求.完成于)
+        自身.推进绝对(请求.开始于)
+
+    def 收输入节点(自身,条目:节点条目):
+        '用户、插话与上下文三种输入'
+        节点=条目.节点
+        后续=自身.后续助手[条目.下标]
+        自身.下标+=1
+        if isinstance(节点,转向消息):
+            回合,步号=输入落位.安放(
+                自身.快照.位置于(节点.序号),后续,自身.快照.流式,自身.最近助手轮,
+            )
+        else:
+            回合=输入落位.回合(后续,自身.快照.流式,自身.最近助手轮)
+            步号=None
+        已铺=已铺格(格=账本格.从输入节点(节点,自身.下标,布局条目工具.输入种类(节点)))
+        if 步号 is None:
+            自身.桶(回合).推消息(已铺)
+        else:
+            自身.推进步骤(回合,步号,[已铺])
+        自身.推进绝对(节点.时刻)
+
+    def 收助手节点(自身,节点:助手节点):
+        '一条定稿助手消息：摊成消息格与工具格'
+        已铺列表=布局展开.带子调用(布局展开.展开助手(
+            节点,自身.下标+1,自身.上一绝对,自身.索引,
+        ))
+        if 节点.步号 is not None and 节点.步号>0:
+            自身.桶(节点.回合).推步骤(节点.步号,已铺列表)
         else:
             for 已铺 in 已铺列表:
-                推消息(流式.get('turn'),已铺)
+                自身.桶(节点.回合).推消息(已铺)
         if len(已铺列表)>0:
-            下标=已铺列表[-1]['cell']['index']
-    见过=set()
-    for 桶项 in 轮次表.values():
-        for 组 in 桶项['groups']:
-            for 已铺 in 组['laid']:
-                if 已铺.get('callId') is not None:
-                    见过.add(已铺['callId'])
-    for 调用 in 运行中:
-        if not isinstance(调用,dict) or 调用.get('phase')=='preparing' or 调用.get('callId') in 见过:
-            continue
-        下标+=1
-        格={'index':下标,'kind':'tool','callId':调用.get('callId'),'timeSeconds':None,'startedAt':有限时间(调用.get('time'))}
-        格.update(摘要调用(调用.get('name') or '',调用.get('argsRaw') or ''))
-        格['inputDetail']=调用.get('argsRaw')
-        已铺列表=[{'absTime':None,'toolName':调用.get('name'),'callId':调用.get('callId'),'subCalls':调用.get('subCalls'),'cell':格}]
-        for 已铺 in 展开子调用(调用.get('subCalls'),下标):
+            自身.下标=已铺列表[-1].格.序号
+        自身.推进绝对(节点.时刻)
+        自身.最近助手轮=节点.回合
+
+    def 收孤立工具结果(自身,节点:工具块):
+        '助手没发出过的工具结果：单独一格加子调用'
+        自身.下标+=1
+        格=账本格(
+            序号=自身.下标,种类='tool',源序号=节点.序号,
+            输出详情=节点.详情文本(),输出块=节点.源块列(),
+            调用标识=节点.调用标识,出错=节点.出错,
+            时间秒=轨迹时长工具.秒差(节点.时刻,节点.调用时刻),
+            开始于=轨迹时长工具.有限时间(节点.调用时刻),
+        )
+        摘要=节点.结果摘要()
+        if 节点.名称 is not None or 节点.参数原文 is not None:
+            格=格.附调用(节点.名称 or '',节点.参数原文 or '')
+        elif 摘要 is not None:
+            格=格.换列表文字(摘要.文本,摘要.预览)
+        if 摘要 is not None:
+            格=格.换结果文(摘要.文本,摘要.预览)
+        已铺列表=[已铺格(格=格,子调用=节点.子调用)]
+        for 已铺 in 布局展开.展开子调用(节点.子调用,自身.下标):
             已铺列表.append(已铺)
-            下标=已铺['cell']['index']
-        if 调用.get('step',0)>0:
-            推步骤(调用.get('turn'),调用.get('step'),已铺列表)
+            自身.下标=已铺.格.序号
+        自身.桶(0).推步骤(1,已铺列表)
+
+    def 收流式(自身,流式:助手流式):
+        '还在流的助手块：按假节点摊开'
+        假=助手节点(
+            序号=None,时刻=0,回合=流式.回合,步号=流式.步号,块列=流式.块列,
+        )
+        已铺列表=布局展开.带子调用(布局展开.展开助手(
+            假,自身.下标+1,自身.上一绝对,自身.索引,True,流式.计时,
+        ))
+        if 流式.步号 is not None and 流式.步号>0:
+            自身.桶(流式.回合).推步骤(流式.步号,已铺列表)
         else:
             for 已铺 in 已铺列表:
-                推消息(调用.get('turn'),已铺)
-    return 收束布局(轮次表,独立压缩,模式表)
+                自身.桶(流式.回合).推消息(已铺)
+        if len(已铺列表)>0:
+            自身.下标=已铺列表[-1].格.序号
+
+    def 收运行中调用(自身,调用:工具块):
+        '还没出现过的运行中调用：参数格加子调用'
+        自身.下标+=1
+        格=账本格(
+            序号=自身.下标,种类='tool',调用标识=调用.调用标识,
+            时间秒=None,开始于=轨迹时长工具.有限时间(调用.时刻),
+        )
+        格=格.附调用(调用.名称 or '',调用.参数原文 or '')
+        已铺列表=[已铺格(格=格,子调用=调用.子调用)]
+        for 已铺 in 布局展开.展开子调用(调用.子调用,自身.下标):
+            已铺列表.append(已铺)
+            自身.下标=已铺.格.序号
+        if 调用.步号 is not None and 调用.步号>0:
+            自身.桶(调用.回合).推步骤(调用.步号,已铺列表)
+        else:
+            for 已铺 in 已铺列表:
+                自身.桶(调用.回合).推消息(已铺)
+
+    def 收全部(自身,条目列:tuple):
+        '按条目顺序摊开'
+        for 条目 in 条目列:
+            if isinstance(条目,请求条目):
+                自身.收请求条目(条目)
+            elif isinstance(条目,系统条目):
+                自身.收系统条目(条目)
+            elif isinstance(条目,压缩条目):
+                自身.收压缩条目(条目)
+            elif isinstance(条目.节点,助手节点):
+                自身.收助手节点(条目.节点)
+            elif isinstance(条目.节点,工具块):
+                if 条目.节点.调用标识 not in 自身.索引.已发出:
+                    自身.收孤立工具结果(条目.节点)
+            else:
+                自身.收输入节点(条目)
+
+
+class 轨迹布局生成:
+    '把快照折成轮次 → 组 → 格，并给格编单调序号'
+    @staticmethod
+    def 已见调用(轮次表:dict)->set:
+        '已经铺进轮次表的调用标识'
+        见过=set()
+        for 桶 in 轮次表.values():
+            for 组 in 桶.组列:
+                for 已铺 in 组.格列:
+                    if 已铺.格.调用标识 is not None:
+                        见过.add(已铺.格.调用标识)
+        return 见过
+
+    @staticmethod
+    def 收束(轮次表:dict,独立压缩:list,模式表:object)->tuple:
+        '合并序幕轮次，挂调用模式，按首格下标排出轮次'
+        序幕=轮次表.get(0)
+        if 序幕 is not None:
+            del 轮次表[0]
+            第一=轮次表.get(1)
+            if 第一 is None:
+                第一=轮次桶(1)
+            合并=轮次桶(1)
+            合并.组列=list(序幕.组列)+list(第一.组列)
+            轮次表[1]=合并
+        结果=[桶.收成().附结构(模式表) for 桶 in 轮次表.values()]
+        结果.extend(桶.收成().附结构(模式表) for 桶 in 独立压缩)
+        结果.sort(key=轨迹布局生成.首格下标)
+        return tuple(结果)
+
+    @staticmethod
+    def 首格下标(轮次:账本轮次)->int|float:
+        '排序键：这一轮第一格的序号'
+        return 轮次.首格下标
+
+    @staticmethod
+    def 派生(输入:轨迹布局输入)->tuple:
+        '把快照折成 turn → 消息/步骤组，并展开单元格'
+        折叠=轨迹布局(输入)
+        折叠.收全部(布局条目.组成(输入.快照))
+        if 输入.流式 is not None:
+            折叠.收流式(输入.流式)
+        见过=轨迹布局生成.已见调用(折叠.轮次表)
+        for 调用 in 输入.运行中:
+            if 调用.调用标识 in 见过:
+                continue
+            折叠.收运行中调用(调用)
+        return 轨迹布局生成.收束(折叠.轮次表,折叠.独立压缩,输入.快照.调用模式)

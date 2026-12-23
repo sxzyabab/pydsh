@@ -1,6 +1,8 @@
 '内置预设的模式说明与用法两页'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,div,h3,p,section,span
-from ..ui_基础界面组件 import 图标列表笔16
+from ..ui_基础界面组件 import 具名图标
 from ..ui_基础界面组件 import Markdown文本
 from ..ui_基础界面组件 import 组件
 from .异常 import 预设错误
@@ -25,12 +27,12 @@ class 预设帮助(组件):
     __样式表__=所有样式
     __监听事件__=(分区快照变了,)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '按实例生成页签与面板的标识前缀'
         super().__init__(属性)
         自身.标识='preset-help-'+str(id(自身))
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '说明页与每个用法示例各一份 Markdown。标识带帮助标识：Markdown 不自听事件，换一份就换实例'
         分区快照=自身.属性['分区存储'].读快照()
         if 分区快照.帮助标识=='':
@@ -101,7 +103,7 @@ class 预设帮助(组件):
             序号=序号+1
         return tuple(声明列)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '标题、导语、两页页签与两页正文；关闭时返回空壳'
         分区快照=自身.属性['分区存储'].读快照()
         if 分区快照.帮助标识=='':
@@ -136,21 +138,21 @@ class 预设帮助(组件):
         )
         return 浮层(名称,布局,自身.关闭,帮助面板类)
 
-    def 选页(自身,帮助页):
+    def 选页(自身,帮助页:str)->可调用:
         '换到说明或用法。返回按位的点击回调'
-        def 被点击(_事件=None):
+        def 被点击(_事件:object=None):
             '点这一页页签'
             自身.属性['换帮助页'](帮助页)
         return 被点击
 
-    def 关闭(自身,_事件=None):
+    def 关闭(自身,_事件:object=None):
         '交给分区存储关掉'
         自身.属性['关闭帮助']()
 
-    def 计算页签(自身,当前页):
+    def 计算页签(自身,当前页:str)->object:
         '两页页签。当前页额外挂 aria-selected'
 
-        def 页签(页名,显示名):
+        def 页签(页名:str,显示名:str)->object:
             '一页页签。选中与未选中的样式和 aria 都在这一轮描述里'
             选中=当前页==页名
             return button({
@@ -169,7 +171,7 @@ class 预设帮助(组件):
             页签('用法','如何使用'),
         )
 
-    def 计算说明页(自身,帮助标识,当前页):
+    def 计算说明页(自身,帮助标识:str,当前页:str)->object:
         '说明页面板，不是当前页就藏起来'
         属性={
             'class':'helpPanel','data-dsh-css':样式模块,'role':'tabpanel',
@@ -184,7 +186,7 @@ class 预设帮助(组件):
             raise 预设错误('预设帮助的说明页没有 Markdown 根')
         return div(属性,说明根)
 
-    def 计算用法页(自身,帮助标识,当前页,示例标题列):
+    def 计算用法页(自身,帮助标识:str,当前页:str,示例标题列:tuple)->object:
         '用法页面板，每个示例一块'
         属性={
             'class':'helpPanel','data-dsh-css':样式模块,'role':'tabpanel',
@@ -201,13 +203,13 @@ class 预设帮助(组件):
             序号=序号+1
         return div(属性,*示例列)
 
-    def 计算示例(自身,帮助标识,标题,序号):
+    def 计算示例(自身,帮助标识:str,标题:str,序号:int)->object:
         '一个用法示例：三级标题、示例徽标与正文根'
         正文根=自身.取坑('示例:'+帮助标识+':'+str(序号))
         if 正文根 is None:
             raise 预设错误('预设帮助的用法示例没有 Markdown 根')
         徽标=span({'class':'helpExampleTag','data-dsh-css':样式模块},
-            图标列表笔16({'size':12}),'示例任务')
+            具名图标.列表笔16({'size':12}),'示例任务')
         示例头=div({'class':'helpExampleHeader','data-dsh-css':样式模块},
             h3({},标题),
             徽标,

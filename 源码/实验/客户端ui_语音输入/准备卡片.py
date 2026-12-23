@@ -1,5 +1,7 @@
 '一家识别提供方的准备卡片：估算、步骤、下载源与动作'
-import time
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from ...基础设施.通用工具 import 当前毫秒
 from pywebbridge.元素 import (
     div,
     dl,
@@ -15,8 +17,8 @@ from pywebbridge.元素 import (
 from ...客户端.ui_基础界面组件 import 组件
 from ...客户端.ui_基础界面组件 import 按钮
 from ...客户端.ui_基础界面组件 import 状态点标记
-from ...客户端.ui_基础界面组件 import 图标下箭头描边常规
-from ...工具.线程调度 import 排间隔#已等待每秒刷新走进程内定时堆
+from ...客户端.ui_基础界面组件 import 描边图标集
+from ...工具.线程调度 import 线程调度器#已等待每秒刷新走进程内定时堆
 from .音频 import 逐项
 from .样式_语音输入 import 样式模块
 from .准备部件 import (
@@ -27,9 +29,9 @@ from .准备部件 import (
 __all__=['准备卡片','准备语气','量文本']
 
 
-def 准备语气(准备态):
+def 准备语气(准备态:object)->str:
     '步骤点的颜色'
-    阶段=读取字段(准备态,'phase')
+    阶段=准备态.阶段
     if 阶段=='ready' or 阶段=='standby':
         return 'done'
     if 阶段=='failed':
@@ -39,7 +41,7 @@ def 准备语气(准备态):
     return 'ongoing'
 
 
-def 量文本(数值):
+def 量文本(数值:object)->str:
     '整数不带小数点，和字符串化的数字一样'
     数=float(数值)
     if 数==int(数):
@@ -51,50 +53,50 @@ class 准备卡片(组件):
     '一个识别器的资源就绪和准备按钮'
     __样式表__=所有样式
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只存展开、提交与计时状态'
         super().__init__(属性)
         自身.已展开=False
-        自身.现在=int(time.time()*1000)#用来算已等待
+        自身.现在=当前毫秒()#用来算已等待
         自身.错误=''
         自身.下载源=''
         自身.提交中=False#提交中时按钮禁用
         自身.计时=None#每秒刷新已等待
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '估算、步骤、下载源和动作'
         #先读阶段和当前步，并按是否准备中同步计时
         提供方=自身.属性.get('provider')
-        准备状态=读取字段(提供方,'preparation')
-        阶段=读取字段(准备状态,'phase')
-        名称=读取字段(提供方,'name') or ''
+        准备状态=提供方.准备
+        阶段=准备状态.阶段
+        名称=提供方.名称
         已连接=自身.属性.get('connected') is True
         当前步=None
-        for 步骤项 in 逐项(读取字段(准备状态,'steps')):
-            步态=读取字段(步骤项,'status')
+        for 步骤项 in 准备状态.步骤:
+            步态=步骤项.状态
             if 步态=='running' or 步态=='failed' or 步态=='cancelled':
                 当前步=步骤项
                 break
         准备中=准备语气(准备状态)=='ongoing'
         开始于=None
         if 当前步 is not None:
-            开始于=读取字段(当前步,'startedAt')
+            开始于=当前步.开始毫秒
         if 开始于 is None and isinstance(准备状态,dict) and 'startedAt' in 准备状态:
             开始于=准备状态['startedAt']
         elif (开始于 is None and 准备状态 is not None and
                 isinstance(准备状态,dict) is False):
             开始于=getattr(准备状态,'startedAt',None)
         自身.同步计时(准备中,开始于)
-        步骤=list(逐项(读取字段(准备状态,'steps')))
+        步骤=list(准备状态.步骤)
         来源=自身.来源列表()
         所选=自身.所选源(来源)
-        估算=读取字段(提供方,'setupEstimate')
+        估算=提供方.安装估算
         摘要=自身.算摘要(提供方,准备状态,阶段,名称,已连接,准备中,当前步)
         度量=自身.算度量(准备状态,阶段,准备中,开始于)
         子节点=[strong({},名称)]
         #未准备的本机模型先给出磁盘、内存和耗时估算
         if (阶段=='unprepared' and
-                读取字段(提供方,'location')=='host-local' and 估算 is not None):
+                提供方.位置=='host-local' and 估算 is not None):
             子节点.append(div({
                 'class':'setupEstimate',
                 'data-dsh-css':样式模块,
@@ -103,17 +105,15 @@ class 准备卡片(组件):
                 dl({},
                     估算行('硬盘空间',套入(
                         '建议预留约 {gb} GB，包含模型、运行时和下载缓存',
-                        {'gb':量文本(读取字段(
-                            估算,'recommendedDiskBytes')/1000000000)})),
+                        {'gb':量文本(估算.建议磁盘字节/1000000000)})),
                     估算行('运行内存',套入(
                         '模型加载后约 {gb} GB，识别时可能更高',
-                        {'gb':量文本(读取字段(
-                            估算,'expectedMemoryBytes')/1000000000)})),
+                        {'gb':量文本(估算.预期内存字节/1000000000)})),
                     估算行('首次准备',套入(
                         '参考 {min}–{max} 分钟，取决于网络和机器性能',
                         {
-                            'min':量文本(读取字段(估算,'minimumMinutes')),
-                            'max':量文本(读取字段(估算,'maximumMinutes')),
+                            'min':量文本(估算.最少分钟),
+                            'max':量文本(估算.最多分钟),
                         })),
                 ),
                 small({},'以上为估算；网络较慢时可能更久。已下载的资源会复用，默认在闲置后释放模型内存。'),
@@ -126,7 +126,7 @@ class 准备卡片(组件):
         列表=ol({'class':'steps','data-dsh-css':样式模块},*项列)
         收起=[度量读数(度量)]
         if len(步骤)>0:#有步骤才有下箭头
-            收起.append(图标下箭头描边常规({}))
+            收起.append(描边图标集.下箭头({}))
         子节点.append(准备披露(
             打开=自身.已展开,
             可展=len(步骤)>0,
@@ -140,7 +140,7 @@ class 准备卡片(组件):
         #收起时下载进度和失败说明贴在行下
         if 自身.已展开 is False:
             if (阶段=='downloading' and
-                    读取字段(准备状态,'totalBytes') is not None):
+                    准备状态.总字节 is not None):
                 子节点.append(下载进度(准备状态))
         if 阶段=='failed':
             子节点.append(准备失败(准备状态))
@@ -212,21 +212,20 @@ class 准备卡片(组件):
         return section({
             'class':'preparation',
             'data-dsh-css':样式模块,
-            'data-speech-provider':'' if 读取字段(提供方,'id') is None else str(
-                读取字段(提供方,'id')),
+            'data-speech-provider':str(提供方.标识),
         },*子节点)
 
-    def 算摘要(自身,提供方,准备状态,阶段,名称,已连接,准备中,当前步):
+    def 算摘要(自身,提供方:object,准备状态:object,阶段:object,名称:object,已连接:bool,准备中:bool,当前步:object)->str:
         '按阶段给摘要句'
         if 已连接 is False:
             return '正在连接语音服务…'
         if 准备中 and 当前步 is not None:
-            return 步骤句(读取字段(当前步,'kind'),名称)
+            return 步骤句(当前步.种类,名称)
         if 阶段=='downloading':
             return '下载中'
         if 阶段=='failed':
             return '准备失败'
-        if 阶段=='ready' and 读取字段(提供方,'location')=='cloud':
+        if 阶段=='ready' and 提供方.位置=='cloud':
             return '云端语音识别已就绪。'
         if 阶段=='unprepared':
             return '首次使用需要下载本地识别模型。'
@@ -246,12 +245,12 @@ class 准备卡片(组件):
             return '正在取消准备…'
         return '' if 阶段 is None else str(阶段)
 
-    def 算度量(自身,准备状态,阶段,准备中,开始于):
+    def 算度量(自身,准备状态:object,阶段:object,准备中:bool,开始于:object)->str:
         '下载字节或已等待秒数'
         if 阶段=='downloading':
-            已完成数=读取字段(准备状态,'completedBytes') or 0
+            已完成数=准备状态.已完成字节 or 0
             已完成=format(已完成数/1000000,'.1f')
-            总计=读取字段(准备状态,'totalBytes')
+            总计=准备状态.总字节
             if 总计 is None:
                 return 套入('已下载 {completed} MB',{'completed':已完成})
             百分比=str(int(已完成数/总计*100))
@@ -267,18 +266,18 @@ class 准备卡片(组件):
             return 套入('已等待 {seconds} 秒',{'seconds':秒})
         return ''
 
-    def 切展开(自身,事件=None):
+    def 切展开(自身,事件:object=None):
         '展开或收起步骤'
         自身.已展开=自身.已展开 is False
         自身.刷新()
 
-    def 改源(自身,事件):
+    def 改源(自身,事件:object):
         '记下这一次要使用的下载源'
         目标=读取字段(事件,'target')
         自身.下载源=读取字段(目标,'value') or ''
         自身.刷新()
 
-    def 执行(自身,动作):
+    def 执行(自身,动作:可调用):
         '跑一项动作。失败写到错误行，无论成败都结束提交'
         自身.错误=''
         自身.提交中=True
@@ -293,7 +292,7 @@ class 准备卡片(组件):
     def 开始准备(自身):
         '按所选源启动或加入准备'
         提供方=自身.属性.get('provider')
-        标识=读取字段(提供方,'id')
+        标识=提供方.标识
 
         def 动作():
             '空源表示自动选择'
@@ -306,14 +305,14 @@ class 准备卡片(组件):
 
     def 取消这一次(自身):
         '显式取消准备'
-        标识=读取字段(自身.属性.get('provider'),'id')
+        标识=自身.属性.get('provider').标识
 
         def 动作():
             自身.属性['cancelPreparation'](标识)
 
         自身.执行(动作)
 
-    def 所选源(自身,来源):
+    def 所选源(自身,来源:list)->str:
         '合法源。只有一个源时用那一个，否则空表示自动'
         if 自身.下载源 in 来源:
             return 自身.下载源
@@ -321,22 +320,22 @@ class 准备卡片(组件):
             return 来源[0]
         return ''
 
-    def 来源列表(自身):
+    def 来源列表(自身)->list:
         '复制成列表，便于判断选中项'
-        原始=读取字段(自身.属性.get('provider'),'downloadSources')
+        原始=自身.属性.get('provider').下载源
         return [来源项 for 来源项 in 逐项(原始)]
 
-    def 同步计时(自身,准备中,开始于):
+    def 同步计时(自身,准备中:bool,开始于:object):
         '准备过程中每秒刷新已等待'
         需要=准备中 and 开始于 is not None
         if 需要 and 自身.计时 is None:
 
             def 滴答():
                 '更新现在并刷新'
-                自身.现在=int(time.time()*1000)
+                自身.现在=当前毫秒()
                 自身.刷新()
 
-            自身.计时=排间隔(1000,滴答)
+            自身.计时=线程调度器.排间隔(1000,滴答)
         if 需要 is False and 自身.计时 is not None:
             自身.计时()
             自身.计时=None

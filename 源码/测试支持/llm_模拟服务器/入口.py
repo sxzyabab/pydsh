@@ -1,10 +1,11 @@
+from __future__ import annotations
 import json,sys,time,signal
 from .命令行 import 模拟LLM命令用法,解析模拟LLM命令参数,命令帮助
 from .服务器 import 启动模拟LLM服务器
 
 __all__=['主入口']#仅中文公开名
 
-def 主入口(参数向量=None):
+def 主入口(参数向量:list|None=None):
     '解析 CLI 并启动或打印帮助'
     #没给参数向量时用去掉程序名后的 argv
     if 参数向量 is None:
@@ -27,7 +28,7 @@ def 主入口(参数向量=None):
                 'listenDelayMs':监听延迟,
             },ensure_ascii=False)+'\n')
             time.sleep(监听延迟/1000)
-        def 写事件(事件):
+        def 写事件(事件:dict):
             '把遥测写成 JSONL'
             sys.stdout.write(json.dumps(事件,ensure_ascii=False)+'\n')
             sys.stdout.flush()
@@ -40,7 +41,7 @@ def 主入口(参数向量=None):
         sys.stdout.flush()
         #守住进程；Ctrl-C 用 130 退出，SIGTERM 用 143 退出
         关闭中=False
-        def 关闭(码):
+        def 关闭(码:int):
             '幂等关闭服务器后退出'
             nonlocal 关闭中
             if 关闭中:

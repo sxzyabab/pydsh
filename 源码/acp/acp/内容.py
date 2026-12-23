@@ -1,10 +1,14 @@
 'ACP 线路内容准入与投影，由 ACP 适配器拥有'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from base64 import b64encode as 编码基64,b64decode as 解码基64
 from dataclasses import dataclass as 数据类
 from ...附件.附件 import 图像准入错误
 from ...附件.附件 import 保存图像附件,图像媒体类型
 from ...基础设施.通用工具 import 紧凑json编码
 from .异常 import ACP内容错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['ACP内容错误','支持ACP图片提示','接纳ACP提示','助手块转ACP']
 
@@ -59,7 +63,7 @@ class 核心图像:
     '交给模型前的耐久图像'
     附件:object
 
-def 读取提示块(块):
+def 读取提示块(块:object)->文本提示|资源链接提示|图像提示|音频提示|嵌入资源提示|未知提示:
     '只在这里读取提示块字典'
     if not isinstance(块,dict):
         return 未知提示('')
@@ -81,13 +85,13 @@ def 读取提示块(块):
         return 嵌入资源提示()
     return 未知提示(种类 if isinstance(种类,str) else '')
 
-def 资源链接文本(块):
+def 资源链接文本(块:资源链接提示)->str:
     '资源链接在模型文本里只保留这一处写法'
     名称=紧凑json编码(块.名称)
     地址=紧凑json编码(块.地址)
     return '\n[resource_link name='+名称+' uri='+地址+']\n'
 
-def 支持ACP图片提示(上下文,提供方,模型):
+def 支持ACP图片提示(上下文:上下文,提供方:object,模型:object)->bool:
     '初始化是否可如实宣称内联图像提示。服务、路由或模态不明就是不能'
     附件=上下文.获取服务('attachments')
     大模型=上下文.获取服务('llm')
@@ -103,7 +107,7 @@ def 支持ACP图片提示(上下文,提供方,模型):
     模态=信息.输入模态
     return 模态 is not None and 'image' in 模态
 
-def 接纳ACP提示(上下文,路由,提示,图像已启用):
+def 接纳ACP提示(上下文:上下文,路由:object,提示:list,图像已启用:bool)->list:
     '把 ACP 提示收成有序耐久核心内容'
     #先校验每块并保存图像；不支持的种类直接拒绝
     读出的块=[读取提示块(块) for 块 in 提示]
@@ -191,7 +195,7 @@ def 接纳ACP提示(上下文,路由,提示,图像已启用):
             结果.append({'type':'image','attachment':块.附件})
     return 结果
 
-def 助手块转ACP(上下文,块):
+def 助手块转ACP(上下文:上下文,块:object)->出站文本|出站图像|None:
     '把已提交助手块译成写出前的内容'
     种类=块['type'] if isinstance(块,dict) and 'type' in 块 else None
     if 种类=='text':

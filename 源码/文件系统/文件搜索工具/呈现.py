@@ -1,8 +1,9 @@
 '把搜索卡片 meta 压进字节预算，并把存下来的 meta 收成卡片'
+from __future__ import annotations
 from ...基础设施.通用工具 import utf8字节数
 from ...基础设施.通用工具 import 紧凑json编码
 
-def 限制元字节(元,最大元字节):
+def 限制元字节(元:dict,最大元字节:int)->dict:
     """丢掉尾部文件组或路径，直到序列化结果放进 maxMetaBytes。丢掉任何一项时 truncated 为真，total 保持不变。
     只剩一项仍然放不下时保留这一项。shape、files、paths、truncated 是卡片协议字段。
     """
@@ -24,7 +25,7 @@ def 限制元字节(元,最大元字节):
         路径列表.pop()
     return {**元,'paths':路径列表,'truncated':True}
 
-def 搜索视图自元(元):
+def 搜索视图自元(元:object)->dict|None:
     '把存下来的 meta 收成搜索卡片。对不上就返回 None。空的 files 或 paths 仍是一张卡片。'
     if not isinstance(元,dict):
         return None

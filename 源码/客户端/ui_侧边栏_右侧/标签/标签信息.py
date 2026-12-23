@@ -1,4 +1,6 @@
 '一张签的读面。状态在右侧侧栏存储上，读发生在提交里'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from ...ui_停靠套件 import 查找标签窗格
 from ...ui_通用设置 import 快捷键变了
 from ..异常 import 右侧侧栏错误
@@ -9,11 +11,11 @@ __all__=['页签信息','页签变了','快捷键变了']
 
 class 页签信息:
     '一张签的只读面。取签上下文 每轮交出面板规格、签号、是否标题与出现次'
-    def __init__(自身,取签上下文):
+    def __init__(自身,取签上下文:可调用):
         '记下取上下文的那一份闭包'
         自身.取签上下文=取签上下文
 
-    def 读(自身):
+    def 读(自身)->dict:
         '侧栏呈现、所在窗和这张签'
         上下文=自身.取签上下文()
         面板=上下文['面板']
@@ -34,7 +36,7 @@ class 页签信息:
         结果=dict(签)
         结果['visible']=可见
         结果['navigation']=导航
-        结果['signal']=上下文['出现']['signal']
+        结果['出现标识']=上下文['出现']['id']
         结果['actions']=上下文['出现']['tabActions']
         结果['refreshShortcut']=刷新键
         return {

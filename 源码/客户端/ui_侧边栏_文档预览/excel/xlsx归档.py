@@ -1,3 +1,4 @@
+from __future__ import annotations
 import io,re,zipfile,xml.etree.ElementTree as 元素树
 from .模型 import 不支持特性表
 
@@ -6,11 +7,11 @@ __all__=['xlsx预览归档']
 _绘图路径=re.compile(r'^xl/drawings/(?:[^/]+\.xml|_rels/[^/]+\.xml\.rels)\Z',re.IGNORECASE|re.ASCII)
 _关系路径=re.compile(r'^(.*?/)?_rels/([^/]+)\.rels\Z',re.IGNORECASE|re.ASCII)
 
-def 部件键(路径):
+def 部件键(路径:str)->str:
     'OPC 按 ASCII 大小写等价比较部件名'
     return re.sub(r'[A-Z]',lambda 命中:命中.group(0).lower(),路径)
 
-def 解码xml(数据):
+def 解码xml(数据:bytes)->str:
     '按强制 XML 编码解码，不改归档字节'
     if (len(数据)>=2 and 数据[0]==0xff and 数据[1]==0xfe) or (len(数据)>=2 and 数据[0]==0x3c and 数据[1]==0):
         编码='utf-16-le'
@@ -20,7 +21,7 @@ def 解码xml(数据):
         编码='utf-8'
     return 数据.decode(编码)
 
-def 解析部件(属主,目标):
+def 解析部件(属主:str,目标:str)->str:
     '解析内部关系目标，拒绝逃出包根'
     段表=[] if 目标.startswith('/') else 属主.split('/')[:-1]
     for 段 in 目标.split('/'):
@@ -36,7 +37,7 @@ def 解析部件(属主,目标):
 
 class xlsx预览归档:
     '去掉 DrawingML 部件的预览副本'
-    def __init__(自身,字节):
+    def __init__(自身,字节:bytes):
         '收齐部件字节，大小写撞名则抛错'
         自身.字节=字节
         自身.不支持特性=set()
@@ -54,7 +55,7 @@ class xlsx预览归档:
                     raise RuntimeError('Ambiguous XLSX part: '+路径)
                 自身.部件[键]=数据
 
-    def 去绘图(自身):
+    def 去绘图(自身)->bytes:
         'ExcelJS 解析前省略 DrawingML；调用方还须忽略工作表绘图引用'
         省略=set()
         for 路径,数据 in 自身.文件.items():
@@ -74,7 +75,7 @@ class xlsx预览归档:
                 包.writestr(路径,数据)
         return 缓冲.getvalue()
 
-    def _扫关系(自身,属主,数据,省略):
+    def _扫关系(自身,属主:str,数据:bytes,省略:set):
         '绘图目标记入省略，部件缺失则抛错'
         根=元素树.fromstring(解码xml(数据))
         for 节点 in 根.iter():
@@ -101,7 +102,7 @@ class xlsx预览归档:
                 切=完整.rfind('/')
                 省略.add(部件键(完整[:切+1]+'_rels/'+完整[切+1:]+'.rels'))
 
-    def _检内容(自身,数据):
+    def _检内容(自身,数据:bytes):
         '图表、图片、形状或条件格式记入不支持特性'
         根=元素树.fromstring(解码xml(数据))
         for 节点 in 根.iter():

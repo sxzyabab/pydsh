@@ -1,8 +1,9 @@
 '每个远程端点为什么可以替分享查看者调用。默认拒绝，reader- 由策略决定'
+from __future__ import annotations
 import json
 __all__=['查看者端点分类','查看者转发事件','列出读者策略端点','断言相同查看者动作']
 
-def _登记端点分类(分类表,分类,名字表):
+def _登记端点分类(分类表:dict,分类:str,名字表:tuple):
     '按表的顺序写下这一类'
     for 名字 in 名字表:
         分类表[名字]=分类
@@ -69,15 +70,15 @@ _登记端点分类(查看者端点分类,'owner-only',(
     'event:api-session/removed','event:api-session/status',
 )
 
-def 是读者类(候选):
+def 是读者类(候选:object)->bool:
     '策略自己决定的类都以 reader- 开头'
     return isinstance(候选,str) and 候选.startswith('reader-')
 
-def 列出读者策略端点(分类):
+def 列出读者策略端点(分类:dict)->list:
     '表里 reader- 类的键，按写入顺序'
     return [端点名 for 端点名 in 分类 if 是读者类(分类[端点名])]
 
-def 断言相同查看者动作(实际,预期,标签):
+def 断言相同查看者动作(实际:object,预期:object,标签:str):
     '两边的动作必须一样。差了就在加载时失败'
     实际集=set(实际)
     预期集=set(预期)

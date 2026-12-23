@@ -188,7 +188,6 @@
         "experimental/im-session-commands":"实验/即时通讯会话命令",
         "experimental/im-telegram-store":"实验/即时通讯_telegram存储",
         "experimental/inspector":"实验/检查器",
-        "experimental/inspector-profile":"实验/检查器_配置",
         "experimental/liveshare":"实验/实时共享",
         "experimental/liveshare-protocol":"实验/liveshare协议",
         "experimental/llm-mock":"实验/llm_模拟",
@@ -433,6 +432,7 @@
         "experimental/cua-mcp",
         "experimental/cua-windows",
         "experimental/deepseek-chat-import",
+        "experimental/inspector-profile",
         "experimental/environment",
         "experimental/environment-local",
         "experimental/environment-ssh",
@@ -482,6 +482,7 @@
         "问答/问卷",
         "问答/QA",
         "测试支持/插件调试ui",
-        "组合包/TUI应用"
+        "组合包/TUI应用",
+        "上下文/工作区根目录上下文"
     ]
 }

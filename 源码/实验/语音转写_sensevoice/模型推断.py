@@ -1,9 +1,11 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import time
 from .输入 import 校验输入
 
 __all__=['创建转写器']
 
-def 创建转写器(配置):
+def 创建转写器(配置:dict)->可调用:
     '加载一对本地模型；每条录音重置 VAD 并更新语言提示'
     import sherpa_onnx#原生 ONNX 绑定很重，只有真正做推理的子进程才装载
     识别器=sherpa_onnx.OfflineRecognizer.from_sense_voice(
@@ -24,7 +26,7 @@ def 创建转写器(配置):
     活动检测配置.num_threads=配置['threads']
     活动检测配置.provider='cpu'
     检测器=sherpa_onnx.VoiceActivityDetector(活动检测配置,配置['segmentSeconds']+配置['minSilenceSeconds']+1)
-    def 转写(音频,语言):
+    def 转写(音频:object,语言:str)->dict:
         '同步推理，不出进程'
         音频秒=校验输入(音频,语言,配置['maxAudioBytes'])
         波形体=memoryview(音频)[44:]

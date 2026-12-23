@@ -1,4 +1,5 @@
 '共享纹理渲染桥词汇：展示文档借到的帧，用完后必须释放'
+from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 

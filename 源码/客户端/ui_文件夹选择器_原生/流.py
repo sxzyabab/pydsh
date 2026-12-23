@@ -1,4 +1,5 @@
 '不画页面。open 从关到开时打开一次选择器，结果交给 onPicked、onCancel 或 onError'
+from __future__ import annotations
 
 __all__=['原生目录流']
 
@@ -14,7 +15,7 @@ class 原生目录流:
         '卸下后，晚到的结果不再回调'
         自身.还挂着=False
 
-    def __call__(自身,属性):
+    def __call__(自身,属性:dict):
         '记下最新属性。open 关上就允许下一轮再开'
         自身.属性=属性
         if not 属性['open']:
@@ -23,7 +24,7 @@ class 原生目录流:
         if 自身.这一轮已打开:
             return None
         自身.这一轮已打开=True
-        def 成功(路径):
+        def 成功(路径:object):
             '字符串路径采纳。没有路径就是取消。已经卸下就丢掉'
             if not 自身.还挂着:
                 return
@@ -31,7 +32,7 @@ class 原生目录流:
                 自身.属性['onCancel']()
                 return
             自身.属性['onPicked'](路径)
-        def 失败(原因):
+        def 失败(原因:object):
             '异常用它的文字。其它对象优先用 message'
             if not 自身.还挂着:
                 return

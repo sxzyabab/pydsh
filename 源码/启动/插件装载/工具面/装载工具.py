@@ -1,30 +1,35 @@
 '智能体侧当前配置档装载工具；与 Web 控件共用同一服务'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from ....基础设施.通用工具 import 紧凑json编码
 
-from ....内核.工具 import 定义工具
+from ....内核.工具 import 工具定义工具
 from ....沙盒.沙盒 import 批准升级
+from ....沙盒.沙盒策略 import 政策解析请求
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
+    from ....内核.工具 import 工具执行
 __all__=['装载工具插件']
 
 class 装载工具插件:
     '登记一条装载工具：发现与四种持久动作'
     依赖=['tools','pluginManager','sandboxPolicy']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        def 渲染(_参数,展示文本):
+        def 渲染(_参数:object,展示文本:object)->list:
             '文本块渲染'
             return [{'type':'text','text':展示文本}]
-        def 执行(参数,执行上下文):
+        def 执行(参数:dict,执行上下文:工具执行)->str:
             '经危险完全放开审批后执行装载动作'
             #动作开始前，按当前会话沙盒模式请求危险完全放开
             智能体=执行上下文.智能体
-            会话={} if 智能体 is None else {'session':智能体.session}
-            策略=上下文.sandboxPolicy.解析(会话)
+            策略=上下文.sandboxPolicy.解析(政策解析请求(None if 智能体 is None else 智能体.session))
             生效=策略.模式
             批准升级({
                 'requestedMode':'danger-full-access',
@@ -83,11 +88,11 @@ class 装载工具插件:
                     raise ValueError('必须提供目标组合包名')
                 return 紧凑json编码(装载.移除组合包(参数['target']))
             raise ValueError('插件管理动作不认识：'+repr(动作))
-        def 呈现调用(参数):
+        def 呈现调用(参数:dict)->dict:
             '调用卡片'
             种类='read' if 参数['action'].startswith('list_') else 'other'
             return {'card':'generic','title':'管理配置档插件','kind':种类,'rawInput':参数}
-        上下文.tools.登记(定义工具({
+        上下文.tools.登记(工具定义工具.定义工具({
             'name':'plugin_manager',#工具名（线协议）
             'description':'列出当前配置档中的插件或组合包，启用或停用它们，安装组合包，或移除已安装的组合包。每个动作都需要 danger-full-access 权限，或对本调用的审批。审批不会改变会话的权限模式。变更影响此配置档中的每个会话。先列出以取得精确标识。安装包可以执行被允许的构建脚本。活动配置档会立即应用变更；启动配置档需要重启。对于 install_bundle，若用户指定了注册表 URL 则先询问它；否则询问已配置的注册表，并在某个注册表不可达时询问其已配置的回退。',#描述字面量
             'parameters':{

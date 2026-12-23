@@ -1,5 +1,10 @@
 '分叉孩子和共享源会话的真实约束。读替换没装上就不算约束成功'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 from .分叉策略 import 只读分叉上限,可写分叉上限
 from .分叉工具守卫 import 分叉工具守卫,安装孩子执行,守卫端口,孩子执行输入,执行端口
 from .共享工具 import 共享工具档案表,补上默认搜索根
@@ -39,16 +44,16 @@ class 分叉执行目标:
 读工具='read'
 写工具='write'
 
-def 获取服务(上下文,名字):
+def 获取服务(上下文:object,名字:str)->object:
     读取服务=getattr(上下文,'get',None)
     if 读取服务 is None:
         return None
     return 读取服务(名字)
 
-def 说明错误(错误):
+def 说明错误(错误:object)->str:
     return str(错误)
 
-def 获取部署定义(工具表,上下文,范围,名字):
+def 获取部署定义(工具表:object,上下文:object,范围:object,名字:str)->object:
     找到=None
     if 上下文 is not None and hasattr(上下文,'tools'):
         找到=上下文.tools.get(名字,范围)
@@ -56,16 +61,16 @@ def 获取部署定义(工具表,上下文,范围,名字):
         找到=工具表.get(名字)
     return 找到
 
-def 授权根拒绝(候选,操作):
+def 授权根拒绝(候选:object,操作:str)->object:
     展示=候选.get('displayPath') if isinstance(候选,dict) else str(候选)
     return 沙箱拒绝('不能'+操作+' "'+展示+'"：它不在这个会话获准的工作区里')
 
-def 确认在根内(文件系统,工作根,候选,操作):
+def 确认在根内(文件系统:object,工作根:object,候选:object,操作:str):
     if 文件系统.contains(工作根,候选):
         return
     raise 授权根拒绝(候选,操作)
 
-def 预检分叉孩子(上下文,孩子会话标识):
+def 预检分叉孩子(上下文:上下文,孩子会话标识:str):
     '激活之前先证明工作区能解析。没有会话查询就留给激活'
     查询=获取服务(上下文,'sessionQuery')
     文件系统=获取服务(上下文,'fs')
@@ -74,8 +79,8 @@ def 预检分叉孩子(上下文,孩子会话标识):
         return
     try:
         观察到=观察(孩子会话标识)
-        会话头=观察到['header'] if isinstance(观察到,dict) else 观察到.header
-        工作目录=会话头.get('cwd') if isinstance(会话头,dict) else getattr(会话头,'cwd',None)
+        会话头=观察到.会话头
+        工作目录=会话头['cwd'] if 'cwd' in 会话头 else None
     except Exception as 错误:
         raise RuntimeError('分叉 '+孩子会话标识+' 预检失败：'+说明错误(错误))
     if 工作目录 is None:
@@ -85,7 +90,7 @@ def 预检分叉孩子(上下文,孩子会话标识):
     except Exception:
         raise RuntimeError('分叉 '+孩子会话标识+' 无法限制：它的工作区无法解析')
 
-def 安装分叉执行(目标,失败=None):
+def 安装分叉执行(目标:分叉执行目标,失败:安装失败|None=None)->可调用|None:
     '给一个孩子装上限。读替换装不上就整次放弃'
     #记下要换掉的工具和拆除器
     if 失败 is None:
@@ -97,14 +102,14 @@ def 安装分叉执行(目标,失败=None):
     直通={}
     拆除器=[]
 
-    def 部署(名字):
+    def 部署(名字:str)->object:
         return 获取部署定义(目标.工具表,上下文,目标.孩子作用域,名字)
 
-    def 要求仍许可(工具名):
+    def 要求仍许可(工具名:str):
         if not 分叉.执行已装(目标.孩子会话号) or (目标.已授权判定 is not None and 目标.已授权判定(工具名) is False):
             raise RuntimeError('这个分叉不再持有该工具的权限')
 
-    def 登记(名字,部署工具,执行):
+    def 登记(名字:str,部署工具:object,执行:可调用)->bool:
         try:
             if isinstance(部署工具,dict):
                 副本=dict(部署工具)
@@ -121,14 +126,14 @@ def 安装分叉执行(目标,失败=None):
                 object.__setattr__(失败,'登记失败记录',登记失败(名字,错误))#冻结记录只记第一次
             return False
 
-    def 约束共享(档案):
+    def 约束共享(档案:object)->bool|None:
         部署工具=部署(档案.名称)
         if 部署工具 is None:
             return None
         if 档案.无文件副作用:
             直通[档案.名称]=部署工具
             return None
-        def 执行(参数,这次,档案=档案,部署工具=部署工具):
+        def 执行(参数:object,这次:object,档案:object=档案,部署工具:object=部署工具)->object:
             刷新=目标.刷新授权
             if 刷新 is not None:
                 刷新()
@@ -169,7 +174,7 @@ def 安装分叉执行(目标,失败=None):
     #write 档再换写入。换不上同样放弃
     if 目标.可写 is True:
         写部署=部署(写工具)
-        def 执行(参数,这次,部署工具=写部署):
+        def 执行(参数:object,这次:object,部署工具:object=写部署)->object:
             执行体=部署工具['execute'] if isinstance(部署工具,dict) else 部署工具.execute
             return 执行体(参数,这次)
         if 写部署 is None or not 登记(写工具,写部署,执行):
@@ -178,12 +183,12 @@ def 安装分叉执行(目标,失败=None):
             return None
 
     #守卫和孩子执行。装不上就拆掉已换的工具
-    def 描述(执行):
+    def 描述(执行:object)->object:
         工具名=执行.工具名
         参数=执行.参数
         return 补上默认搜索根(目标.描述函数(执行),工具名,目标.工作目录)
     判定={}
-    def 确认路径(执行):
+    def 确认路径(执行:object)->list:
         事实=描述(执行)
         路径列=事实.路径表 or []
         获授=[]
@@ -192,7 +197,7 @@ def 安装分叉执行(目标,失败=None):
             if 文件系统.contains(目标.获准根,候选):
                 获授.append(路径)
         return 获授
-    def 判定源(执行):
+    def 判定源(执行:object):
         令牌=执行.令牌
         if 令牌 is None or 描述(执行).路径表 is None:
             return
@@ -201,46 +206,46 @@ def 安装分叉执行(目标,失败=None):
         except Exception:
             return
     上限=可写分叉上限 if 目标.可写 is True else 只读分叉上限
-    def 孩子于(执行):
+    def 孩子于(执行:object)->str|None:
         智能体=执行.智能体
         标识=None if 智能体 is None else (智能体.get('id') if isinstance(智能体,dict) else getattr(智能体,'id',None))
         if 标识==目标.孩子会话号:
             return 目标.孩子会话号
         return None
-    def 可信(标识,工具名):
+    def 可信(标识:str,工具名:str)->bool:
         if 目标.已授权判定 is not None and 目标.已授权判定(工具名) is False:
             return False
         if 工具名 in 担保工具:
             return True
         部署工具=直通.get(工具名)
         return 部署工具 is not None and 部署(工具名) is 部署工具
-    def 授权路径(标识,路径,令牌):
+    def 授权路径(标识:str,路径:str,令牌:object)->bool:
         if 令牌 is None:
             return False
         获授=判定.get(令牌)
         return 获授 is not None and 路径 in 获授
-    def 已装(标识):
+    def 已装(标识:str)->bool:
         '这个孩子的上限还在不在'
         return 分叉.执行已装(标识)
-    def 取这个上限(标识):
+    def 取这个上限(标识:str)->object:
         '这个孩子当前的上限'
         return 分叉.执行上限(标识)
     守卫=分叉工具守卫(守卫端口(孩子于,已装,可信,授权路径),取这个上限,描述)
-    def 取上下文(标识):
+    def 取上下文(标识:str)->object:
         '孩子自己的上下文'
         return 上下文
-    def 登记守卫(上下文,守卫函数):
+    def 登记守卫(上下文:object,守卫函数:可调用)->object:
         '挂上工具守卫'
         return 上下文.tools.guard(守卫函数)
-    def 登记判定(上下文,源):
+    def 登记判定(上下文:object,源:object)->object:
         '有监听入口才登记判定'
         if hasattr(上下文,'on'):
             return 上下文.on('tools/pre-execute',源)
         return None
-    def 记下上限(标识,上限值):
+    def 记下上限(标识:str,上限值:object)->bool:
         '把这档上限记到注册表'
         return 分叉.安装执行(标识,上限值)
-    def 放开上限(标识):
+    def 放开上限(标识:str):
         '拆掉时放开这档上限'
         return 分叉.释放执行(标识)
     拆执行=安装孩子执行(
@@ -258,7 +263,7 @@ def 安装分叉执行(目标,失败=None):
         拆执行()
     return 拆除
 
-def 安装宿主分叉执行(上下文,孩子会话标识,宿主,失败=None):
+def 安装宿主分叉执行(上下文:上下文,孩子会话标识:str,宿主:dict,失败:安装失败|None=None)->可调用|None:
     '从宿主服务给一个已公布的孩子装上限。缺服务就拒绝，不假装装上了'
     #没有活智能体或必要服务就不装
     if 失败 is None:
@@ -289,7 +294,7 @@ def 安装宿主分叉执行(上下文,孩子会话标识,宿主,失败=None):
     工作根=文件系统.resolve(策略.工作区根)
 
     #交给孩子执行
-    def 再解析():
+    def 再解析()->object:
         '这一步重新解析沙箱'
         return 沙箱.resolve({'session':会话})
     return 安装分叉执行(分叉执行目标(

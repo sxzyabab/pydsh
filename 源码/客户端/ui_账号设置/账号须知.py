@@ -1,9 +1,10 @@
 '侧栏赠金卡片。位置由 CSS 锚点钉在账号按钮上方'
+from __future__ import annotations
 import time
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import aside,button,div,p,span
+from pywebbridge.元素 import aside,button,div,p,span,元素
 from ..ui_基础界面组件 import path,svg
-from ..ui_基础界面组件 import 图标关闭描边常规
+from ..ui_基础界面组件 import 描边图标集
 from ..ui_基础界面组件 import 组件
 from .登记环境 import 账号变了
 from .赠金须知 import 解析到期毫秒
@@ -17,7 +18,7 @@ __all__=['账号须知卡片','账号须知规格','读账号须知规格','仍�
 铃铛线='M1.641 11.3645H12.36M5.053 13.3095H8.9479M7.4375 4.27422V2.70137912'
 
 
-def 仍可花(到期于):
+def 仍可花(到期于:object)->bool:
     '解析不了的时间不算过期'
     到期=解析到期毫秒(到期于)
     if 到期 is None:
@@ -25,7 +26,7 @@ def 仍可花(到期于):
     return 到期>int(time.time()*1000)
 
 
-def 铃图():
+def 铃图()->元素:
     '和通知叠同一只铃'
     return svg({
         'xmlns':'http://www.w3.org/2000/svg',
@@ -64,7 +65,7 @@ class 账号须知规格:
     关闭回调:object=None
 
 
-def 读账号须知规格(属性):
+def 读账号须知规格(属性:dict)->账号须知规格:
     '外部份额只在这里读一次，渲染只读字段'
     通知=属性['notice'] if 'notice' in 属性 else None
     单号=None
@@ -92,7 +93,7 @@ class 账号须知卡片(组件):
     __样式表__=所有样式
     __监听事件__=(账号变了,)#赠金通知随账号快照换，父级不替它刷
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '铃铛、标题、正文和关闭钮。过期时交一个不占布局的空壳'
         规格=读账号须知规格(自身.属性)
         if not 仍可花(规格.到期于):
@@ -114,7 +115,7 @@ class 账号须知卡片(组件):
                 'type':'button',
                 'aria-label':'关闭',
                 '被点击时':自身.点击_关闭按钮,
-            },图标关闭描边常规({'size':10})),
+            },描边图标集.关闭描边({'size':10})),
             样式={
                 '定位锚点':锚名,
                 '下':'anchor(top)',
@@ -122,7 +123,7 @@ class 账号须知卡片(组件):
             },
         )
 
-    def 点击_关闭按钮(自身,_事件=None):
+    def 点击_关闭按钮(自身,_事件:object=None):
         '关掉就算看过'
         规格=读账号须知规格(自身.属性)
         if 规格.关闭回调 is not None:

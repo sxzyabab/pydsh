@@ -1,7 +1,12 @@
 '同一查询与同一文件的关联只问一次宿主，多个按钮共用一份结果。'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类,field as 字段
 from weakref import WeakKeyDictionary as 弱键字典
 from .打开目标按钮 import 打开应用
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['文件关联','关联结果状态','关联结果存储','关联读者','关联租约','读文件应用列']
 
@@ -26,18 +31,18 @@ class 关联结果存储:
     '一份共享关联的唯一所有者。变化用 context 广播'
     事件名='open-in-app/associations/changed'
 
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '结果从加载中开始'
         自身.上下文=上下文
         自身.状态=关联结果状态()
 
-    def 读快照(自身):
+    def 读快照(自身)->文件关联:
         '当前结果。两次变化之间是同一个对象'
         return 自身.状态.结果
 
-    def 订(自身,监听):
+    def 订(自身,监听:可调用)->可调用:
         '把广播转成无参回调，交回退订'
-        def 变化(*_忽略):
+        def 变化(*_忽略:object):
             监听()
         return 自身.上下文.监听(自身.事件名,变化)
 
@@ -45,13 +50,13 @@ class 关联结果存储:
         '一次写入广播一次'
         自身.上下文.广播(自身.事件名)
 
-    def 设(自身,结果):
+    def 设(自身,结果:文件关联):
         '换一份结果'
         自身.状态.结果=结果
         自身.变了()
 
 
-def 读文件应用列(原始):
+def 读文件应用列(原始:object)->tuple:
     '''宿主给的文件关联列表。
     不是 list 或 tuple 时抛 TypeError；每一项不是 dict 时也抛 TypeError。
     id 必需，缺失抛 KeyError，值转成字符串。
@@ -81,7 +86,7 @@ def 读文件应用列(原始):
 
 class 关联读者:
     '一份共享关联：结果存储、租客数与刷新'
-    def __init__(自身,目标,查询,上下文):
+    def __init__(自身,目标:object,查询:可调用,上下文:上下文):
         '记下目标与查询，结果从加载中开始'
         自身.目标=目标
         自身.查询=查询
@@ -105,7 +110,7 @@ class 关联读者:
 
 class 关联租约:
     '一个组件对共享关联的租期。最后一个租客离开时丢掉这份结果'
-    def __init__(自身,目标,查询,监听,上下文):
+    def __init__(自身,目标:object,查询:可调用,监听:可调用,上下文:上下文):
         '挂上共享关联，结果每次变化都通知监听'
         自身.目标=目标
         自身.查询=查询
@@ -133,7 +138,7 @@ class 关联租约:
             读者.刷新()#先读一次再订阅：初读的同步通知会落进正在提交的业主里，造成重入
         自身.退订=读者.结果.订(自身.监听)
 
-    def 快照(自身):
+    def 快照(自身)->文件关联:
         '当前结果'
         return 自身.读者.结果.读快照()
 

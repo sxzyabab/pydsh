@@ -1,4 +1,6 @@
 'JSON 详情和运行时对象共用的一层展开。已登记的对象可以跳过去'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json
 from pywebbridge.元素 import button,details,li,span,summary,ul
 from ....客户端.ui_基础界面组件 import 组件
@@ -12,7 +14,7 @@ __all__=['检查器json树','检查器对象树']
 页大小=50#运行时对象每次多显示的字段数
 
 
-def 种类文案(种类):
+def 种类文案(种类:object)->str:
     '对象种类沿用上游中文表里的原文'
     if 种类=='node':
         return 'Node'
@@ -35,14 +37,14 @@ def 种类文案(种类):
 
 class 弱化文字(span):
     '灰色的说明文字。空槽、取值器、循环与折叠标签共用'
-    def __init__(自身,文本):
+    def __init__(自身,文本:str):
         '颜色由 objectMuted 规则给'
         super().__init__({'data-dsh-css':样式模块,'class':'objectMuted'},文本)
 
 
 class 对象引用钮(button):
     '跳到另一个已登记对象的链接按钮'
-    def __init__(自身,文本,按下):
+    def __init__(自身,文本:str,按下:可调用):
         '文本带箭头与对象身份，动作由调用方给'
         super().__init__({
             'data-dsh-css':样式模块,
@@ -57,7 +59,7 @@ class 详情树(组件):
     __样式表__=所有样式
     默认全开=False
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只存展开覆盖与每层的显示上限'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -65,26 +67,26 @@ class 详情树(组件):
         自身.覆盖={}#路径到是否展开
         自身.上限={}#路径到已显示的字段数
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '从根分支画起，标题固定为 $'
         return ul({'class':'objectTree','data-dsh-css':样式模块},
             自身.分支描述('$','$',自身.取值(),(),True,False,False))
 
-    def 取值(自身):
+    def 取值(自身)->object:
         '子类给出根值。默认直接用份额里的 value'
         return 自身.属性.get('value')
 
-    def 导航(自身):
+    def 导航(自身)->object:
         '子类给出对象导航。JSON 树没有导航'
         return None
 
-    def 是否展开(自身,路径,根):
+    def 是否展开(自身,路径:str,根:bool)->bool:
         '根默认开。其余按覆盖表，没覆盖就用这个树的默认'
         if 路径 in 自身.覆盖:
             return 自身.覆盖[路径]
         return 根 or 自身.默认全开
 
-    def 上限值(自身,路径):
+    def 上限值(自身,路径:str)->int|float:
         '这一层最多显示多少项。JSON 不分页，对象树一页一页加'
         已给=自身.上限.get(路径)
         if 已给 is not None:
@@ -93,7 +95,7 @@ class 详情树(组件):
             return float('inf')
         return 页大小
 
-    def 切换(自身,事件,路径,根):
+    def 切换(自身,事件:object,路径:str,根:bool):
         '跟着 details 的开合记下这一层'
         新值=事件.currentTarget.open is True
         if 新值==自身.是否展开(路径,根):
@@ -106,7 +108,7 @@ class 详情树(组件):
         '展开状态变了。需要规格令牌的子类在这里换令牌'
         return None
 
-    def 分支描述(自身,字段名,原值,路径,祖先,根,取值器,空槽):
+    def 分支描述(自身,字段名:str,原值:object,路径:str,祖先:tuple,根:bool,取值器:object,空槽:object)->object:
         '画出字段名、链接或子列表。读取失败停在这一行'
         导航=自身.导航()
         是json=导航 is None
@@ -155,7 +157,7 @@ class 详情树(组件):
             引用=内容.get('reference')
             链接=None
             if 引用 is not None and 导航 is not None:
-                def 点击_链接(事件,前往=导航['navigate'],引用值=引用):
+                def 点击_链接(事件:object,前往:可调用=导航['navigate'],引用值:dict=引用):
                     '跳到这个对象，不展开这一行'
                     事件.preventDefault()
                     事件.stopPropagation()
@@ -180,7 +182,7 @@ class 详情树(组件):
                         '' if 显示 is None else 显示.标签,
                     ))
                 else:
-                    def 切换这一层(事件,分层路径=路径,本层根=根):
+                    def 切换这一层(事件:object,分层路径:str=路径,本层根:bool=根):
                         '记下这一层是开还是合，子项会在下一轮建出来'
                         自身.切换(事件,分层路径,本层根)
                     摘要子=[字段]
@@ -207,7 +209,7 @@ class 详情树(组件):
                         if len(内容['entries'])==0:
                             列表子.append(li({'data-dsh-css':样式模块,'class':'objectMuted'},'空'))
                         if 上限!=float('inf') and len(内容['entries'])>上限:
-                            def 更多点(事件,分层路径=路径):
+                            def 更多点(事件:object,分层路径:str=路径):
                                 '再显示一页'
                                 原来=自身.上限值(分层路径)
                                 自身.上限[分层路径]=原来+页大小
@@ -226,13 +228,13 @@ class 检查器json树(详情树):
     '序列化成功的 JSON。容器一开始都展开，没有对象链接'
     默认全开=True
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '解析结果跟着文本走'
         super().__init__(属性,**关键字参数)
         自身.文本=None
         自身.解析值=None
 
-    def 取值(自身):
+    def 取值(自身)->object:
         '文本变了就重新解析，旧的展开与分页作废'
         文本=自身.属性.get('text') or ''
         if 文本!=自身.文本:
@@ -248,10 +250,10 @@ class 检查器对象树(详情树):
     默认全开=False
     __监听事件__=(日志模型变了,聊天模型变了)
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只存份额，展开覆盖由基类管'
         super().__init__(属性,**关键字参数)
 
-    def 导航(自身):
+    def 导航(自身)->object:
         '对象导航由表格给'
         return 自身.属性.get('navigation')

@@ -1,21 +1,30 @@
 '宿主工作区远程拥有者：显式命令与重连安全状态'
-import json,os,sys
+from __future__ import annotations
+import os,sys
+from typing import TYPE_CHECKING as 仅类型检查
 import ntpath as 窗口路径
 import posixpath as 正斜杠路径
 from ....工具.原生命令 import 运行原生命令
+from ....基础设施.通用工具 import 重载运算符
 from ....依赖.cordis import 服务
+from ....api.远程访问 import 访问资源
 from .命令 import 工作区命令
-from .提要 import 工作区提要,投影工作区
+from .提要 import (
+    工作区提要,投影工作区,工作区基线,
+    基线帧,更新帧,移除帧,顺序帧,归档帧,钉住帧,替换帧,
+)
 from .目录选择器 import 目录选择器控制器
 from .默认目录 import 校验文档目录
 from .默认工作区 import 默认工作区目录名
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 __all__=['配置模式','配置','工作区控制器']
 
 class 配置模式:
     '首次使用目录策略。超时缺省 10000 毫秒，文档目录可以不给'
 
-    def 校验数据(自身,配置=None):
+    def 校验数据(自身,配置:dict|None=None)->dict:
         '补上超时默认值。文档目录给出时必须是字符串，超时必须是大于等于 1 的整数'
         if 配置 is None:
             配置={}
@@ -34,7 +43,8 @@ class 配置模式:
             结果['documentsLookupTimeoutMs']=超时
         return 结果
 
-    def __call__(自身,配置=None):
+    @重载运算符('()')
+    def 解析配置(自身,配置:dict|None=None)->dict:
         '直接调用时同样解析'
         return 自身.校验数据(配置)
 
@@ -47,7 +57,7 @@ class 工作区控制器(服务):
     依赖=['remoteAccess','workspaceRegistry']#访问过滤、工作区登记
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '登记命令、提要，并挂上目录选择子插件'
         super().__init__(上下文,'workspaceController')
         自身.配置=工作区控制器.Config(配置值)
@@ -57,14 +67,15 @@ class 工作区控制器(服务):
         自身.提要=工作区提要(上下文)
         上下文.启动插件(目录选择器控制器)#后端没接上时不回答挑选动词
 
-    def create(自身,请求):
+    def 创建工作区(自身,请求:dict)->dict:
         '创建或幂等解析一个已有目录上的工作区'
-        return 自身.命令.创建(请求)
+        工作区,新建=自身.命令.创建(请求)
+        return {'workspace':工作区.转字典(),'created':新建}
 
-    def initializeDefault(自身,信号):
+    def 初始化默认工作区(自身,信号:object)->dict|None:
         '首次使用时准备默认工作区。目录名固定，不创建会话'
 
-        def 解析默认目录():
+        def 解析默认目录()->str:
             '在文档目录下拼出默认工作区路径，不创建文件'
             平台=sys.platform
             路径模块=窗口路径 if 平台=='win32' else 正斜杠路径
@@ -98,111 +109,112 @@ class 工作区控制器(服务):
         工作区=自身.ctx.workspaceRegistry.初始化默认(解析默认目录)
         if 工作区 is None:#这次不具备首次使用条件
             return None
-        return {'workspace':投影工作区(工作区)}
+        return {'workspace':投影工作区(工作区).转字典()}
 
-    def rename(自身,请求):
+    def 重命名工作区(自身,请求:dict)->dict:
         '把工作区改成不重复的非空白标题'
-        return 自身.命令.改名(请求)
+        return {'workspace':自身.命令.改名(请求).转字典()}
 
-    def delete(自身,请求):
+    def 删除工作区(自身,请求:dict)->dict:
         '去掉工作区登记，文件和会话仍留着'
-        return 自身.命令.删除(请求)
+        自身.命令.删除(请求)
+        return {'deleted':True}
 
-    def insertBefore(自身,请求):
+    def 插入工作区到前面(自身,请求:dict)->dict:
         '移动工作区在登记显示顺序中的位置'
-        return 自身.命令.插入到前面(请求)
+        return {'workspaceIds':list(自身.命令.插入到前面(请求))}
 
-    def insertSessionBefore(自身,请求):
+    def 插入会话到前面(自身,请求:dict)->dict:
         '移动一个已入账会话在工作区里的位置'
-        return 自身.命令.按锚重排会话(请求)
+        return {'workspace':自身.命令.按锚重排会话(请求).转字典()}
 
-    def archiveSession(自身,请求):
+    def 归档会话(自身,请求:dict)->dict:
         '把已知会话从工作区分组面上藏起来'
-        return 自身.命令.归档会话(请求)
+        return {'archivedSessionIds':list(自身.命令.归档会话(请求))}
 
-    def unarchiveSession(自身,请求):
+    def 取消归档会话(自身,请求:dict)->dict:
         '把已归档会话放回分组面'
-        return 自身.命令.取消归档会话(请求)
+        return {'archivedSessionIds':list(自身.命令.取消归档会话(请求))}
 
-    def pinSession(自身,请求):
+    def 钉住会话(自身,请求:dict)->dict:
         '把未归档会话钉到未钉会话前面'
-        return 自身.命令.钉住会话(请求)
+        return {'pinnedSessionIds':list(自身.命令.钉住会话(请求))}
 
-    def unpinSession(自身,请求):
+    def 取消钉住会话(自身,请求:dict)->dict:
         '去掉钉住，不改已保存的会话顺序'
-        return 自身.命令.取消钉住会话(请求)
+        return {'pinnedSessionIds':list(自身.命令.取消钉住会话(请求))}
 
-    def follow(自身,信号):
+    def 跟随工作区(自身,信号:object):
         '先给一份过滤后的基线，再给有序增量。非所有者只看见 allows 放行的工作区和会话'
         访问=自身.ctx.remoteAccess
         交付过的标识=set()#这一代交给过、还没移除的工作区
 
-        def 可见(工作区号):
+        def 可见(工作区号:str)->bool:
             '这份工作区对当前调用方是否可见'
-            return 访问.是否允许({'kind':'workspace','id':工作区号})
+            return 访问.是否允许(访问资源('workspace',工作区号))
 
-        def 留下可见会话(会话标识列):
+        def 留下可见会话(会话标识列:tuple)->tuple:
             '留下当前调用方能看见的会话'
             结果=[]
             for 会话标识 in 会话标识列:
-                if 访问.是否允许({'kind':'session','id':会话标识}):
+                if 访问.是否允许(访问资源('session',会话标识)):
                     结果.append(会话标识)
-            return 结果
+            return tuple(结果)
 
-        def 过滤(基线):
+        def 过滤(基线:工作区基线)->工作区基线:
             '只留可见工作区，并把它记成这一代已交付的集合'
             可见行=[]
-            for 工作区行 in 基线['items']:
-                if 可见(工作区行['workspaceId']):
+            for 工作区行 in 基线.工作区行:
+                if 可见(工作区行.工作区号):
                     可见行.append(工作区行)
             交付过的标识.clear()#按这份基线重新记
             for 工作区行 in 可见行:
-                交付过的标识.add(工作区行['workspaceId'])
+                交付过的标识.add(工作区行.工作区号)
             投影=[]
             for 工作区行 in 可见行:
-                投影.append({**工作区行,'sessionIds':留下可见会话(工作区行['sessionIds'])})
-            return {
-                'items':投影,
-                'archivedSessionIds':留下可见会话(基线['archivedSessionIds']),
-                'pinnedSessionIds':留下可见会话(基线['pinnedSessionIds']),
-            }
+                投影.append(工作区行.换会话(留下可见会话(工作区行.会话号)))
+            return 工作区基线(
+                tuple(投影),
+                留下可见会话(基线.归档会话号),
+                留下可见会话(基线.钉住会话号),
+            )
 
         #提要帧里没有 replace，可见性丢失时合成整份替换
-        for 帧 in 自身.提要.follow(信号):
-            种类=帧['type']
-            if 种类=='baseline':
-                yield {'type':'baseline','value':过滤(帧['value'])}
-            elif 种类=='upsert':
-                工作区号=帧['workspace']['workspaceId']
+        for 帧 in 自身.提要.跟随(信号):
+            if type(帧) is 基线帧:
+                yield 基线帧(过滤(帧.基线)).转字典()
+            elif type(帧) is 更新帧:
+                工作区号=帧.工作区.工作区号
                 if 可见(工作区号):
                     交付过的标识.add(工作区号)
-                    yield {
-                        'type':'upsert',
-                        'workspace':{**帧['workspace'],'sessionIds':留下可见会话(帧['workspace']['sessionIds'])},
-                    }
+                    yield 更新帧(帧.工作区.换会话(留下可见会话(帧.工作区.会话号))).转字典()
                 elif 工作区号 in 交付过的标识:#曾经交付，现在不再可见
-                    yield {'type':'replace','value':过滤(自身.提要.读取基线())}#整份替换，不用 remove
-            elif 种类=='remove':
-                if 帧['workspaceId'] in 交付过的标识:#只通知收过这一行的一方
-                    交付过的标识.remove(帧['workspaceId'])
-                    yield 帧
-            elif 种类=='order':
+                    yield 替换帧(过滤(自身.提要.读取基线())).转字典()#整份替换，不用 remove
+            elif type(帧) is 移除帧:
+                if 帧.工作区号 in 交付过的标识:#只通知收过这一行的一方
+                    交付过的标识.remove(帧.工作区号)
+                    yield 帧.转字典()
+            elif type(帧) is 顺序帧:
                 #已交付的工作区变得不可见时，不能用去掉一行表达
                 需要替换=False
-                for 工作区号 in 帧['workspaceIds']:
+                for 工作区号 in 帧.工作区号:
                     if 工作区号 in 交付过的标识 and (not 可见(工作区号)):
                         需要替换=True
                         break
                 if 需要替换:
-                    yield {'type':'replace','value':过滤(自身.提要.读取基线())}
+                    yield 替换帧(过滤(自身.提要.读取基线())).转字典()
                 else:
-                    yield {'type':'order','workspaceIds':[工作区号 for 工作区号 in 帧['workspaceIds'] if 可见(工作区号)]}
-            elif 种类=='archived':
-                yield {'type':'archived','archivedSessionIds':留下可见会话(帧['archivedSessionIds'])}
-            elif 种类=='pinned':
-                yield {'type':'pinned','pinnedSessionIds':留下可见会话(帧['pinnedSessionIds'])}
+                    可见号=[]
+                    for 工作区号 in 帧.工作区号:
+                        if 可见(工作区号):
+                            可见号.append(工作区号)
+                    yield 顺序帧(tuple(可见号)).转字典()
+            elif type(帧) is 归档帧:
+                yield 归档帧(留下可见会话(帧.归档会话号)).转字典()
+            elif type(帧) is 钉住帧:
+                yield 钉住帧(留下可见会话(帧.钉住会话号)).转字典()
             else:
-                raise RuntimeError('不应到达的工作区跟随帧：'+json.dumps(帧,ensure_ascii=False))
+                raise RuntimeError('不应到达的工作区跟随帧：'+type(帧).__name__)
 
 
 default=工作区控制器#类插件

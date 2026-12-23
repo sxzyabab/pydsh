@@ -1,4 +1,5 @@
 '变更视图的资源地址和页签类型'
+from __future__ import annotations
 from urllib.parse import quote,unquote
 import re
 
@@ -10,7 +11,7 @@ __all__=['变更种类','变更标识','生成变更地址','解析变更地址'
 编号模式=re.compile(r'/(\d+)/?(?:[?#].*)?$')
 
 
-def 读取编号(条目):
+def 读取编号(条目:dict)->int|None:
     '提供方引用上的编号。没有就从网址末尾读'
     引用=条目.get('ref')
     if isinstance(引用,dict) and isinstance(引用.get('number'),int):
@@ -23,12 +24,10 @@ def 读取编号(条目):
         编号=int(数字)
     except ValueError:
         return None
-    if 编号>2**53-1:
-        return None
     return 编号
 
 
-def 生成变更地址(目标):
+def 生成变更地址(目标:dict)->str:
     '本地或某一个变更请求的地址'
     会话前缀=前缀+quote(str(目标['sessionId']),safe='')+'/'
     来源=目标['source']
@@ -37,7 +36,7 @@ def 生成变更地址(目标):
     return 会话前缀+'change/'+quote(来源['url'],safe='')
 
 
-def 解析变更地址(地址):
+def 解析变更地址(地址:object)->dict|None:
     '读回会话和来源。不是这个包生成的地址则 None'
     if not isinstance(地址,str) or not 地址.startswith(前缀):
         return None
@@ -60,7 +59,7 @@ def 解析变更地址(地址):
     return None
 
 
-def 生成变更页标题(来源):
+def 生成变更页标题(来源:dict)->str:
     '本地变更，或带编号的变更'
     if 来源['kind']=='local':
         return '本地变更'
@@ -70,13 +69,13 @@ def 生成变更页标题(来源):
     return '#'+str(编号)+' 的变更'
 
 
-def 生成变更定义():
+def 生成变更定义()->dict:
     '右侧栏变更页签类型。访问过的正文保持挂载'
-    def 能打开(地址):
+    def 能打开(地址:object)->bool:
         '地址能解析才打开'
         return 解析变更地址(地址) is not None
 
-    def 读取地址标题(地址):
+    def 读取地址标题(地址:object)->str:
         '按地址取标题'
         目标=解析变更地址(地址)
         if 目标 is None:

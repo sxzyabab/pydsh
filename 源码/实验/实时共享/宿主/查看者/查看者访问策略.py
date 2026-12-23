@@ -1,4 +1,5 @@
 'share-viewer 的远程访问策略。绑定在内存里同步算，等待中继的事留在查看者读取里'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from .....基础设施.通用工具 import 当前毫秒
 from ....liveshare协议 import 身份键
@@ -46,13 +47,13 @@ class 分享或拒绝:
 断言相同查看者动作(策略已决动作,[动作 for 角色 in 角色表 for 动作 in 角色['actions']],'POLICY_DECIDED_ACTIONS')
 允许={'kind':'allow'}
 
-def 回答(原因):
+def 回答(原因:object)->dict:
     '没有原因就是允许'
     if 原因 is None:
         return 允许
     return {'kind':'deny','reason':原因}
 
-def 暴露能力(提供,能力选择,种类):
+def 暴露能力(提供:list,能力选择:list,种类:str)->list:
     '两边都点了名、而且不是策略自己决定的端点'
     选定={组['plugin']:set(组[种类]) for 组 in 能力选择}
     暴露=set()
@@ -65,11 +66,11 @@ def 暴露能力(提供,能力选择,种类):
                 暴露.add(动作)
     return sorted(暴露)
 
-def 声明角色(名称,资源,动作表):
+def 声明角色(名称:str,资源:str,动作表:object)->dict:
     '一种声明绑到一种资源上'
     return {'name':名称,'resource':资源,'actions':list(动作表)}
 
-def 读取服务中的分享(事实,分享标识,行动者):
+def 读取服务中的分享(事实:dict,分享标识:str,行动者:dict)->分享或拒绝:
     '按页面报告的顺序：没有、已停、过期、未准入'
     分享=事实['share'](分享标识)
     if 分享 is None:
@@ -85,7 +86,7 @@ def 读取服务中的分享(事实,分享标识,行动者):
 class 源写不可用:
     '源会话还不能被限制。调用方应准备源会话后再问一次'
 
-def 判断分享写入拒绝(档位,已约束):
+def 判断分享写入拒绝(档位:object,已约束:bool)->object:
     '不是 write，或源会话还没有可用的约束层'
     if 档位!='write':
         return 'share-not-writable'
@@ -93,13 +94,13 @@ def 判断分享写入拒绝(档位,已约束):
         return None
     return 源写不可用()
 
-def 判断源写入拒绝(档位,已约束):
+def 判断源写入拒绝(档位:object,已约束:bool)->object:
     '档位定不下来，或约束层不在，就不能驱动源会话'
     if 档位 is None or not 已约束:
         return 源写不可用()
     return None
 
-def 判断孩子写入拒绝(孩子,动作,具体,允许提示):
+def 判断孩子写入拒绝(孩子:object,动作:object,具体:bool,允许提示:object)->object:
     '具体的 prompt 才要已装上限。快照仍让作曲器留着'
     if 孩子.revokedAt is not None:
         return 'fork-source-revoked'
@@ -110,7 +111,7 @@ def 判断孩子写入拒绝(孩子,动作,具体,允许提示):
         return None
     return 决定.拒绝码
 
-def 查找自己的分叉(事实,查看者,会话标识):
+def 查找自己的分叉(事实:dict,查看者:dict,会话标识:str)->object:
     '这个读者经这份分享创建的孩子，撤回了也算'
     孩子=事实['forks'].查找孩子(会话标识)
     if 孩子 is None:
@@ -119,14 +120,14 @@ def 查找自己的分叉(事实,查看者,会话标识):
         return 孩子
     return None
 
-def 判断外来写入拒绝(事实,查看者,会话标识):
+def 判断外来写入拒绝(事实:dict,查看者:dict,会话标识:str)->str:
     '这份分享上别人的孩子，或根本不是孩子'
     孩子=事实['forks'].查找孩子(会话标识)
     if 孩子 is not None and 孩子.shareId==查看者['shareId']:
         return 'fork-viewer-mismatch'
     return 'fork-unknown-child'
 
-def 判断读者写入拒绝(事实,查看者,动作,会话标识,具体):
+def 判断读者写入拒绝(事实:dict,查看者:dict,动作:str,会话标识:str,具体:bool)->object:
     '分派之前先读的写拒绝。允许时没有码'
     服务=读取服务中的分享(事实,查看者['shareId'],查看者['actor'])
     if 服务.拒绝码 is not None:
@@ -139,7 +140,7 @@ def 判断读者写入拒绝(事实,查看者,动作,会话标识,具体):
         return 判断外来写入拒绝(事实,查看者,会话标识)
     return 判断孩子写入拒绝(孩子,动作,具体,lambda:事实['forks'].允许提示(会话标识,查看者['actor']))
 
-def 解释拒绝(事实,请求):
+def 解释拒绝(事实:dict,请求:dict)->str:
     '绑定没放行时给页面的码'
     查看者=请求['principal']
     服务=读取服务中的分享(事实,查看者['shareId'],查看者['actor'])
@@ -154,9 +155,9 @@ def 解释拒绝(事实,请求):
             return 判断外来写入拒绝(事实,查看者,资源['id'])
     return 只读拒绝码
 
-def 创建查看者访问策略(事实):
+def 创建查看者访问策略(事实:dict)->访问策略绑定:
     '注册给 share-viewer。每次绑定都重新读分享和插件提议'
-    def 绑定(查看者):
+    def 绑定(查看者:dict)->list:
         #分享不在服务中就没有绑定
         服务=读取服务中的分享(事实,查看者['shareId'],查看者['actor'])
         if 服务.拒绝码 is not None:
@@ -184,11 +185,11 @@ def 创建查看者访问策略(事实):
         #这个读者自己的每个孩子
         for 孩子 in 孩子表:
             标识=孩子.childSessionId
-            def 分叉条件(孩子=孩子,分享=分享):
+            def 分叉条件(孩子:object=孩子,分享:object=分享)->dict:
                 if 孩子.revokedAt is not None:
                     return 回答('fork-source-revoked')
                 return 回答(None if 分享.allowsFork else 'fork-not-permitted')
-            def 孩子条件(请求,孩子=孩子,查看者=查看者):
+            def 孩子条件(请求:object,孩子:object=孩子,查看者:dict=查看者)->dict:
                 动作=请求.get('action') if isinstance(请求,dict) else None
                 具体=isinstance(请求,dict) and 请求.get('args') is not None
                 return 回答(判断孩子写入拒绝(孩子,动作,具体,lambda:事实['forks'].允许提示(孩子.childSessionId,查看者['actor'])))
@@ -213,7 +214,7 @@ def 创建查看者访问策略(事实):
                 绑定表.append({'role':声明角色('liveshare:viewer-readable-workspace','workspace',可读),'resource':{'kind':'workspace','id':标识}})
         可写=暴露能力(提供,能力选择,'writable')
         if len(可写)>0:
-            def 写条件(档位=档位,标识=查看者['shareId']):
+            def 写条件(档位:object=档位,标识:str=查看者['shareId'])->dict:
                 return 回答(判断分享写入拒绝(档位,事实['sourceConfined'](标识)))
             绑定表.append({'role':声明角色('liveshare:viewer-writable-global','global',可写),'resource':{'kind':'global'},'condition':写条件})
             绑定表.append({'role':声明角色('liveshare:viewer-writable-session','session',可写),'resource':{'kind':'session','id':源},'condition':写条件})
@@ -224,7 +225,7 @@ def 创建查看者访问策略(事实):
                 绑定表.append({'role':声明角色('liveshare:viewer-writable-workspace','workspace',可写),'resource':{'kind':'workspace','id':标识},'condition':写条件})
         return 绑定表
 
-    def 解释(请求):
+    def 解释(请求:dict)->str:
         return 解释拒绝(事实,请求)
 
     return 访问策略绑定(绑定,解释)

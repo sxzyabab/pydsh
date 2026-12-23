@@ -1,5 +1,7 @@
 '克劳德事件表是本桥会跑的钩子点。跳过记录是解析时丢掉的非命令钩子'
-from ..钩子协议 import 诊断匹配器
+from __future__ import annotations
+from dataclasses import dataclass as 数据类
+from ..钩子协议 import 诊断匹配器,命令钩子,匹配组
 
 克劳德事件表=(
     'SessionStart',
@@ -11,13 +13,25 @@ from ..钩子协议 import 诊断匹配器
     'SubagentStop',
 )
 
-def 当作对象(候选):
+@数据类(frozen=True)
+class 跳过钩子:
+    '解析时丢掉的非命令钩子'
+    事件:str
+    类型:str
+
+@数据类(frozen=True)
+class 克劳德解析结果:
+    '可跑配置与跳过记录。配置按事件名索引匹配组'
+    配置:dict
+    跳过:tuple
+
+def 当作对象(候选:object)->dict|None:
     '普通对象（非 None、非列表），否则 None'
     if isinstance(候选,dict):
         return 候选
     return None
 
-def 替换命令(命令,变量=None):
+def 替换命令(命令:str,变量:dict|None=None)->str:
     '对命令字符串做 `${CLAUDE_PLUGIN_ROOT}` / `${CLAUDE_PROJECT_DIR}` 替换。变量未设置的记号保持原文。变量是 dict'
     if 变量 is None:
         变量={}
@@ -28,7 +42,7 @@ def 替换命令(命令,变量=None):
         输出=输出.replace('${CLAUDE_PROJECT_DIR}',变量['projectDir'])
     return 输出
 
-def 解析克劳德代码配置(原始,变量=None):
+def 解析克劳德代码配置(原始:object,变量:dict|None=None)->克劳德解析结果:
     '把设置或裸的事件图收成可跑配置。原始是 JSON dict'
     #没传入变量就按空表替换；有 hooks 包装用包装，否则把根当事件图。
     if 变量 is None:
@@ -37,7 +51,7 @@ def 解析克劳德代码配置(原始,变量=None):
     跳过记录=[]
     根=当作对象(原始)
     if 根 is None:
-        return {'config':配置,'skipped':跳过记录}
+        return 克劳德解析结果(配置,tuple(跳过记录))
     if 'hooks' in 根:
         钩子图=当作对象(根['hooks'])
     else:
@@ -69,14 +83,14 @@ def 解析克劳德代码配置(原始,变量=None):
                 else:
                     类型='command'
                 if 类型!='command':
-                    跳过记录.append({'event':事件,'type':类型})
+                    跳过记录.append(跳过钩子(事件,类型))
                     continue
                 if 'command' not in 钩子 or not isinstance(钩子['command'],str):
                     continue
-                条目={'command':替换命令(钩子['command'],变量)}
+                超时秒=None
                 if 'timeout' in 钩子 and isinstance(钩子['timeout'],(int,float)) and not isinstance(钩子['timeout'],bool):
-                    条目['timeoutSec']=float(钩子['timeout'])
-                命令列表.append(条目)
+                    超时秒=float(钩子['timeout'])
+                命令列表.append(命令钩子(替换命令(钩子['command'],变量),超时秒))
             if len(命令列表)==0:
                 continue
 
@@ -90,10 +104,7 @@ def 解析克劳德代码配置(原始,变量=None):
             诊断=诊断匹配器(匹配器,'claude-code')
             if 诊断 is not None:
                 raise SyntaxError(诊断+' 于事件 '+repr(事件))
-            匹配组={'hooks':命令列表}
-            if 匹配器 is not None:
-                匹配组['matcher']=匹配器
-            组列表.append(匹配组)
+            组列表.append(匹配组(tuple(命令列表),匹配器))
         if len(组列表)>0:
-            配置[事件]=组列表
-    return {'config':配置,'skipped':跳过记录}
+            配置[事件]=tuple(组列表)
+    return 克劳德解析结果(配置,tuple(跳过记录))

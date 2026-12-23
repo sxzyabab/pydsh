@@ -1,10 +1,14 @@
 '一张签的正文或标题。没有登记的类型就用后备'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div,p,span,text
 from ...ui_基础界面组件 import 组件
 from ..约定.槽位 import 席名右侧签正文,席名右侧签标题
 from ..标签.标签信息 import 页签信息
 from .样式_右侧侧栏 import 样式模块,所有样式
+if 仅类型检查:
+    from .侧栏面板 import 面板规格
 
 __all__=['标签槽','标签槽规格','读标签槽规格','样式模块','所有样式']
 
@@ -20,7 +24,7 @@ class 标签槽规格:
     面板:object=None
 
 
-def 读标签槽规格(属性):
+def 读标签槽规格(属性:object)->标签槽规格:
     '外部协议只在这里读一次。签不是 dict 就抛 TypeError，调用方要先提交布局。'
     if type(属性) is not dict:
         raise TypeError('标签槽份额必须是 dict')
@@ -44,7 +48,7 @@ class 标签槽(组件):
     __样式表__=所有样式
     必需份额=('签','席名','面板')
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只记份额、出现次与保留拆除器'
         super().__init__(属性)
         自身.规格=读标签槽规格(自身.属性)
@@ -53,7 +57,7 @@ class 标签槽(组件):
         自身.出现号=''
         自身.卸保留=None
 
-    def 取签上下文(自身):
+    def 取签上下文(自身)->dict:
         '这一轮页签读面要的东西'
         return {
             '面板':自身.规格.面板,
@@ -67,7 +71,7 @@ class 标签槽(组件):
         自身.出现=自身.规格.面板.出现次(自身.规格.页签)
         自身.出现号=str(自身.出现['id'])
 
-    def 读定义(自身,面板):
+    def 读定义(自身,面板:面板规格)->dict|None:
         '种类对上的那个类型定义'
         种类=自身.规格.种类
         for 项 in 面板.标签表.条目():
@@ -75,7 +79,7 @@ class 标签槽(组件):
                 return 项
         return None
 
-    def 同步保留(自身,面板,定义):
+    def 同步保留(自身,面板:面板规格,定义:dict|None):
         '保留只对正文生效，且类型要声明 keepMounted'
         保留=自身.规格.席名==席名右侧签正文 and 定义 is not None
         if 保留 and 定义.get('keepMounted') is not True:
@@ -83,12 +87,12 @@ class 标签槽(组件):
         if 保留 and not callable(面板.保留标签):
             保留=False
         if 保留 and 自身.卸保留 is None:
-            自身.卸保留=面板.保留标签(自身.规格.签号,自身.出现['signal'])
+            自身.卸保留=面板.保留标签(自身.规格.签号)
         elif 保留 is False and 自身.卸保留 is not None:
             自身.卸保留()
             自身.卸保留=None
 
-    def 计算内容(自身,面板,定义):
+    def 计算内容(自身,面板:面板规格,定义:dict|None)->object:
         '槽位优先。标题没有内容就用后备文字，正文写明还不能看'
         是标题=自身.规格.席名==席名右侧签标题
         键=自身.规格.种类
@@ -111,7 +115,7 @@ class 标签槽(组件):
             return text(str(后备))
         return 缺查看方式提示()
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '读这一轮的出现次、保留与槽内容，再按席名选根'
         自身.规格=读标签槽规格(自身.属性)
         面板=自身.规格.面板
@@ -145,7 +149,7 @@ class 缺查看方式提示(p):
 class 签标题格(span):
     '签上的标题一格。出现次与签号写在根上'
 
-    def __init__(自身,出现号,签号,内容):
+    def __init__(自身,出现号:str,签号:object,内容:object):
         属性={
             'class':'tabTitle',
             'data-dsh-css':样式模块,
@@ -161,7 +165,7 @@ class 签标题格(span):
 class 签正文格(div):
     '签的正文一格。出现次与签号写在根上'
 
-    def __init__(自身,出现号,签号,内容):
+    def __init__(自身,出现号:str,签号:object,内容:object):
         属性={
             'class':'tabBody',
             'data-dsh-css':样式模块,

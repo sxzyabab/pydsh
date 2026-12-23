@@ -1,14 +1,15 @@
 'PowerShell 可执行文件解析，无依赖。候选是按安装位置和 PATH 排好的可执行文件路径'
+from __future__ import annotations
 import os,stat
 
 __all__=('列出候选可执行文件','解析可执行路径')
 
-def 获取环境值(环境,环境键,缺省=None):
+def 获取环境值(环境:dict,环境键:str,缺省:str|None=None)->str|None:
     if 环境键 not in 环境:
         return 缺省
     return 环境[环境键]
 
-def 列出候选可执行文件(环境=None):
+def 列出候选可执行文件(环境:dict|None=None)->list:
     '按安装位置与 PATH 列出 pwsh 候选，新版本在前'
     if 环境 is None:
         环境=os.environ
@@ -31,7 +32,7 @@ def 列出候选可执行文件(环境=None):
     候选列表.append(os.path.join(系统根,'System32','WindowsPowerShell','v1.0','powershell.exe'))
     return 候选列表
 
-def 候选存在(候选):
+def 候选存在(候选:str)->bool:
     'lstat 不跟随重解析点，从而看见 Store 执行别名'
     try:
         信息=os.lstat(候选)
@@ -40,7 +41,7 @@ def 候选存在(候选):
     模式=信息.st_mode
     return stat.S_ISREG(模式) or stat.S_ISLNK(模式)
 
-def 解析可执行路径(配置路径=None,环境=None,平台=None):
+def 解析可执行路径(配置路径:str|None=None,环境:dict|None=None,平台:str|None=None)->str:
     '显式配置原样返回。Windows 取第一个存在的候选，否则交给 PATH 上的 pwsh'
     if 环境 is None:
         环境=os.environ

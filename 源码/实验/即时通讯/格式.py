@@ -1,6 +1,14 @@
 'ctx.im.format：把已存消息渲染成给模型读的内容块。两种风格都带稳定的媒体标识'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from .协议 import 一行的,转义属性,转义文本
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from .协议 import 即时通讯配置
+    from .存储 import 消息存储
+    from .媒体 import 媒体存储
 from .媒体 import 媒体种类,媒体标签,媒体引用于,媒体引用表
+from ...基础设施.通用工具 import 重载运算符
 
 __all__=['格式化器','格式文本','行上限','预览上限','引用行上限']
 
@@ -10,23 +18,23 @@ __all__=['格式化器','格式文本','行上限','预览上限','引用行上�
 
 ################################ 单条消息 ################################
 
-def 格式文本(消息,风格):
+def 格式文本(消息:dict,风格:str)->str:
     '一条消息的正文文本，媒体元素写成稳定标签'
     引用={'id':消息['quote']['key'],'sender':消息['quote'].get('sender'),'text':消息['quote'].get('text')} if 消息.get('quote') is not None else None
     return 渲染一条(消息,风格,引用)
 
-def 渲染一条(消息,风格,引用):
+def 渲染一条(消息:dict,风格:str,引用:dict|None)->str:
     '按请求的风格渲染一条'
     正文=正文之(消息)
     if 风格=='line':
         return 行文本(消息,正文,引用)
     return xml文本(消息,正文,引用)
 
-def 正文之(消息):
+def 正文之(消息:dict)->str:
     '正文：媒体元素换成它们的稳定标签，转发换成一行预览；编号跟着遍历顺序走'
     序号=[0]
 
-    def 重新标注(节点):
+    def 重新标注(节点:dict)->dict:
         种=媒体种类(节点)
         if 种 is not None:
             序号[0]=序号[0]+1
@@ -42,7 +50,7 @@ def 正文之(消息):
     根['children']=[重新标注(子) for 子 in (消息['content'].get('children') or [])]
     return 取文本(根)
 
-def 转发预览(节点,子节点):
+def 转发预览(节点:dict,子节点:list)->str:
     '合并转发的一行预览：编号加子节点正文的开头'
     属性=节点.get('attrs') or {}
     编号=属性['id'] if isinstance(属性.get('id'),str) else ''
@@ -53,10 +61,10 @@ def 转发预览(节点,子节点):
         return f'[合并转发 #{编号}]'
     return f'[合并转发 #{编号}: {预览}]'
 
-def 取文本(节点):
+def 取文本(节点:dict)->str:
     '内容树的纯文本；@ 写成 @名字，媒体写成占位'
     片段=[]
-    def 收集(当前):
+    def 收集(当前:dict):
         种类=当前.get('type')
         属性=当前.get('attrs') or {}
         if 种类=='text':
@@ -73,7 +81,7 @@ def 取文本(节点):
 
 ################################ 两种风格 ################################
 
-def xml文本(消息,正文,引用):
+def xml文本(消息:dict,正文:str,引用:dict|None)->str:
     '一条 <im-message …>正文</im-message>'
     属性=['seq="'+str(消息['seq'])+'"']
     属性.append('from="'+转义属性(发送者名(消息['sender']))+'"')
@@ -90,7 +98,7 @@ def xml文本(消息,正文,引用):
                 属性.append('quote-text="'+转义属性(预览)+'"')
     return '<im-message '+' '.join(属性)+'>'+转义文本(正文)+'</im-message>'
 
-def 行文本(消息,正文,引用):
+def 行文本(消息:dict,正文:str,引用:dict|None)->str:
     '紧凑一行：#12 14:07 张三(u_1) ↩#10 李四: 原文: 正文'
     名字=转义文本(一行的(发送者名(消息['sender'])))
     标识=转义文本(一行的(消息['sender']['id']))
@@ -101,7 +109,7 @@ def 行文本(消息,正文,引用):
     文本=转义文本(一行的(正文))
     return ' '.join(头)+':'+(' '+文本 if len(文本)>0 else '')
 
-def 引用片段(引用):
+def 引用片段(引用:dict)->str:
     '一行里的回复标记'
     片段='↩'+转义文本(一行的(引用['id']))
     if 引用.get('sender') is not None:
@@ -110,14 +118,14 @@ def 引用片段(引用):
         片段=片段+': '+转义文本(一行的(引用['text'],预览上限))
     return 片段
 
-def 发送者名(用户):
+def 发送者名(用户:dict)->str:
     '平台显示名；平台没给名字就用 id'
     名字=用户.get('name')
     if isinstance(名字,str) and len(名字.strip())>0:
         return 名字.strip()
     return 用户['id']
 
-def 时钟(毫秒):
+def 时钟(毫秒:int|float)->str:
     '宿主本地时区的 HH:MM，抄本是在这个时区里被读的'
     from datetime import datetime
     return datetime.fromtimestamp(毫秒/1000).strftime('%H:%M')
@@ -127,14 +135,15 @@ def 时钟(毫秒):
 class 格式化器:
     '把已存消息渲染成给模型读的文本，引用解析成 #seq'
 
-    def __init__(自身,上下文,配置,历史,媒体):
+    def __init__(自身,上下文:上下文,配置:即时通讯配置,历史:消息存储,媒体:媒体存储):
         '历史用来把引用解析成 #seq，媒体用来准入消息里的媒体引用'
         自身.上下文=上下文
         自身.配置=配置
         自身.历史=历史
         自身.媒体=媒体
 
-    def 格式化(自身,消息列表,选项=None):
+    @重载运算符('()')
+    def 格式化(自身,消息列表:list,选项:dict|None=None)->list:
         '返回内容块：一块文本，其后是准入的图片与文件'
         选项={} if 选项 is None else 选项
         风格=选项['style'] if 选项.get('style') is not None else 'xml'
@@ -158,7 +167,7 @@ class 格式化器:
                 内容[0]={'type':'text','text':文本+'\n'+'\n'.join(跳过)}
         return 内容
 
-    def 引用于(自身,消息):
+    def 引用于(自身,消息:dict)->dict|None:
         '一条消息的引用；同一个聊天里还在存储中时解析成抄本显示的 #seq'
         引用=消息.get('quote')
         if 引用 is None:

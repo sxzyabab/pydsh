@@ -1,4 +1,6 @@
 'glob 与 grep 共用：以前台参数跑打包的 ripgrep，取完整 stdout，并尽力把超额结果存出去'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import os,posixpath,re
 from dataclasses import dataclass
 from pathlib import PurePath
@@ -7,6 +9,12 @@ from ...工具输出.溢出 import 保存请求,溢出来源
 from ...子进程.本地子进程 import 本地子进程错误
 from ...基础设施.通用工具 import utf8字节数
 from ...工具.ripgrep import 解析路径 as 解析ripgrep路径,启动 as 启动ripgrep
+from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行
+    from ...子进程.子进程 import 一次读取
+    from ...工具输出.溢出 import 溢出引用
 
 原始输出最大字节=20_000_000
 搜索超时毫秒=30_000
@@ -17,14 +25,14 @@ from ...工具.ripgrep import 解析路径 as 解析ripgrep路径,启动 as 启�
 非法模式=re.compile(r'regex parse error|error parsing glob',re.I|re.ASCII)
 版本库目录=('.git','.svn','.hg','.bzr','.jj','.sl')
 
-def 当前工作目录(上下文,执行):
+def 当前工作目录(上下文:上下文,执行:工具执行)->str:
     '没有智能体时用进程当前目录，有则用会话目录'
     智能体=执行.智能体
     if 智能体 is None:
         return os.getcwd()
-    return 上下文.workingDirectory.ensure(智能体)
+    return 上下文.workingDirectory.确保目录(智能体)
 
-def 打包ripgrep可用():
+def 打包ripgrep可用()->bool:
     '有打包的 ripgrep 附属程序时为真。缺失时调用方走本地 Python 回退'
     try:
         解析ripgrep路径()
@@ -32,7 +40,7 @@ def 打包ripgrep可用():
     except RuntimeError:
         return False
 
-def 展开花括号(模式):
+def 展开花括号(模式:str)->list:
     '展开 {a,b} 交替，支持嵌套。没有花括号时原样交回一项'
     起始=-1
     深度=0
@@ -64,7 +72,7 @@ def 展开花括号(模式):
                 return 展开列表
     return [模式]
 
-def 通配子模式转正则(子模式):
+def 通配子模式转正则(子模式:str)->str:
     '一条没有花括号的 glob 转正则。** 跨目录，* 与 ? 不跨目录'
     段列表=['^']
     下标=0
@@ -99,7 +107,7 @@ def 通配子模式转正则(子模式):
     段列表.append('$')
     return ''.join(段列表)
 
-def 路径匹配通配(模式,相对路径):
+def 路径匹配通配(模式:str,相对路径:str)->bool:
     '按 ripgrep --glob 惯例匹配：没有 / 的模式在任意深度匹配基名'
     标准路径=相对路径.replace(os.sep,'/').replace('\\','/')
     候选模式=posixpath.normpath(模式.replace(os.sep,'/').replace('\\','/'))
@@ -128,7 +136,7 @@ class 搜索运行:
     零命中:bool
     工作目录:str
 
-def 归类运行失败(工具名,退出码,标准错误文本,标准错误已截断):
+def 归类运行失败(工具名:str,退出码:int,标准错误文本:str,标准错误已截断:bool)->搜索模式非法|搜索失败:
     """把 0 和 1 以外的退出码归成领域失败：ripgrep 拒绝正则或 glob 时是搜索模式非法，其余是搜索失败。
     没有 shell，因此不会出现 exit 127。启动失败在拉起时拒绝。
     """
@@ -147,16 +155,13 @@ def 归类运行失败(工具名,退出码,标准错误文本,标准错误已截
         后缀=''
     return 搜索失败(工具名+' 搜索失败（退出码 '+str(退出码)+'）'+后缀)
 
-def 完整标准输出(工具名,标准输出,原始输出最大字节值):
+def 完整标准输出(工具名:str,标准输出:一次读取,原始输出最大字节值:int)->str:
     """取完整 stdout。lossy 为真，或 UTF-8 字节超过 rawOutputMaxBytes，都抛搜索输出过大，不解析残缺输出。
     text、lossy 是子进程收集结果的字段，只在这里读。
     """
     收窄='请收窄 pattern、path 或 include 后重试'
-    if 标准输出['lossy'] is not True:
-        if 'text' not in 标准输出 or 标准输出['text'] is None:
-            内存文本=''
-        else:
-            内存文本=标准输出['text']
+    if 标准输出.有损 is not True:
+        内存文本='' if 标准输出.文本 is None else 标准输出.文本
         内联字节=utf8字节数(内存文本)
         if 内联字节>原始输出最大字节值:
             raise 搜索输出过大(
@@ -167,31 +172,27 @@ def 完整标准输出(工具名,标准输出,原始输出最大字节值):
         工具名+' 产生的原始输出超过子进程接缝在 '+str(原始输出最大字节值)+' 字节上限内所保留的量；'+收窄
     )
 
-def 执行ripgrep(上下文,执行,工具名,参数向量,原始输出最大字节值,宽限毫秒,标准错误最大字节值):
+def 执行ripgrep(上下文:上下文,执行:工具执行,工具名:str,参数向量:list,原始输出最大字节值:int,宽限毫秒:int,标准错误最大字节值:int)->搜索运行:
     '以前台 argv 跑打包的 ripgrep，并前置 --no-config，避免宿主 RIPGREP_CONFIG_PATH 注入 --pre。'
     #没有智能体时用进程当前目录，有则用会话目录
     工作目录=当前工作目录(上下文,执行)
     try:
-        句柄=启动ripgrep(上下文.subprocess,{
-            'argv':list(参数向量),
-            'cwd':工作目录,
-            'stdio':{
-                'stdin':'ignore',
-                'stdout':{'maxBytes':原始输出最大字节值},
-                'stderr':{'maxBytes':标准错误最大字节值},
-            },
-            'graceMs':宽限毫秒,
-        })
+        句柄=启动ripgrep(上下文.subprocess,启动规格(
+            tuple(参数向量),
+            工作目录,
+            三路输入输出('ignore',收集模式(原始输出最大字节值),收集模式(标准错误最大字节值)),
+            宽限毫秒,
+        ))
     except (本地子进程错误,OSError,RuntimeError) as 错误:
         raise 搜索失败(工具名+' 无法启动搜索命令（ripgrep 启动失败）') from 错误
     try:
-        句柄.done.wait()#本地句柄的 done 是 Event，退出事实另存在 退出事实[0]
+        句柄.完成.wait()#本地句柄的完成是 Event，退出事实另存在 退出事实[0]
     except (本地子进程错误,OSError) as 错误:
         raise 搜索失败(工具名+' 无法启动搜索命令（ripgrep 启动失败）') from 错误
-    结局=句柄.退出事实[0] if 句柄.退出事实[0] is not None else {}
-    已收集=句柄.collected
-    标准输出读取器=已收集['stdout'] if 'stdout' in 已收集 else None
-    标准错误读取器=已收集['stderr'] if 'stderr' in 已收集 else None
+    结局=句柄.退出事实[0]
+    已收集=句柄.收集
+    标准输出读取器=None if 已收集 is None else 已收集.标准输出
+    标准错误读取器=None if 已收集 is None else 已收集.标准错误
     if 标准输出读取器 is None or 标准错误读取器 is None:
         raise 搜索失败(工具名+' 的搜索命令没有收集到输出流')
     标准输出=标准输出读取器.自偏移读取(0)
@@ -199,20 +200,17 @@ def 执行ripgrep(上下文,执行,工具名,参数向量,原始输出最大字�
     if 标准输出 is None or 标准错误 is None:
         raise 搜索失败(工具名+' 的搜索命令没有收集到输出流')
     #退出码 0 是有结果，1 是零结果；信号或其它码都是搜索失败
-    信号名=结局['signal'] if 'signal' in 结局 else None
-    退出码=结局['exitCode'] if 'exitCode' in 结局 else None
+    信号名=None if 结局 is None else 结局.信号
+    退出码=None if 结局 is None else 结局.退出码
     if 信号名 is not None or 退出码 is None:
         信号展示=信号名 if 信号名 is not None else '（未知）'
         raise 搜索失败(工具名+' 的搜索命令被信号 '+str(信号展示)+' 杀死')
     if 退出码!=0 and 退出码!=1:
-        if 'text' not in 标准错误 or 标准错误['text'] is None:
-            错误文本=''
-        else:
-            错误文本=标准错误['text']
-        raise 归类运行失败(工具名,退出码,错误文本,bool(标准错误['lossy']))
+        错误文本='' if 标准错误.文本 is None else 标准错误.文本
+        raise 归类运行失败(工具名,退出码,错误文本,bool(标准错误.有损))
     return 搜索运行(完整标准输出(工具名,标准输出,原始输出最大字节值),退出码==1,工作目录)
 
-def 改成工作目录相对(路径,工作目录):
+def 改成工作目录相对(路径:str,工作目录:str)->str:
     """工作目录里的绝对路径改成相对路径，供展示。相对路径和工作目录外的路径原样返回。工作目录本身展示为 .
     """
     纯路径=PurePath(路径)
@@ -226,7 +224,7 @@ def 改成工作目录相对(路径,工作目录):
         return '.'
     return str(相对)
 
-def 尽力保存格式化结果(上下文,执行,建议名,内容):
+def 尽力保存格式化结果(上下文:上下文,执行:工具执行,建议名:str,内容:str)->溢出引用|None:
     """有会话所有者和 spillStore 时，把完整格式化结果存出去。存不成时记一条警告并返回 None，搜索本身仍算成功。
     agent、name、callId 是执行身份的线上字段，id 是会话头字段，只在这里读。
     """

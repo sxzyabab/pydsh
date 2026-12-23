@@ -1,11 +1,16 @@
 '候选拉取、引用编解码与点选落定。控制器靠混入块拿走这一组方法'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from .异常 import 输入触发错误
+if 仅类型检查:
+    from .内核.触发约定 import 触发源记录
 
 __all__=['候选与点选']
 
 class 候选与点选:
     '从源拉候选、把点选交回源的混入块。不带状态'
-    def pick(自身,源名,下标,动作='pick'):
+    def pick(自身,源名:str,下标:int,动作:str='pick'):
         '把点中的候选交给源，再执行认领或插入'
         态=自身.菜单
         命中=自身.命中
@@ -30,7 +35,7 @@ class 候选与点选:
             return
         自身.落定(源,候选,命中,动作)
 
-    def pickCrumb(自身,源名,下标):
+    def pickCrumb(自身,源名:str,下标:int):
         '点页眉上的一节，走和下钻同一条结果'
         命中=自身.命中
         if 自身.已拆除 or 自身.菜单['open'] is not True or 命中 is None:
@@ -50,7 +55,7 @@ class 候选与点选:
             return
         自身.落定(源,{'name':屑['label'],'value':屑['value']},命中,'drill')
 
-    def arbitrate(自身,键名,合成中):
+    def arbitrate(自身,键名:str,合成中:bool)->str:
         '菜单打开时裁决按键。pass、consumed 或 pick-highlighted'
         if 合成中 or 自身.已拆除:
             return 'pass'
@@ -102,7 +107,7 @@ class 候选与点选:
             return 'pick-highlighted'
         return 'pass'#不认识的键交给浏览器
 
-    def serializeReference(自身,源名,引用,信号):
+    def serializeReference(自身,源名:str,引用:object,信号:object)->str:
         '把一处引用交给拥有源的编解码。没有编解码就抛出'
         拥有=None
         for 源 in 自身.依赖['roster']['all']():
@@ -114,7 +119,7 @@ class 候选与点选:
             raise 输入触发错误('slash: no serializer for reference source "'+源名+'"')#不能降成剪贴板文本
         return 编解码.序列化(引用,信号)
 
-    def openReference(自身,源名,引用):
+    def openReference(自身,源名:str|None,引用:dict)->bool:
         '把引用框交给拥有源，或把可编辑词交给当前词表里的源'
         if 自身.已拆除:
             return False
@@ -136,7 +141,7 @@ class 候选与点选:
                 return True
         return False
 
-    def adjudicate(自身,输入行,信号,信封):
+    def adjudicate(自身,输入行:str,信号:object,信封:dict)->object|None:
         '回车时按登记顺序问 matchEnter。第一个有结果的赢'
         投影=自身.投影()
         for 源 in 自身.依赖['roster']['all']():
@@ -149,7 +154,7 @@ class 候选与点选:
                 return 结果
         return None
 
-    def resolveClaim(自身,令牌,信号):
+    def resolveClaim(自身,令牌:str,信号:object)->dict|None:
         '按登记顺序问 matchClaim。只回答认领，不执行'
         投影=自身.投影()
         for 源 in 自身.依赖['roster']['all']():
@@ -185,7 +190,7 @@ class 候选与点选:
                 卷[触发符]=list(已有)+list(名字)
         自身.设词表(卷)
 
-    def 盯词表(自身,来源,投影):
+    def 盯词表(自身,来源:触发源记录,投影:dict):
         '把这一源的词表失效接到刷新上。没有钩子的源不订'
         if 来源.词表 is None or 来源.订阅词表 is None:
             return
@@ -206,7 +211,7 @@ class 候选与点选:
             页面.queueMicrotask(稍后)#排到这一轮之后
         自身.词表拆除[来源]=来源.订阅词表(投影,失效)
 
-    def 拉候选(自身,命中,名册):
+    def 拉候选(自身,命中:dict,名册:list):
         '按这一代命中拉候选'
         世代=自身.菜单['generation']
         投影=自身.投影()
@@ -226,7 +231,7 @@ class 候选与点选:
                 continue
             自身.归约({'type':'source-settled','generation':世代,'source':源.源名,'items':项})
 
-    def 落定(自身,来源,候选,命中,动作):
+    def 落定(自身,来源:触发源记录,候选:dict,命中:dict,动作:str):
         '把候选或面包屑交给源。下钻是唯一还让菜单开着的点选'
         选定=来源.点选
         结果=选定({

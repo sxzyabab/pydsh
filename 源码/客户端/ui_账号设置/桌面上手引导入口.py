@@ -1,7 +1,8 @@
 'shell.overlay 上的桌面引导入口：读引导与账号，决定盖不盖住工作区'
+from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,span
+from pywebbridge.元素 import div,span,元素
 from ..ui_基础界面组件 import 按钮所有样式 as 按钮样式
 from ..ui_基础界面组件 import 组件
 from .登记环境 import 账号变了
@@ -10,7 +11,7 @@ from .上手引导表面 import 上手引导表面
 from .桌面上手引导 import 桌面上手引导
 from .样式_桌面上手引导 import 样式模块,所有样式 as 桌面样式
 from .样式_上手引导表面 import 所有样式 as 表面样式
-from ...工具.线程调度 import 排期#退出计时走进程内定时堆
+from ...工具.线程调度 import 线程调度器#退出计时走进程内定时堆
 
 __all__=['桌面上手引导入口','入口规格','读入口规格','所有样式']
 
@@ -41,7 +42,7 @@ class 引导入口本轮:
     账号:object
 
 
-def 读入口规格(属性):
+def 读入口规格(属性:dict)->入口规格:
     '外部份额只在这里读一次，渲染只读字段'
     if type(属性) is not dict:
         raise TypeError('桌面上手引导入口份额必须是 dict')
@@ -57,14 +58,14 @@ def 读入口规格(属性):
     )
 
 
-def 读键(记录,键):
+def 读键(记录:object,键:str)->object:
     '字典里读一个键。缺席或不是字典时返回 None'
     if type(记录) is not dict:
         return None
     return 记录.get(键)
 
 
-def 读快照(读):
+def 读快照(读:可调用|None)->dict:
     '读函数交回整份快照。缺席或不是字典时按空字典'
     if 读 is None:
         return {}
@@ -81,7 +82,7 @@ class 桌面上手引导入口(组件):
     必需份额=('账号操作','控制器')
     __监听事件__=(引导变了,账号变了)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '退出状态与定时器留在实例上'
         super().__init__(属性)
         自身.上次可见=None
@@ -90,15 +91,15 @@ class 桌面上手引导入口(组件):
         自身.已声明=False
         自身.本轮=None
 
-    def 减动效(自身):
+    def 减动效(自身)->bool:
         '用户要求减少动态效果时不播退出动画'
         return 自身.属性['页面能力'].媒体查询命中('(prefers-reduced-motion: reduce)')
 
-    def 声明桥(自身,可见):
+    def 声明桥(自身,可见:object):
         '可见性变化时本应通知桌面桥。页面能力还没有这个方法，所以不发'
         自身.已声明=False
 
-    def 读本轮(自身):
+    def 读本轮(自身)->引导入口本轮:
         '算这一轮该显示哪一步、要不要退出动画'
         规格=读入口规格(自身.属性)
         状态=读快照(规格.取引导)
@@ -122,7 +123,7 @@ class 桌面上手引导入口(组件):
         if 退出 and not 自身.退出:
             自身.退出=True
             自身.停定时()
-            自身.定时=排期(180,自身.结束退出)
+            自身.定时=线程调度器.排期(180,自身.结束退出)
         elif not 退出:
             自身.退出=False
         if 可见状态:
@@ -142,7 +143,7 @@ class 桌面上手引导入口(组件):
             展示['status']='saving'
         return 引导入口本轮(载入=False,显示=展示,账号=账号)
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '载入时不出引导，显示时挂一整棵引导'
         本轮=自身.读本轮()
         自身.本轮=本轮
@@ -159,7 +160,7 @@ class 桌面上手引导入口(组件):
             'openPlatformPage':规格.打开平台页,
         }),)
 
-    def 渲染(自身):
+    def 渲染(自身)->元素|None:
         '整页遮罩就是这一层。载入中只有一句'
         本轮=自身.本轮
         if 本轮 is None or (本轮.显示 is None and not 本轮.载入):

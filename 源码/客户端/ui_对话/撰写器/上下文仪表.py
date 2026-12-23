@@ -1,7 +1,8 @@
 '上下文仪表的环与百分比'
+from __future__ import annotations
 from pywebbridge.元素 import button,div,span,text
 from ...ui_基础界面组件 import circle,svg
-from ...ui_基础界面组件 import 摆位规格,摆位样式,新锚名
+from ...ui_基础界面组件 import 摆位规格,锚名工具
 from ...ui_基础界面组件 import 组件
 from .上下文占用 import 上下文占用
 from ..骨架.样式_上下文仪表 import 样式模块,所有样式
@@ -14,19 +15,22 @@ __all__=['上下文仪表','所有样式']
 面板摆位=摆位规格(锚点侧='top',对齐='start',间隙=8,边距=12)
 
 
-def 格式化令牌(值):
-    '小于一千原样。更大用 K 或 M'
+class 令牌文本工具:
+    '令牌数的可读写法'
 
-    def 缩放(候选):
-        '一百以上取整，否则保留一位'
-        if 候选>=100:
-            return str(round(候选))
-        return str(round(候选*10)/10)
-    if 值<1000:
-        return str(值)
-    if 值<1000000:
-        return 缩放(值/1000)+'K'
-    return 缩放(值/1000000)+'M'
+    @staticmethod
+    def 格式化(值:int|float)->str:
+        '小于一千原样。更大用 K 或 M'
+        def 缩放(候选:int|float)->str:
+            '一百以上取整，否则保留一位'
+            if 候选>=100:
+                return str(round(候选))
+            return str(round(候选*10)/10)
+        if 值<1000:
+            return str(值)
+        if 值<1000000:
+            return 缩放(值/1000)+'K'
+        return 缩放(值/1000000)+'M'
 
 
 class 上下文仪表(组件):
@@ -35,15 +39,15 @@ class 上下文仪表(组件):
     必需份额=('投影',)
     __监听事件__=(投影变了,)#上下文压力变了就换这一棵
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只记开合与这一份的锚名'
         合并=dict(属性) if isinstance(属性,dict) else {}
         合并.update(关键字参数)
         super().__init__(合并)
         自身.开=False
-        自身.锚名=新锚名('context-meter')
+        自身.锚名=锚名工具.新锚名('context-meter')
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '触发钮与开着的面板。没有占用时只留一个藏起来的壳'
         占用=自身.读占用()
         属性={'class':'root','data-dsh-css':样式模块}
@@ -51,9 +55,8 @@ class 上下文仪表(组件):
             属性['hidden']=True
             return span(属性)
         #环按已用百分比画弧，钮上写这个比例
-        百分=占用['percent']
-        读数=str(百分)+'%'
-        弧长=str(周长*百分/100)+' '+str(周长)
+        读数=str(占用.百分比)+'%'
+        弧长=str(周长*占用.百分比/100)+' '+str(周长)
         钮=button({
             'type':'button',
             'class':'trigger',
@@ -86,7 +89,8 @@ class 上下文仪表(组件):
         子=[钮]
         #点开后在锚点旁写出已用令牌和窗口
         if 自身.开:
-            数字文='~'+格式化令牌(占用['usedTokens'])+' / '+格式化令牌(占用['contextWindow'])
+            数字文=('~'+令牌文本工具.格式化(占用.已用令牌)
+                +' / '+令牌文本工具.格式化(占用.窗口令牌))
             子.append(div({
                 'class':'panel',
                 'data-dsh-css':样式模块,
@@ -96,17 +100,17 @@ class 上下文仪表(组件):
                 span({'class':'headline','data-dsh-css':样式模块},'上下文已用 '),
                 span({'class':'percent','data-dsh-css':样式模块},读数),
                 span({'class':'figures','data-dsh-css':样式模块},数字文),
-            ),样式=摆位样式(面板摆位,自身.锚名)))
+            ),样式=面板摆位.定位样式(自身.锚名)))
         return span(属性,*子)
 
-    def 读占用(自身):
+    def 读占用(自身)->上下文占用|None:
         '压力或容量还没有就没有占用'
         投影=自身.属性.get('投影')
         if 投影 is None:
             return None
-        return 上下文占用(投影.面('contextPressure').取快照())
+        return 上下文占用.从原始(投影.面('contextPressure').取快照())
 
-    def 切换(自身,事件=None):
+    def 切换(自身,事件:object=None):
         '打开或关上分解面板'
         自身.开=not 自身.开
         自身.刷新()

@@ -1,11 +1,12 @@
 '按工作流元数据合同校验调用方提供的 JSON，按名拒绝每一处违规'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from ..工作流 import 工作流元数据非法
 from ..工作流 import 工作流元数据,工作流阶段
 
 __all__=['校验元数据','元数据到宾客']
 
-@数据类
+@数据类(frozen=True)
 class 元数据形态:
     '形态校验的内部结果。meta 仍是宾客认的英文字典，没有则为空'
     违规:list
@@ -14,7 +15,7 @@ class 元数据形态:
 元数据字段=frozenset(('name','description','whenToUse','phases'))
 阶段字段=frozenset(('title','detail','provider','model'))
 
-def 校验元数据形态(元数据):
+def 校验元数据形态(元数据:object)->元数据形态:
     """收集一个元数据值的形态违规（按缝约定是普通 JSON 数据）。
     规范化 meta 仍是英文字典
     """
@@ -80,7 +81,7 @@ def 校验元数据形态(元数据):
         规范化['phases']=阶段表
     return 元数据形态(违规,规范化)
 
-def 元数据到宾客(元数据):
+def 元数据到宾客(元数据:工作流元数据)->dict:
     '宾客进程只吃英文键的 JSON。阶段按原顺序带上'
     结果={'name':元数据.名称,'description':元数据.描述}
     if 元数据.适用 is not None:
@@ -99,7 +100,7 @@ def 元数据到宾客(元数据):
         结果['phases']=阶段表
     return 结果
 
-def 校验元数据(元数据载荷):
+def 校验元数据(元数据载荷:dict)->工作流元数据:
     '点名每一处违规。返回的是拷贝，不别名调用方对象'
     结果=校验元数据形态(元数据载荷)
     if 结果.元数据 is None:
@@ -115,5 +116,6 @@ def 校验元数据(元数据载荷):
                 条['provider'] if 'provider' in 条 else None,
                 条['model'] if 'model' in 条 else None,
             ))
+        阶段=tuple(阶段)
     适用=原始['whenToUse'] if 'whenToUse' in 原始 else None
     return 工作流元数据(原始['name'],原始['description'],适用,阶段)

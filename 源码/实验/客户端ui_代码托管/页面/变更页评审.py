@@ -1,4 +1,5 @@
 '变更页的错误提示和行内评审动作'
+from __future__ import annotations
 from pywebbridge.元素 import div,span
 from ....客户端.ui_基础界面组件 import 按钮
 from .变更页公共 import 样式模块
@@ -8,14 +9,14 @@ __all__=[]
 
 class 变更页评审:
     '错误提示、评论编写和提交草稿'
-    def 错误描述(自身,目标):
+    def 错误描述(自身,目标:dict)->object:
         '错误句留下。太大时不给重试'
         子=[span({'data-dsh-css':样式模块,'class':''},自身.错误)]
         if 自身.错误!='变更太大，无法在这里显示':
             子.append(按钮('重试',变体='ghost',尺寸='sm',按下=自身.点击_刷新按钮))
         return div({'data-dsh-css':样式模块,'class':'notice'},*子)
 
-    def 开评论(自身,目标,评论):
+    def 开评论(自身,目标:dict,评论:dict):
         '同一侧连续行才打开评论框'
         if 目标['source']['kind']=='local':
             来源={'kind':'local','scope':自身.范围}
@@ -25,16 +26,16 @@ class 变更页评审:
         自身.来源=来源
         自身.刷新()
 
-    def 关评论(自身,事件=None):
+    def 关评论(自身,事件:object|None=None):
         '不提交'
         自身.评论=None
         自身.刷新()
 
-    def 关提交(自身,事件=None):
+    def 关提交(自身,事件:object|None=None):
         '关闭不改队列'
         return None
 
-    def 加入(自身,目标,正文):
+    def 加入(自身,目标:dict,正文:str):
         '放进主输入框后留在代码旁边'
         if 自身.评论 is None:
             return
@@ -47,7 +48,7 @@ class 变更页评审:
         自身.评论=None
         自身.刷新()
 
-    def 发布(自身,目标,正文):
+    def 发布(自身,目标:dict,正文:str):
         '立刻发布这一条评论'
         if 自身.评论 is None or 目标['source']['kind']!='change':
             return
@@ -63,7 +64,7 @@ class 变更页评审:
         自身.评论=None
         自身.刷新()
 
-    def 提交草稿(自身,目标,队列,正文,决定):
+    def 提交草稿(自身,目标:dict,队列:object,正文:str,决定:str):
         '先把请求存下来，再交给宿主'
         #待提交评论收成一条评审请求
         快照=队列.快照()

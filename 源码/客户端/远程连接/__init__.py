@@ -1,5 +1,8 @@
 '远程连接：二维码、私密链接与配对登录的所有者授权'
 #单树里没有 connection 对端认证；浏览器页面由 pywebbridge 在同一进程绘制
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import ipaddress
 from threading import Lock as 锁
 from urllib.parse import urlsplit,parse_qs
@@ -8,6 +11,7 @@ from ...宿主.web服务器 import 桥接响应
 from pywebbridge.桥接服务 import 获取请求信息
 from . import 服务端
 from .异常 import 远程连接错误
+from ...工具.超时 import 定时器延迟上限毫秒
 from .服务端 import (
     类型,
     编解码,
@@ -21,7 +25,7 @@ from .服务端 import (
 from .服务端.登录票据 import 登录票据仓
 from .服务端.远程认证 import 远程浏览器认证
 from .服务端.宿主路由 import 处理登录,是二维码登录
-from .服务端.登录页 import 渲染登录页,画不可用页,取界面文字
+from .服务端.登录页 import 渲染登录页,画不可用页
 from .服务端.配对申请 import 配对申请仓
 from .服务端.配对路由 import 登记配对路由
 from . import (
@@ -44,6 +48,8 @@ from .远程连接设置 import 远程连接设置
 from .远程连接分区 import 远程连接分区
 from .登录链接吐司 import 登录链接吐司
 from .配对申请界面 import 配对申请列表,配对吐司
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '异常','类型','编解码','登录票据','远程认证','宿主路由','登录页',
@@ -53,9 +59,7 @@ __all__=[
     '配对申请界面','登录链接吐司','样式_远程连接分区','样式_配对申请',
 ]
 
-上限=2147483647
-
-def 取自然数(值,缺省,下限=1,上限值=上限):
+def 取自然数(值:object,缺省:int,下限:int=1,上限值:int=定时器延迟上限毫秒)->int:
     '缺席用缺省。给出了必须是范围内整数'
     if 值 is None:
         return 缺省
@@ -63,7 +67,7 @@ def 取自然数(值,缺省,下限=1,上限值=上限):
         raise 远程连接错误(f'远程连接配置项必须是 {下限} 到 {上限值} 的整数')
     return 值
 
-def 校验配置(原始=None):
+def 校验配置(原始:object=None)->dict:
     '部署时限。配对寿命必须大于轮询间隔'
     if 原始 is None:
         原始={}
@@ -98,7 +102,7 @@ class 远程连接(服务):
     依赖=['webServer','webApp']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '校验配置，建票仓、配对仓与页面会话表'
         super().__init__(上下文,'remoteConnection')
         自身.配置=校验配置(配置值)
@@ -125,16 +129,16 @@ class 远程连接(服务):
             return
         def 寿命():
             '登记页面与路由；拆除时停票、清空配对、拆路由'
-            安全=上下文.webServer.protocol=='https:'
-            def 签发(请求):
+            安全=上下文.webServer.协议=='https:'
+            def 签发(请求:object)->str|None:
                 '给当前请求签远程 Cookie'
                 return 自身.认证.创建会话Cookie(请求,安全)
-            def 已停():
+            def 已停()->bool:
                 return 自身.已停
-            def 消费令牌(令牌):
+            def 消费令牌(令牌:str)->bool:
                 '拆除之后不再消费凭据'
                 return (not 自身.已停) and 自身.票仓.消费(令牌)
-            def 登录兑换(请求):
+            def 登录兑换(请求:object)->桥接响应:
                 'POST /?login=qr。不登记 GET /，避免抢 pywebbridge 网页壳'
                 if 请求.method!='POST' or not 是二维码登录(请求.url) or 自身.已停:
                     return 桥接响应(None,404,{'cache-control':'no-store'})
@@ -146,7 +150,7 @@ class 远程连接(服务):
                     '已停':自身.已停,
                 },请求)
             #POST / 仅兑换；登录页由 接管页面 在网页壳首页内画，不再单独登记桥页面
-            拆兑换=上下文.webServer.register({
+            拆兑换=上下文.webServer.登记路由({
                 'kind':'exact',
                 'path':'/',
                 'fetch':登录兑换,
@@ -168,7 +172,7 @@ class 远程连接(服务):
         上下文.副作用(寿命,'remote-connection: routes')
 
     @property
-    def 已停(自身):
+    def 已停(自身)->bool:
         '插件拆除或纤程卸载'
         if 自身.已拆除:
             return True
@@ -178,14 +182,14 @@ class 远程连接(服务):
         uid=getattr(纤程,'uid',True)
         return uid is None
 
-    def 接管页面(自身,窗口):
+    def 接管页面(自身,窗口:object)->bool:
         '本机回环地址直接放行；远程未认证或二维码登录时在本页画登录界面并接管这一页'
         if 自身.已停:
             画不可用页(窗口)
             return True
         if 自身.认证 is None:
             return False
-        安全=自身.拥有者.webServer.protocol=='https:'
+        安全=自身.拥有者.webServer.协议=='https:'
         请求信息=获取请求信息(窗口)
         头表=请求信息.get('头') if isinstance(请求信息,dict) else None
         小写头={str(名).lower():值 for 名,值 in 头表.items()} if isinstance(头表,dict) else {}
@@ -204,17 +208,17 @@ class 远程连接(服务):
         渲染登录页(窗口,自身,安全)
         return True
 
-    def status(自身,标识=None):
+    def status(自身,标识:str|None=None)->dict:
         '部署前提与一张邀请状态；不含凭据'
         自身.要求所有者()
         return {**自身.部署(),'ticket':自身.票仓.状态(标识),'pollIntervalMs':自身.配置['pollIntervalMs']}
 
-    def create(自身):
+    def create(自身)->dict:
         '生成一次性登录邀请，替换旧票'
         自身.要求所有者()
         return 自身.票仓.创建(自身.登录根('qr'),自身.配置['ticketLifetimeMs'])
 
-    def loginUrl(自身):
+    def loginUrl(自身)->str:
         '带进程启动 Token 的公告链接'
         自身.要求所有者()
         网址=自身.令牌登录网址(自身.登录根('token'))
@@ -222,20 +226,20 @@ class 远程连接(服务):
             raise 远程连接错误('remote-connection/token-unavailable：此 Host 未启用 Token 登录。')
         return 网址
 
-    def cancel(自身,标识):
+    def cancel(自身,标识:str)->str:
         '取消未用邀请；已签发的浏览器会话不撤销'
         自身.要求所有者()
         自身.票仓.取消(标识)
         return 自身.票仓.状态(标识)
 
-    def pairingRequests(自身):
+    def pairingRequests(自身)->dict:
         '待批列表。上游有 AbortSignal 参数，本迁移禁止取消信号，拆除后直接报错'
         自身.要求所有者()
         if 自身.已停:
             raise 远程连接错误('remote-connection/disposed：远程登录已不可用。')
         return {'requests':自身.配对.列表(),'pollIntervalMs':自身.配置['pairing']['pollIntervalMs']}
 
-    def decidePairing(自身,标识,决定):
+    def decidePairing(自身,标识:str,决定:str)->str:
         '批准或拒绝。上游有 AbortSignal，本迁移用已停标志'
         自身.要求所有者()
         if 自身.已停:
@@ -247,7 +251,7 @@ class 远程连接(服务):
         if 自身.已停:
             raise 远程连接错误('remote-connection/disposed：远程登录已不可用。')
 
-    def 登录根(自身,方法):
+    def 登录根(自身,方法:str)->str:
         '可用或 Token 且允许时返回公告根'
         部署=自身.部署()
         if 部署['availability']!='available' and (方法=='qr' or not 部署['loginUrlAllowed']):
@@ -257,7 +261,7 @@ class 远程连接(服务):
             )
         return 部署['url']
 
-    def 部署(自身):
+    def 部署(自身)->dict:
         '公告网址可达性与信任'
         网址=自身.ctx.webApp.getAdvertisedUrl()
         根=urlsplit(网址)
@@ -275,7 +279,7 @@ class 远程连接(服务):
             return {'url':网址,'availability':'unreachable-host','loginUrlAllowed':允许登录}
         return {'url':网址,'availability':'available' if 允许登录 else 'untrusted-host','loginUrlAllowed':允许登录}
 
-    def 令牌登录网址(自身,基址):
+    def 令牌登录网址(自身,基址:str)->str|None:
         '从 webserver/entry-url 找带单个 token 的同根条目'
         条目=[]
         自身.拥有者.广播('webserver/entry-url',基址,条目)
@@ -294,33 +298,33 @@ class 远程连接(服务):
                 return 链接
         return None
 
-def _是ipv4(主机):
+def _是ipv4(主机:str)->bool:
     try:
         return isinstance(ipaddress.ip_address(主机),ipaddress.IPv4Address)
     except ValueError:
         return False
 
-def 登记界面(上下文,配置值=None):
+def 登记界面(上下文:上下文,配置值:object=None):
     '在网页设置里登记分区。桌面壳跳过'
-    def 有桌面():
+    def 有桌面()->bool:
         return False
     #页面到达后再判定桌面壳；无页面时按网页路径登记
-    def 接线(子上下文):
+    def 接线(子上下文:上下文):
         '等 remoteConnection 就绪'
         远程=子上下文.remoteConnection
         控制=控制器类(远程,子上下文)
         地址盒={'值':None}
-        def 取地址():
+        def 取地址()->object:
             部署=控制.读快照().部署
             return 部署.get('url') if isinstance(部署,dict) else None
-        def 可复制():
+        def 可复制()->bool:
             return 地址盒['值'] is not None
         链接=链接类(远程,取地址,可复制,子上下文)
-        def 已确认(标识):
+        def 已确认(标识:object):
             '列表侧摘掉已决项；本迁移列表自轮询，空操作即可'
             return None
         审批=审批类(远程,已确认,子上下文)
-        def 配对面(*位置参数):
+        def 配对面(*位置参数:object)->dict:
             '审批控制器与决定动作'
             return {'审批控制器':审批}
         合并={
@@ -329,17 +333,17 @@ def 登记界面(上下文,配置值=None):
             '审批控制器':审批,
             'remoteConnection':远程,
         }
-        def 拆控制():
+        def 拆控制()->可调用:
             def 拆():
                 控制.拆除()
             return 拆
         子上下文.副作用(拆控制,'remote-connection: invitation lifetime')
-        def 拆链接():
+        def 拆链接()->可调用:
             def 拆():
                 链接.拆除()
             return 拆
         子上下文.副作用(拆链接,'remote-connection: login link')
-        def 跟部署():
+        def 跟部署()->可调用:
             def 听():
                 部署=控制.读快照().部署
                 地址=部署.get('url') if isinstance(部署,dict) and 部署.get('loginUrlAllowed') else None
@@ -351,10 +355,10 @@ def 登记界面(上下文,配置值=None):
                     链接.加载()
             return 子上下文.监听(变化事件,听)
         子上下文.副作用(跟部署,'remote-connection: login address')
-        def 登记分区():
-            def 分区标签():
+        def 登记分区()->object:
+            def 分区标签()->str:
                 '设置分区的标题'
-                return 取界面文字('title')
+                return '远程连接'
             return 子上下文.slots.register({
                 'name':'settings.section',
                 'id':'remote-connection',
@@ -366,8 +370,8 @@ def 登记界面(上下文,配置值=None):
                 },
             },远程连接设置)
         子上下文.slots.inject('settings.section',登记分区)
-        def 登记正文():
-            def 注入正文(*位置参数):
+        def 登记正文()->object:
+            def 注入正文(*位置参数:object)->dict:
                 '设置分区正文份额'
                 return 合并
             return 子上下文.slots.register({
@@ -375,8 +379,8 @@ def 登记界面(上下文,配置值=None):
                 'inject':注入正文,
             },远程连接分区)
         子上下文.slots.inject('settings.remoteConnection.content',登记正文)
-        def 登记复制吐司():
-            def 注入吐司(*位置参数):
+        def 登记复制吐司()->object:
+            def 注入吐司(*位置参数:object)->dict:
                 '复制提示吐司份额'
                 return {'链接控制器':链接}
             return 子上下文.slots.register({
@@ -390,7 +394,7 @@ def 登记界面(上下文,配置值=None):
             审批.激活()
             def 拆审批():
                 审批.拆除()
-            def 登记配对吐司():
+            def 登记配对吐司()->object:
                 return 子上下文.slots.register({
                     'name':'shell.overlay',
                     'id':'remote-connection-pairing-notice',
@@ -409,16 +413,16 @@ class 远程连接入口插件:
     '构造宿主服务；有槽位后再挂设置界面（单树里宿主与界面同进程）'
     依赖=['webServer','webApp']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         自身.上下文=上下文
         自身.配置值=配置值
 
-    def 初始化(自身):
+    def 初始化(自身)->object:
         '建远程连接服务；它的初始化是生成器，原样交回由框架收集拆除器'
         上下文=自身.上下文
         服务实例=远程连接(上下文,自身.配置值)
 
-        def 挂界面(子上下文,*位置参数):
+        def 挂界面(子上下文:上下文,*位置参数:object):
             'slots 就绪后登记设置分区'
             登记界面(子上下文)
 

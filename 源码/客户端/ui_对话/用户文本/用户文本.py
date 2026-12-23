@@ -1,7 +1,8 @@
+from __future__ import annotations
 from pywebbridge.元素 import span,text
-from ...ui_渲染器 import 收集节点
+from ...ui_渲染器 import 页面节点工具
 from ...ui_基础界面组件 import 组件
-from ..组件共用 import 落地
+from ..组件共用 import 组件身份工具
 from .样式_用户文本 import 样式模块,所有样式
 __all__=['用户文本','纯文本','会话引用','所有样式']
 
@@ -15,14 +16,14 @@ class 用户文本(组件):
     必需份额=('用户文本规则','renderSlot')
     __监听事件__=(定义变了,)#规则修订变了就换自己这一棵
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只记求值器'
         合并=dict(属性) if isinstance(属性,dict) else {}
         合并.update(关键字参数)
         super().__init__(合并)
         自身.求值器=None
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '节点槽按 id 挑选。没有登记就用回退文本'
         属性=自身.属性
         类名='ellipsis' if 属性.get('ellipsis') else 'root'
@@ -55,7 +56,7 @@ class 用户文本(组件):
             else:
                 回退=段落
             回退节点=属性['页面能力'].会话.创建元素(span({},回退))
-            画出=收集节点(属性['renderSlot']('conversation.user.text.node',属主,{
+            画出=页面节点工具.收集节点(属性['renderSlot']('conversation.user.text.node',属主,{
                 'entryKey':节点['id'],
                 'fallback':回退节点,
             }))
@@ -63,7 +64,7 @@ class 用户文本(组件):
                 子.append(回退节点)
             else:
                 for 项 in 画出:
-                    子.append(落地(属性['页面能力'].会话,项))
+                    子.append(组件身份工具.落地(属性['页面能力'].会话,项))
         return span({'class':类名,'data-dsh-css':样式模块},*子)
 
 
@@ -71,7 +72,7 @@ class 纯文本(组件):
     '没有业务解释的原文。display 缺席时用原文'
     __样式表__=所有样式
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         'display 为空串就什么都不显示'
         节点=自身.属性['node']
         显示=节点['data'].get('display')
@@ -83,7 +84,7 @@ class 会话引用(组件):
     '已确认的会话标签。不自己发明导航'
     __样式表__=所有样式
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '会话标签外观与原文 title'
         属性=自身.属性
         值={'data-appearance':'session','data-dsh-css':样式模块}

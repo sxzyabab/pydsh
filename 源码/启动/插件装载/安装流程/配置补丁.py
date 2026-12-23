@@ -1,13 +1,17 @@
 '配置档补丁的读取与调和'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import copy
 from ....基础设施.通用工具 import 紧凑json编码
 from ...app启动 import 加载配置目录,加载可选补丁,未激活条目,激活诊断,应用数据补丁
 from ...app启动 import 配置补丁路径
 from ..异常 import 注册表错误
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 __all__=[]
 
-def 展平配置行(配置行表):
+def 展平配置行(配置行表:list)->list:
     '只展平配置档补丁组合器可寻址的组'
     结果=[]
     for 配置行 in 配置行表:
@@ -16,7 +20,7 @@ def 展平配置行(配置行表):
             结果.extend(展平配置行(配置行['config']))
     return 结果
 
-def 读取配置补丁(二进制名,配置档,初始配置=None):
+def 读取配置补丁(二进制名:str,配置档:dict,初始配置:dict|None=None)->list:
     '读当前组合包与用户层并叠启动时 overlay'
     if 初始配置 is not None:
         配置=初始配置
@@ -30,7 +34,7 @@ def 读取配置补丁(二进制名,配置档,初始配置=None):
     补丁=copy.deepcopy(层补丁+用户补丁+主目录补丁+list(配置档.get('overlays') or []))#脱离来源，避免改到已加载配置
     return 补丁
 
-def 调和配置补丁(根上下文,补丁,二进制名,必需编号=None):
+def 调和配置补丁(根上下文:上下文,补丁:list,二进制名:str,必需编号:list|None=None)->list:
     '应用一整代补丁并等待 Loader 激活诊断'
     #应用前记下已有失败和纤程，用来区分这次新引入的
     if 必需编号 is None:

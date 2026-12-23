@@ -1,14 +1,24 @@
 '把份额与三份存储快照读成一轮浏览要用的字段。这里只有纯函数与一份只读数据类'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import time
 from dataclasses import dataclass as 数据类
 from .树 import (
     未分组键,扁平会话顺序键,主视图会话号,工作区显示标题,
     按近因排序,合并手动顺序,当前空白置顶,会话成员标识,
 )
+if 仅类型检查:
+    from ...内核.会话 import 会话存储
+    from ...工作区.工作区 import 工作区注册表
+    from ..ui_会话 import 会话界面
+    from ..ui_布局 import 布局控制器
+    from .存储 import 工作区查看存储
+    from .快捷键 import 工作区快捷控制
 
 __all__=[
     '默认工作区名','快捷状态规格','读快捷状态','读浏览快照',
 ]
+
 
 默认工作区名='默认工作区'#自动目录建出来的工作区在界面上叫这个
 
@@ -50,9 +60,9 @@ class 浏览快照:
     行态:dict
 
 
-def 读快捷状态(属性):
+def 读快捷状态(属性:dict)->快捷状态规格:
     '工作区快捷控制的快照，缺席按初始值'
-    控制=属性.get('快捷控制')
+    控制:工作区快捷控制|None=属性.get('快捷控制')
     if 控制 is None:
         return 快捷状态规格()
     状态=控制.读快照()
@@ -64,20 +74,21 @@ def 读快捷状态(属性):
     )
 
 
-def 读会话状态表(属性):
+def 读会话状态表(属性:dict)->dict:
     '每个会话的运行态、待处理与未读。uiSession 按会话给，这里汇成一张表'
-    面=属性.get('uiSession')
+    面:会话界面|None=属性.get('uiSession')
     if 面 is None:
         return {}
     表={}
-    for 标识 in 属性['会话面'].list.取快照()['ids']:
+    会话面:会话存储=属性['会话面']
+    for 标识 in 会话面.list.取快照()['ids']:
         值=面.读状态(标识)
         if 值 is not None:
             表[标识]=值
     return 表
 
 
-def 找快捷(行列,标识):
+def 找快捷(行列:list|None,标识:str)->dict|None:
     '快捷键目录里按命令标识取一行'
     for 行 in 行列 or []:
         if 行['id']==标识:
@@ -85,20 +96,22 @@ def 找快捷(行列,标识):
     return None
 
 
-def 读浏览快照(属性):
+def 读浏览快照(属性:dict)->浏览快照:
     '读份额与三份存储，算出一轮要用的全部字段'
     # 读查看、会话和工作区，标题换成显示名
-    查看=属性['存储'].读快照()
-    会话面=属性['会话面']
-    工作区快照=属性['工作区'].读列表()
+    存储:工作区查看存储=属性['存储']
+    查看=存储.读快照()
+    会话面:会话存储=属性['会话面']
+    工作区注册:工作区注册表=属性['工作区']
+    工作区快照=工作区注册.读列表()
     列表=会话面.list.取快照()
     工作区列=[]
-    for 工作区 in 工作区快照.get('items') or []:
-        拷贝=dict(工作区)
-        拷贝['title']=工作区显示标题(工作区.get('title'),默认工作区名)
+    for 工作区 in 工作区快照.条目:
+        拷贝=工作区.转字典()
+        拷贝['title']=工作区显示标题(工作区.标题,默认工作区名)
         工作区列.append(拷贝)
-    归档号=list(工作区快照.get('archivedSessionIds') or [])
-    置顶号=list(工作区快照.get('pinnedSessionIds') or [])
+    归档号=list(工作区快照.归档会话标识)
+    置顶号=list(工作区快照.钉住会话标识)
     行态={
         'pinnedSessionIds':置顶号,
         'archivedSessionIds':归档号,
@@ -118,7 +131,7 @@ def 读浏览快照(属性):
     未分组成员=[号 for 号 in 列表['ids']
         if 号 in 列表['byId'] and 号 not in 已入账]
 
-    def 排成员(成员号,账本键):
+    def 排成员(成员号:list,账本键:object)->list:
         '按当前排序得到这一本的顺序，选中的空白排最前'
         if 查看.排序=='updated':
             基=按近因排序(成员号,列表['byId'])
@@ -138,9 +151,9 @@ def 读浏览快照(属性):
     活动顺序[未分组键]=有序未分组
     活动顺序[扁平会话顺序键]=有序扁平
     # 面板是否打开、能否添加，以及三条快捷键
-    布局=属性.get('布局')
+    布局:布局控制器|None=属性.get('布局')
     面板开=布局 is not None and 布局.读活动面板标识() is not None
-    槽位=属性.get('槽位')
+    槽位:object=属性.get('槽位')
     可添加=槽位 is not None and len(槽位.entries(属性['目录流洞']))>0
     快捷列=属性['快捷键'].读目录() if '快捷键' in 属性 else []
     return 浏览快照(

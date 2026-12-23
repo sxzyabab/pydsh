@@ -1,4 +1,5 @@
 '所有者这一会话的分享对话框'
+from __future__ import annotations
 from pywebbridge.元素 import button,div,footer,h2,header,img,input,p,span
 from ....客户端.ui_基础界面组件 import 按钮
 from ....客户端.ui_基础界面组件 import 模态
@@ -19,7 +20,7 @@ __all__=['分享对话框']
 
 class 错误行(div):
     '对话框里的一行动手错误'
-    def __init__(自身,文本):
+    def __init__(自身,文本:str):
         '红色文字，读屏会念'
         super().__init__({'class':'error','data-dsh-css':样式模块,'role':'alert'},文本)
 
@@ -29,7 +30,7 @@ class 分享对话框(组件):
     __样式表__=所有样式
     需要页面能力=True
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只存份额和子状态，不建节点'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -60,7 +61,7 @@ class 分享对话框(组件):
         自身.创建状态=分享创建状态(自身.创建选项)
         自身.创建状态.变更=自身.通知
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '创建表单、编辑面板与模态都由渲染器安放。链接为空时只有创建表单'
         译函数=自身.属性.get('t')
         声明=[]
@@ -80,7 +81,7 @@ class 分享对话框(组件):
         }))
         return tuple(声明)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '整页只有一层模态坑'
         自身.启动()
         自身.同步对话框()
@@ -105,7 +106,7 @@ class 分享对话框(组件):
             return
         自身.刷新()
 
-    def 创建选项(自身):
+    def 创建选项(自身)->dict:
         '创建那一刻的检查和身份'
         return {
             'shares':自身.属性.get('shares'),
@@ -128,20 +129,20 @@ class 分享对话框(组件):
         自身.中继.设置需再验证(False)
         自身.中继.重置权限()
 
-    def 采纳链接(自身,链接):
+    def 采纳链接(自身,链接:object):
         '还没有链接时采用列表里的那条'
         if 自身.链接=='' and isinstance(链接,str) and 链接!='':
             自身.链接=链接
             自身.通知()
 
-    def 采纳创建(自身,数据,信息):
+    def 采纳创建(自身,数据:object,信息:object):
         '先摆上链接，再按宿主记录填编辑区'
         自身.链接=字段(数据,'link') or ''
         报出=None if not isinstance(信息,dict) else 信息.get('reportedMode')
         分叉=False if not isinstance(信息,dict) else 信息.get('allowsFork')
         自身.编辑.采纳创建(数据,报出,分叉)
 
-    def 设错误(自身,消息):
+    def 设错误(自身,消息:object):
         '创建失败的那一行'
         自身.错误=消息 or ''
         自身.通知()
@@ -174,7 +175,7 @@ class 分享对话框(组件):
             return
         自身.关闭()
 
-    def 保存中继(自身,地址):
+    def 保存中继(自身,地址:str):
         '带着当前身份去存地址'
         自身.中继.保存(地址,{
             'verified':自身.身份.状态.get('state')=='verified',
@@ -191,11 +192,11 @@ class 分享对话框(组件):
             自身.错误=获取文案(自身.属性.get('t'),'dialog.copyFailed')
         自身.通知()
 
-    def 可以配置(自身):
+    def 可以配置(自身)->bool:
         '只有已登录才能配分享'
         return 可以创建分享(自身.身份.状态)
 
-    def 活动登录(自身):
+    def 活动登录(自身)->dict|None:
         '地址还没生效时，登录阶段不盖过地址那一行'
         登录=自身.身份.登录
         if 登录 is None or 登录.get('phase')=='verified':
@@ -204,7 +205,7 @@ class 分享对话框(组件):
             return None
         return 登录
 
-    def 状态行(自身):
+    def 状态行(自身)->object:
         '先地址，再连通，再登录，再账号，再发布权限'
         译函数=自身.属性.get('t')
         尝试=自身.活动登录()
@@ -230,7 +231,7 @@ class 分享对话框(组件):
             return 获取文案(译函数,'dialog.permissionOk')
         return 获取文案(译函数,'dialog.permissionPending')
 
-    def 状态类(自身):
+    def 状态类(自身)->str:
         '成功、警告，或必须处理的失败'
         尝试=自身.活动登录()
         if 尝试 is not None:
@@ -251,12 +252,12 @@ class 分享对话框(组件):
             return 'testOk'
         return 'description'
 
-    def 状态是警报(自身):
+    def 状态是警报(自身)->bool:
         '只有失败的登录才用 alert'
         尝试=自身.活动登录()
         return 尝试 is not None and 尝试.get('phase')=='failed'
 
-    def 创建受阻(自身):
+    def 创建受阻(自身)->object:
         '创建按钮不能点时，用挡住它的那句话当提示'
         译函数=自身.属性.get('t')
         if 自身.中继.已命名 is not True or 自身.中继.草稿未保存():
@@ -269,7 +270,7 @@ class 分享对话框(组件):
             return 自身.中继.权限错误
         return None
 
-    def 可以验证(自身):
+    def 可以验证(自身)->bool:
         '地址已保存而且答得上，才能登录'
         return 自身.中继.已命名 is True and 自身.中继.草稿未保存() is not True and 自身.中继.连通=='ok'
 
@@ -294,7 +295,7 @@ class 分享对话框(组件):
         自身.身份.译函数=译函数
         自身.编辑.译函数=译函数
 
-    def 造面板(自身,译函数):
+    def 造面板(自身,译函数:object)->object:
         '无头模态里放地址、账号、权限和页脚'
         #页头放标题、帮助、管理和关闭
         属性=自身.属性
@@ -472,27 +473,27 @@ class 分享对话框(组件):
             footer({'class':'panelFooter','data-dsh-css':样式模块},*页脚子),
         )
 
-    def 点击_管理按钮(自身,事件=None):
+    def 点击_管理按钮(自身,事件:object=None):
         '打开全部分享'
         管理=自身.属性.get('onManage')
         if callable(管理):
             管理()
 
-    def 点击_关闭按钮(自身,事件=None):
+    def 点击_关闭按钮(自身,事件:object=None):
         '走关闭，未保存会先警告'
         自身.请求关闭()
 
-    def 点击_再登录按钮(自身,事件=None):
+    def 点击_再登录按钮(自身,事件:object=None):
         '再走一次登录'
         自身.身份.开始()
 
-    def 选中链(自身,事件=None):
+    def 选中链(自身,事件:object=None):
         '聚焦时选中整条链接'
         目标=getattr(事件,'target',None)
         if 目标 is not None and hasattr(目标,'select'):
             目标.select()
 
-    def 输入值(自身,事件):
+    def 输入值(自身,事件:object)->str:
         '输入框当前的内容'
         目标=getattr(事件,'target',None)
         if 目标 is None:
@@ -500,17 +501,17 @@ class 分享对话框(组件):
         值=getattr(目标,'value','')
         return '' if 值 == None else str(值)
 
-    def 改地址(自身,事件=None):
+    def 改地址(自身,事件:object=None):
         '改草稿就刷新，未保存提示跟着这一轮重算'
         自身.中继.编辑草稿(自身.输入值(事件),False)
 
-    def 失焦(自身,事件=None):
+    def 失焦(自身,事件:object=None):
         '离开输入框时，没保存的地址写回去'
         值=自身.输入值(事件)
         if 值.strip()!='' and (自身.中继.已命名 is not True or 自身.中继.草稿未保存()):
             自身.保存中继(值)
 
-    def 按键输入(自身,事件=None):
+    def 按键输入(自身,事件:object=None):
         '回车保存地址'
         if getattr(事件,'key',None)!='Enter':
             return

@@ -1,13 +1,19 @@
 '给模型的用法指引：绑定、发布状态、媒体与提及'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from .发送 import 授予链
 from .工具共用 import 允许线程集
+if 仅类型检查:
+    from .协议 import 即时通讯配置
+    from .工具 import 工具宿主
 
 __all__=['提供指引','指引','有渲染器']
 
-def 提供指引(宿主,配置):
+def 提供指引(宿主:工具宿主,配置:即时通讯配置)->可调用:
     '一段给模型的段落：这次会话绑定的聊天、可写聊天与发布状态的含义'
 
-    def 文本(组装上下文):
+    def 文本(组装上下文:dict)->str:
         '按当前智能体渲染'
         智能体=组装上下文.get('agent')
         记录=None if 智能体 is None else 宿主.会话宿主.属于(智能体.session.id)
@@ -16,7 +22,7 @@ def 提供指引(宿主,配置):
         return 指引(宿主,记录,配置)
     return 文本
 
-def 指引(宿主,记录,配置):
+def 指引(宿主:工具宿主,记录:dict,配置:即时通讯配置)->str:
     '一个被服务的会话的用法说明'
     #绑定：从授予链收出聊天和可写聊天
     绑定表=[]
@@ -45,7 +51,7 @@ def 指引(宿主,记录,配置):
             片段.append('限定线程的可发布聊天（'+'; '.join(限定)+'）：给 im_send 传一个获准的线程，'
                 '或者用 im_reply、im_send_file 引用那个线程里的消息。')
     #发布：只读预设不发；有渲染器时正文也能到达聊天
-    if 配置['tools']['readOnly']:
+    if 配置.工具.只读:
         片段.append('用 im_read、im_history、im_read_image 与 im_read_file 读；这套预设不发布任何东西。')
     else:
         if 有渲染器(宿主,记录):
@@ -70,7 +76,7 @@ def 指引(宿主,记录,配置):
         '你手里那条消息里的图片或文件已经随正文一起到了。')
     return ' '.join(片段)
 
-def 有渲染器(宿主,记录):
+def 有渲染器(宿主:工具宿主,记录:dict)->bool:
     '这个会话点名了一个此刻已登记的渲染器'
     标识=记录.get('output')
     if 标识 is None:

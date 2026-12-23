@@ -1,6 +1,7 @@
 '助手消息上的插入按钮：把侧边对话里定稿的回复作为引用插回来源对话的撰写器'
+from __future__ import annotations
 from pywebbridge.元素 import button
-from ...客户端.ui_基础界面组件 import 组件,图标复制描边常规
+from ...客户端.ui_基础界面组件 import 组件,描边图标集
 from .样式_侧边聊天 import 样式模块,所有样式
 
 __all__=['侧边插入动作','定稿回复文本','对话变了']
@@ -9,7 +10,7 @@ __all__=['侧边插入动作','定稿回复文本','对话变了']
 会话列表变了='session/list-changed'
 
 
-def 定稿回复文本(快照,消息号):
+def 定稿回复文本(快照:object,消息号:object)->str:
     '在这一份聊天快照里找消息号对上的回合收束，取正文块拼成一段'
     if not isinstance(快照,dict) or 消息号==None:
         return ''
@@ -44,7 +45,7 @@ class 侧边插入动作(组件):
     必需份额=('会话标识','messageId','会话面','对话','控制器','工作区')
     __监听事件__=(对话变了,会话列表变了)
 
-    def 来源标识(自身):
+    def 来源标识(自身)->str|None:
         '这场是不是侧边对话由自己日志里的标记决定，来源取行上的父标识'
         子标识=自身.属性['会话标识']
         绑定=自身.属性['会话面'].binding(子标识)
@@ -55,7 +56,7 @@ class 侧边插入动作(组件):
         行=自身.属性['会话面'].list.取快照()['byId'].get(子标识)
         return None if 行==None else 行.get('parentId')
 
-    def 可用(自身,来源):
+    def 可用(自身,来源:str|None)->bool:
         '来源还在、且没归档才给按钮'
         if 来源==None:
             return False
@@ -64,11 +65,11 @@ class 侧边插入动作(组件):
             return False
         return 来源 not in 自身.属性['工作区'].归档会话标识列
 
-    def 读文本(自身):
+    def 读文本(自身)->str:
         '这一条消息的定稿正文。聊天目标按 chat 取当前快照'
         return 定稿回复文本(自身.属性['对话'].target('chat').取快照(),自身.属性['messageId'])
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '不满足条件时只交一个不占布局的空壳'
         空壳=button({'style':'display:none','type':'button','aria-hidden':'true'})
         if not 自身.可用(自身.来源标识()):
@@ -77,7 +78,7 @@ class 侧边插入动作(组件):
         if 文本=='':
             return 空壳
 
-        def 点(_事件=None):
+        def 点(_事件:object=None):
             '把这段回复引用进来源对话'
             自身.属性['控制器'].插入主对话(自身.属性['会话标识'],文本)
 
@@ -85,4 +86,4 @@ class 侧边插入动作(组件):
             'type':'button','class':'assistantAction','data-dsh-css':样式模块,
             'aria-label':'插入到主对话','title':'插入到主对话',
             'data-sidechat-insert':'','被点击时':点,
-        },图标复制描边常规({'size':16}))
+        },描边图标集.复制描边({'size':16}))

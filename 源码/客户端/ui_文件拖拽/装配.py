@@ -1,8 +1,13 @@
 '拥有一次激活的文件传递，并把失败提示挂到壳的覆盖层'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from .异常 import 文件拖拽错误
 from . import 传递,反馈
 from .传递 import 文件传递
 from .反馈 import 文件拖拽反馈,失败变了
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ..ui_入口 import 页面
 
 __all__=['传递','反馈','文件拖拽界面插件']
 
@@ -11,7 +16,7 @@ class 文件拖拽界面插件:
     '拥有这一次激活的文件传递，并把失败提示挂到壳的覆盖层'
     依赖=['slots']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         自身.上下文=上下文
         自身.配置值=配置值
 
@@ -25,7 +30,7 @@ class 文件拖拽界面插件:
             失败['提示']={'text':'拖放失败，请重试','sequence':失败['序号']}
             上下文.广播(失败变了)
         传递器=文件传递(桌面,报告失败)
-        def 接上页面(页面):
+        def 接上页面(页面:页面|None):
             '挂载后接上桌面桥和这一页'
             if 页面 is None:
                 raise 文件拖拽错误('调用方没有传入页面')
@@ -41,8 +46,8 @@ class 文件拖拽界面插件:
                 失败['序号']=失败['序号']+1
                 失败['提示']={'text':str(错误),'sequence':失败['序号']}
                 上下文.广播(失败变了)
-        from ..ui_渲染器 import 挂接上页面
-        挂接上页面(上下文,接上页面,'ui-file-drag: 页面钩子')
+        from ..ui_渲染器 import 挂载工具
+        挂载工具.挂接上页面(上下文,接上页面,'ui-file-drag: 页面钩子')
         def 关掉():
             '清掉当前失败提示'
             失败['提示']=None
@@ -51,7 +56,7 @@ class 文件拖拽界面插件:
             'actions':{'prepare':传递器.准备,'reportFailure':报告失败},
             'read':传递器.读取,
         })
-        def 登记寿命():
+        def 登记寿命()->object:
             '卸下时结束传递并清掉提示'
             def 清理():
                 '结束传递，并清掉提示'
@@ -59,13 +64,13 @@ class 文件拖拽界面插件:
                 关掉()
             return 清理
         上下文.副作用(登记寿命)
-        def 注入(*位置参数):
+        def 注入(*位置参数:object)->dict:
             '覆盖层只拿失败提示的存储与关掉动作'
             return {
                 '失败提示':失败,
                 'dismiss':关掉,
             }
-        def 挂反馈():
+        def 挂反馈()->object:
             '登记失败提示'
             return 上下文.slots.register({
                 'name':'shell.overlay',

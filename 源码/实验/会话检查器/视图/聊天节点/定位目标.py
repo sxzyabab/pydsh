@@ -1,8 +1,8 @@
 '从已加载的对话节点排出精确目标和附近目标'
-
+from __future__ import annotations
 import json#坐标去重用稳定文本
 
-def 最近节点(节点列表,序号):
+def 最近节点(节点列表:list,序号:object)->dict|None:
     '锚序号距离最近的节点。距离相同保留先出现的'
     最好=None
     for 节点 in 节点列表:
@@ -10,7 +10,7 @@ def 最近节点(节点列表,序号):
             最好=节点
     return 最好
 
-def 节点坐标(节点):
+def 节点坐标(节点:dict)->dict:
     '只留下节点自己的序号和回合、步骤'
     位置=节点.get('location') if isinstance(节点.get('location'),dict) else {}
     坐标={'nodeKey':节点.get('key'),'anchorSeq':节点.get('anchorSeq')}
@@ -20,14 +20,14 @@ def 节点坐标(节点):
         坐标['step']=位置['step'].get('step')
     return 坐标
 
-def 坐标键(目标):
+def 坐标键(目标:dict)->str:
     '用固定字段顺序区分两份坐标'
     return json.dumps([
         目标.get('anchorSeq'),目标.get('callId'),目标.get('rootCallId'),目标.get('nodeKey'),目标.get('nodeKind'),
         目标.get('groupKey'),目标.get('groupPart'),目标.get('turn'),目标.get('step'),
     ],ensure_ascii=False,separators=(',',':'))
 
-def 解析聊天定位目标(目标,节点列表):
+def 解析聊天定位目标(目标:dict,节点列表:list)->list:
     '先保留主身份或就近落点，再按步骤、回合、会话给可见邻居排序'
     节点=list(节点列表)
     可见=[]
@@ -109,7 +109,7 @@ def 解析聊天定位目标(目标,节点列表):
             主目标['step']=步骤号
     if 参考序号 is None:
         return [主目标]
-    def 等级(坐标):
+    def 等级(坐标:dict)->int:
         '同一步骤优先，其次同一回合，再是会话里的其他节点'
         同回合=回合 is None or 坐标.get('turn')==回合#没有回合限制时也算同一级
         if 同回合 and 步骤号 is not None and 坐标.get('step')==步骤号:
@@ -118,7 +118,7 @@ def 解析聊天定位目标(目标,节点列表):
             return 1
         return 2
     邻居=[节点坐标(一项) for 一项 in 可见]
-    def 排序键(坐标):
+    def 排序键(坐标:dict)->tuple:
         '先按步骤、回合、会话分级，再按序号距离'
         return (等级(坐标),abs((坐标.get('anchorSeq') or 0)-参考序号))
     邻居.sort(key=排序键)

@@ -1,4 +1,5 @@
 '资源模型的异常。协议登记冲突从这里抛'
+from __future__ import annotations
 
 __all__=['资源错误']
 

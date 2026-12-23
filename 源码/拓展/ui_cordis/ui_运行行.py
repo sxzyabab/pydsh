@@ -1,8 +1,10 @@
 '一次 Cordis 激活结果。运行中给包的业务视图留座位'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import div,pre,span
 from ...客户端.ui_基础界面组件 import 组件
 from .卡片模型 import 运行卡片
-from .状态 import 可见状态,清单变了,运行卡变了
+from .状态 import 可见状态,清单变了,运行卡变了,运行卡指针
 from .ui_准备行 import 准备卡
 from .ui_构件 import 代码图标,分隔点,行图标座
 from .槽位 import 业务视图槽
@@ -31,14 +33,14 @@ class 运行行(组件):
     __监听事件__=(清单变了,运行卡变了)
     需要页面能力=True
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只记份额与索引去重标记，渲染要用的都从份额算'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
         自身.已观察=None#上次交给索引的指针
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '准备中只画前缀，其余画卡片。读数、摘要与业务座位都按这一轮份额算'
         属性=自身.属性
         if 属性.get('phase')=='preparing':
@@ -57,13 +59,13 @@ class 运行行(组件):
             键=卡片.插件标识+'.'+卡片.包标识
         自身.发布指针(键,调用标识,卡片,属性.get('onObserveRunCard'))
         行数据=自身.查行(清单快照,卡片.插件标识)
-        指针=None if 键 is None else 最新.get(键)
+        指针=None if 键 is None or 键 not in 最新 else 最新[键]
         序号=卡片.序号 if 卡片.序号 is not None else -1
-        被取代=指针 is not None and 指针.get('callId')!=调用标识 and 指针.get('seq',-1)>=序号
-        活动=None if 卡片.插件标识 is None else 活动表.get(卡片.插件标识)
+        被取代=指针 is not None and 指针.调用标识!=调用标识 and 指针.序号>=序号
+        活动=自身.查活动(活动表,卡片.插件标识)
         尝试=自身.查尝试(卡片,行数据)
         等审批=自身.查等审批(卡片,尝试,活动)
-        已移除=卡片.插件标识 is not None and 卡片.插件标识 in 清单快照['removed']
+        已移除=卡片.插件标识 is not None and 卡片.插件标识 in 清单快照.已移除
         读数=自身.算读数(卡片,行数据,已加载,已移除,被取代,等审批,尝试)
         标题='更新 Cordis 插件' if 卡片.模式=='update' else '运行 Cordis 插件'
         摘要=自身.算摘要(卡片,调用标识)
@@ -120,7 +122,7 @@ class 运行行(组件):
             卡属性['data-cordis-run-id']=激活标识
         return div(卡属性,*子节点)
 
-    def 发布指针(自身,键,调用标识,卡片,观察):
+    def 发布指针(自身,键:str|None,调用标识:object,卡片:object,观察:可调用|None):
         '内容变了才把这张成功卡交给索引'
         标记=(键,调用标识,卡片.序号,卡片.运行标识,观察)
         可以=(键 is not None and 卡片.序号 is not None
@@ -131,44 +133,50 @@ class 运行行(组件):
         if 标记==自身.已观察:
             return
         自身.已观察=标记
-        观察({
-            'key':键,
-            'callId':调用标识,
-            'seq':卡片.序号,
-            'pluginRunId':卡片.运行标识,
-        })
+        观察(运行卡指针(键,调用标识,卡片.序号,卡片.运行标识))
 
-    def 查行(自身,清单快照,插件标识):
+    def 查行(自身,清单快照:object,插件标识:object)->object:
         '在清单里找这个插件的行'
         if 插件标识 is None:
             return None
-        for 候选 in 清单快照['rows']:
-            if 候选['pluginId']==插件标识:
+        for 候选 in 清单快照.行列表:
+            if 候选.插件标识==插件标识:
                 return 候选
         return None
 
-    def 查尝试(自身,卡片,行数据):
+    def 查尝试(自身,卡片:object,行数据:object)->object:
         '同一次激活的最近运行'
         if 卡片.运行标识 is None or 行数据 is None:
             return None
-        最近=行数据.get('latestRun')
-        if isinstance(最近,dict) and 最近.get('pluginRunId')==卡片.运行标识:
+        最近=行数据.最近运行
+        if 最近 is not None and 最近.运行标识==卡片.运行标识:
             return 最近
         return None
 
-    def 查等审批(自身,卡片,尝试,活动):
+    def 查活动(自身,活动表:object,插件标识:object)->object:
+        '在活动表里找这个插件'
+        if 插件标识 is None:
+            return None
+        for 候选 in 活动表:
+            if 候选.插件标识==插件标识:
+                return 候选
+        return None
+
+    def 查等审批(自身,卡片:object,尝试:object,活动:object)->bool:
         '这次激活或这个包的活动是否在等审批'
-        if 尝试 is not None and 尝试.get('status')=='awaiting-approval':
+        if 尝试 is not None and 尝试.状态=='awaiting-approval':
             return True
-        if 卡片.包标识 is None or 活动 is None or 活动.get('phase')!='awaiting-approval':
+        if 卡片.包标识 is None or 活动 is None:
             return False
-        if 活动.get('packageId')!=卡片.包标识:
+        if 活动.阶段!='awaiting-approval':
             return False
-        if 卡片.模式 is not None and 活动.get('mode')!=卡片.模式:
+        if 活动.包标识!=卡片.包标识:
+            return False
+        if 卡片.模式 is not None and 活动.模式!=卡片.模式:
             return False
         return True
 
-    def 算读数(自身,卡片,行数据,已加载,已移除,被取代,等审批,尝试):
+    def 算读数(自身,卡片:object,行数据:object,已加载:object,已移除:bool,被取代:bool,等审批:bool,尝试:object)->str:
         '按移除、更新、审批、失败、可见状态的顺序取读数'
         if 已移除:
             return 'removed'
@@ -176,13 +184,13 @@ class 运行行(组件):
             return 'superseded'
         if 等审批:
             return 'awaiting-approval'
-        if 尝试 is not None and 尝试.get('status')=='failed':
+        if 尝试 is not None and 尝试.状态=='failed':
             return 'failed'
         if 行数据 is not None and 卡片.包标识 is not None:
             return 可见状态(行数据,卡片.包标识,已加载)
         return 'idle'
 
-    def 算摘要(自身,卡片,调用标识):
+    def 算摘要(自身,卡片:object,调用标识:object)->object:
         '错误摘要优先，其次插件与包'
         if 卡片.错误摘要 is not None:
             return 卡片.错误摘要
@@ -192,12 +200,12 @@ class 运行行(组件):
             return 卡片.插件标识
         return 卡片.插件标识+' · '+卡片.包标识
 
-    def 算说明(自身,读数,尝试):
+    def 算说明(自身,读数:str,尝试:object)->str|None:
         '移除、更新和失败各有一次说明句，其余没有'
         if 读数=='removed':
             return '包已不存在'
         if 读数=='superseded':
             return '已有更新的运行卡片，请查看下方'
-        if 读数=='failed' and 尝试 is not None and 尝试.get('error') is not None:
-            return 尝试['error']['message']
+        if 读数=='failed' and 尝试 is not None and 尝试.错误消息 is not None:
+            return 尝试.错误消息
         return None

@@ -1,6 +1,10 @@
 '把主题快照写到这一页的文档上。只收回自己写过的属性和那一个 theme-color'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import meta
 from .异常 import 布局错误
+if 仅类型检查:
+    from ..样式工具 import 页面会话
 
 __all__=['深色属性','主题源属性','主题呈现器']
 
@@ -20,14 +24,14 @@ __all__=['深色属性','主题源属性','主题呈现器']
 
 class 主题呈现器:
     '把主题快照写到文档上。body 的内联样式只有这一份，整条重写'
-    def __init__(自身,页面会话):
+    def __init__(自身,页面会话:页面会话):
         'theme-color 等第一份快照再挂进 head'
         if 页面会话 is None:#没有页面就摸不到文档
             raise 布局错误('主题呈现没有页面')
         自身.页面会话=页面会话
         自身.主题色=None#还没写过 theme-color
 
-    def 施加(自身,快照):
+    def 施加(自身,快照:dict):
         '写色板、字号、字体与令牌，再用算出的底色更新 theme-color'
         方案=快照['active']['colorScheme']
         根=自身.页面会话.页面根节点()
@@ -53,7 +57,7 @@ class 主题呈现器:
         体.setAttribute('style',';'.join(片段))
         自身.刷新主题色(体)
 
-    def 刷新主题色(自身,主体):
+    def 刷新主题色(自身,主体:object):
         'theme-color 跟着算出的底色走。第一次用到时才建这个 meta'
         if 自身.主题色 is None:
             自身.主题色=自身.页面会话.创建元素(meta({'name':'theme-color'}))

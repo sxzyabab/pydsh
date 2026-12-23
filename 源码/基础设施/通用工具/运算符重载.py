@@ -177,7 +177,8 @@
     #function(...)
     '()':'__call__',
     '调用':'__call__',
-
+}
+{
     ###内置函数钩子###
     #divmod(value, divisor)
     'divmod':'__divmod__',

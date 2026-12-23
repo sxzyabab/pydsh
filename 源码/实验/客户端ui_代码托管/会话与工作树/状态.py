@@ -1,11 +1,12 @@
 '标题栏、卡片和变更视图共用的状态推导'
+from __future__ import annotations
 
 __all__=['推导色调','色调文案','统计检查','生成检查摘要','选取旗标','判断需要处理','选取默认展开','查找当前变更请求','计算检查耗时']
 
 汇总种类={'none':'none','pending':'running','success':'passed'}
 
 
-def 色调文案(色调):
+def 色调文案(色调:str)->str:
     '卡片上的状态名'
     if 色调=='open':
         return '打开'
@@ -20,7 +21,7 @@ def 色调文案(色调):
     return '未知'
 
 
-def 推导色调(快照):
+def 推导色调(快照:dict|None)->str:
     '打开的草稿始终是草稿。其余打开的，检查失败、被要求修改或冲突时是需要处理'
     if 快照 is None:
         return 'unknown'
@@ -33,7 +34,7 @@ def 推导色调(快照):
     return 'open'
 
 
-def 统计检查(检查表):
+def 统计检查(检查表:list)->dict:
     '按结果数检查'
     失败=0
     进行=0
@@ -53,7 +54,7 @@ def 统计检查(检查表):
     return {'failed':失败,'running':进行,'passed':通过,'cancelled':取消,'other':其他}
 
 
-def 生成检查摘要(快照):
+def 生成检查摘要(快照:dict)->dict:
     '用主机的汇总结果概括检查'
     if 快照.get('checksRollup')=='failure':
         if 快照.get('checksTruncated'):
@@ -65,7 +66,7 @@ def 生成检查摘要(快照):
     return {'kind':汇总种类.get(快照.get('checksRollup'),'none')}
 
 
-def 选取旗标(快照):
+def 选取旗标(快照:dict)->str|None:
     '折叠卡片上最需要注意的一项。只有打开的变更请求有'
     if 快照.get('state')!='open':
         return None
@@ -78,12 +79,12 @@ def 选取旗标(快照):
     return None
 
 
-def 判断需要处理(条目):
+def 判断需要处理(条目:dict)->bool:
     '色调是需要处理时，标题栏带红点'
     return 推导色调(条目.get('snapshot'))=='blocked'
 
 
-def 选取默认展开(条目表):
+def 选取默认展开(条目表:list)->set:
     '恰好一个打开的变更请求时，它的卡片默认展开'
     打开=[条目['url'] for 条目 in 条目表 if isinstance(条目.get('snapshot'),dict) and 条目['snapshot'].get('state')=='open']
     if len(打开)==1:
@@ -91,7 +92,7 @@ def 选取默认展开(条目表):
     return set()
 
 
-def 查找当前变更请求(状态):
+def 查找当前变更请求(状态:dict)->dict|None:
     '头分支就是当前检出分支的打开变更请求'
     检出=状态.get('checkout') or {}
     分支=None
@@ -106,7 +107,7 @@ def 查找当前变更请求(状态):
     return None
 
 
-def 计算检查耗时(检查):
+def 计算检查耗时(检查:dict)->float|None:
     '完成的检查跑了多久。时间不齐则 None'
     from datetime import datetime
     开始文本=检查.get('startedAt')

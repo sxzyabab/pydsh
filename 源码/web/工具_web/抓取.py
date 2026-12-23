@@ -1,11 +1,16 @@
 '面向模型的 `web_fetch` 工具'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 import html
 import re
 from html.parser import HTMLParser
-from ...内核.工具 import 定义工具
+from ...内核.工具 import 工具定义工具
+from ..web import 抓取请求
 
 from .异常 import 网页工具错误,包成工具失败
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '应用网络抓取工具','格式化抓取输出','解析抓取参数',
@@ -48,7 +53,7 @@ class 抓取文本:
 标签名字符=re.compile(r'[a-zA-Z0-9-]',re.ASCII)
 标签名首字符=re.compile(r'[a-zA-Z]',re.ASCII)
 
-def 解析抓取参数(参数):
+def 解析抓取参数(参数:dict)->抓取参数:
     """校验 schema DSL 表达不了的约束：`url` 不能是空白。
     没有超时参数——工具调用预算是部署策略。
     参数为 dict"""
@@ -57,11 +62,11 @@ def 解析抓取参数(参数):
         raise 网页工具错误('url 必须是非空字符串')
     return 抓取参数(网址)
 
-def 是否标签边界(字符):
+def 是否标签边界(字符:str|None)->bool:
     '字符是否可以出现在原始文本结束标签名之后'
     return 字符 is None or 字符=='>' or 字符=='/' or (len(字符)==1 and 字符.isspace())
 
-def 查找原始文本结束(小写html,标签名,起点):
+def 查找原始文本结束(小写html:str,标签名:str,起点:int)->int:
     '查找匹配的原始文本结束标签，不把正文里像标记的文字当标记'
     前缀='</'+标签名
     候选=小写html.find(前缀,起点)
@@ -73,7 +78,7 @@ def 查找原始文本结束(小写html,标签名,起点):
         候选=小写html.find(前缀,候选+len(前缀))
     return -1
 
-def 越过转换深度(正文):
+def 越过转换深度(正文:str)->bool:
     '栈深超过上限就拒绝转换；畸形输入宁可多计嵌套'
     小写=正文.lower()
     打开=[]
@@ -142,7 +147,7 @@ def 越过转换深度(正文):
 
 class 转换节点:
     '转换器用的元素或文本节点'
-    def __init__(自身,种类,标签名=None,属性=None,文本=''):
+    def __init__(自身,种类:str,标签名:str|None=None,属性:dict|None=None,文本:str=''):
         '收下种类、标签名、属性与文本'
         自身.种类=种类
         自身.标签名=标签名
@@ -159,7 +164,7 @@ class 建树解析器(HTMLParser):
         自身.栈=[自身.根]
         自身.丢弃深度=0#在 script/style/noscript 内时大于 0
 
-    def handle_starttag(自身,标签,属性列表):
+    def handle_starttag(自身,标签:str,属性列表:list):
         '遇到开始标签时建节点或加深丢弃区'
         标签名=标签.lower()
         if 自身.丢弃深度>0:
@@ -177,7 +182,7 @@ class 建树解析器(HTMLParser):
         if 标签名 not in 空元素名:
             自身.栈.append(节点)
 
-    def handle_endtag(自身,标签):
+    def handle_endtag(自身,标签:str):
         '遇到结束标签时弹出栈或离开丢弃区'
         标签名=标签.lower()
         if 自身.丢弃深度>0:
@@ -190,7 +195,7 @@ class 建树解析器(HTMLParser):
             if 栈顶标签名==标签名:
                 break
 
-    def handle_data(自身,数据):
+    def handle_data(自身,数据:str):
         '把文本挂到当前元素下'
         if 自身.丢弃深度>0:
             return
@@ -198,16 +203,16 @@ class 建树解析器(HTMLParser):
             return
         自身.栈[-1].子节点列表.append(转换节点('text',文本=数据))
 
-    def handle_entityref(自身,实体名):
+    def handle_entityref(自身,实体名:str):
         '命名实体解码后当文本'
         自身.handle_data(html.unescape('&'+实体名+';'))
 
-    def handle_charref(自身,实体名):
+    def handle_charref(自身,实体名:str):
         '数字实体解码后当文本'
         自身.handle_data(html.unescape('&#'+实体名+';'))
 
 
-def 获取单元格对齐(格子):
+def 获取单元格对齐(格子:转换节点)->str:
     '把 HTML 单元格对齐映射成 GFM 分隔行标记'
     属性=格子.属性
     对齐=属性['align'] if 'align' in 属性 else ''
@@ -224,7 +229,7 @@ def 获取单元格对齐(格子):
         return ':---:'
     return '---'
 
-def 渲染单元格(内容,下标):
+def 渲染单元格(内容:str,下标:int)->str:
     '渲染一个 GFM 表格单元格，不解释 HTML 的 span 计数'
     前缀='| ' if 下标==0 else ' '
     逃=内容.strip().replace('\n\r','<br>').replace('\n','<br>')
@@ -233,20 +238,20 @@ def 渲染单元格(内容,下标):
         逃=逃+' '*(3-len(逃))
     return 前缀+逃+' |'
 
-def 取纯文本(节点):
+def 取纯文本(节点:转换节点)->str:
     'pre/code 围栏内容：只要文本'
     if 节点.种类=='text':
         return 节点.文本
     return ''.join([取纯文本(子节点) for 子节点 in 节点.子节点列表])
 
-def 转行内(节点列表):
+def 转行内(节点列表:list)->str:
     '把子节点收成行内文本'
     段=[]
     for 子节点 in 节点列表:
         段.append(转节点(子节点,块级=False))
     return ''.join(段)
 
-def 转节点(节点,块级=True):
+def 转节点(节点:转换节点,块级:bool=True)->str:
     '按标签名转成面向模型的 markdown；表格忽略 colspan/rowspan'
     if 节点.种类=='text':
         return 节点.文本
@@ -299,7 +304,7 @@ def 转节点(节点,块级=True):
     #表格收集行，表头后补分隔线
     if 标签名=='table':
         行项列表=[]
-        def 收集行(表格节,在头区):
+        def 收集行(表格节:转换节点,在头区:bool):
             '递归收集表格行，保留 thead 语义'
             if 表格节.种类!='element':
                 return
@@ -334,7 +339,7 @@ def 转节点(节点,块级=True):
         return ''.join([转节点(子节点,块级=True) for 子节点 in 节点.子节点列表])
     return 转行内(节点.子节点列表)
 
-def html转markdown(正文):
+def html转markdown(正文:str)->str:
     '共享的 HTML→markdown 转换：ATX 标题、围栏代码、短横列表；整段丢掉 script/style/noscript；表格忽略 colspan'
     解析=建树解析器()
     解析.feed(正文)
@@ -343,7 +348,7 @@ def html转markdown(正文):
     文本=多余空行.sub('\n\n',文本,count=0)#count=0 表示全部替换
     return 文本.strip()+('\n' if 文本.strip() else '')
 
-def 渲染正文(正文,最大输入字符):
+def 渲染正文(正文:dict,最大输入字符:int)->正文渲染:
     """把抓取到的正文渲染成面向模型的 markdown 文本。
     正文为 dict"""
     全文=正文['content']
@@ -358,7 +363,7 @@ def 渲染正文(正文,最大输入字符):
         return 正文渲染(内容,源截断)
     raise ValueError('网页抓取返回了未知的正文种类：'+repr(正文))
 
-def 计算抓取输出(结果,最大输出字符):
+def 计算抓取输出(结果:dict,最大输出字符:int)->抓取文本:
     """renderFetchOutput 背后的无缓存转换。
     结果为 dict"""
     页头='Fetched '+结果['url']+' (HTTP '+str(结果['statusCode'])+')\n\n'
@@ -372,22 +377,22 @@ def 计算抓取输出(结果,最大输出字符):
         return 抓取文本(完整[:最大输出字符],截断)
     return 抓取文本(前缀[:最大输出字符-len(截断页脚)]+截断页脚,截断)#给页脚留出位置再切前缀
 
-def 渲染抓取输出(结果,最大输出字符):
+def 渲染抓取输出(结果:dict,最大输出字符:int)->抓取文本:
     """把抓取结果渲染成有界的面向模型文本和有效截断标记。
     结果是 dict，不能按身份缓存，否则回收后同一 id 会串到下一次抓取"""
     return 计算抓取输出(结果,最大输出字符)
 
-def 格式化抓取输出(结果,最大输出字符):
+def 格式化抓取输出(结果:dict,最大输出字符:int)->str:
     '把抓取结果格式化成一块面向模型的文本，整块有界'
     return 渲染抓取输出(结果,最大输出字符).文本
 
-def 呈现抓取调用(参数):
+def 呈现抓取调用(参数:dict)->dict:
     """进行中调用的呈现：一张以 URL 为标题的抓取卡片。
     参数为 dict"""
     网址=参数['url']
     return {'card':'generic','title':网址,'kind':'fetch','rawInput':网址}
 
-def 抓取元自值(结果值,最大输出字符):
+def 抓取元自值(结果值:dict,最大输出字符:int)->dict:
     """把已校验的 `web_fetch` 输出值投影成可回放的呈现 meta。
     truncated 是面向模型文本所反映的有效截断。
     值为 dict"""
@@ -397,7 +402,7 @@ def 抓取元自值(结果值,最大输出字符):
         'truncated':渲染抓取输出(结果值,最大输出字符).截断,
     }
 
-def 抓取元自结果(元):
+def 抓取元自结果(元:object)->dict|None:
     """把不透明的现场或回放结果元数据收窄为 WebFetchMeta。
     畸形元数据返回 None，呈现可回退到通用卡片。
     元为 dict"""
@@ -412,7 +417,7 @@ def 抓取元自结果(元):
         return None
     return {'url':网址,'statusCode':状态码,'truncated':截断}
 
-def 呈现抓取结果(参数,结果):
+def 呈现抓取结果(参数:dict,结果:dict)->dict|None:
     """已完成调用的呈现：一张 `web` 抓取卡片，携带 `meta` 里的检索摘要。
     参数与结果为 dict"""
     if 'isError' in 结果 and 结果['isError'] is True:#出错就交回通用卡
@@ -429,9 +434,9 @@ def 呈现抓取结果(参数,结果):
         'truncated':元['truncated'],
     }
 
-def 应用网络抓取工具(上下文,超时毫秒,最大输出字符):
+def 应用网络抓取工具(上下文:上下文,超时毫秒:int,最大输出字符:int):
     '注册 `web_fetch` 工具及其系统提示词指引'
-    def 段落文本(上下文元):
+    def 段落文本(上下文元:dict)->str:
         '本作用域无 web_fetch 则空'
         作用域=上下文元['scope'] if 'scope' in 上下文元 else None
         if 上下文.tools.获取('web_fetch',作用域) is None:
@@ -446,34 +451,26 @@ def 应用网络抓取工具(上下文,超时毫秒,最大输出字符):
         'order':111,
         'text':段落文本,
     })
-    def 渲染(参数,结果值):
+    def 渲染(参数:dict,结果值:dict)->list:
         '把结构化结果渲染成文本块'
         return [{'type':'text','text':格式化抓取输出(结果值,最大输出字符)}]
-    def 呈现元(参数,结果值):
+    def 呈现元(参数:dict,结果值:dict)->dict:
         '投影可回放呈现 meta'
         return 抓取元自值(结果值,最大输出字符)
-    def 并发安全():#提供方读取不改变父 agent 状态
+    def 并发安全()->bool:#提供方读取不改变父 agent 状态
         '始终可并发'
         return True
-    def 执行(参数,执行上下文):
+    def 执行(参数:dict,执行上下文:object)->dict:
         """校验后交给 ctx.web.抓取。
         执行上下文为 dict"""
         输入=解析抓取参数(参数)
-        结果=上下文.web.抓取(#交给能力缝，已是同步
-            {'url':输入.网址},
-        )
-        正文=结果['body']
-        return {
-            'url':结果['url'],
-            'statusCode':结果['statusCode'],
-            'body':{'kind':正文['kind'],'content':正文['content']},
-            'truncated':结果['truncated'],
-        }
-    def 呈现结果(参数,结果):
+        结果=上下文.web.抓取(抓取请求(输入.网址))
+        return 结果.转字典()
+    def 呈现结果(参数:dict,结果:dict)->dict|None:
         '委托呈现抓取结果'
         return 呈现抓取结果(参数,结果)
     #超时、渲染和呈现收在这一份工具定义上
-    上下文.tools.登记(定义工具({
+    上下文.tools.登记(工具定义工具.定义工具({
         'name':'web_fetch',
         'description':'获取指定 HTTP(S) URL 的内容，并解码为文本返回。',
         'parameters':{

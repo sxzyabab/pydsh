@@ -1,4 +1,6 @@
 '重叠的账号覆盖层共同占有背景的 inert'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from weakref import WeakKeyDictionary as 弱引用键字典
 
 __all__=['取得覆盖层惰性']
@@ -6,7 +8,7 @@ __all__=['取得覆盖层惰性']
 #一张页面一份持有表。多页并存时各管各的 inert，不互相放开
 _页表=弱引用键字典()
 
-def _持有表(元素):
+def _持有表(元素:object)->list:
     '这个元素所在页面的持有表'
     文档=元素.ownerDocument
     已有=_页表.get(文档)
@@ -15,14 +17,14 @@ def _持有表(元素):
         _页表[文档]=已有
     return 已有
 
-def 查找(元素):
+def 查找(元素:object)->dict|None:
     '按节点身份找占有记录'
     for 项 in _持有表(元素):
         if 项['元素'] is 元素:
             return 项
     return None
 
-def 取得覆盖层惰性(元素):
+def 取得覆盖层惰性(元素:object)->可调用:
     '挡住背景。最后一个占有者放开时恢复原来的 inert'
     持有者=_持有表(元素)
     状态=查找(元素)

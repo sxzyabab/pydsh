@@ -1,4 +1,5 @@
 '浅色和深色各一张装饰图'
+from __future__ import annotations
 import base64
 from dataclasses import dataclass as 数据类
 from pathlib import Path as 路径
@@ -8,7 +9,7 @@ from .样式_桌面上手引导 import 样式模块,所有样式
 __all__=['上手引导插图','图地址','所有样式']
 
 
-def 图地址(文件名):
+def 图地址(文件名:str)->str:
     '把静态图读成数据地址'
     文件路径=str(路径(__file__).parent/'静态资产'/文件名)
     with open(文件路径,'rb') as 句柄:
@@ -29,14 +30,14 @@ class 插图规格:
     深地址:str=''
     附加类:str|None=None
 
-    def 合类名(自身):
+    def 合类名(自身)->str:
         '基础类加附加类'
         if 自身.附加类 is None:
             return 'illustration'
         return 'illustration '+自身.附加类
 
 
-def 读插图规格(属性):
+def 读插图规格(属性:dict)->插图规格:
     '''外部份额只在这里读一次。
     属性不是 dict 时抛 TypeError。
     src、darkSrc 缺席或 None 时是空串。
@@ -60,12 +61,12 @@ def 读插图规格(属性):
 
 class 上手引导插图(元素):
     '浅色图和深色图叠在一起，由主题选择器决定显示哪张'
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只把份额收成规格，不建节点'
         自身.规格=读插图规格(属性)
         super().__init__({})
 
-    def 构建(自身):
+    def 构建(自身)->元素:
         '两张图都在描述里，地址换了整棵跟着换'
         规格=自身.规格
         return div({

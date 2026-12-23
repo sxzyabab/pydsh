@@ -1,4 +1,5 @@
 '服务持有的一次性浏览器登录邀请'
+from __future__ import annotations
 import hashlib
 import hmac
 import secrets
@@ -19,7 +20,7 @@ class 登录票据仓:
         '空仓'
         自身.票=None
 
-    def 创建(自身,根地址,寿命毫秒):
+    def 创建(自身,根地址:str,寿命毫秒:int)->dict:
         '换成新随机凭据。返回唯一带明文的响应'
         令牌=编码base64url(secrets.token_bytes(32))
         标识=str(uuid.uuid4())
@@ -33,7 +34,7 @@ class 登录票据仓:
         自身.票={'kind':'pending','id':标识,'expiresAt':过期于,'digest':摘要(令牌.encode('utf-8')).digest()}
         return {'id':标识,'url':链接,'lifetimeMs':寿命毫秒}
 
-    def 状态(自身,标识):
+    def 状态(自身,标识:str|None)->str:
         '不泄露凭据。无标识为 none；被替换为 replaced'
         if 标识 is None:
             return 'none'
@@ -43,14 +44,14 @@ class 登录票据仓:
             return 'replaced'
         return 票['kind']
 
-    def 取消(自身,标识):
+    def 取消(自身,标识:str):
         '只取消点名的待用票；过期票不能取消替换票'
         自身._过期()
         票=自身.票
         if 票 is not None and 票['id']==标识 and 票['kind']=='pending':
             自身.票={'kind':'cancelled','id':标识,'expiresAt':票['expiresAt']}
 
-    def 消费(自身,令牌):
+    def 消费(自身,令牌:str)->bool:
         '原子校验并消费。成功一次后不可再用'
         自身._过期()
         票=自身.票

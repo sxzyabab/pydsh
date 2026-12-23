@@ -1,10 +1,12 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import re
 import threading
 from threading import Thread as 线程
 
 __all__=['目录节点']
 
-def _等(线):
+def _等(线:线程|None):
     '等这条线程结束。当前线程不自己等自己'
     if 线 is None or 线 is threading.current_thread():
         return
@@ -12,8 +14,8 @@ def _等(线):
 
 class 目录节点:
     '文件面板里一个展开目录的监视与读取'
-    def __init__(自身,路径,加载,监视,失败,寿命,还原=None):
-        '路径是绝对路径。寿命结束或关闭都会停掉这一支'
+    def __init__(自身,路径:str,加载:可调用,监视:可调用,失败:可调用,还原:object=None):
+        '路径是绝对路径。关闭会停掉这一支'
         自身.路径=路径
         自身.加载=加载
         自身.监视=监视
@@ -26,14 +28,14 @@ class 目录节点:
         自身.自动=True
         自身.还原=list(还原 or ())
 
-    def 打开(自身):
+    def 打开(自身)->目录节点:
         '开始观察。准备好之后会做第一次列举'
         if 自身.任务 is None:
             自身.任务=线程(target=自身.跟随,daemon=True)
             自身.任务.start()
         return 自身
 
-    def 查找(自身,路径):
+    def 查找(自身,路径:str)->目录节点|None:
         '在这一支里找仍打开的目录。没有则 None'
         if 路径==自身.路径:
             return 自身
@@ -43,29 +45,29 @@ class 目录节点:
                 return 命中
         return None
 
-    def 设展开(自身,展开表):
+    def 设展开(自身,展开表:list|tuple):
         '更新还没列完的目录要恢复的展开表'
         自身.还原=list(展开表)
         for 子 in 自身.子节点.values():
             子.设展开(展开表)
 
-    def 展开(自身,路径,还原=None):
+    def 展开(自身,路径:str,还原:object=None)->目录节点:
         '打开一个直接子目录'
         子=自身.子节点.get(路径)
         if 子 is None:
-            子=目录节点(路径,自身.加载,自身.监视,自身.失败,None,还原 or ())
+            子=目录节点(路径,自身.加载,自身.监视,自身.失败,还原 or ())
             子.自动=自身.自动
             自身.子节点[路径]=子
         return 子.打开()
 
-    def 折叠(自身,路径):
+    def 折叠(自身,路径:str):
         '去掉子目录，并等它的读取和监视结束'
         自身.还原=[项 for 项 in 自身.还原 if 项!=路径 and not 项.startswith(路径+'/')]
         子=自身.子节点.pop(路径,None)
         if 子 is not None:
             子.关闭()
 
-    def 设自动(自身,启用):
+    def 设自动(自身,启用:bool):
         '改这一支是否自动重读。不结束监视'
         自身.自动=启用
         if 启用 and 自身.脏:
@@ -73,7 +75,7 @@ class 目录节点:
         for 子 in list(自身.子节点.values()):
             子.设自动(启用)
 
-    def 刷新(自身):
+    def 刷新(自身)->线程:
         '排一次重读。已经在读就并进同一次'
         自身.脏=True
         if 自身.在读 is None:
@@ -81,10 +83,10 @@ class 目录节点:
             自身.在读.start()
         return 自身.在读
 
-    def 刷新树(自身):
+    def 刷新树(自身)->线程:
         '重读这一级，再重读仍打开的下级'
         线=自身.刷新()
-        def 随后(本线=线):
+        def 随后(本线:线程=线):
             '本级列完再列仍打开的子目录'
             _等(本线)
             for 子 in list(自身.子节点.values()):
@@ -103,7 +105,7 @@ class 目录节点:
     def 跟随(自身):
         '跟着监视。有变化就重读。不支持监视时仍做第一次列举'
         try:
-            for _事件 in 自身.监视(自身.路径,None):
+            for _事件 in 自身.监视(自身.路径):
                 自身.脏=True
                 if not 自身.已初始化 or 自身.自动:
                     自身.刷新()
@@ -120,7 +122,7 @@ class 目录节点:
         try:
             while True:
                 自身.脏=False
-                层级=自身.加载(自身.路径,None)
+                层级=自身.加载(自身.路径)
                 if 层级 is None:
                     return
                 自身.已初始化=True

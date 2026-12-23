@@ -1,21 +1,22 @@
 '累积的源文本和高亮。字节内容不画'
+from __future__ import annotations
 from pywebbridge.元素 import div
 from ....工具.工作区路径 import 解析文件地址
 from ...ui_基础界面组件 import 代码块
 from ...ui_基础界面组件 import 组件
-from ...ui_基础界面组件 import 路径语言
+from ...ui_基础界面组件 import 文本度量工具
 from ..代码.样式_代码体 import 样式模块,所有样式
 
 __all__=['代码体','样式模块','所有样式']
 
 
-def 代码份额(属性,文件):
+def 代码份额(属性:dict,文件:dict)->dict:
     '交给代码块的那一份'
     内容=属性['content']
     return {
         'class':'code',
         'code':内容['text'],
-        'lang':路径语言(文件['path']),
+        'lang':文本度量工具.路径语言(文件['path']),
         'streaming':not 内容.get('eof'),
         'wrap':属性.get('wrap'),
         'lineNumbers':True,
@@ -33,7 +34,7 @@ class 代码体(组件):
     '累积的源文本和高亮。字节内容不画'
     __样式表__=所有样式
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '文本交付时才有代码块'
         内容=自身.属性.get('content')
         if 内容 is None or 内容.get('kind')!='text':
@@ -43,7 +44,7 @@ class 代码体(组件):
             raise ValueError('ui-sidebar-documentpreview: not a file address "'+str(自身.属性['resourceAddress'])+'"')
         return (('块',代码块,代码份额(自身.属性,文件)),)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '外壳类与换行标记，里面只有代码块的坑'
         内容=自身.属性.get('content')
         换行=自身.属性.get('wrap')

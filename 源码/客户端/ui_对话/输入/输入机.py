@@ -1,20 +1,26 @@
 '每个会话的提交平面。事件进去，效果出来'
+from __future__ import annotations
 import re
 from ..异常 import 对话错误
 __all__=['提交机']
 
-def 令牌之后(草稿,令牌):
-    '从提交时的草稿里拿掉已认领的命令令牌'
-    文=草稿.lstrip()
-    if 文.startswith(令牌):
-        return 文[len(令牌):]
-    基=令牌.rstrip()
-    if 文.startswith(基):
-        余=文[len(基):]
-        if 余[:1].isspace():
-            return 余[1:]
-        return 余
-    return ''
+class 草稿令牌工具:
+    '从提交时的草稿里剥掉已认领的命令令牌'
+
+    @staticmethod
+    def 令牌之后(草稿:str,令牌:str)->str:
+        '认领的令牌在文首就切掉，连同一个分隔空白'
+        文=草稿.lstrip()
+        if 文.startswith(令牌):
+            return 文[len(令牌):]
+        基=令牌.rstrip()
+        if 文.startswith(基):
+            余=文[len(基):]
+            if 余[:1].isspace():
+                return 余[1:]
+            return 余
+        return ''
+
 
 class 提交机:
     '阶段、认领和在途尝试'
@@ -26,7 +32,7 @@ class 提交机:
         自身.在途=None
         自身.脱离={}
 
-    def 状态(自身):
+    def 状态(自身)->dict:
         '只读的提交平面'
         出={'phase':自身.阶段}
         if 自身.认领 is not None:
@@ -38,7 +44,7 @@ class 提交机:
             出['claim']=认领
         return 出
 
-    def 派发(自身,事件):
+    def 派发(自身,事件:dict)->list:
         '喂进一条事件，按顺序返回效果'
         类型=事件['type']
         if 类型=='draft-changed':
@@ -61,7 +67,7 @@ class 提交机:
             return 自身.释放()
         raise 对话错误('unreachable input event: '+str(事件))
 
-    def 跟随命令(自身,命令):
+    def 跟随命令(自身,命令:dict|None)->list:
         '忙碌阶段不跟。没有命令就是普通，有命令就是已认领'
         if 自身.阶段!='plain' and 自身.阶段!='claimed':
             return []
@@ -69,7 +75,7 @@ class 提交机:
         自身.阶段='plain' if 命令 is None else 'claimed'
         return []
 
-    def 铸造尝试(自身,方式,草稿,提交=None):
+    def 铸造尝试(自身,方式:str,草稿:str,提交:object=None)->dict:
         '造一次尝试'
         自身.序号+=1
         尝试={'seq':自身.序号,'signal':None,'draftSnapshot':草稿,'mode':方式}
@@ -77,13 +83,13 @@ class 提交机:
             尝试['submission']=提交
         return {'attempt':尝试}
 
-    def 开始尝试(自身,方式,草稿,提交=None):
+    def 开始尝试(自身,方式:str,草稿:str,提交:object=None)->dict:
         '冻结的命令或裁决尝试'
         飞行=自身.铸造尝试(方式,草稿,提交)
         自身.在途=飞行
         return 飞行['attempt']
 
-    def 开始脱离(自身,方式,草稿,提交=None):
+    def 开始脱离(自身,方式:str,草稿:str,提交:object=None)->dict:
         '普通发送离开编辑器，阶段回到普通'
         飞行=自身.铸造尝试(方式,草稿,提交)
         自身.脱离[飞行['attempt']['seq']]=True
@@ -91,21 +97,21 @@ class 提交机:
         自身.阶段='plain'
         return 飞行['attempt']
 
-    def 脱离效果(自身,尝试):
+    def 脱离效果(自身,尝试:dict)->list:
         '默认汇和提交草稿'
         return [
             {'type':'default-sink','attempt':尝试,'draft':尝试['draftSnapshot'],'mode':尝试['mode']},
             {'type':'commit-draft','retainSuffixOf':尝试['draftSnapshot']},
         ]
 
-    def 回车(自身,方式,草稿,提交=None):
+    def 回车(自身,方式:str,草稿:str,提交:object=None)->list:
         '已认领走提交，斜杠行走裁决，其余脱离发送'
         if 自身.阶段 in ('adjudicating','submitting'):
             return []
         if 自身.阶段=='claimed' and 自身.认领 is not None:
             尝试=自身.开始尝试(方式,草稿,提交)
             自身.阶段='submitting'
-            return [{'type':'begin-submit','attempt':尝试,'claim':自身.认领,'args':令牌之后(草稿,自身.认领['token'])}]
+            return [{'type':'begin-submit','attempt':尝试,'claim':自身.认领,'args':草稿令牌工具.令牌之后(草稿,自身.认领['token'])}]
         修剪=草稿.strip()
         if 修剪=='':
             return []
@@ -115,7 +121,7 @@ class 提交机:
             return [{'type':'adjudicate','attempt':尝试,'draft':草稿}]
         return 自身.脱离效果(自身.开始脱离(方式,草稿,提交))
 
-    def 已裁决(自身,尝试,结局):
+    def 已裁决(自身,尝试:dict,结局:object)->list:
         '认领就进入提交。未处理则按普通发送脱离'
         飞行=自身.在途
         if 自身.阶段!='adjudicating' or 飞行 is None or 飞行['attempt']['seq']!=尝试['seq']:
@@ -123,7 +129,7 @@ class 提交机:
         if 结局 is not None and 结局!='handled' and 'claim' in 结局:
             自身.认领=结局['claim']
             自身.阶段='submitting'
-            return [{'type':'begin-submit','attempt':尝试,'claim':结局['claim'],'args':令牌之后(尝试['draftSnapshot'],结局['claim']['token'])}]
+            return [{'type':'begin-submit','attempt':尝试,'claim':结局['claim'],'args':草稿令牌工具.令牌之后(尝试['draftSnapshot'],结局['claim']['token'])}]
         自身.在途=None
         自身.阶段='plain'
         if 结局 is not None:
@@ -131,7 +137,7 @@ class 提交机:
         自身.脱离[尝试['seq']]=True
         return 自身.脱离效果(尝试)
 
-    def 裁决失败(自身,尝试,消息):
+    def 裁决失败(自身,尝试:dict,消息:str)->list:
         '回到普通并给出错误通知'
         if 自身.阶段!='adjudicating' or 自身.在途 is None or 自身.在途['attempt']['seq']!=尝试['seq']:
             return []
@@ -139,7 +145,7 @@ class 提交机:
         自身.阶段='plain'
         return [{'type':'notice','level':'error','text':消息}]
 
-    def 提交落定(自身,事件):
+    def 提交落定(自身,事件:dict)->list:
         '成功就清空认领。失败则重新跟随前导命令'
         飞行=自身.在途
         if 自身.阶段!='submitting' or 飞行 is None or 飞行['attempt']['seq']!=事件['attempt']['seq']:
@@ -162,7 +168,7 @@ class 提交机:
             return []
         return [{'type':'notice','level':'error','text':文}]
 
-    def 汇落定(自身,事件):
+    def 汇落定(自身,事件:dict)->list:
         '一次普通发送独立落定'
         if 事件['attempt']['seq'] not in 自身.脱离:
             return []
@@ -175,14 +181,14 @@ class 提交机:
         级别='info' if 事件.get('ok') and (not isinstance(事件.get('outcome'),dict) or 事件['outcome'].get('kind')!='error') else 'error'
         return [{'type':'notice','level':级别,'text':文}]
 
-    def 发送已提交(自身):
+    def 发送已提交(自身)->list:
         '只接受附件的发送没有要留下的后缀'
         if 自身.阶段!='plain':
             return []
         自身.认领=None
         return [{'type':'commit-draft','retainSuffixOf':None}]
 
-    def 释放(自身):
+    def 释放(自身)->list:
         '放下在途和已脱离的尝试'
         自身.在途=None
         自身.脱离.clear()

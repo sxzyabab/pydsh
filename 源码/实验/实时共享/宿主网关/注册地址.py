@@ -1,10 +1,11 @@
 '一份分享注册时带上的握手网址。缺的可选字段就不发，让旧中继读成更窄的分享'
+from __future__ import annotations
 from urllib.parse import urlencode
 from ...liveshare协议 import 协议版本,能力
 from ..宿主.隧道与中继.中继地址 import 拆分中继端点
 __all__=['注册网址']
 
-def 注册网址(规格):
+def 注册网址(规格:dict)->str:
     '带上本构建读帧的版本和额外能力'
     #https 换成 wss，http 换成 ws
     端点=拆分中继端点(规格['relay'])

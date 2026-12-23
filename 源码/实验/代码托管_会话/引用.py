@@ -1,6 +1,6 @@
 '保留 shell 引号和命令分隔符，读出 GitHub CLI 点名的变更请求'
+from __future__ import annotations
 import re
-from ...基础设施.通用工具 import 最大安全整数
 
 __all__=['解析gh引用']
 
@@ -21,7 +21,7 @@ __all__=['解析gh引用']
 宿主规则=re.compile(r'^[a-z\d.-]+(?::\d+)?$',re.IGNORECASE|re.ASCII)
 引用转义=re.compile(r"""([A-Za-z]:)?([#!"$&'()*,:;<=>?@\[\\\]^`{|}])""")
 
-def 解析gh引用(命令):
+def 解析gh引用(命令:object)->list:
     """按命令顺序读出显式网址，或带 --repo/-R 的编号。
     展开、多行、替换和不支持的选项排除。未写明宿主的仓库只在单条简单命令上可查"""
     if not isinstance(命令,str) or 动态规则.search(命令) or 引号完整.fullmatch(命令) is None:
@@ -61,7 +61,7 @@ def 解析gh引用(命令):
     刷出()
     return 引用表
 
-def 含复合命令(记号):
+def 含复合命令(记号:list)->bool:
     '&&、||、;、&，以及不是接到 head、tail、cat 的管道，都会改掉后续命令的环境'
     下标=0
     while 下标<len(记号):
@@ -77,7 +77,7 @@ def 含复合命令(记号):
         下标+=1
     return False
 
-def 引用于(命令词,允许查找):
+def 引用于(命令词:list,允许查找:bool)->dict|None:
     '从一条简单命令读出网址或只读查找命令。不是 gh pr view/edit/checkout 时返回 None'
     #先剥掉 env 赋值，不是 gh 就没有引用
     环境=[]
@@ -127,8 +127,6 @@ def 引用于(命令词,允许查找):
         编号=int(选择器)
     except ValueError:
         return None
-    if 编号>最大安全整数:
-        return None
     仓库名=re.sub(r'^https?://','',仓库,count=1,flags=re.IGNORECASE)
     if 仓库名.endswith('.git'):
         仓库名=仓库名[:-4]
@@ -149,7 +147,7 @@ def 引用于(命令词,允许查找):
         查找=引用壳(['env',*环境,'gh','pr','view',选择器,'--repo',仓库,'--json','url'])
     return {'url':None,'lookup':查找}
 
-def 引用壳(命令词列表):
+def 引用壳(命令词列表:list)->str:
     '按 shell-quote 的规则给查找命令加引号'
     结果=[]
     for 命令词 in 命令词列表:
@@ -161,12 +159,12 @@ def 引用壳(命令词列表):
             结果.append(引用转义.sub(_转义特殊,命令词))
     return ' '.join(结果)
 
-def _转义特殊(匹配):
+def _转义特殊(匹配:object)->str:
     '盘符原样留下，其余特殊字符前加反斜杠'
     盘符=匹配.group(1) or ''
     return 盘符+'\\'+匹配.group(2)
 
-def 拆壳词(命令):
+def 拆壳词(命令:str)->list:
     '拆成词和运算符。未加引号的 $ 展开直接拒绝'
     长度=len(命令)
     下标=0
@@ -189,14 +187,14 @@ def 拆壳词(命令):
             记号.append(读出词)
     return 记号
 
-def 运算符起于(命令,下标):
+def 运算符起于(命令:str,下标:int)->str|None:
     '当前位置若是运算符则返回它'
     for 运算符 in 运算符表:
         if 命令.startswith(运算符,下标):
             return 运算符
     return None
 
-def 读取词(命令,下标):
+def 读取词(命令:str,下标:int)->tuple:
     '读一个词。单引号按字面，双引号里的 $ 仍算展开'
     #空白和运算符结束这个词
     长度=len(命令)

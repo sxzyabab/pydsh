@@ -1,10 +1,10 @@
 'SQLite 会话持久化：事件按段存进一个数据库，读写全部走标准库 sqlite3'
+from __future__ import annotations
 import os
 import sqlite3
 import threading
 from dataclasses import dataclass as 数据类
 from ...内核.会话 import 会话格式版本
-from ...基础设施.通用工具 import 最大安全整数
 from ..会话持久化 import (
     持久化错误,
     会话持久化未找到错误,
@@ -13,10 +13,9 @@ from ..会话持久化 import (
     会话持久化损坏错误,
 )
 from ..会话持久化 import 会话持久化,默认冷读缓存容量,默认写批最大延迟毫秒,持久化协调器,写批延迟上限毫秒
-from ..会话持久化 import 断言已存标识,断言版本,校验已存事件
 from ..会话持久化_jsonl import 租约文件名,会话写租约
-from ..会话持久化_jsonl import 会话已有写主错误,会话文件错误
-from ..会话持久化_jsonl import 会话目录
+from ..会话持久化_jsonl import 会话已有写主错误
+from ..会话持久化_jsonl import 产物路径工具
 
 __all__=['包名','配置','sqlite持久化配置','数据库格式版本']
 
@@ -69,29 +68,37 @@ class sqlite持久化配置:
 
 class sqlite持久化配置模式:
     '数据库路径必填。旧根用于读老会话，缺省与数据库同目录'
-    def 校验数据(自身,数据=None):
+    def 校验数据(自身,数据:dict|None=None)->sqlite持久化配置:
         '缺数据库路径就拒绝加载。后面的协调器不再核同一组数'
         if 数据 is None:
             数据={}
         if type(数据) is not dict:
             raise 持久化错误('session-persistence-sqlite: 配置必须是对象')
-        路径=数据.get('path')
+        if 'path' not in 数据:
+            raise 持久化错误('session-persistence-sqlite: path 必填')
+        路径=数据['path']
         if type(路径) is not str or 路径.strip()=='':
             raise 持久化错误('session-persistence-sqlite: path 必填')
-        旧根=数据.get('legacyRoot')
+        旧根=None
+        if 'legacyRoot' in 数据:
+            旧根=数据['legacyRoot']
         if 旧根 is None:
             旧根=os.path.dirname(os.path.abspath(路径))
         if type(旧根) is not str or 旧根.strip()=='':
             raise 持久化错误('session-persistence-sqlite: legacyRoot 必须是字符串')
-        每帧=数据.get('frameEvents',默认每帧事件数)
-        if isinstance(每帧,bool) or type(每帧) is not int or 每帧<1 or 每帧>最大安全整数:
-            raise 持久化错误('session-persistence-sqlite: frameEvents 必须是正安全整数')
-        冷读容量=数据.get('preparedSessionCacheSize',默认冷读缓存容量)
-        if 冷读容量 is None:
-            冷读容量=默认冷读缓存容量
-        if isinstance(冷读容量,bool) or type(冷读容量) is not int or 冷读容量<1 or 冷读容量>最大安全整数:
-            raise 持久化错误('session-persistence-sqlite: preparedSessionCacheSize 必须是正安全整数')
-        延迟=数据.get('writeBatchMaxDelayMs',默认写批最大延迟毫秒)
+        每帧=默认每帧事件数
+        if 'frameEvents' in 数据:
+            每帧=数据['frameEvents']
+        if isinstance(每帧,bool) or type(每帧) is not int or 每帧<1:
+            raise 持久化错误('session-persistence-sqlite: frameEvents 必须是正整数')
+        冷读容量=默认冷读缓存容量
+        if 'preparedSessionCacheSize' in 数据 and 数据['preparedSessionCacheSize'] is not None:
+            冷读容量=数据['preparedSessionCacheSize']
+        if isinstance(冷读容量,bool) or type(冷读容量) is not int or 冷读容量<1:
+            raise 持久化错误('session-persistence-sqlite: preparedSessionCacheSize 必须是正整数')
+        延迟=默认写批最大延迟毫秒
+        if 'writeBatchMaxDelayMs' in 数据 and 数据['writeBatchMaxDelayMs'] is not None:
+            延迟=数据['writeBatchMaxDelayMs']
         if 延迟 is None:
             延迟=默认写批最大延迟毫秒
         if isinstance(延迟,bool) or type(延迟) is not int or 延迟<1 or 延迟>写批延迟上限毫秒:

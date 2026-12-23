@@ -1,18 +1,20 @@
+from __future__ import annotations
+
 __all__=['校验波形']
 
-def 读取无符号32(数据,偏移):
+def 读取无符号32(数据:bytes,偏移:int)->int:
     '小端 4 字节'
     return int.from_bytes(数据[偏移:偏移+4],'little')
 
-def 读取无符号16(数据,偏移):
+def 读取无符号16(数据:bytes,偏移:int)->int:
     '小端 2 字节'
     return int.from_bytes(数据[偏移:偏移+2],'little')
 
-def 读取ascii(数据,起,止):
+def 读取ascii(数据:bytes,起:int,止:int)->str:
     '固定区间 ASCII'
     return bytes(数据[起:止]).decode('ascii')
 
-def 校验波形(音频,最长秒):
+def 校验波形(音频:object,最长秒:int|float)->float:
     '读规范 16 kHz 单声道 PCM16 WAV，长度不一致则拒绝'
     数据=bytes(音频)
     if (

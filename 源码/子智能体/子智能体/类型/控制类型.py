@@ -1,55 +1,73 @@
-'客户端安全的完整后代行与浏览器续跑请求、回执、失败形状'
-from typing import Literal,NotRequired,TypedDict
+'浏览器面控制载荷：提示请求与回执。进程内只传这些对象，线协议字典只在从原始与转字典出现'
+from __future__ import annotations
+from dataclasses import dataclass as 数据类
 
 __all__=[
-    '子智能体名录行','子智能体列举条目','子智能体地址',
-    '子智能体提示请求','子智能体提示回执','子智能体打断回执',
+    '子智能体地址','子智能体提示请求','子智能体提示回执','子智能体打断回执',
 ]
 
-class 子智能体名录行(TypedDict):
-    '完整后代列举共用的子体字段'
-    id:str
-    activity:Literal['running','inactive']
-    mode:Literal['one-shot','continuable','external']
-    label:NotRequired[str]
 
-class 子智能体子体列举行(TypedDict):
-    '一条完整后代的子体行'
-    kind:Literal['child']
-    id:str
-    activity:Literal['running','inactive']
-    mode:Literal['one-shot','continuable','external']
-    label:NotRequired[str]
-    hasChildren:bool
-
-class 子智能体诊断列举行(TypedDict):
-    '一条完整后代的诊断行'
-    kind:Literal['diagnostic']
-    id:str
-    reason:Literal['corrupt','unsupported','unavailable']
-
-子智能体列举条目=子智能体子体列举行|子智能体诊断列举行
-
-class 子智能体地址(TypedDict):
+@数据类(frozen=True)
+class 子智能体地址:
     '耐久父/子浏览地址'
-    parentSessionId:str
-    childSessionId:str
-    mode:Literal['one-shot','continuable','unknown']
+    父会话标识:str
+    子会话标识:str
+    模式:str
 
-class 子智能体提示请求(TypedDict):
+    def 转字典(自身)->dict:
+        '写成线协议地址'
+        return {
+            'parentSessionId':自身.父会话标识,
+            'childSessionId':自身.子会话标识,
+            'mode':自身.模式,
+        }
+
+    @classmethod
+    def 从原始(类,数据:dict)->子智能体地址:
+        '从线协议地址读出'
+        return 类(数据['parentSessionId'],数据['childSessionId'],数据['mode'])
+
+
+@数据类(frozen=True)
+class 子智能体提示请求:
     '发给可续运行直接子体的一条人类消息'
-    requestId:str
-    parentSessionId:str
-    childSessionId:str
-    mode:Literal['continuable']
-    delivery:Literal['queue','steer']
-    content:list
-    clientTimeZone:NotRequired[str]
+    请求标识:str
+    父会话标识:str
+    子会话标识:str
+    模式:str
+    投递:str
+    内容:tuple
+    客户端时区:str|None=None
 
-class 子智能体提示回执(TypedDict):
+    @classmethod
+    def 从原始(类,数据:dict)->子智能体提示请求:
+        '从线协议提示载荷读出。校验通过后才调用'
+        return 类(
+            数据['requestId'],
+            数据['parentSessionId'],
+            数据['childSessionId'],
+            数据['mode'],
+            数据['delivery'],
+            tuple(数据['content']),
+            数据['clientTimeZone'] if 'clientTimeZone' in 数据 else None,
+        )
+
+
+@数据类(frozen=True)
+class 子智能体提示回执:
     '收件箱接受后的消息身份'
-    messageId:str
+    消息标识:str
 
-class 子智能体打断回执(TypedDict):
+    def 转字典(自身)->dict:
+        '写成线协议回执'
+        return {'messageId':自身.消息标识}
+
+
+@数据类(frozen=True)
+class 子智能体打断回执:
     '打断请求已准入的统一回执'
-    accepted:Literal[True]
+    已接受:bool=True
+
+    def 转字典(自身)->dict:
+        '写成线协议回执'
+        return {'accepted':True}

@@ -1,8 +1,9 @@
+from __future__ import annotations
 from ...基础设施.通用工具 import 紧凑json编码
 
 __all__=['渲染资源结果']
 
-def 替换二进制(节点):
+def 替换二进制(节点:object)->object:
     '字符串 blob 换成长度说明，其余原样'
     if isinstance(节点,dict):
         结果={}
@@ -16,7 +17,7 @@ def 替换二进制(节点):
         return [替换二进制(列表项) for 列表项 in 节点]
     return 节点
 
-def 渲染资源结果(服务器,资源值):
+def 渲染资源结果(服务器:str,资源值:object)->list:
     '渲染资源 JSON，原始二进制只留给程序化调用方'
     渲染=紧凑json编码(替换二进制(资源值))
     return [{'type':'text','text':'MCP server: '+服务器+'\n'+渲染}]

@@ -1,27 +1,28 @@
 '按对象身份索引节点、分组、回合和步骤，以及它们的数据读取'
+from __future__ import annotations
 
 class 聊天对象索引:
     '每一份已发布的对象只登记一次，不留住被换掉的发布'
-    def __init__(自身,绑定):
+    def __init__(自身,绑定:object):
         '绑定是这个会话已有的对话读取'
         自身.绑定=绑定
         自身.身份={}#对象身份到引用
         自身.已索引=set()#已经扫过的发布身份
 
-    def 引用(自身,原值):
+    def 引用(自身,原值:object)->dict|None:
         '按原对象身份查找。换代后的旧身份只要还被拿着就能找到'
         自身.刷新()
         if 原值 is None or isinstance(原值,(str,int,float,bool)):
             return None
         return 自身.身份.get(id(原值))
 
-    def 对话(自身):
+    def 对话(自身)->object:
         '当前聊天快照。还没激活时没有'
         快照=自身.绑定.读快照()
         视图=快照.视图面
         return 视图.get('chat')
 
-    def 登记(自身,原值,引用):
+    def 登记(自身,原值:object,引用:dict):
         '只登记对象，并且同一身份不覆盖'
         if 原值 is None or isinstance(原值,(str,int,float,bool)):
             return
@@ -29,7 +30,7 @@ class 聊天对象索引:
         if 标识 not in 自身.身份:
             自身.身份[标识]=引用
 
-    def 位置(自身,原值,步骤号=None):
+    def 位置(自身,原值:object,步骤号:object=None):
         '登记回合或步骤，以及它们的 data'
         回合体=原值.get('turn') if isinstance(原值,dict) else None
         回合号=回合体.get('turn') if isinstance(回合体,dict) else 原值.get('turn') if isinstance(原值,dict) else None
@@ -39,7 +40,7 @@ class 聊天对象索引:
         else:
             身份文本=str(回合号)+'/'+str(步骤号)
             种类='step'
-        def 读取():
+        def 读取()->object:
             '再读当前时间线上的这一份'
             聊天=自身.对话()
             时间线=聊天.get('timeline') if isinstance(聊天,dict) else None
@@ -70,7 +71,7 @@ class 聊天对象索引:
         自身.登记(原值,{'id':种类+':'+身份文本,'kind':种类,'identity':身份文本,'target':坐标,'read':读取})
         数据=原值.get('data') if isinstance(原值,dict) else None
         数据种类='turnData' if 步骤号 is None else 'stepData'
-        def 读数据():
+        def 读数据()->object:
             '再读当前 data'
             当前=读取()
             if not isinstance(当前,dict):
@@ -99,7 +100,7 @@ class 聊天对象索引:
                 坐标={'nodeKey':条目键}
                 if 回合 is not None:
                     坐标['turn']=回合
-                def 读节点(节点键=条目键):
+                def 读节点(节点键:object=条目键)->object:
                     '再读这个键的当前节点'
                     当前=自身.对话()
                     节点仓库=None if not isinstance(当前,dict) else 当前.get('nodes')
@@ -107,7 +108,7 @@ class 聊天对象索引:
                         return None
                     return 节点仓库.get(节点键)
                 自身.登记(一项,{'id':'node:'+str(条目键),'kind':'node','identity':条目键,'target':dict(坐标),'read':读节点})
-                def 读数据(节点键=条目键):
+                def 读数据(节点键:object=条目键)->object:
                     '再读这个节点的 data'
                     当前聊天=自身.对话()
                     节点仓库=None if not isinstance(当前聊天,dict) else 当前聊天.get('nodes')
@@ -144,7 +145,7 @@ class 聊天对象索引:
                 continue
             自身.已索引.add(id(组快照))
             坐标={'groupKey':分组键}
-            def 读组(组键=分组键):
+            def 读组(组键:object=分组键)->object:
                 '再读这一组'
                 当前快照=自身.绑定.读快照()
                 当前视图=当前快照.视图面
@@ -153,7 +154,7 @@ class 聊天对象索引:
                     return None
                 return 当前分组.组(组键)
             自身.登记(组快照,{'id':'group:'+str(分组键),'kind':'group','identity':分组键,'target':坐标,'read':读组})
-            def 读组数据(组键=分组键):
+            def 读组数据(组键:object=分组键)->object:
                 '再读分组 data'
                 当前快照=自身.绑定.读快照()
                 当前视图=当前快照.视图面
@@ -170,7 +171,7 @@ class 聊天对象索引:
                 成员坐标={'nodeKey':节点键}
                 if 成员.get('groupPart') is not None:
                     成员坐标['groupPart']=成员.get('groupPart')
-                def 读成员(成员键=节点键):
+                def 读成员(成员键:object=节点键)->object:
                     '再读成员节点'
                     当前=自身.对话()
                     节点仓库=None if not isinstance(当前,dict) else 当前.get('nodes')

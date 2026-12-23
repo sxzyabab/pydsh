@@ -1,22 +1,24 @@
 '源码检出时准备原生可执行文件，已安装包则直接使用现成文件'
+from __future__ import annotations
 import hashlib,json,os,threading
-from ...工具.线程调度 import 排期
-from ...工具.原子写入 import 带文件锁
+from ...工具.线程调度 import 线程调度器
+from ...工具.原子写入 import 写锁工具
+from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
 __all__=['原生架构','本机原生架构','原生可执行路径','是否源码包','构建原生可执行文件','准备原生可执行文件']
 
 原生架构=str#arm64 或 x64
 
-def 本机原生架构(平台,架构):
+def 本机原生架构(平台:str,架构:str)->str:
     '只接受 darwin 上的 arm64 与 x64'
     if 平台!='darwin' or (架构!='arm64' and 架构!='x64'):
         raise RuntimeError('计算机操作目前需要 Apple 芯片或 Intel 上的 macOS。Windows 支持仍在开发中')
     return 架构
 
-def 原生可执行路径(包根,架构):
+def 原生可执行路径(包根:str,架构:str)->str:
     '这个包拥有的平台可执行文件'
     return os.path.join(包根,'native','bin','darwin-'+架构,'dsh-cua-native')
 
-def 判断源码包(包根):
+def 判断源码包(包根:str)->bool:
     '仓库根的包名必须是 @deepseek-ai/dsh-root，且包路径落在 experimental/cua-macos'
     绝对=os.path.abspath(包根)
     根=os.path.abspath(os.path.join(绝对,'..','..','..'))#仓库根
@@ -32,11 +34,11 @@ def 判断源码包(包根):
         return False
     return isinstance(清单,dict) and 清单.get('name')=='@deepseek-ai/dsh-root'
 
-def 是否源码包(包根):
+def 是否源码包(包根:str)->bool:
     '源码包才构建，已安装包直接使用现成文件'
     return 判断源码包(包根)
 
-def 原子写字节(文件名,内容,权限):
+def 原子写字节(文件名:str,内容:bytes,权限:int):
     '用独占临时文件替换目标。内容是字节'
     父目录=os.path.dirname(文件名) or '.'
     os.makedirs(父目录,exist_ok=True)
@@ -64,7 +66,7 @@ def 原子写字节(文件名,内容,权限):
             except OSError:#可能已经没了
                 pass
 
-def 读取现存字节(路径):
+def 读取现存字节(路径:str)->bytes|None:
     '没有文件时返回空。其他错误原样抛出'
     try:
         文件=open(路径,'rb')
@@ -75,7 +77,7 @@ def 读取现存字节(路径):
     except FileNotFoundError:
         return None
 
-def 可执行(路径):
+def 可执行(路径:str)->str:
     '文件必须存在并且可执行'
     描述符=os.open(路径,os.O_RDONLY)#不存在会抛
     os.close(描述符)
@@ -83,7 +85,7 @@ def 可执行(路径):
         raise PermissionError('计算机操作的原生可执行文件没有执行权限')#不把路径写进说明
     return 路径
 
-def 编译原生(规格,可执行):
+def 编译原生(规格:dict,可执行:str)->str:
     '调用 swift build，并把产物按内容摘要留一份不可变副本。墙钟到点只记下超时，等进程自己结束后抛超时'
     原生根=os.path.join(规格['packageRoot'],'native')
     暂存=os.path.join(原生根,'.build','runtime-'+规格['architecture'])
@@ -97,30 +99,30 @@ def 编译原生(规格,可执行):
             return
         if 超时了 is None:
             超时了=TimeoutError('The operation was aborted due to timeout')
-    定时=排期(规格['timeoutMs'],到期)
+    定时=线程调度器.排期(规格['timeoutMs'],到期)
 
     #进程写出退出事实之后才抛墙钟超时，并等到整棵进程树结束
     try:
-        句柄=规格['subprocess'].启动({
-            'argv':['/usr/bin/xcrun','swift','build','--package-path',原生根,'--scratch-path',暂存,'--configuration','release','--product','dsh-cua-native','--arch',架构],
-            'cwd':规格['packageRoot'],
-            'graceMs':规格['graceMs'],
-            'stdio':{'stdin':'ignore','stdout':{'maxBytes':65536},'stderr':{'maxBytes':65536}},
-        })
+        句柄=规格['subprocess'].启动(启动规格(
+            ('/usr/bin/xcrun','swift','build','--package-path',原生根,'--scratch-path',暂存,'--configuration','release','--product','dsh-cua-native','--arch',架构),
+            规格['packageRoot'],
+            三路输入输出('ignore',收集模式(65536),收集模式(65536)),
+            规格['graceMs'],
+        ))
         try:
-            句柄.done.wait()
+            句柄.完成.wait()
             结局=句柄.退出事实[0]
             已收尾=True
             if 超时了 is not None:
                 raise 超时了
-            if 结局['exitCode']!=0 or 结局['signal'] is not None:
+            if 结局.退出码!=0 or 结局.信号 is not None:
                 诊断=''
-                收集=句柄.collected if isinstance(句柄.collected,dict) else {}
-                for 输出路 in ('stdout','stderr'):
-                    读取器=收集.get(输出路)
-                    if 读取器 is not None:
-                        诊断+=读取器.自偏移读取(0).get('text') or ''
-                raise RuntimeError('计算机操作原生准备失败（'+str(结局['exitCode'])+'，'+str(结局['signal'])+'）：'+诊断)
+                if 句柄.收集 is not None:
+                    if 句柄.收集.标准输出 is not None:
+                        诊断+=句柄.收集.标准输出.自偏移读取(0).文本 or ''
+                    if 句柄.收集.标准错误 is not None:
+                        诊断+=句柄.收集.标准错误.自偏移读取(0).文本 or ''
+                raise RuntimeError('计算机操作原生准备失败（'+str(结局.退出码)+'，'+str(结局.信号)+'）：'+诊断)
         finally:
             句柄.等待退出()
 
@@ -143,24 +145,24 @@ def 编译原生(规格,可执行):
     finally:
         定时()
 
-def 可执行检查(路径):
+def 可执行检查(路径:str)->str:
     '确认留存文件可执行后返回它'
     return 可执行(路径)
 
-def 同步构建(规格):
+def 同步构建(规格:dict)->str:
     '在文件锁里编译。墙钟到点只记下超时，等构建进程自己结束'
     可执行=原生可执行路径(规格['packageRoot'],规格['architecture'])
     os.makedirs(os.path.dirname(可执行),exist_ok=True)
-    def 锁内():
+    def 锁内()->str:
         '拿到文件锁之后才编译'
         return 编译原生(规格,可执行)
-    return 带文件锁(可执行,锁内,{'waitMs':规格['timeoutMs']})#跨进程锁
+    return 写锁工具.带文件锁(可执行,锁内,{'waitMs':规格['timeoutMs']})#跨进程锁
 
-def 构建原生可执行文件(规格):
+def 构建原生可执行文件(规格:dict)->str:
     '编译并留下按内容寻址的运行副本'
     return 同步构建(规格)
 
-def 同步准备(规格):
+def 同步准备(规格:dict)->str:
     '源码包才构建'
     if 判断源码包(规格['packageRoot']):
         return 同步构建(规格)
@@ -168,6 +170,6 @@ def 同步准备(规格):
     可执行检查(可执行)
     return 可执行
 
-def 准备原生可执行文件(规格):
+def 准备原生可执行文件(规格:dict)->str:
     '源码包才构建，已安装包直接使用现成文件'
     return 同步准备(规格)

@@ -1,6 +1,12 @@
 'DeepSeek Search API：一次搜索一次直接请求，不另发模型请求'
+from __future__ import annotations
 import re
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from urllib.parse import urlparse as 解析网址
+from ..web import 搜索来源,搜索结果
+if 仅类型检查:
+    from ..web import 搜索请求
 from .传输 import (
     派发深度求索网页,
     有深度求索网页凭据,
@@ -26,7 +32,7 @@ __all__=[
 }
 
 
-def 可解析网址(文字):
+def 可解析网址(文字:object)->bool:
     '基址可解析则为真，须有协议和主机'
     if not isinstance(文字,str) or len(文字)==0:
         return False
@@ -34,12 +40,12 @@ def 可解析网址(文字):
     return len(结果.scheme)>0 and len(结果.netloc)>0
 
 
-def 是正整数(输入值):
+def 是正整数(输入值:object)->bool:
     '正整数请求上限。布尔不算'
     return (not isinstance(输入值,bool)) and isinstance(输入值,int) and 输入值>0
 
 
-def 有界问题(问题):
+def 有界问题(问题:object)->str|None:
     '空白收成单空格，只留前 128 个码位'
     if not isinstance(问题,str):
         折叠=''
@@ -50,7 +56,7 @@ def 有界问题(问题):
     return 折叠[:原问题最长]
 
 
-def 映射搜索响应(响应):
+def 映射搜索响应(响应:object)->搜索结果:
     '校验 Search API 响应，并投影成网页服务的来源'
     if not 是记录(响应) or not isinstance(响应.get('results'),list):
         raise 无效响应()
@@ -64,40 +70,39 @@ def 映射搜索响应(响应):
             raise 无效响应()
         if 条目.get('date') is not None and not isinstance(条目.get('date'),str):
             raise 无效响应()
-        来源={'url':条目['url']}
-        if len(条目['title'])>0:
-            来源['title']=条目['title']
-        if len(条目['snippet'])>0:
-            来源['snippet']=条目['snippet']
+        标题=条目['title'] if len(条目['title'])>0 else None
+        摘要=条目['snippet'] if len(条目['snippet'])>0 else None
+        总结=None
         if isinstance(条目.get('summary'),str) and len(条目['summary'])>0:
-            来源['summary']=条目['summary']
+            总结=条目['summary']
+        发布于=None
         if isinstance(条目.get('date'),str) and len(条目['date'])>0:
-            来源['publishedAt']=条目['date']
-        来源列表.append(来源)
-    return {'sources':来源列表,'truncated':False}
+            发布于=条目['date']
+        来源列表.append(搜索来源(条目['url'],标题,摘要,发布于,总结))
+    return 搜索结果(tuple(来源列表),False)
 
 
 class 深度求索搜索接口提供方:
     'DeepSeek Search API 提供方。重定向在联系目标前拒绝'
-    def __init__(自身,解析选项):
+    def __init__(自身,解析选项:可调用):
         '收下下一次搜索的选项'
         自身.解析选项=解析选项
-        自身.id=搜索接口提供方标识
+        自身.标识=搜索接口提供方标识
 
-    def 可用(自身):
+    def 可用(自身)->bool:
         '有凭据来源、基址可解析，且条数是正整数'
         选项=自身.解析选项()
         return 有深度求索网页凭据(选项) and 可解析网址(选项.get('baseURL')) and 是正整数(选项.get('count'))
 
-    def 搜索(自身,请求,信号=None):
+    def 搜索(自身,请求:搜索请求)->搜索结果:
         '按这一次的选项发一次搜索'
         选项=自身.解析选项()
         读取问题=选项.get('originalQuestion')
         问题=有界问题(None if 读取问题 is None else 读取问题())
         条数=选项['count']
-        请求上限=请求['maxResults'] if 'maxResults' in 请求 and 请求['maxResults'] is not None else 条数
+        请求上限=请求.最大结果数 if 请求.最大结果数 is not None else 条数
         体={
-            'query':请求['query'],
+            'query':请求.查询,
             'count':条数 if 条数<请求上限 else 请求上限,
             'need_content':False,
         }
@@ -109,4 +114,4 @@ class 深度求索搜索接口提供方:
             'body':体,
             'decode':映射搜索响应,
             'guidance':{'subject':'Search',**网页接口指引},
-        },信号)
+        })

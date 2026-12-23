@@ -1,7 +1,12 @@
 '由已提交 DSH 会话事件派生的标准 ACP 更新'
+from __future__ import annotations
 import json
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from .内容 import 助手块转ACP,出站文本,出站图像
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话,会话事件
 
 __all__=['助手更新列表','工具调用更新','工具结果更新']
 
@@ -42,9 +47,9 @@ class 用量更新体:
     令牌数:object
     容量:object
 
-def 编码更新体(更新):
+def 编码更新体(更新:object)->dict:
     '只在这里把更新写成 session/update 的参数体'
-    def 编码出站内容(内容):
+    def 编码出站内容(内容:object)->dict:
         '出站文本或图像写成线路块'
         if isinstance(内容,出站文本):
             return {'type':'text','text':内容.文本}
@@ -94,9 +99,9 @@ def 编码更新体(更新):
         }
     raise TypeError(type(更新).__name__)
 
-def 助手更新列表(上下文,会话,事件):
+def 助手更新列表(上下文:上下文,会话:会话,事件:会话事件)->list:
     '按块序转换一条已提交助手消息及其上下文用量'
-    数据=事件['data']
+    数据=事件.数据
     消息=数据['message']
     原始内容=消息['content'] if 'content' in 消息 else []
     更新=[]
@@ -120,13 +125,13 @@ def 助手更新列表(上下文,会话,事件):
     计量=上下文.获取服务('tokenMeter')
     if 容量 is None or 计量 is None:
         return 更新
-    令牌数=计量.测量(会话)['totalTokens']
+    令牌数=计量.测量(会话).合计令牌
     更新.append(编码更新体(用量更新体(令牌数,容量)))
     return 更新
 
-def 工具调用更新(事件):
+def 工具调用更新(事件:会话事件)->dict:
     '从耐久调用事实开始一次通用 ACP 工具生命周期'
-    数据=事件['data']
+    数据=事件.数据
     原始参数=数据['arguments']
     try:
         原始输入=json.loads(原始参数)
@@ -134,9 +139,9 @@ def 工具调用更新(事件):
         原始输入=原始参数
     return 编码更新体(工具调用更新体(数据['callId'],数据['name'],原始输入))
 
-def 工具结果更新(上下文,事件):
+def 工具结果更新(上下文:上下文,事件:会话事件)->dict:
     '用已提交的面向模型结果结束一次通用 ACP 工具生命周期'
-    消息=事件['data']['message']
+    消息=事件.数据['message']
     原始内容=消息['content'] if 'content' in 消息 and 消息['content'] else []
     内容=[]
     for 块 in 原始内容:

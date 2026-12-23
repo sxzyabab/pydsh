@@ -1,3 +1,6 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 import signal,time
 from threading import (
     Event as 同步事件,
@@ -6,14 +9,17 @@ from threading import (
 )
 from .异常 import 本地子进程错误
 from .命令活动 import 命令活动观测
+from ..子进程.类型 import 前台组,终端活动,退出事实 as 退出事实类
+if 仅类型检查:
+    from .命令活动 import 命令活动
 
 __all__=('贯通流','本地终端句柄','本地子进程错误')
 
-def 延迟(毫秒):
+def 延迟(毫秒:int|float):
     '阻塞睡指定毫秒'
     time.sleep(max(毫秒,0)/1000.0)
 
-def 信号名(编号):
+def 信号名(编号:object)->str|None:
     '把退出回调里的信号编号收成信号名；未死于信号则 None'
     if 编号 is None or 编号==0:
         return None
@@ -34,21 +40,21 @@ class 贯通流:
         自身.高水位=65536
         自身.缓冲字节=0
 
-    def 监听(自身,事件,回调):
+    def 监听(自身,事件:str,回调:可调用):
         '登记持续监听。事件名是 data/end/error/drain'
         if 事件 not in 自身.监听表:
             自身.监听表[事件]=[]
         自身.监听表[事件].append(回调)
 
-    def 一次(自身,事件,回调):
+    def 一次(自身,事件:str,回调:可调用):
         '只听一次，触发后自动摘掉'
-        def 包装(*位置参数):
+        def 包装(*位置参数:object):
             '触发后自摘再转发'
             自身.取消监听(事件,包装)
             回调(*位置参数)
         自身.监听(事件,包装)
 
-    def 取消监听(自身,事件,回调):
+    def 取消监听(自身,事件:str,回调:可调用):
         '摘掉一次监听；未挂过则忽略'
         if 事件 not in 自身.监听表:
             return
@@ -57,13 +63,13 @@ class 贯通流:
         except ValueError:
             return
 
-    def 派发(自身,事件,*位置参数):
+    def 派发(自身,事件:str,*位置参数:object):
         '派发给当前监听者的副本，避免回调里改表'
         列表=自身.监听表[事件] if 事件 in 自身.监听表 else []
         for 回调 in list(列表):
             回调(*位置参数)
 
-    def 写入(自身,数据):
+    def 写入(自身,数据:object)->bool:
         '写入用户可见字节；已结束后为空操作；超高水位返回 False'
         if 自身.已结束:
             return False
@@ -91,7 +97,7 @@ class 贯通流:
 
 class 本地终端句柄:
     '终止和关闭都等到进程自己退出。done 关上才可读退出事实'
-    def __init__(自身,终端,检查器,宽限毫秒,平台=None,托管所有者=None,结算托管结局=None,命令活动=None,静止回调=None,观察命令解释器退出=False):
+    def __init__(自身,终端:object,检查器:object,宽限毫秒:int,平台:str|None=None,托管所有者:object=None,结算托管结局:可调用|None=None,命令活动:命令活动|None=None,静止回调:可调用|None=None,观察命令解释器退出:bool=False):
         '用已启动的会话、平台检查器与宽限构造句柄'
         #记下会话、输出和退出门
         import sys as 系统
@@ -104,10 +110,10 @@ class 本地终端句柄:
         自身.命令活动=命令活动
         自身.静止回调=静止回调
         自身.观察命令解释器退出=观察命令解释器退出
-        自身.pid=终端.pid
+        自身.进程号=终端.pid
         自身.是伪终端=终端.是伪终端
         自身.输出=贯通流()
-        自身.done=同步事件()
+        自身.完成=同步事件()
         自身.退出事实=[None]#第 0 项是退出码和信号
         自身.退出错误=None
         自身.退出事件=同步事件()
@@ -124,8 +130,8 @@ class 本地终端句柄:
         自身.根身份=None
         #启动时钉住根身份；进程表读失败就留空
         try:
-            for 成员 in 检查器.快照().树(自身.pid):
-                if 成员.pid==自身.pid:
+            for 成员 in 检查器.快照().树(自身.进程号):
+                if 成员.pid==自身.进程号:
                     自身.根身份=成员
                     break
         except Exception:
@@ -141,7 +147,7 @@ class 本地终端句柄:
             '输出流关闭后卸掉 drain 监听'
             自身.输出.取消监听('drain',恢复写出)
         自身.输出.一次('close',卸恢复写出)
-        def 在数据时(数据):
+        def 在数据时(数据:object):
             '把读到的字节写入用户可见流；背压则记下暂停'
             if isinstance(数据,bytes):
                 写出=自身.输出.写入(数据)
@@ -149,7 +155,7 @@ class 本地终端句柄:
                 写出=自身.输出.写入(数据.encode('utf-8'))
             if (not 写出) and 自身.拆除完成 is None and (not 自身.输出已暂停):#没有进行中或已成功的拆除才记背压
                 自身.输出已暂停=True
-        def 在退出时(退出事实):
+        def 在退出时(退出事实:object):
             '只收一次退出；关流、记下结局再广播'
             if 自身.退出事件.is_set():
                 return
@@ -165,17 +171,19 @@ class 本地终端句柄:
                 范围线程=线程(target=等范围空,daemon=True)#不挡住退出回调
                 范围线程.start()
             自身.输出.结束()
-            退出码=退出事实['exitCode'] if 'exitCode' in 退出事实 else None
-            退出信号=退出事实['signal'] if 'signal' in 退出事实 else None
-            结局={'exitCode':退出码 if 退出信号 is None or 退出信号==0 else None,#死于信号则退出码为 null
-                'signal':信号名(退出信号),}
+            原始=退出事实
+            if type(原始) is dict:
+                原始=退出事实类.从原始(原始)
+            退出码=原始.退出码
+            退出信号=原始.信号
+            结局=退出事实类(退出码 if 退出信号 is None or 退出信号==0 else None,信号名(退出信号) if type(退出信号) is int else 退出信号)
             try:
                 if 自身.结算托管结局 is not None:
                     结局=自身.结算托管结局(结局)
                 自身.退出事实[0]=结局
             except Exception as 错误:
                 自身.退出错误=错误#留给等 done 的调用方
-            自身.done.set()#无论成败都唤醒等待者
+            自身.完成.set()#无论成败都唤醒等待者
         自身.停止读=同步事件()
         def 读输出():
             '读到空或停止就结束'
@@ -193,11 +201,11 @@ class 本地终端句柄:
         退线程.start()
 
     @property
-    def 运行中(自身):
+    def 运行中(自身)->bool:
         '顶层退出是否尚未到达'
         return not 自身.退出事件.is_set()
 
-    def 写入(自身,数据):
+    def 写入(自身,数据:object):
         '往会话写用户输入；已退出则拒绝。写出是同步的'
         if 自身.退出事件.is_set():
             raise 本地子进程错误('终端进程已经退出')
@@ -206,7 +214,7 @@ class 本地终端句柄:
         自身.终端.写入(数据)
         return None#对齐 void
 
-    def 调整尺寸(自身,列数,行数):
+    def 调整尺寸(自身,列数:int,行数:int):
         '改终端尺寸并通知前台应用；已退出或没有伪终端则拒绝'
         if 自身.退出事件.is_set():
             raise 本地子进程错误('终端进程已经退出')
@@ -215,18 +223,15 @@ class 本地终端句柄:
         自身.终端.调整尺寸(列数,行数)
         return None#对齐 void
 
-    def 检查前台(自身):
+    def 检查前台(自身)->前台组|None:
         '读前台进程组快照；无法解析则 None。本地检查是同步的'
         自身.子孙列表(自身.检查器.快照())#顺带刷新已收养子孙
-        进程组号=自身.检查器.前台进程组(自身.pid)
+        进程组号=自身.检查器.前台进程组(自身.进程号)
         if 进程组号 is None:
             return None
-        return {
-            'processGroupId':进程组号,
-            'inputWaiting':自身.检查器.是否在等标准输入(进程组号,自身.pid),
-        }
+        return 前台组(进程组号,自身.检查器.是否在等标准输入(进程组号,自身.进程号))
 
-    def 检查活动(自身):
+    def 检查活动(自身)->终端活动:
         '观测命令活动，不解释输出；返回 state 与 revision'
         状态='idle' if 自身.已静止 else 'unknown'
         修订=0
@@ -234,15 +239,15 @@ class 本地终端句柄:
             try:
                 #同一次快照里取壳活动、子孙和根身份
                 if 自身.命令活动 is not None:
-                    shell观测=自身.命令活动.检查(自身.pid)
+                    shell观测=自身.命令活动.检查(自身.进程号)
                 else:
                     shell观测=命令活动观测('unknown',0)
                 修订=shell观测.修订
                 观察=自身.检查器.快照()
                 子孙=自身.子孙列表(观察)
                 根条目=None
-                for 成员 in 观察.树(自身.pid):
-                    if 成员.pid==自身.pid:
+                for 成员 in 观察.树(自身.进程号):
+                    if 成员.pid==自身.进程号:
                         根条目=成员
                         break
                 #范围已空、有子孙、Linux 回落会话、前台是否仍是原 shell
@@ -251,12 +256,12 @@ class 本地终端句柄:
                 elif len(子孙)>0:
                     状态='busy'
                 elif 自身.退出事件.is_set() and 自身.托管所有者 is None and 自身.平台=='linux' and 观察.complete is True and 根条目 is None:
-                    状态='busy' if any(观察.存活(成员) for 成员 in 观察.会话(自身.pid)) else 'idle'
+                    状态='busy' if any(观察.存活(成员) for 成员 in 观察.会话(自身.进程号)) else 'idle'
                 elif 观察.complete is True and 根条目 is not None and 自身.根身份 is not None and 根条目.started==自身.根身份.started:
-                    前台=自身.检查器.前台进程组(自身.pid)
+                    前台=自身.检查器.前台进程组(自身.进程号)
                     if 前台 is None:
                         状态='unknown'
-                    elif 前台==自身.pid:
+                    elif 前台==自身.进程号:
                         状态=shell观测.状态
                     else:
                         状态='busy'
@@ -277,9 +282,9 @@ class 本地终端句柄:
         if 活动键文本!=自身.活动键:
             自身.活动键=活动键文本
             自身.活动修订+=1
-        return {'state':状态,'revision':自身.活动修订}
+        return 终端活动(状态,自身.活动修订)
 
-    def 发信号前台(自身,信号):
+    def 发信号前台(自身,信号:object):
         'SIGINT SIGTERM SIGKILL SIGTSTP SIGHUP不投'
         return
 
@@ -327,32 +332,32 @@ class 本地终端句柄:
         '宿主退出时阻塞到会话自己退出，不发 SIGKILL'
         自身.终止()
 
-    def 仍活(自身,成员列表,观察=None):
+    def 仍活(自身,成员列表:list,观察:object=None)->list:
         '按精确身份探活'
         if 观察 is None:
             观察=自身.检查器.快照()
         return [成员 for 成员 in 成员列表 if 观察.存活(成员)]
 
-    def 子孙列表(自身,观察=None):
+    def 子孙列表(自身,观察:object=None)->list:
         '仅当数字根 pid 仍可证明携带已 spawn shell 的启动身份时，才收养新扫到的成员'
         if 观察 is None:
             观察=自身.检查器.快照()
-        进程树=观察.树(自身.pid)
+        进程树=观察.树(自身.进程号)
         根条目=None
         for 成员 in 进程树:
-            if 成员.pid==自身.pid:
+            if 成员.pid==自身.进程号:
                 根条目=成员
                 break
         根已核=自身.根身份 is not None and 根条目 is not None and 根条目.started==自身.根身份.started
         组列表=[自身.跟踪子孙]
         if 根已核:
             组列表.append(进程树)
-            组列表.append(观察.会话(自身.pid))
+            组列表.append(观察.会话(自身.进程号))
         并集=自身.并集成员(*组列表)
-        自身.跟踪子孙=自身.仍活([成员 for 成员 in 并集 if 成员.pid!=自身.pid],观察)
+        自身.跟踪子孙=自身.仍活([成员 for 成员 in 并集 if 成员.pid!=自身.进程号],观察)
         return 自身.跟踪子孙
 
-    def 并集成员(自身,*组列表):
+    def 并集成员(自身,*组列表:object)->list:
         '按 pid+started 去重并集'
         成员列表=[]
         见过的身份=set()
@@ -374,7 +379,7 @@ class 本地终端句柄:
             finally:#结局成败都要清所有者
                 def 清所有者():
                     '等退出事实写下后释放所有者私有物'
-                    自身.done.wait()
+                    自身.完成.wait()
                     自身.清理托管所有者(自身.托管所有者)
                 清理线程=线程(target=清所有者,daemon=True)#不挡住这次拆除
                 清理线程.start()
@@ -388,7 +393,7 @@ class 本地终端句柄:
             延迟(25)
         自身.停止读.set()
 
-    def 清理托管所有者(自身,所有者):
+    def 清理托管所有者(自身,所有者:object):
         '只清一次'
         if 自身.托管所有者已清理:
             return
@@ -397,7 +402,7 @@ class 本地终端句柄:
         if 清理 is not None:
             清理()
 
-    def 关闭托管范围(自身,所有者):
+    def 关闭托管范围(自身,所有者:object):
         '阻塞到范围自己变空且壳自己退出。不发信号'
         所有者.等待退出()
         自身.退出事件.wait()
@@ -412,5 +417,5 @@ class 本地终端句柄:
             return
         自身.退出事件.set()
         自身.输出.结束()
-        自身.退出事实[0]={'exitCode':None,'signal':None}
-        自身.done.set()
+        自身.退出事实[0]=退出事实类(None,None)
+        自身.完成.set()

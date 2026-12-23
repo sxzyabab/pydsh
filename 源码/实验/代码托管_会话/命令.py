@@ -1,4 +1,5 @@
 '识别会把变更请求绑到会话上的 shell 命令和输出'
+from __future__ import annotations
 import json,re
 from .引用 import 解析gh引用
 
@@ -13,7 +14,7 @@ __all__=['读取命令','命令证据','收集变更请求网址','自身变更�
 推送目标行=re.compile(r'^To (\S+)$',re.ASCII)
 推送引用行=re.compile(r'^ [ +*=] (\[[^\]]+\]|\S+) +\S+ -> (\S+)(?: \(.*\))?$',re.ASCII)
 
-def 读取命令(参数文本):
+def 读取命令(参数文本:object)->str|None:
     '读出 bash 或 pwsh 工具调用里的 command。参数不是 JSON 或没有字符串 command 时返回 None'
     try:
         解析=json.loads(参数文本)
@@ -26,7 +27,7 @@ def 读取命令(参数文本):
         return None
     return 命令
 
-def 命令证据(命令):
+def 命令证据(命令:str)->dict|None:
     """这条命令和它的输出能带上什么绑定证据。
     创建优先于引用。什么都不是时返回 None"""
     创建=创建命令.search(命令) is not None
@@ -48,7 +49,7 @@ def 命令证据(命令):
         网址来源=None
     return {'urls':网址来源,'pushes':推送,'named':点名}
 
-def 收集变更请求网址(文本):
+def 收集变更请求网址(文本:str)->list:
     '按首次出现的顺序收集输出里的 pull request 网址'
     结果=[]
     for 网址 in 变更请求网址规则.findall(文本):
@@ -56,11 +57,11 @@ def 收集变更请求网址(文本):
             结果.append(网址)
     return 结果
 
-def 按换行切开(文本):
+def 按换行切开(文本:str)->list:
     '只按换行切开，行尾的回车算换行的一部分'
     return re.split(r'\r?\n',文本)
 
-def 自身变更请求网址(文本):
+def 自身变更请求网址(文本:str)->list:
     """收集 view、edit、checkout 为它所操作的变更请求打印的网址。
     `--` 之后的描述和其他字段里的链接不算"""
     结果=[]
@@ -78,7 +79,7 @@ def 自身变更请求网址(文本):
             去重.append(网址)
     return 去重
 
-def 收集推送分支(文本):
+def 收集推送分支(文本:str)->list:
     """读出 git push 报告为新建、更新、强推或已是最新的分支。
     每一行归属最近的 To 远端。拒绝、删除、新标签和 refs/heads/ 之外的显式引用不算"""
     结果=[]
@@ -105,11 +106,11 @@ def 收集推送分支(文本):
             结果.append({'remote':远端,'branch':分支})
     return 结果
 
-def 同一变更请求网址(左,右):
+def 同一变更请求网址(左:str,右:str)->bool:
     '协议、大小写、查询、片段和末尾斜杠不同仍视为同一个网页'
     return _网址身份(左)==_网址身份(右)
 
-def _网址身份(网址):
+def _网址身份(网址:str)->str:
     '去掉比较时不区分的部分'
     文本=网址
     小写头=文本[:8].lower()

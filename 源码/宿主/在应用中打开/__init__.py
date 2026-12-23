@@ -1,5 +1,8 @@
 '在应用中打开：本树直接列出已解析应用、取图标并启动。页面由 pywebbridge 画'
+from __future__ import annotations
 import json,os,shutil,tempfile
+from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.cordis import 服务
 from ...工具.启动环境 import 取启动环境,经ssh拉起
 from ...依赖.schemastery import 正整数字段,字典字段
@@ -24,14 +27,56 @@ from .解析器 import (
     查找桌面条目,
     xdg数据目录,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '在应用中打开插件','在应用中打开服务', '配置',
+    '应用标识列表','图标载荷','打开结局',
     '异常','共享','内部缝','目录','解析器',
     '图标前缀','应用列表路由','打开路由',
 ]
 
-def 有界毫秒():
+
+@数据类(frozen=True)
+class 应用标识列表:
+    '已经解析到的应用标识，菜单顺序'
+    应用:tuple
+
+    def 转字典(自身)->dict:
+        '写成线路字典'
+        return {'apps':list(自身.应用)}
+
+
+@数据类(frozen=True)
+class 图标载荷:
+    '一条应用的图标字节。没有图标时错误码有值'
+    字节:object=None
+    内容类型:str|None=None
+    错误码:str|None=None
+    消息:str|None=None
+
+    def 转字典(自身)->dict:
+        '写成线路字典'
+        if 自身.错误码 is not None:
+            return {'code':自身.错误码,'message':自身.消息}
+        return {'bytes':自身.字节,'contentType':自身.内容类型}
+
+
+@数据类(frozen=True)
+class 打开结局:
+    '一次打开请求的结果'
+    成功:bool
+    错误码:str|None=None
+    消息:str|None=None
+
+    def 转字典(自身)->dict:
+        '写成线路字典'
+        if 自身.成功 is True:
+            return {'ok':True}
+        return {'ok':False,'code':自身.错误码,'message':自身.消息}
+
+def 有界毫秒()->object:
     '1 到 600000 的整数毫秒，步长 1，必填'
     return 正整数字段(最大=600_000)
 
@@ -43,7 +88,7 @@ def 有界毫秒():
 
 class 在应用中打开服务(服务):
     '本树直接完成应用列表、图标和启动'
-    def __init__(自身,上下文,配置值):
+    def __init__(自身,上下文:上下文,配置值:dict):
         '以 openInApp 登记。解析表和图标缓存在这一生里只建一次'
         super().__init__(上下文,'openInApp')
         自身.配置值=配置值#三个期限
@@ -51,9 +96,9 @@ class 在应用中打开服务(服务):
         自身.解析映射=None#这一生只解析一次
         自身.图标缓存={}#标识 → 图标或 None。None 表示已经判定没有
 
-    def 目录内部(自身):
+    def 目录内部(自身)->dict:
         '测试钩子盖在 SSH 事实和 PATH 解析上面。后写的键生效'
-        def 解析可执行(名):
+        def 解析可执行(名:str)->object:
             '解析不到与不可用是同一件事'
             try:
                 return 自身.ctx.subprocess.解析可执行文件(名)#命中的路径
@@ -63,7 +108,7 @@ class 在应用中打开服务(服务):
         缝.update(内部['catalog'])#测试可以盖掉
         return 缝
 
-    def 可用性(自身):
+    def 可用性(自身)->dict:
         '第一次需要目录时解析整表。SSH 拉起不探测，交回空表'
         if 自身.解析映射 is None:#还没解析
             事实=补全内部事实(自身.目录内部())#补齐这一次
@@ -79,15 +124,15 @@ class 在应用中打开服务(服务):
                 自身.解析映射=映射#之后的点击和刷新都用这张表
         return 自身.解析映射
 
-    def 列出应用(自身):
+    def 列出应用(自身)->应用标识列表:
         '返回已经解析到的应用标识'
-        return {'apps':list(自身.可用性().keys())}#菜单顺序的键
+        return 应用标识列表(tuple(自身.可用性().keys()))#菜单顺序的键
 
-    def 图标(自身,标识):
+    def 图标(自身,标识:str)->图标载荷:
         '提供一条应用的图标字节。没有则返回 not-found'
-        def 无图标():
+        def 无图标()->图标载荷:
             '这条标识没有可提供的图标'
-            return {'code':'not-found','message':'no icon for '+标识}
+            return 图标载荷(错误码='not-found',消息='no icon for '+标识)
 
         应用条目=None
         for 条目 in 在应用中打开目录:
@@ -160,7 +205,7 @@ class 在应用中打开服务(服务):
                                 try:
                                     with open(输出png,'rb') as 图片文件:
                                         字节=图片文件.read()
-                                    结果={'bytes':字节,'contentType':'image/png'}
+                                    结果=图标载荷(字节,'image/png')
                                 except OSError as 错误:#sips 退出 0 但没写出文件
                                     结果=None
                         finally:
@@ -192,7 +237,7 @@ class 在应用中打开服务(服务):
                         try:
                             with open(输出png,'rb') as 图片文件:
                                 字节=图片文件.read()
-                            结果={'bytes':字节,'contentType':'image/png'}
+                            结果=图标载荷(字节,'image/png')
                         except OSError as 错误:#脚本退出 0 但没写出文件
                             结果=None
                 finally:
@@ -201,17 +246,13 @@ class 在应用中打开服务(服务):
         图标=自身.图标缓存[应用条目.标识]
         if 图标 is None:
             return 无图标()
-        return {'bytes':图标['bytes'],'contentType':图标['contentType']}
+        return 图标
 
-    def 打开(自身,应用,路径):
+    def 打开(自身,应用:object,路径:object)->打开结局:
         '校验应用和绝对目录后启动已验证的启动器。可执行文件不见了就重解析这一条并再试一次'
         #校验不通过就返回错误对象，不抛
         if not isinstance(应用,str) or not isinstance(路径,str):
-            return {
-                'ok':False,
-                'code':'bad-request',
-                'message':'请求正文必须是 JSON，且含字符串 "app" 和 "path"',
-            }
+            return 打开结局(False,'bad-request','请求正文必须是 JSON，且含字符串 "app" 和 "path"')
         应用条目=None
         for 条目 in 在应用中打开目录:
             if 条目.标识==应用:
@@ -219,27 +260,15 @@ class 在应用中打开服务(服务):
                 break
         可用性记录=None if 应用条目 is None else 自身.可用性().get(应用条目.标识)
         if 应用条目 is None or 可用性记录 is None:
-            return {
-                'ok':False,
-                'code':'bad-request',
-                'message':'未知或不可用的应用：'+应用,
-            }
+            return 打开结局(False,'bad-request','未知或不可用的应用：'+应用)
         if 路径=='' or not os.path.isabs(路径):
-            return {
-                'ok':False,
-                'code':'bad-request',
-                'message':'path 必须是绝对目录路径',
-            }
+            return 打开结局(False,'bad-request','path 必须是绝对目录路径')
         try:
             是目录=os.path.isdir(路径)
         except OSError as 错误:#不存在或没有权限
             是目录=False
         if not 是目录:
-            return {
-                'ok':False,
-                'code':'not-found',
-                'message':'目录不存在',
-            }
+            return 打开结局(False,'not-found','目录不存在')
         结局=启动已解析(可用性记录,路径,自身.配置值['launchWatchMs'],自身.目录内部())
         #启动器文件已经不在时重解析这一条。远程拉起不会再有本地启动器
         if 结局=='missing':
@@ -262,19 +291,15 @@ class 在应用中打开服务(服务):
                 映射[应用条目.标识]=新
                 结局=启动已解析(新,路径,自身.配置值['launchWatchMs'],自身.目录内部())
         if 结局=='launched':
-            return {'ok':True}
-        return {
-            'ok':False,
-            'code':'launch-failed',
-            'message':'failed to launch '+应用条目.标识,
-        }
+            return 打开结局(True)
+        return 打开结局(False,'launch-failed','failed to launch '+应用条目.标识)
 
 class 在应用中打开插件:
     '在本树登记 openInApp，列表、图标和启动都走这个服务'
     依赖=['subprocess']#PATH 解析用，不等浏览器树
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值

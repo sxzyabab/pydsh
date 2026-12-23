@@ -1,7 +1,6 @@
 '分离运行是一座桥上还没落地的后台钩子。完成是 threading.Event，置位表示该次运行已经结束'
+from __future__ import annotations
 import threading
-
-分离运行=dict
 
 class _分离跟踪器:
     '在飞登记；接线方式见模块文档'
@@ -10,12 +9,12 @@ class _分离跟踪器:
         自身._在飞=set()
         自身._锁=threading.Lock()#登记与排空
 
-    def 登记在飞运行(自身,完成):
+    def 登记在飞运行(自身,完成:object):
         '登记一条分离运行直到落地。完成是 threading.Event，置位表示已落地'
         with 自身._锁:
             自身._在飞.add(完成)
 
-    def 标记落地(自身,完成):
+    def 标记落地(自身,完成:object):
         '运行结束（成败都算）后置位并清登记'
         完成.set()
         with 自身._锁:
@@ -34,6 +33,8 @@ class _分离跟踪器:
                 for 完成 in 快照:
                     自身._在飞.discard(完成)
 
-def 创建分离运行():
+分离运行=_分离跟踪器
+
+def 创建分离运行()->_分离跟踪器:
     '每个桥的 apply 一份；落地后剔除，避免长会话堆积'
     return _分离跟踪器()

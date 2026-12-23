@@ -1,4 +1,6 @@
 '提示上方的条带：经 ui.render 绘制，按住按钮回调，状态变化或模组要求时重画'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json,threading#同一棵树保持代数；刷新要能从定时器重入
 from .元素 import 序列化树,树问题
 from .值 import 消息
@@ -21,33 +23,33 @@ class 会话条带:
         自身.收集=None#绘制期间记下读过的槽
         自身.锁=threading.Lock()#观察队列不用这把锁
 
-    def 快照(自身):
+    def 快照(自身)->dict:
         '当前代'
         return {'generation':自身.代数,'tree':自身.树}
 
 class 表面表:
     '按会话号放条带'
-    def __init__(自身,宿主):
+    def __init__(自身,宿主:dict):
         '宿主负责列数、行数、引发 ui.render 和跑按钮'
         自身.宿主=宿主
         自身.条带表={}
         自身.已丢弃=False#丢弃后不再画
         自身.锁=threading.Lock()#合并同时来的刷新
 
-    def 当前(自身,会话号):
+    def 当前(自身,会话号:str)->dict:
         '最新快照。还没画过就先画一次'
         条带=自身.获取条带(会话号)
         if 条带.代数==0:
             自身.刷新(会话号)
         return 条带.快照()
 
-    def 观看(自身,会话号,信号=None):
+    def 观看(自身,会话号:str,信号:object=None):
         '先给出当前快照，之后每次重画给一次，直到条带关闭'
         条带=自身.获取条带(会话号)
         队列=[]
         醒=threading.Event()#有新快照或该结束了
         队锁=threading.Lock()
-        def 观察(快照):
+        def 观察(快照:dict):
             '放进队列并唤醒'
             with 队锁:
                 队列.append(快照)
@@ -76,7 +78,7 @@ class 表面表:
             条带.观察者.discard(观察)
             条带.唤醒.discard(醒.set)
 
-    def 刷新(自身,会话号):
+    def 刷新(自身,会话号:str):
         '重画。绘制期间再来的请求合并成绘制结束后的再一次'
         条带=自身.获取条带(会话号)
         with 自身.锁:
@@ -92,7 +94,7 @@ class 表面表:
                     return
                 条带.待再画=False
 
-    def 按下(自身,会话号,代数,动作编号):
+    def 按下(自身,会话号:str,代数:object,动作编号:object)->dict:
         '跑按钮回调并重画。旧一代的按下忽略'
         条带=自身.获取条带(会话号)
         动作=条带.动作.get(动作编号) if 代数==条带.代数 else None#必须是当前代
@@ -103,20 +105,20 @@ class 表面表:
         自身.刷新(会话号)
         return 条带.快照()
 
-    def 读取了状态(自身,会话号,槽):
+    def 读取了状态(自身,会话号:str,槽:str):
         '绘制期间读了 $.state，就订阅这个槽'
         条带=自身.条带表.get(会话号)
         if 条带 is not None and 条带.收集 is not None:
             条带.收集.add(槽)
 
-    def 写入了状态(自身,会话号,槽):
+    def 写入了状态(自身,会话号:str,槽:str):
         '订阅过的槽被写下时重画'
         条带=自身.条带表.get(会话号)
         if 条带 is None or 槽 not in 条带.订阅:
             return
         自身.刷新(会话号)
 
-    def 忘掉(自身,会话号):
+    def 忘掉(自身,会话号:str):
         '结束观看，并且不再画'
         条带=自身.条带表.get(会话号)
         if 条带 is None:
@@ -133,7 +135,7 @@ class 表面表:
         for 会话号 in list(自身.条带表):
             自身.忘掉(会话号)
 
-    def 获取条带(自身,会话号):
+    def 获取条带(自身,会话号:str)->会话条带:
         '没有就建一条'
         条带=自身.条带表.get(会话号)
         if 条带 is None:
@@ -141,7 +143,7 @@ class 表面表:
             自身.条带表[会话号]=条带
         return 条带
 
-    def 画一次(自身,会话号,条带):
+    def 画一次(自身,会话号:str,条带:会话条带):
         '引发 ui.render，树变了才增加代数'
         if 自身.已丢弃 or 条带.已关:
             return
@@ -171,7 +173,7 @@ class 表面表:
             自身.宿主['report']('ui.render 钩子返回的树没通过校验：'+问题)
             树=None
         动作={}
-        def 收下(回调):
+        def 收下(回调:可调用)->str:
             '分配 a0、a1'
             编号='a'+str(len(动作))
             动作[编号]=回调#宿主留着回调

@@ -1,4 +1,6 @@
 '创建分享：会话权限、分叉、端点档，以及一次创建'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import fieldset,legend,span
 from ....客户端.ui_基础界面组件 import 组件
 from ..分享选项 import 获取文案
@@ -14,7 +16,7 @@ __all__=['分享创建状态','分享创建表单']
 
 class 分享创建状态:
     '创建表单的值和那一次创建'
-    def __init__(自身,取选项):
+    def __init__(自身,取选项:可调用):
         '选项每次创建时再取，避免用开对话框时的旧检查'
         自身.取选项=取选项
         自身.忙碌=False
@@ -27,7 +29,7 @@ class 分享创建状态:
         自身.能力控件标识='liveshare-create-cap-'+str(id(自身))
         自身.变更=None
 
-    def 选项(自身):
+    def 选项(自身)->dict:
         '当前这一轮的输入'
         return 自身.取选项() if callable(自身.取选项) else {}
 
@@ -36,22 +38,22 @@ class 分享创建状态:
         if callable(自身.变更):
             自身.变更()
 
-    def 设会话模式(自身,模式):
+    def 设会话模式(自身,模式:str):
         '记下要创建的会话权限'
         自身.会话模式=模式
         自身.通知()
 
-    def 设允许分叉(自身,开关):
+    def 设允许分叉(自身,开关:object):
         '分叉开关跟档位无关'
         自身.允许分叉=开关 is True
         自身.通知()
 
-    def 设能力层级(自身,层级):
+    def 设能力层级(自身,层级:str):
         '记下端点档'
         自身.能力层级=层级
         自身.通知()
 
-    def 正在创建中(自身):
+    def 正在创建中(自身)->bool:
         '关闭对话框时要知道创建还在不在飞'
         return 自身.正在创建
 
@@ -142,7 +144,7 @@ class 分享创建表单(组件):
     __样式表__=所有样式
     需要页面能力=True
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '权限字段由渲染器安放，份额每次刷新重算'
         表单=自身.属性.get('form')
         if 表单 is None:
@@ -159,7 +161,7 @@ class 分享创建表单(组件):
             'onTier':表单.设能力层级,
         }),)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '标题、权限字段和永不到期那一行'
         表单=自身.属性.get('form')
         权限坑=自身.取坑('权限')

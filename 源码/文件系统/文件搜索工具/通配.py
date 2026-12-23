@@ -1,8 +1,11 @@
 '面向模型的 glob：发现路径匹配 glob 的文件，按修改时间排序'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass
 import os
 from pathlib import PurePath
-from ...内核.工具 import 定义工具
+from ...内核.工具 import 工具定义工具
 from .异常 import 搜索参数非法,搜索失败,搜索工具错误,收成搜索失败
 from .呈现 import 限制元字节,搜索视图自元
 from .搜索管道 import (
@@ -15,6 +18,10 @@ from .搜索管道 import (
     版本库目录,
 )
 from .直接调用 import 已接受直调值
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行
+    from ...工具输出.溢出 import 溢出引用
 
 通配最大结果数=100
 
@@ -56,7 +63,7 @@ class 通配页:
     已截断:bool
     依据:str
 
-def 解析通配参数(参数):
+def 解析通配参数(参数:dict)->通配参数:
     """pattern 去掉空白后不得为空。给出的 path 不得为空白。pattern、path 是模型工具参数，只在这里读。
     """
     模式=参数['pattern']
@@ -67,7 +74,7 @@ def 解析通配参数(参数):
         raise 搜索参数非法('给出 path 时必须是非空字符串')
     return 通配参数(模式,路径)
 
-def 构造通配命令(参数):
+def 构造通配命令(参数:通配参数)->list:
     """固定的 rg --files argv。--sort=modified 按修改时间，--no-ignore 与 --hidden 包含隐藏和忽略文件。
     .git、.svn、.hg、.bzr、.jj、.sl 各写两条排除：任意深度的目录，以及目录里的内容。path 放在 -- 之后。没有 shell。
     """
@@ -86,7 +93,7 @@ def 构造通配命令(参数):
         段列表.append(参数.路径)
     return 段列表
 
-def 本地收集通配路径(上下文,执行上下文,参数,上限):
+def 本地收集通配路径(上下文:上下文,执行上下文:工具执行,参数:通配参数,上限:通配上限)->tuple:
     '没有打包 ripgrep 时用 os.walk 在当前工作区发现文件，保持相同匹配、排除与修改时间排序'
     工作目录=当前工作目录(上下文,执行上下文)
     if 参数.路径 is None:
@@ -121,7 +128,7 @@ def 本地收集通配路径(上下文,执行上下文,参数,上限):
                 显示=os.path.join(参数.路径,相对根)
             候选.append((显示,绝对))
     #rg --sort=modified 按修改时间升序；同时间按路径稳定排序
-    def 排序键(条目):
+    def 排序键(条目:tuple)->tuple:
         try:
             时刻=os.stat(条目[1]).st_mtime_ns
         except OSError:
@@ -130,7 +137,7 @@ def 本地收集通配路径(上下文,执行上下文,参数,上限):
     候选.sort(key=排序键)
     return 搜索根,[显示 for 显示,绝对 in 候选]
 
-def 收集通配路径(上下文,执行上下文,参数,上限):
+def 收集通配路径(上下文:上下文,执行上下文:工具执行,参数:通配参数,上限:通配上限)->tuple:
     """拉起打包的 rg --files。退出码 0 表示有文件，1 表示零文件，都算成功；其余退出码由执行ripgrep抛出。
     打包程序不存在时走本地 os.walk 回退。返回展示用的搜索根，以及工作目录相对的路径。
     """
@@ -158,7 +165,7 @@ def 收集通配路径(上下文,执行上下文,参数,上限):
         全部.append(改成工作目录相对(输出行,运行.工作目录))
     return 搜索根,全部
 
-def 跨顶层抽样(路径列表,最大条数,搜索根='.'):
+def 跨顶层抽样(路径列表:list,最大条数:int,搜索根:str='.')->抽样页:
     '分组前用 pathlib 去掉搜索根。根是 . 时只去掉开头的 ./；不在根下则原样。'
     #顶层段是去掉根之后的第一段，锚点和单独的 . 不算
     组表={}
@@ -215,7 +222,7 @@ def 跨顶层抽样(路径列表,最大条数,搜索根='.'):
         页.extend(取样表[顶层段])
     return 抽样页(页,len(取样表),len(组表))
 
-def 选取通配页(路径列表,上限,搜索根):
+def 选取通配页(路径列表:list,上限:通配上限,搜索根:str)->通配页:
     """未超额则整份。超额且不抽样则取修改时间头部。否则跨顶层轮询。依据只在截断页脚里使用。
     """
     if len(路径列表)<=上限.最大结果数:
@@ -231,7 +238,7 @@ def 选取通配页(路径列表,上限,搜索根):
             依据=依据+' 请收窄 path 以查看某个子树。'
     return 通配页(抽样.条目,True,依据)
 
-def 排版通配(路径列表,上限,搜索根,溢出引用=None):
+def 排版通配(路径列表:list,上限:通配上限,搜索根:str,溢出引用:溢出引用|None=None)->str:
     """零文件写 No files found。未超额按修改时间逐行列出。超额页脚写明展示条数，并附溢出定位或收窄说明。
     """
     if len(路径列表)==0:
@@ -245,7 +252,7 @@ def 排版通配(路径列表,上限,搜索根,溢出引用=None):
         恢复='完整结果未能保存；请收窄 pattern 或 path 以查看更多。'
     return '\n'.join(页.条目)+'\n\n（正在显示 '+str(len(路径列表))+' 条路径中的 '+str(len(页.条目))+' 条'+页.依据+' '+恢复+'）'
 
-def 应用通配工具(上下文,上限,启用=True):
+def 应用通配工具(上下文:上下文,上限:通配上限,启用:bool=True):
     """登记 glob 工具、系统提示，以及超额时把完整排序结果溢出保存。
     root、paths、type、text 只在本函数里进出工具协议。禁用时仍登记工具，调用返回明确错误。
     """
@@ -256,18 +263,18 @@ def 应用通配工具(上下文,上限,启用=True):
         超额指引='更大的结果则保留按修改时间排序的头部。'
         超额描述='更大的结果返回按修改时间排序的前 '+str(上限.最大结果数)+' 条路径'
 
-    def 段落文本(上下文元):
+    def 段落文本(上下文元:dict)->str:
         '当前作用域看不见 glob 或已禁用时不写这段提示'
         作用域=上下文元['scope'] if 'scope' in 上下文元 else None
         if not 启用 or 上下文.tools.获取('glob',作用域) is None:
             return ''
         return '用 glob 工具按路径模式发现文件，不要用 shell 的 find。不含 "/" 的模式会在任意深度匹配基名，因此 "*" 匹配的是整棵树里的每个文件，而不是只匹配顶层。'+'结果只有文件、从不是目录，并且包含隐藏文件和被忽略的文件：能放进上限的结果按修改时间返回，'+超额指引
 
-    def 渲染(参数,结果值):
+    def 渲染(参数:dict,结果值:dict)->list:
         '按上限把路径排成模型看见的文本'
         return [{'type':'text','text':排版通配(结果值['paths'],上限,结果值['root'])}]
 
-    def 呈现元(参数,结果值):
+    def 呈现元(参数:dict,结果值:dict)->dict:
         '与文本同一页路径，再把序列化大小压进 maxMetaBytes'
         页=选取通配页(结果值['paths'],上限,结果值['root'])
         return 限制元字节({
@@ -277,7 +284,7 @@ def 应用通配工具(上下文,上限,启用=True):
             'total':len(结果值['paths']),
         },上限.最大元字节)
 
-    def 执行(参数,执行上下文):
+    def 执行(参数:dict,执行上下文:工具执行)->dict:
         '校验入参后收集路径，再写成工具结果'
         try:
             if not 启用:
@@ -287,12 +294,12 @@ def 应用通配工具(上下文,上限,启用=True):
         except 搜索工具错误 as 错误:
             收成搜索失败(错误)
 
-    def 呈现通配调用(参数):
+    def 呈现通配调用(参数:dict)->dict:
         '调用中的搜索卡片，标题带上 pattern 和 path'
         何处=('，位于 '+参数['path']) if 'path' in 参数 else ''
         return {'card':'generic','title':'glob '+参数['pattern']+何处,'kind':'search','rawInput':参数['pattern']}
 
-    def 呈现通配结果(参数,结果):
+    def 呈现通配结果(参数:dict,结果:dict)->dict|None:
         '完成后从 meta 投影搜索卡片。不是 paths 形态则不投影'
         if 'isError' in 结果 and 结果['isError']:
             return None
@@ -301,7 +308,7 @@ def 应用通配工具(上下文,上限,启用=True):
             return None
         return 视图
 
-    def 事后臂(派发对象,执行上下文,结果,下一步):
+    def 事后臂(派发对象:object,执行上下文:工具执行,结果:dict,下一步:可调用)->dict:
         '路径超过内联上限时，把完整排序列表存出去，并换成带定位的内联页'
         决策=下一步()
         结果值=已接受直调值(上下文,工具,执行上下文,结果,决策)
@@ -325,7 +332,7 @@ def 应用通配工具(上下文,上限,启用=True):
         'order':上下文.systemPrompt.获取段落顺序('TOOL_GLOB'),
         'text':段落文本,
     })
-    工具=定义工具({
+    工具=工具定义工具.定义工具({
         'name':'glob',
         'description':'查找路径匹配 glob 模式的文件。返回匹配的文件路径，从不是目录，'
             +'并且包含隐藏文件和被忽略的文件（会排除版本控制元数据目录）。'

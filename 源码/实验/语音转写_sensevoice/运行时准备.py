@@ -1,14 +1,19 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import hashlib,json,os,platform,sys,uuid
 import requests
 from ...基础设施.通用工具 import 当前毫秒
 from .异常 import 分类下载失败,语音下载错误,语音下载停住
 from .模型源列表 import 排序模型源
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['检查运行时','下载资产','准备运行时']
 
 支持平台=('darwin-arm64','darwin-x64','linux-arm64','linux-x64','win32-x64')
 
-def 平台键():
+def 平台键()->str:
     '当前宿主平台'
     系统=sys.platform
     架构=platform.machine().lower()
@@ -18,7 +23,7 @@ def 平台键():
         架构='arm64'
     return 系统+'-'+架构
 
-def 匹配资产(路径,资产):
+def 匹配资产(路径:str,资产:dict)->bool:
     '大小与 sha256 都对才算命中'
     if not os.path.isfile(路径):
         if not os.path.exists(路径):
@@ -35,7 +40,7 @@ def 匹配资产(路径,资产):
             摘要.update(数据块)
     return 摘要.hexdigest()==资产['sha256']
 
-def 解析运行时(配置):
+def 解析运行时(配置:dict)->dict:
     '钉死平台与锁文件路径'
     平台名=平台键()
     if 平台名 not in 支持平台:
@@ -52,7 +57,7 @@ def 解析运行时(配置):
     }
     return {'lock':资产锁,'modelRoot':模型根,'paths':路径}
 
-def 校验运行时(配置,路径,资产锁):
+def 校验运行时(配置:dict,路径:dict,资产锁:dict)->bool:
     '托管文件必须对得上钉死的大小与哈希'
     for 资产路径 in (路径['model'],路径['tokens'],路径['vad']):
         if not os.path.exists(资产路径):
@@ -68,17 +73,17 @@ def 校验运行时(配置,路径,资产锁):
             return False
     return True
 
-def 检查运行时(配置):
+def 检查运行时(配置:dict)->dict|None:
     '只检查缓存，不下载、不写、不启动工作者'
     解析=解析运行时(配置)
     if 校验运行时(配置,解析['paths'],解析['lock']):
         return 解析['paths']
     return None
 
-def 下载资产(资产,目标目录,报告=None):
+def 下载资产(资产:dict,目标目录:str,报告:可调用|None=None)->str:
     '下到唯一部分文件，校验后原子发布'
     if 报告 is None:
-        def 报告(状态):
+        def 报告(状态:dict):
             '空进度'
             return
     目标=os.path.join(目标目录,资产['name'])
@@ -127,10 +132,10 @@ def 下载资产(资产,目标目录,报告=None):
         种类=语音下载停住 if 载荷['reason'] in ('storage','unknown') else 语音下载错误
         raise 种类(载荷,错误)
 
-def 准备运行时(_上下文,配置,报告=None):
+def 准备运行时(_上下文:上下文,配置:dict,报告:可调用|None=None)->dict:
     '解析捆绑运行时并按需准备已校验 ONNX'
     if 报告 is None:
-        def 报告(状态):
+        def 报告(状态:dict):
             '空进度'
             return
     解析=解析运行时(配置)
@@ -138,7 +143,7 @@ def 准备运行时(_上下文,配置,报告=None):
     模型根=解析['modelRoot']
     路径=解析['paths']
     import time
-    def 下载(资产,模型目录,步骤):
+    def 下载(资产:dict,模型目录:str,步骤:str):
         '缺失才下'
         if 匹配资产(os.path.join(模型目录,资产['name']),资产):
             return
@@ -147,7 +152,7 @@ def 准备运行时(_上下文,配置,报告=None):
         下标=0
         while 下标<len(网址表):
             try:
-                def 带步(状态,步骤名=步骤):
+                def 带步(状态:dict,步骤名:str=步骤):
                     '叠步骤'
                     报告({**状态,'step':步骤名})
                 下载资产({**资产,'url':网址表[下标]},模型目录,带步)

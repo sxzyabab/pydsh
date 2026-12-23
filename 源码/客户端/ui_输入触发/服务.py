@@ -1,20 +1,26 @@
 '根上的触发服务。只登记源，并按会话找出控制器'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from .异常 import 输入触发错误
 from ...依赖.cordis import 服务
 from .内核.触发约定 import 引用编解码记录,触发源记录
 from .控制器 import 触发控制器
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话存储
 
 __all__=['触发服务']
 
 class 触发服务(服务):
     '根登记表，以及按会话解析控制器'
     依赖=['sessions']#要等会话服务
-    def __init__(自身,上下文,配置=None):
+    def __init__(自身,上下文:上下文,配置:object=None):
         '以 inputTriggers 挂上'
         super().__init__(上下文,'inputTriggers')
         自身.活={'sources':[],'controllers':{}}#源按登记顺序，控制器按绑定对象
 
-    def registerSource(自身,源字典):
+    def registerSource(自身,源字典:dict)->可调用:
         '登记一个触发源。同一个触发字符加同一个名字只能有一个'
         活=自身.活
         编解码=源字典.get('codec')
@@ -68,7 +74,7 @@ class 触发服务(服务):
 
         return 拆除
 
-    def sessionOf(自身,作用域):
+    def sessionOf(自身,作用域:上下文)->触发控制器:
         '这场会话的控制器。作用域必须还指着保留中的那一代'
         会话面=自身.会话面()
         会话=会话面.sessionOf(作用域)
@@ -79,14 +85,14 @@ class 触发服务(服务):
         已有=活['controllers'].get(绑定)
         if 已有 is not None:
             return 已有
-        def 排序键(项):
+        def 排序键(项:触发源记录)->int:
             '没有 order 时按 0。小的排在上面'
             序=项.顺序
             if 序 is None:
                 return 0
             return 序
 
-        def 按触发(触发符):
+        def 按触发(触发符:str)->list:
             '这个字符的源，按 order 排，登记顺序保留'
             筛=[]
             for 项 in 活['sources']:
@@ -95,7 +101,7 @@ class 触发服务(服务):
             筛.sort(key=排序键)
             return 筛
 
-        def 全部():
+        def 全部()->list:
             '全部源，保持登记顺序'
             return 活['sources']
 
@@ -108,7 +114,7 @@ class 触发服务(服务):
         })
         活['controllers'][绑定]=控制器
 
-        def 随作用域拆():
+        def 随作用域拆()->可调用:
             '作用域结束时拆掉控制器'
             def 摘掉():
                 '拆控制器，并从表里拿掉'
@@ -121,7 +127,7 @@ class 触发服务(服务):
         绑定.ctx.副作用(随作用域拆,'slash: session controller')#跟作用域走
         return 控制器
 
-    def 会话面(自身):
+    def 会话面(自身)->会话存储:
         '取会话服务。还没有就抛出'
         会话=自身.ctx.获取服务('sessions')
         if 会话 is None:

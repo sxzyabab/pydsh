@@ -1,4 +1,5 @@
 '浏览器命令与桌面适配器共享的物理键协议；不含 DOM 或运行时状态'
+from __future__ import annotations
 import re
 from .异常 import 快捷键错误
 
@@ -16,7 +17,7 @@ __all__=[
 修饰键序=('control','alt','shift','meta')#规范化修饰键顺序即键帽顺序
 物理码模式=re.compile(r'^(Key[A-Z]|Digit[0-9]|F([1-9]|1[0-9]|2[0-4]))$')#字母数字功能键
 
-def 规范化绑定(绑定,平台):
+def 规范化绑定(绑定:dict,平台:str)->dict:
     '展开逻辑修饰键、去重并校验物理码；不支持的码在注册时抛错'
     #收集一或两个物理码并按字典序
     码表=[绑定['code']]
@@ -40,7 +41,7 @@ def 规范化绑定(绑定,平台):
         结果['secondCode']=码表[1]
     return 结果
 
-def 绑定键(绑定):
+def 绑定键(绑定:dict)->str:
     '由规范化绑定生成精确匹配索引，同时用于匹配与冲突检测'
     if 绑定.get('secondCode') is None:
         码表=[绑定['code']]
@@ -48,7 +49,7 @@ def 绑定键(绑定):
         码表=sorted([绑定['code'],绑定['secondCode']])
     return '+'.join(list(绑定['modifiers'])+码表)
 
-def 呈现绑定(绑定,平台):
+def 呈现绑定(绑定:dict|None,平台:str)->dict:
     '格式化键帽与 ARIA；Windows 用加号分隔修饰键，和弦键仍相邻'
     if 绑定 is None:
         return {'keys':[],'aria':None}
@@ -92,7 +93,7 @@ def 呈现绑定(绑定,平台):
         aria=None#双键和弦没有 ARIA 键名
     return {'keys':可见,'aria':aria}
 
-def Web绑定是否准入(绑定,平台):
+def Web绑定是否准入(绑定:dict,平台:str)->bool:
     '检查 Web 组合：Windows/macOS 另放行任意三或四修饰键；Linux 保留受限集合'
     if 绑定.get('secondCode') is not None:
         return False

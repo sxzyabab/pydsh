@@ -1,7 +1,8 @@
 '声明形状校验：一份预设的子插件列表必须是什么样'
+from __future__ import annotations
 __all__=['查找插件行问题']
 
-def 查找插件行问题(行列表,位置=''):
+def 查找插件行问题(行列表:object,位置:str='')->str|None:
     '校验已解析的插件行列表，含嵌套组。合法返回 None，否则返回第一条问题的说明'
     if not isinstance(行列表,list):
         if 位置=='':

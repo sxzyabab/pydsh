@@ -1,8 +1,9 @@
 '冻结的行选择。评论、输入框引用和提交评审都用同一份'
+from __future__ import annotations
 __all__=['选择评审行','格式化评审评论','判断评审仍在']
 
 
-def 选择评审行(文件,代码侧,起始行,结束行):
+def 选择评审行(文件:dict,代码侧:str,起始行:int,结束行:int)->dict|None:
     '两端都在同一个已显示的块里才冻结。跨块或未变更间隙则 None'
     范围起=起始行 if 起始行<结束行 else 结束行
     范围止=结束行 if 结束行>起始行 else 起始行
@@ -24,7 +25,7 @@ def 选择评审行(文件,代码侧,起始行,结束行):
     }
 
 
-def 格式化评审评论(选择,序号):
+def 格式化评审评论(选择:dict,序号:int)->str:
     '写成会进入普通用户消息的引用。围栏比正文里的反引号更长'
     评论=选择['comment']
     来源=选择['source']
@@ -53,7 +54,7 @@ def 格式化评审评论(选择,序号):
     return '## User Comment '+str(序号)+'\nFile: '+评论['path']+'\nSide: '+评论['side']+'\nLines: '+范围+'\n'+出处+'\nDiff hunk:\n'+围栏+'diff\n'+评论['hunk']+'\n'+围栏+'\nComment:\n'+评论['body']
 
 
-def 判断评审仍在(选择,来源,文件):
+def 判断评审仍在(选择:dict,来源:dict,文件:dict)->bool:
     '当前差异还含着当时抓住的范围和块'
     记录=选择['source']
     if 记录['kind']=='change' and (来源['kind']!='change' or 来源.get('headSha')!=记录.get('headSha')):

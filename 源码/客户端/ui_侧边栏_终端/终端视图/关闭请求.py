@@ -1,4 +1,5 @@
 '未完成的关闭请求在刷新后还在。和已经去掉的侧栏标签无关'
+from __future__ import annotations
 import json
 import re
 from .命令解释器偏好 import 当前存储,记日志
@@ -31,11 +32,11 @@ class 终端关闭请求:
         except Exception as 错误:#恢复失败只记日志
             记日志('终端清理恢复失败：',错误)
 
-    def 未完成(自身):
+    def 未完成(自身)->list:
         '还在等宿主确认的请求'
         return list(自身._请求.values())#交回拷贝，调用方改不了表
 
-    def 保存(自身,请求):
+    def 保存(自身,请求:dict):
         '先记下清理，再允许摘掉标签'
         自身._请求[请求['id']]=请求
         存储=当前存储()
@@ -46,7 +47,7 @@ class 终端关闭请求:
         except Exception as 错误:
             记日志('终端清理保存失败：',错误)
 
-    def 移除(自身,标识):
+    def 移除(自身,标识:str):
         '宿主确认后从内存和存储忘掉'
         自身._请求.pop(标识,None)
         存储=当前存储()
@@ -57,7 +58,7 @@ class 终端关闭请求:
         except Exception as 错误:
             记日志('终端清理保存失败：',错误)
 
-    def _载入(自身,存储键):
+    def _载入(自身,存储键:str):
         '非法记录丢掉并记日志'
         存储=当前存储()
         if 存储 is None:#后台调用没有页

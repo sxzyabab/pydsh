@@ -1,7 +1,8 @@
 '子智能体目录树的一层行，连同行上用的线框图标与时长格式'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from ...基础设施.通用工具 import 当前毫秒
-from ...工具.线程调度 import 排间隔#运行中行的秒表
+from ...工具.线程调度 import 线程调度器#运行中行的秒表
 from pywebbridge.元素 import button,div,span
 from pywebbridge.元素.SVG import svg
 from ..ui_基础界面组件 import 组件
@@ -10,7 +11,7 @@ from ..ui_基础界面组件 import path as 路径元素
 from .样式_子智能体报头谱系 import 样式模块,所有样式
 
 __all__=[
-    '画线框图标','拆时长','格式化时长','已知叶子','加载行','名录行',
+    '线框图标','拆时长','格式化时长','已知叶子','加载行','名录行',
     '会话变了','会话列表变了',
 ]
 
@@ -26,21 +27,22 @@ __all__=[
 )
 
 
-def 画线框图标(路径列表,类名,尺寸):
+class 线框图标(svg):
     '上游 Regular 线框图标。类名留在 svg 上'
-    属性={
-        'width':str(尺寸),
-        'height':str(尺寸),
-        'viewBox':'0 0 16 16',
-        'fill':'none',
-        'strokeWidth':'1',
-        'aria-hidden':'true',
-    }
-    if isinstance(类名,str) and 类名!='':
-        属性['class']=类名
-        属性['data-dsh-css']=样式模块
-    划=[路径元素({'d':项,'stroke':'currentColor'}) for 项 in 路径列表]
-    return svg(属性,*划)
+    def __init__(自身,路径列表:object,类名:object,尺寸:int):
+        属性={
+            'width':str(尺寸),
+            'height':str(尺寸),
+            'viewBox':'0 0 16 16',
+            'fill':'none',
+            'strokeWidth':'1',
+            'aria-hidden':'true',
+        }
+        if isinstance(类名,str) and 类名!='':
+            属性['class']=类名
+            属性['data-dsh-css']=样式模块
+        划=[路径元素({'d':项,'stroke':'currentColor'}) for 项 in 路径列表]
+        super().__init__(属性,*划)
 
 
 @数据类(frozen=True)
@@ -54,7 +56,7 @@ class 时长部分:
     合计小时:int
 
 
-def 拆时长(毫秒):
+def 拆时长(毫秒:int|float)->时长部分:
     '拆成秒、分、时、天和合计'
     总秒=int(max(0,毫秒)/1000)
     总分=int(总秒/60)
@@ -69,7 +71,7 @@ def 拆时长(毫秒):
     )
 
 
-def 格式化时长(毫秒):
+def 格式化时长(毫秒:int|float)->str:
     '随尺度降低视觉精度'
     部分=拆时长(毫秒)
     秒=部分.秒数
@@ -101,14 +103,14 @@ def 格式化时长(毫秒):
     return str(秒)+'秒'
 
 
-def 已知叶子(目录):
+def 已知叶子(目录:object)->bool:
     '子目录已就绪且没有条目，才是已知叶子'
     if not isinstance(目录,dict):
         return False
     return 目录.get('state')=='ready' and len(目录.get('entries') or [])==0
 
 
-def 加载行():
+def 加载行()->object:
     '目录还在加载时的一行说明'
     return div({
         'class':'notice',
@@ -116,19 +118,19 @@ def 加载行():
     },'正在加载子智能体…')
 
 
-def 令牌合计(用量):
+def 令牌合计(用量:object)->object:
     '未缓存输入、输出、读缓存、写缓存四段相加'
     if not isinstance(用量,dict):
         return None
     return 用量['uncachedInputTokens']+用量['outputTokens']+用量['cacheReadTokens']+用量['cacheWriteTokens']
 
 
-def 紧凑令牌(合计):
+def 紧凑令牌(合计:object)->str|None:
     '不到 100 保留一位小数。整数不带小数点'
     if 合计 is None:
         return None
 
-    def 缩放(下一):
+    def 缩放(下一:int|float)->str:
         if 下一>=100:
             return str(int(下一+0.5))
         数值=int(下一*10+0.5)/10
@@ -152,13 +154,13 @@ class 名录行(组件):
     必需份额=('catalog','catalogs','summaries','expanded','parentSessionId','level',
         'openChild','openChildAside','refreshProjection','toggleBranch','closeCatalog')
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '时长按当前时刻算，秒表只在有运行中行时才转'
         super().__init__(属性)
         自身.现在=当前毫秒()
         自身.钟=None
 
-    def 有在跑(自身):
+    def 有在跑(自身)->bool:
         '这一层有没有运行中的行'
         目录=自身.属性.get('catalog')
         for 条目 in (目录.get('entries') if isinstance(目录,dict) else None) or []:
@@ -170,7 +172,7 @@ class 名录行(组件):
         '有运行中的行才每秒跳动'
         在跑=自身.有在跑()
         if 在跑 and 自身.钟 is None:
-            自身.钟=排间隔(1000,自身.滴答)
+            自身.钟=线程调度器.排间隔(1000,自身.滴答)
         elif (not 在跑) and 自身.钟 is not None:
             定时=自身.钟
             自身.钟=None
@@ -181,7 +183,7 @@ class 名录行(组件):
         自身.现在=当前毫秒()
         自身.刷新()
 
-    def 活动毫秒(自身,条目,摘要):
+    def 活动毫秒(自身,条目:dict,摘要:object)->object:
         '这一行到当前时刻的活跃毫秒'
         if not isinstance(摘要,dict):
             return None
@@ -197,7 +199,7 @@ class 名录行(组件):
             结束=时['active']['through']
         return 时['settledMs']+max(0,结束-时['active']['since'])
 
-    def 度量描述(自身,条目,摘要):
+    def 度量描述(自身,条目:dict,摘要:object)->object:
         '令牌与时长两段。没有就都不出现'
         投影值=摘要.get('projectionValues') if isinstance(摘要,dict) else None
         用量=投影值.get('tokenUsage') if isinstance(投影值,dict) else None
@@ -226,7 +228,7 @@ class 名录行(组件):
             return None
         return span({'class':'metrics','data-dsh-css':样式模块},*段)
 
-    def 行次要文(自身,条目,摘要,可展开,展开中,要打开):
+    def 行次要文(自身,条目:dict,摘要:object,可展开:bool,展开中:bool,要打开:bool)->tuple:
         '一行右侧的次要说明。标题、迁移提示、模式与活动状态'
         #外部没有活动文案，其余按运行和完成来
         外部=条目.get('mode')=='external'
@@ -266,7 +268,7 @@ class 名录行(组件):
             段.append(活动)
         return ' · '.join(段),已完成
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '展开的子层各一份；侧栏提示由 CSS 锚点定位，不另建组件'
         属性=自身.属性
         目录=属性['catalog']
@@ -295,7 +297,7 @@ class 名录行(组件):
             }))
         return tuple(声明)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '按这一层的条目画出树行'
         #有运行中的行才让秒表转着
         自身.同步钟()
@@ -336,7 +338,7 @@ class 名录行(组件):
             if 错误文 is None:
                 错误文='无法加载子智能体'
 
-            def 点击_重试按钮(_事件=None,钉父=父会话标识):
+            def 点击_重试按钮(_事件:object=None,钉父:object=父会话标识):
                 '再拉这一层的投影'
                 属性['refreshProjection'](钉父)
             片段.append(div({'class':'error','data-dsh-css':样式模块},
@@ -346,7 +348,7 @@ class 名录行(组件):
                     'class':'refresh',
                     'data-dsh-css':样式模块,
                     '被点击时':点击_重试按钮,
-                },画线框图标(刷新路径,None,14),'重试'),
+                },线框图标(刷新路径,None,14),'重试'),
             ))
         for 条目 in 目录子项 or []:
             片段.append(自身.计算行(条目,留出披露,当前标识,层级))
@@ -359,7 +361,7 @@ class 名录行(组件):
             组属性['aria-busy']='true'
         return div(组属性,*片段)
 
-    def 计算行(自身,条目,留出披露,当前标识,层级):
+    def 计算行(自身,条目:dict,留出披露:bool,当前标识:object,层级:int)->object:
         '一行子会话，展开时再挂下一层'
         #先判定能不能展开，以及要不要迁移
         属性=自身.属性
@@ -416,7 +418,7 @@ class 名录行(组件):
                 披露类='disclosure'
                 披露名='展开 '+str(标签)+' 的下级子智能体'
 
-            def 点击_披露按钮(事件=None,钉条=条目):
+            def 点击_披露按钮(事件:object=None,钉条:dict=条目):
                 '展开或收起这一枝'
                 if 事件 is not None:
                     事件.preventDefault()
@@ -429,7 +431,7 @@ class 名录行(组件):
                 'tabindex':'-1',
                 'aria-label':披露名,
                 '被点击时':点击_披露按钮,
-            },画线框图标((右箭头路径,),None,14)))
+            },线框图标((右箭头路径,),None,14)))
         if 条目.get('activity')=='running':
             点态='ongoing'
         elif 已完成:
@@ -450,7 +452,7 @@ class 名录行(组件):
 
         #不是当前的内部行才给侧栏打开
         if (not 是当前) and (not 外部):
-            def 点击_侧栏按钮(事件=None,钉条=条目):
+            def 点击_侧栏按钮(事件:object=None,钉条:dict=条目):
                 '在侧栏新窗格打开，并关掉目录'
                 if 事件 is not None:
                     事件.preventDefault()
@@ -462,7 +464,7 @@ class 名录行(组件):
                 })
                 属性['closeCatalog']()
 
-            def 侧栏按键(事件):
+            def 侧栏按键(事件:object):
                 '不把按键冒泡成行的打开'
                 事件.stopPropagation()
             点区子.append(button({
@@ -473,10 +475,10 @@ class 名录行(组件):
                 'title':'在侧边栏打开 '+str(标签),
                 '被点击时':点击_侧栏按钮,
                 '键按下时':侧栏按键,
-            },画线框图标((右箭头路径,),None,14)))
+            },线框图标((右箭头路径,),None,14)))
 
         #点击或回车打开子会话；展开时再挂下一层
-        def 打开本行(_事件=None):
+        def 打开本行(_事件:object=None):
             '外部行不能打开。其余打开子会话并关掉目录'
             if 外部:
                 return
@@ -487,7 +489,7 @@ class 名录行(组件):
             })
             属性['closeCatalog']()
 
-        def 行按键(事件):
+        def 行按键(事件:object):
             '回车或空格打开。左右方向键展开或收起'
             if 事件.key=='Enter' or 事件.key==' ':
                 事件.preventDefault()

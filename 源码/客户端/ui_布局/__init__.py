@@ -1,3 +1,6 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from . import (
     主题呈现,
     列宽,
@@ -9,6 +12,8 @@ from . import (
     样式_应用帧,
 )
 from .服务 import 布局变了
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '布局界面插件','布局控制器',
@@ -23,7 +28,7 @@ class 布局界面插件:
     '提供 layout，把三列帧登记进 root，并把主题快照写到文档上'
     依赖=['slots','theme','shortcuts','sessions']#槽位、主题、快捷键，以及帧读的会话列表（文档标题）
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -31,9 +36,9 @@ class 布局界面插件:
     def 初始化(自身):
         上下文=自身.上下文
 
-        def 装服务与根():
+        def 装服务与根()->可调用:
             '挂 layout，声明子槽，并把应用帧放进 root'
-            def 主槽里有(标识):
+            def 主槽里有(标识:object)->bool:
                 '主槽里有没有这个键'
                 for 条目 in 上下文.slots.entries('main'):
                     if 条目['options'].get('key')==标识:
@@ -51,7 +56,7 @@ class 布局界面插件:
                         在场.append(键)
                 布局.核对主面板选择(在场)
 
-            def 注入(*位置参数):
+            def 注入(*位置参数:object)->dict:
                 '应用帧这一格要的服务。页面能力与 renderSlot 由渲染器按声明给'
                 return {
                     '主题':上下文.theme,
@@ -72,11 +77,11 @@ class 布局界面插件:
                 'inject':注入,
             },应用帧.应用帧)
 
-            def 左栏开关标签():
+            def 左栏开关标签()->str:
                 '左栏开关显示中文表里的原文'
                 return '展开／收起左侧栏'
 
-            def 解析切换(情境):
+            def 解析切换(情境:dict)->dict:
                 '侧栏模态和没有模态时切换。别的模态放过'
                 if 情境['modal'] is not None and 情境['modal']!='sidebar':
                     return {'status':'pass'}

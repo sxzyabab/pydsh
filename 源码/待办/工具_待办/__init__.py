@@ -1,9 +1,16 @@
+from __future__ import annotations
 import json
 from dataclasses import dataclass as 数据类
-from ...内核.工具 import 定义工具
+from typing import TYPE_CHECKING as 仅类型检查
+from ...内核.工具 import 工具定义工具
+from ...会话.会话投影 import 投影定义
 from . import 异常,类型
 from .异常 import 待办错误
 from .类型 import 待办条目,待办状态
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行
+    from ...内核.会话 import 会话事件
 __all__=['配置','待办配置','待办政策','待办条目','待办状态','待办错误','异常','类型','工具_待办插件']
 
 @数据类
@@ -13,7 +20,7 @@ class 待办政策:
 
 class 待办配置:
     '加载器配置。allowParallelInProgress 必填，没有默认政策'
-    def 校验数据(自身,数据):
+    def 校验数据(自身,数据:dict)->待办政策:
         '非对象、缺字段或非布尔时拒绝。生效结果只留并行政策'
         if type(数据) is not dict:
             raise 待办错误('待办配置必须是对象')
@@ -83,7 +90,7 @@ class 待办配置:
     },
 }
 
-def 转待办列表(原始列表,是否允许并行):
+def 转待办列表(原始列表:list,是否允许并行:bool)->list:
     '修剪后非空且互异的 content；未开并行时至多一条 in_progress。状态枚举已由参数模式拒绝'
     待办列表=[]
     见过的内容=set()
@@ -104,39 +111,32 @@ def 转待办列表(原始列表,是否允许并行):
         raise 待办错误(f'待办条目非法：至多一条 in_progress（实际 {进行中条数} 条）')
     return 待办列表
 
-def 待办初始(会话头):
+def 待办初始(会话头:dict):
     '登记表会传入会话头。写入前没有清单'
     return None
 
-def 待办折叠(清单,事件):
+def 待办折叠(清单:list|None,事件:会话事件)->list|None:
     '最新 todo/write 整表胜出；下一次 turn/start 清空；其余事件保持同一引用'
-    事件类型=事件['type']
+    事件类型=事件.类型
     if 事件类型=='todo/write':
-        return 事件['data']['todos']
+        return 事件.数据['todos']
     if 事件类型=='turn/start':
         return None
     return 清单
 
-def 待办视图(清单):
+def 待办视图(清单:list|None)->list|None:
     '视图与折叠后的清单是同一值'
     return 清单
 
-待办投影={
-    'key':'todos',
-    'stateVersion':2,
-    'stateSchema':None,#登记表把 stateSchema 当可调用校验器，这里没有现成校验器
-    'init':待办初始,
-    'apply':待办折叠,
-    'wire':{'viewSchema':None,'view':待办视图},
-}
+待办投影=投影定义('todos',2,None,待办初始,待办折叠,待办视图)
 
-def 渲染计数(参数,结果):
+def 渲染计数(参数:dict,结果:dict)->list:
     '模型看到三态计数，不看到整表正文。参数不参与文案'
     计数=结果['counts']
     文本=f"已更新待办清单：{计数['pending']} 条未开始，{计数['inProgress']} 条进行中，{计数['completed']} 条已完成。"
     return [{'type':'text','text':文本}]
 
-def 呈现调用(参数):
+def 呈现调用(参数:dict)->dict:
     '通用卡片。原始输入是这次提交的整表'
     return {'card':'generic','title':'更新待办清单','kind':'other','rawInput':参数['todos']}
 
@@ -145,7 +145,7 @@ class 工具_待办插件:
     依赖=['tools','sessionProjections']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:待办政策|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -157,7 +157,7 @@ class 工具_待办插件:
         上下文.sessionProjections.登记(待办投影)
         政策句=描述并行 if 是否允许并行 else 描述单活
 
-        def 执行(参数,执行上下文):
+        def 执行(参数:dict,执行上下文:工具执行)->dict:
             '校验后把整表写入调用方智能体的会话。清单按会话所有，没有智能体就无处可写'
             待办列表=转待办列表(参数['todos'],是否允许并行)
             智能体=执行上下文.智能体
@@ -171,7 +171,7 @@ class 工具_待办插件:
                 计数[键按状态[条目['status']]]+=1
             return {'todos':快照,'counts':计数}
 
-        上下文.tools.登记(定义工具({
+        上下文.tools.登记(工具定义工具.定义工具({
             'name':'todo_write',
             'description':f'{描述头}{政策句}{描述尾}',
             'parameters':待办参数,

@@ -1,4 +1,6 @@
 '向 GitHub 提交评审。先核对提交，写出去之后不再重试'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json,re
 from urllib.parse import urlparse
 from ..代码托管 import 托管已变,托管未定,托管被拒,成结果
@@ -10,7 +12,7 @@ __all__=['提交github评审']
 已知状态=re.compile(r'\(HTTP (?:400|401|403|404|409|422)\)')
 事件表={'comment':'COMMENT','approve':'APPROVE','request-changes':'REQUEST_CHANGES'}
 
-def 行内(评论):
+def 行内(评论:dict)->dict:
     '把一行或一段评论收成 GitHub 要的 side 和行号。单行不带起点'
     侧='LEFT' if 评论['side']=='L' else 'RIGHT'
     结果={'path':评论['path'],'side':侧,'line':评论['endLine'],'body':评论['body']}
@@ -19,14 +21,14 @@ def 行内(评论):
         结果['start_side']=侧
     return 结果
 
-def 评审失败(输出,正在写):
+def 评审失败(输出:dict,正在写:bool)->dict:
     '非零退出收成 failed。写出去之后，不认识的状态算结果不明'
     消息=输出['stderr'].strip() or 输出['stdout'].strip() or 'GitHub 请求失败'
     认识=已知状态.search(输出['stderr']) is not None
     种类=托管未定 if 正在写 and not 认识 else 托管被拒
     return 成结果(种类(消息))
 
-def 解析当前(文本):
+def 解析当前(文本:str)->dict:
     '读出当前 head 与开关状态。字段不全则抛出'
     体=json.loads(文本)
     if not isinstance(体,dict):
@@ -38,7 +40,7 @@ def 解析当前(文本):
         raise ValueError('拉取请求缺少状态')
     return {'sha':请求头['sha'],'state':体['state']}
 
-def 核对回执(网址,宿主):
+def 核对回执(网址:str,宿主:str):
     '回执必须是该宿主上的 https 网页'
     地址=urlparse(网址)
     主机=地址.hostname.lower() if isinstance(地址.hostname,str) else ''
@@ -47,13 +49,13 @@ def 核对回执(网址,宿主):
     if 地址.scheme!='https' or 主机!=宿主:
         raise RuntimeError('GitHub 返回了无效的评审网址')
 
-def 错误文本(错误):
+def 错误文本(错误:object)->str:
     '异常用它的消息，其他值用字符串'
     if isinstance(错误,BaseException):
         return str(错误)
     return str(错误)
 
-def 提交github评审(运行,引用,请求,信号):
+def 提交github评审(运行:可调用,引用:dict,请求:dict,信号:object)->dict:
     """先读当前 head，再经标准输入提交一条评论或一次评审。
     头变了返回 stale。写出去之后的超时、异常响应或服务端错误返回 unknown，不重试"""
     #先读当前 head；变了或已关闭就不再写

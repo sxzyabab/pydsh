@@ -1,37 +1,39 @@
 '结构化对象是干净退出时从 stdout 解出的普通对象。阻断退出码 2 表示钩子要求阻断'
+from __future__ import annotations
 import json
+from .类型 import 钩子输出
 
 阻断退出码=2
 
-def 读取字符串(对象,字段名):
+def 读取字符串(对象:dict,字段名:str)->str|None:
     '从 dict 读取字符串字段；缺席或类型不对则返回 None'
     if 字段名 not in 对象:
         return None
     字段值=对象[字段名]
     return 字段值 if isinstance(字段值,str) else None
 
-def 读取布尔(对象,字段名):
+def 读取布尔(对象:dict,字段名:str)->bool|None:
     '从 dict 读取布尔字段；缺席或类型不对则返回 None'
     if 字段名 not in 对象:
         return None
     字段值=对象[字段名]
     return 字段值 if isinstance(字段值,bool) else None
 
-def 读取对象(候选):
+def 读取对象(候选:object)->dict|None:
     '普通对象（非 None、非列表），否则 None'
     if isinstance(候选,dict):
         return 候选
     return None
 
-def 筛选顶层判定(候选):
+def 筛选顶层判定(候选:object)->str|None:
     '遗留顶层 decision 只允许 approve/block'
     return 候选 if 候选=='approve' or 候选=='block' else None
 
-def 筛选专属判定(候选):
+def 筛选专属判定(候选:object)->str|None:
     'permissionDecision 只允许 allow/deny/ask'
     return 候选 if 候选=='allow' or 候选=='deny' or 候选=='ask' else None
 
-def 折入结构化(输出,结构化对象,期望事件名=None):
+def 折入结构化(输出:dict,结构化对象:dict,期望事件名:str|None=None):
     '把结构化 stdout 对象折入输出（原地修改）。输出与结构化对象都是 dict'
     #公共字段在折入时写入输出，键缺席则保持原样。
     继续=读取布尔(结构化对象,'continue')
@@ -78,7 +80,7 @@ def 折入结构化(输出,结构化对象,期望事件名=None):
     if 更新输入 is not None:
         输出['updatedInput']=更新输入
 
-def 解析钩子输出(退出码,标准输出,标准错误,期望事件名=None):
+def 解析钩子输出(退出码:int|None,标准输出:str|None,标准错误:str|None,期望事件名:str|None=None)->钩子输出:
     '将进程输出解码为方言无关的钩子结果。畸形 JSON 仍当作纯 stdout'
     修剪错误=(标准错误 if 标准错误 is not None else '').strip()
     修剪输出=(标准输出 if 标准输出 is not None else '').strip()
@@ -96,4 +98,4 @@ def 解析钩子输出(退出码,标准输出,标准错误,期望事件名=None)
                 结构化对象=None
             if 结构化对象 is not None:
                 折入结构化(输出,结构化对象,期望事件名)
-    return 输出
+    return 钩子输出.从原始(输出)

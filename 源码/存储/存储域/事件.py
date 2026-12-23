@@ -1,9 +1,13 @@
-'domain/changed 的载荷，键是协议不改写。put 带 value，全局槽的 table 和 key 都是空串'
+'domain/changed 的载荷：一条已落盘变更的对象。操作是 put 或 deleted，全局槽的表和键都是空串'
+from dataclasses import dataclass as 数据类
 __all__=['域变更']
 
-def 域变更(域名,表,键,操作,值=None):
-    '拼一条变更。监听方按 domain、table、key、operation 读，put 另有 value'
-    载荷={'domain':域名,'table':表,'key':键,'operation':操作}
-    if 操作=='put':
-        载荷['value']=值
-    return 载荷
+
+@数据类(frozen=True)
+class 域变更:
+    '一条已落盘的域变更。操作 put 时值是新值，deleted 时值为 None'
+    域名:str
+    表:str
+    键:str
+    操作:str
+    值:object=None

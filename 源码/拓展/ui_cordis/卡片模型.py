@@ -1,3 +1,4 @@
+from __future__ import annotations
 import json
 from dataclasses import dataclass as 数据类
 
@@ -36,31 +37,31 @@ class 动作卡:
     错误摘要:object
     状态:str
 
-def 首行(文本):
+def 首行(文本:str)->str:
     '折叠成一行，给错误摘要用'
     位置=文本.find('\n')
     if 位置==-1:
         return 文本
     return 文本[:位置]
 
-def 串字段(源,键):
+def 串字段(源:dict,键:str)->str|None:
     '读非空字符串。空串和别的类型都当没有'
     值=源.get(键)
     if isinstance(值,str) and 值!='':
         return 值
     return None
 
-def 解析参数(原文):
+def 解析参数(原文:str)->dict|None:
     '解析调用参数。截断的 JSON 当没有'
     try:
         解析=json.loads(原文)
-    except Exception:
+    except ValueError:
         return None
     if isinstance(解析,dict):
         return 解析
     return None
 
-def 结果文本(结果块):
+def 结果文本(结果块:dict)->str|None:
     '把结果内容压成一段。没有正文时用错误名和码'
     段=[]
     for 内容项 in 结果块['content']:
@@ -76,7 +77,7 @@ def 结果文本(结果块):
         return None
     return str(错误['name'])+': '+str(错误['code'])
 
-def 调用状态(调用块):
+def 调用状态(调用块:dict)->str:
     'running、ok、error 或 stopped'
     if 'kind' not in 调用块:
         return 'running'
@@ -87,7 +88,7 @@ def 调用状态(调用块):
         return 'error'
     return 'ok'
 
-def 元对象(调用块):
+def 元对象(调用块:dict)->dict|None:
     '成功落定且 meta 是对象时返回它'
     if 'kind' not in 调用块 or 调用块.get('isError'):
         return None
@@ -96,7 +97,7 @@ def 元对象(调用块):
         return 元
     return None
 
-def 参数原文(调用块,已落定):
+def 参数原文(调用块:dict,已落定:bool)->str:
     '落定从 call 取，进行中从块上取。缺了是空串'
     if 已落定:
         调用=调用块.get('call')
@@ -107,7 +108,7 @@ def 参数原文(调用块,已落定):
         return 原文
     return ''
 
-def 定义卡片(调用块):
+def 定义卡片(调用块:dict)->定义卡:
     '从定义调用的参数和结果做出一张卡片'
     已落定='kind' in 调用块
     原文=参数原文(调用块,已落定)
@@ -139,7 +140,7 @@ def 定义卡片(调用块):
         状态,
     )
 
-def 运行卡片(调用块):
+def 运行卡片(调用块:dict)->运行卡:
     '从运行调用的参数和结果做出一张卡片'
     已落定='kind' in 调用块
     原文=参数原文(调用块,已落定)
@@ -175,7 +176,7 @@ def 运行卡片(调用块):
         状态,
     )
 
-def 动作卡片(调用块):
+def 动作卡片(调用块:dict)->动作卡:
     '从停止或移除调用做出一张卡片'
     已落定='kind' in 调用块
     原文=参数原文(调用块,已落定)

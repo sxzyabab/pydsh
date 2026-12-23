@@ -1,4 +1,6 @@
 '工作区头行与检索结果行'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,span
 from ..ui_基础界面组件 import 菜单
@@ -9,6 +11,9 @@ from ..ui_基础界面组件 import 状态点标记
 from ..ui_基础界面组件 import 组件
 from .行基础 import 会话状态列
 from .样式_行 import 样式模块,所有样式
+if 仅类型检查:
+    from pywebbridge import JavaScript对象
+    from pywebbridge.元素 import 元素
 
 __all__=['项目行','检索结果行']
 
@@ -29,7 +34,7 @@ class 项目行规格:
     删除工作区:object
 
 
-def 读项目行规格(属性):
+def 读项目行规格(属性:dict)->项目行规格:
     '只收组和两个回调。工作区号缺席时是未分组，动作不是 dict 就没有菜单'
     if type(属性) is not dict:
         raise TypeError('项目行份额必须是 dict')
@@ -60,14 +65,14 @@ class 项目行(组件):
     __样式表__=所有样式
     必需份额=('group','onToggle','onCreate')
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '菜单开合留在实例上'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
         自身.菜单开=False
 
-    def 规格(自身):
+    def 规格(自身)->项目行规格:
         '这一轮的规格。子组件与渲染读同一份读法'
         return 读项目行规格(自身.属性)
 
@@ -99,7 +104,7 @@ class 项目行(组件):
             'side':'bottom',
         })
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '文件夹、箭头、标题、动作条与省略菜单'
         # 文件夹和箭头跟着展开
         规格=自身.规格()
@@ -138,7 +143,7 @@ class 项目行(组件):
             span({'class':'rowActions','data-dsh-css':样式模块},*动作子),
         )
 
-    def 计算省略钮(自身,规格):
+    def 计算省略钮(自身,规格:项目行规格)->元素:
         '省略钮。菜单开着时它是菜单里那一份，收起时画回动作条'
         return button({
             'type':'button','class':'iconButton','data-dsh-css':样式模块,
@@ -147,29 +152,29 @@ class 项目行(组件):
             '被点击时':自身.点击_锚,
         },图标('ellipsis-16',{'size':14}))
 
-    def 点击_行(自身,_事件=None):
+    def 点击_行(自身,_事件:JavaScript对象|None=None):
         '展开或收起'
         自身.规格().切换展开()
 
-    def 点击_新建按钮(自身,事件):
+    def 点击_新建按钮(自身,事件:JavaScript对象):
         '在组内新建，不触发展开'
         事件.stopPropagation()
         自身.规格().新建会话()
 
-    def 点击_锚(自身,事件):
+    def 点击_锚(自身,事件:JavaScript对象):
         '切换菜单，不触发行的展开'
         事件.stopPropagation()
         自身.菜单开=自身.菜单开 is not True
         自身.刷新()
 
-    def 关菜单(自身,_事件=None):
+    def 关菜单(自身,_事件:JavaScript对象|None=None):
         '菜单自己收起后，行这里跟着放掉'
         if 自身.菜单开 is not True:
             return
         自身.菜单开=False
         自身.刷新()
 
-    def 选菜单(自身,标识):
+    def 选菜单(自身,标识:str):
         '关菜单并执行'
         规格=自身.规格()
         自身.菜单开=False
@@ -195,7 +200,7 @@ class 检索结果规格:
     取消归档:object
 
 
-def 读检索结果规格(属性):
+def 读检索结果规格(属性:dict)->检索结果规格:
     '只收结果和两个回调。已归档不画状态点，id 与当前号相同才算选中'
     if type(属性) is not dict:
         raise TypeError('检索结果份额必须是 dict')
@@ -223,7 +228,7 @@ class 检索结果行(组件):
     __样式表__=所有样式
     必需份额=('result','onOpen','onUnarchive')
 
-    def 规格(自身):
+    def 规格(自身)->检索结果规格:
         '这一轮的规格'
         return 读检索结果规格(自身.属性)
 
@@ -237,7 +242,7 @@ class 检索结果行(组件):
             'onClick':自身.点击_恢复按钮,
         })
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '状态、标题、恢复钮、工作区与摘录'
         # 有状态点时放进前导槽，并给读屏一句
         规格=自身.规格()
@@ -280,12 +285,12 @@ class 检索结果行(组件):
             span({'class':'searchResultMeta','data-dsh-css':样式模块},*元子),
         )
 
-    def 点击_行(自身,_事件=None):
+    def 点击_行(自身,_事件:JavaScript对象|None=None):
         '打开这一条'
         规格=自身.规格()
         规格.打开会话(规格.会话号)
 
-    def 点击_恢复按钮(自身,事件):
+    def 点击_恢复按钮(自身,事件:JavaScript对象):
         '不打开行'
         事件.stopPropagation()
         规格=自身.规格()

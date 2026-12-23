@@ -1,7 +1,6 @@
-from math import isfinite as 是有限,copysign as 复制符号#有限判定与负零符号
-__all__=['最大安全整数','是否有限数','是否整值数','是否正有限数','是否正安全整数','是否非负安全整数','是否有限json数字']#仅中文公开名
+from math import isfinite as 是有限#有限判定
+__all__=['是否有限数','是否整值数','是否正有限数']#仅中文公开名
 
-最大安全整数=2**53-1#外来 JSON 整数往返上限。是否正安全整数、是否非负安全整数、是否有限json数字用它
 def 十六进制(数据:int|bytes|bytearray):
     if isinstance(数据, int):
         return hex(数据)
@@ -35,25 +34,3 @@ def 是否正有限数(值)->bool:
     if 是否有限数(值):#先确认是有限数
         return 值>0#再要求为正
     return False#不是有限数
-
-def 是否正安全整数(值)->bool:
-    '外来 JSON 的正整数。排除布尔，并且不超过双精度可往返的范围'
-    if 是否整值数(值):#先确认是整值数
-        return 0<值<=最大安全整数#正且不越界
-    return False#不是整值数
-
-def 是否非负安全整数(值)->bool:
-    '外来 JSON 的非负整数。排除布尔，并且不超过双精度可往返的范围'
-    if 是否整值数(值):#先确认是整值数
-        return 0<=值<=最大安全整数#非负且不越界
-    return False#不是整值数
-
-def 是否有限json数字(值)->bool:
-    '只用于外来 JSON。有限、不是负零；整数对象还须落在双精度可往返的范围内。排除布尔'
-    if not 是否有限数(值):#不是有限数
-        return False#不能当外来 JSON 数字
-    if isinstance(值,float) and 值==0.0 and 复制符号(1.0,值)<0:#负零往返会丢符号
-        return False#负零不合格
-    if isinstance(值,int):#外来 JSON 的整数不能超出双精度可往返范围
-        return abs(值)<=最大安全整数#越界即假
-    return True#有限浮点可写

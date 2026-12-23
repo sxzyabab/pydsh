@@ -1,11 +1,12 @@
 '命令解释器共用的数据形态：收集流、规格与前台结果'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from ...配置.配置 import 设置命名空间
 from .渲染 import 一路输出
 
 __all__=[
     '托管环境前缀','命令解释器设置命名空间','收集流','隔离事实','到期分类',
-    '溢出配置','收集模式','三路输入输出','启动规格','执行规格','进程结果',
+    '命令请求','执行规格','进程结果',
 ]
 
 托管环境前缀='DSH_'
@@ -34,57 +35,36 @@ class 到期分类:
     已中止:bool
 
 @数据类(frozen=True)
-class 溢出配置:
-    '完整流溢出文件的字节上限'
-    最大字节:int
+class 命令请求:
+    '调用方交给解析的请求。缺席字段由执行器补全'
+    命令:str
+    工作目录:object=None
+    超时毫秒:object=None
+    标准输出上限:object=None
+    沙箱政策:object=None
+    到期:object=None
+    标准输入:object=None
+    环境:object=None
+    托管环境:object=None
 
-    def 成字典(自身):
-        '子进程溢出配置原键 maxBytes'
-        return {'maxBytes':自身.最大字节}
-
-@数据类(frozen=True)
-class 收集模式:
-    '有界内存收集，溢出上限写在 spill'
-    最大字节:int
-    溢出:溢出配置
-
-    def 成字典(自身):
-        '子进程收集模式原键 maxBytes、spill'
-        return {'maxBytes':自身.最大字节,'spill':自身.溢出.成字典()}
-
-@数据类(frozen=True)
-class 三路输入输出:
-    '每路处置。标准输入保持子进程认的 ignore，或带 data 的字典'
-    标准输入:object
-    标准输出:收集模式
-    标准错误:收集模式
-
-    def 成字典(自身):
-        '子进程三路输入输出原键 stdin、stdout、stderr'
-        return {
-            'stdin':自身.标准输入,
-            'stdout':自身.标准输出.成字典(),
-            'stderr':自身.标准错误.成字典(),
-        }
-
-@数据类(frozen=True)
-class 启动规格:
-    '完全指定的派生请求。交给子进程前成字典'
-    参数表:list
-    工作目录:str
-    标准流:三路输入输出
-    宽限毫秒:int
-    环境:dict
-
-    def 成字典(自身):
-        '键对齐子进程启动规格：argv、cwd、stdio、graceMs、env'
-        return {
-            'argv':自身.参数表,
-            'cwd':自身.工作目录,
-            'stdio':自身.标准流.成字典(),
-            'graceMs':自身.宽限毫秒,
-            'env':自身.环境,
-        }
+    @classmethod
+    def 从原始(类,数据:object)->命令请求:
+        '从工具或插件请求字典读入'
+        if type(数据) is not dict:
+            raise TypeError('命令请求必须是对象')
+        if 'command' not in 数据:
+            raise TypeError('命令请求需要 command')
+        return 类(
+            数据['command'],
+            数据['workdir'] if 'workdir' in 数据 else None,
+            数据['timeoutMs'] if 'timeoutMs' in 数据 else None,
+            数据['stdoutMaxBytes'] if 'stdoutMaxBytes' in 数据 else None,
+            数据['sandboxPolicy'] if 'sandboxPolicy' in 数据 else None,
+            数据['onExpiry'] if 'onExpiry' in 数据 else None,
+            数据['stdin'] if 'stdin' in 数据 else None,
+            数据['env'] if 'env' in 数据 else None,
+            数据['dshEnv'] if 'dshEnv' in 数据 else None,
+        )
 
 @数据类
 class 执行规格:
@@ -111,7 +91,7 @@ class 进程结果:
     标准错误:一路输出
     沙箱:object=None
 
-    def 成字典(自身):
+    def 转字典(自身)->dict:
         '出包原键 exitCode、signal、timedOut、aborted、timeoutMs、stdout、stderr；有沙箱才带 sandbox'
         字典={
             'exitCode':自身.退出码,
@@ -119,8 +99,8 @@ class 进程结果:
             'timedOut':自身.已超时,
             'aborted':自身.已中止,
             'timeoutMs':自身.超时毫秒,
-            'stdout':自身.标准输出.成字典(),
-            'stderr':自身.标准错误.成字典(),
+            'stdout':自身.标准输出.转字典(),
+            'stderr':自身.标准错误.转字典(),
         }
         if 自身.沙箱 is not None:
             字典['sandbox']=自身.沙箱.成句柄字典()

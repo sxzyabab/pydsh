@@ -1,4 +1,5 @@
 '后台任务的数据形状、线协议读法、状态点与展示文案'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from collections.abc import Callable as 可调用
 from .异常 import 断言穷尽#闭合状态走到表外
@@ -29,17 +30,17 @@ class 作业:
     细节:object|None
     输出总数:int
 
-    def 进行中(自身):
+    def 进行中(自身)->bool:
         '运行中或正在停止'
         return 自身.状态=='running' or 自身.状态=='stopping'
 
-    def 可观测(自身):
+    def 可观测(自身)->bool:
         '进行中，或已经留下保留输出'
         if 自身.进行中():
             return True
         return 自身.输出总数>0
 
-    def 序(自身):
+    def 序(自身)->tuple:
         '进行中按开始升序，已结束按完结降序，同一毫秒再按开始'
         if 自身.进行中():
             return (0,自身.开始,0)
@@ -82,7 +83,7 @@ class 任务列表规格:
     停止作业:可调用|None=None
 
 
-def 读作业(项):
+def 读作业(项:object)->作业:
     '一条线协议作业只在这里读一次'
     if type(项) is not dict:
         raise TypeError('作业必须是 dict')
@@ -107,7 +108,7 @@ def 读作业(项):
     )
 
 
-def 读作业视图(原文):
+def 读作业视图(原文:object)->作业视图:
     '一条观察快照只在这里读一次'
     if type(原文) is not dict:
         raise TypeError('作业视图必须是 dict')
@@ -119,7 +120,7 @@ def 读作业视图(原文):
     )
 
 
-def 读任务快照(快照,会话标识):
+def 读任务快照(快照:object,会话标识:object)->任务列表快照:
     '名册与观察快照只在这里读一次'
     if type(快照) is not dict:
         return 任务列表快照(行表=空作业,观测={})
@@ -140,7 +141,7 @@ def 读任务快照(快照,会话标识):
     return 任务列表快照(行表=行表,观测=观测)
 
 
-def 读任务列表规格(属性):
+def 读任务列表规格(属性:object)->任务列表规格:
     '份额只在这里读一次。作业对象缺席时抛 KeyError，宿主必须给'
     if type(属性) is not dict:
         raise TypeError('任务列表动作份额必须是 dict')
@@ -153,7 +154,7 @@ def 读任务列表规格(属性):
     )
 
 
-def 点状态(状态):
+def 点状态(状态:str)->str:
     '作业状态到状态点颜色'
     if 状态=='running':
         return 'ongoing'
@@ -166,7 +167,7 @@ def 点状态(状态):
     断言穷尽(状态)
 
 
-def 状态词(状态):
+def 状态词(状态:str)->str:
     '作业状态的说明'
     if 状态=='running':
         return '运行中'
@@ -181,7 +182,7 @@ def 状态词(状态):
     断言穷尽(状态)
 
 
-def 时长文(作业项,现在):
+def 时长文(作业项:作业,现在:int)->str:
     '把经过时间写成秒、分秒或时分'
     if 作业项.进行中():
         经过=现在-作业项.开始
@@ -202,7 +203,7 @@ def 时长文(作业项,现在):
     return f'{秒}秒'
 
 
-def 展示文(作业项):
+def 展示文(作业项:作业)->str:
     '已结束行：有细节用细节，否则用状态词'
     if 作业项.细节 is None:
         return 状态词(作业项.状态)

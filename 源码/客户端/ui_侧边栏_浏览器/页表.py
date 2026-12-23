@@ -1,18 +1,19 @@
+from __future__ import annotations
 from .视图.内嵌帧呈现形式 import 内嵌帧呈现形式
 from .浏览器.内嵌帧实现 import 内嵌帧实现
 
 __all__=['创建内嵌帧页']
 
 
-def 创建内嵌帧页(选项):
+def 创建内嵌帧页(选项:dict)->dict:
     '组装空闲的内嵌帧提供方和它的文档呈现'
     帧盒=[None]
 
-    def 已加载(修订):
+    def 已加载(修订:object):
         '这一代文档加载完'
         帧盒[0].处理已加载(修订)
 
-    def 失败(修订):
+    def 失败(修订:object):
         '这一代文档加载失败'
         帧盒[0].处理加载失败(修订)
 

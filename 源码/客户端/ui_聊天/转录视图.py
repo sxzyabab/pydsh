@@ -1,4 +1,6 @@
 '工作步骤展示与收起时机。两份都落在同一份宿主设置上'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from .聊天设置 import (
     折叠时机字段,
     默认折叠时机,
@@ -7,13 +9,15 @@ from .聊天设置 import (
     遗留展开转录视图模式,
     转录视图字段,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['转录视图策略']
 
 
 class 转录视图策略:
     '工作步骤展示和收起时机。两份都落在同一份宿主设置上'
-    def __init__(自身,上下文,宿主,默认模式=默认转录视图模式):
+    def __init__(自身,上下文:上下文,宿主:object,默认模式:str=默认转录视图模式):
         '先有客户端默认，再采纳宿主已经接受的值'
         自身.上下文=上下文
         自身.宿主=宿主
@@ -23,11 +27,11 @@ class 转录视图策略:
         自身.退订=自身.上下文.configForms.订变化(自身.采纳)
         自身.采纳()
 
-    def 读模式(自身):
+    def 读模式(自身)->str:
         '当前展示档'
         return 自身.模式
 
-    def 读折叠时机(自身):
+    def 读折叠时机(自身)->str:
         '当前收起时机'
         return 自身.收起时机
 
@@ -39,7 +43,7 @@ class 转录视图策略:
         '拆掉已接受值的订阅'
         自身.退订()
 
-    def setMode(自身,模式):
+    def setMode(自身,模式:str):
         '公布并持久化用户选的展示档'
         if 自身.模式==模式:
             return
@@ -47,7 +51,7 @@ class 转录视图策略:
         自身.变了()
         自身.宿主.set(转录视图字段,模式)
 
-    def setCollapseTiming(自身,时机):
+    def setCollapseTiming(自身,时机:str):
         '公布并持久化收起时机，不改展示档'
         if 自身.收起时机==时机:
             return

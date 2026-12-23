@@ -1,4 +1,5 @@
 '创建和编辑共用的会话权限、分叉开关和端点档'
+from __future__ import annotations
 from pywebbridge.元素 import div,p,span
 from ....客户端.ui_基础界面组件 import 分段控件
 from ....客户端.ui_基础界面组件 import 开关
@@ -12,21 +13,21 @@ __all__=['表单行','行标签','提示段','分享权限字段']
 
 class 表单行(div):
     '一行标签加控件或说明。权限、分叉与端点档共用'
-    def __init__(自身,*子节点):
+    def __init__(自身,*子节点:object):
         '样式固定在元素里，调用处只给这一行的内容'
         super().__init__({'class':'row','data-dsh-css':样式模块},*子节点)
 
 
 class 行标签(span):
     '行首的标签。三行和创建表单的到期行共用'
-    def __init__(自身,文本):
+    def __init__(自身,文本:str):
         '只有文字不同'
         super().__init__({'class':'rowLabel','data-dsh-css':样式模块},文本)
 
 
 class 提示段(p):
     '一行灰色说明。模式、分叉与端点档各一条'
-    def __init__(自身,文本):
+    def __init__(自身,文本:str):
         '只有文字不同'
         super().__init__({'class':'hint','data-dsh-css':样式模块},文本)
 
@@ -36,7 +37,7 @@ class 分享权限字段(组件):
     __样式表__=所有样式
     需要页面能力=True
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '模式控件、分叉开关、端点开关与端点档都由渲染器安放'
         #读这一轮的模式、档和禁用
         属性=自身.属性
@@ -81,7 +82,7 @@ class 分享权限字段(组件):
             }))
         return tuple(声明)
 
-    def 改端点(自身,是否开启):
+    def 改端点(自身,是否开启:object):
         '端点档总开关。打开时能读就用 read，否则用 write'
         改=自身.属性.get('onTier')
         if not callable(改):
@@ -95,7 +96,7 @@ class 分享权限字段(组件):
                 有读=True
         改('read' if 有读 else 'write')
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '三行：会话权限、分叉、端点档，加各自的说明'
         #会话权限这一行
         属性=自身.属性

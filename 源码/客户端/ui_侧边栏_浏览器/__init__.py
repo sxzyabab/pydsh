@@ -1,3 +1,6 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from .异常 import 侧边栏浏览器错误
 from ..ui_侧边栏_右侧 import 席名右侧签正文,席名右侧签标题
 from .定义 import 浏览器种类,浏览器标识,浏览器向导图,导航变了,控件变了
@@ -16,6 +19,9 @@ from . import (
     异常,
     类型,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ..ui_入口 import 页面
 
 __all__=[
     '定义','页表','浏览器','视图','electron',
@@ -28,7 +34,7 @@ class 侧边栏浏览器界面插件:
     '登记浏览器类型、快捷键、正文和标题'
     依赖=['slots','sidebarRight','sidebarRightTabs']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -37,7 +43,7 @@ class 侧边栏浏览器界面插件:
         上下文=自身.上下文
         桌面=None
         桥错误=[None]
-        def 接上页面(页面):
+        def 接上页面(页面:页面|None):
             '类型和帧先登记。桌面桥读失败只记下，正文区再显示'
             nonlocal 桌面
             if 页面 is None:
@@ -51,18 +57,18 @@ class 侧边栏浏览器界面插件:
                         桌面=浏览器
             except Exception as 错误:
                 桥错误[0]=str(错误)
-        from ..ui_渲染器 import 挂接上页面
-        挂接上页面(上下文,接上页面,'ui-sidebar-browser: 页面钩子')
+        from ..ui_渲染器 import 挂载工具
+        挂载工具.挂接上页面(上下文,接上页面,'ui-sidebar-browser: 页面钩子')
 
-        def 装快捷键(快捷上下文):
+        def 装快捷键(快捷上下文:上下文)->object:
             'shortcuts 就绪后登记新浏览器页命令'
-            def 登记():
+            def 登记()->object:
                 '命令名用中文表原文'
-                def 标签():
+                def 标签()->str:
                     '命令名称'
                     return '浏览器'
 
-                def 解析(面):
+                def 解析(面:object)->dict:
                     '没有当前会话就挡住，否则从目标打开浏览器页'
                     if isinstance(面,dict):
                         元素=面.get('target')
@@ -100,39 +106,39 @@ class 侧边栏浏览器界面插件:
 
         class 浏览器存储:
             '这一会话的标签导航记录。写入用方法，变化用 context 广播'
-            def __init__(自身,范围):
+            def __init__(自身,范围:上下文):
                 自身.范围=范围
                 自身.快照={'byTab':{}}
 
-            def 读快照(自身):
+            def 读快照(自身)->dict:
                 '当前状态。两次变化之间是同一个对象'
                 return 自身.快照
 
-            def 订(自身,监听):
+            def 订(自身,监听:可调用)->object:
                 '导航记录变了就通知。广播不带载荷，监听直接收'
                 return 自身.范围.监听(导航变了,监听)
 
-            def 替换(自身,标签标识,状态):
+            def 替换(自身,标签标识:str,状态:dict):
                 '写入这一标签的导航记录'
                 自身.快照['byTab'][标签标识]=状态
                 自身.范围.广播(导航变了)
 
-            def 遗忘(自身,标签标识):
+            def 遗忘(自身,标签标识:str):
                 '丢掉这一标签，其它标签留下'
                 自身.快照['byTab'].pop(标签标识,None)
                 自身.范围.广播(导航变了)
 
-        def 登记类型():
+        def 登记类型()->object:
             '登记 browser 类型。桌面宾客在隐藏时仍保留挂载'
-            def 类型名():
+            def 类型名()->str:
                 '标签类型名'
                 return '浏览器'
 
-            def 向导名():
+            def 向导名()->str:
                 '向导标题'
                 return '浏览器'
 
-            def 向导说明():
+            def 向导说明()->str:
                 '向导说明'
                 return '浏览网页'
 
@@ -153,12 +159,12 @@ class 侧边栏浏览器界面插件:
                 }],
             })
 
-        def 装帧(范围,按会话取页):
+        def 装帧(范围:上下文,按会话取页:可调用):
             '按会话持有页表，并把正文登记进右侧签'
             会话表={}
             存储表={}
 
-            def 寿命():
+            def 寿命()->可调用:
                 '卸插件时拆掉这一作用域里的页'
                 def 拆帧():
                     '拆掉已建的页'
@@ -171,11 +177,11 @@ class 侧边栏浏览器界面插件:
 
             范围.副作用(寿命,'ui-sidebar-browser.frames')
 
-            def 挂正文():
+            def 挂正文()->object:
                 '正文进带键席'
-                def 登记():
+                def 登记()->object:
                     '登记 browser 正文'
-                    def 注入(会话标识,动作,*位置参数):
+                    def 注入(会话标识:str,动作:object,*位置参数:object)->dict:
                         '同一会话复用页表，只重绑会话存储'
                         存储=存储表.get(会话标识)
                         if 存储 is None:
@@ -189,31 +195,30 @@ class 侧边栏浏览器界面插件:
                         页表={}
                         当前存储={'值':存储}
 
-                        def 取控制器(标识):
+                        def 取控制器(标识:str)->浏览器控制器|None:
                             '按标签取出控制器'
                             持有=页表.get(标识)
                             if 持有 is None:
                                 return None
                             return 持有['controller']
 
-                        def 读浏览器状态(键):
+                        def 读浏览器状态(键:str)->dict|None:
                             '这一签的控制器快照。没有这一签就 None'
                             持有=页表.get(键)
                             if 持有 is None:
                                 return None
                             return 持有['controller'].读快照()
 
-                        def 挂载(请求):
+                        def 挂载(请求:dict)->可调用:
                             '提交容器后建或复用控制器，并订上界面刷新'
                             标签标识=请求['tabId']
-                            信号=请求['signal']
+                            出现标识=请求['出现标识']
                             持有=页表.get(标签标识)
-                            if 持有 is None or 持有['signal'] is not 信号:
+                            if 持有 is None or 持有['出现标识'] is not 出现标识:
                                 if 持有 is not None:
                                     持有['controller'].拆除()
                                 控制器=浏览器控制器({
                                     'tabId':标签标识,
-                                    'signal':信号,
                                     'applicationOrigin':请求['applicationOrigin'],
                                     'initial':请求.get('initial'),
                                     '存储':当前存储['值'],
@@ -221,14 +226,14 @@ class 侧边栏浏览器界面插件:
                                     'createPage':新建页,
                                     'openTab':请求['openTab'],
                                 })
-                                持有={'signal':信号,'controller':控制器}
+                                持有={'出现标识':出现标识,'controller':控制器}
                                 页表[标签标识]=持有
                             隐藏=持有['controller'].挂载(请求['viewportId'],请求['window'],请求['页面'])
                             持有['controller'].开始(请求.get('initialUrl'))
                             变更=请求.get('onChange')
                             退订=None
                             if callable(变更):
-                                def 接变更(*_忽略):
+                                def 接变更(*_忽略:object):
                                     '控制器广播不带载荷，转成无参回调'
                                     变更()
                                 退订=范围.监听(控件变了,接变更)
@@ -248,49 +253,49 @@ class 侧边栏浏览器界面插件:
                             for 持有 in 待办:
                                 持有['controller'].拆除()
 
-                        def 重绑(新存储):
+                        def 重绑(新存储:object):
                             '之后的检查点写到新的会话绑定'
                             当前存储['值']=新存储
                             for 持有 in 页表.values():
                                 持有['controller'].重绑(新存储)
 
-                        def 加载地址(标识,值):
+                        def 加载地址(标识:str,值:str):
                             '校验并加载这一签的地址'
                             控制器=取控制器(标识)
                             if 控制器 is not None:
                                 控制器.加载地址(值)
 
-                        def 恢复(标识):
+                        def 恢复(标识:str):
                             '恢复这一签保存的地址'
                             控制器=取控制器(标识)
                             if 控制器 is not None:
                                 控制器.恢复()
 
-                        def 后退(标识):
+                        def 后退(标识:str):
                             '这一签后退'
                             控制器=取控制器(标识)
                             if 控制器 is not None:
                                 控制器.后退()
 
-                        def 前进(标识):
+                        def 前进(标识:str):
                             '这一签前进'
                             控制器=取控制器(标识)
                             if 控制器 is not None:
                                 控制器.前进()
 
-                        def 刷新(标识):
+                        def 刷新(标识:str):
                             '恢复保存的地址，或重载已经打开的页'
                             控制器=取控制器(标识)
                             if 控制器 is not None:
                                 控制器.刷新()
 
-                        def 设沙箱(标识,启用):
+                        def 设沙箱(标识:str,启用:bool):
                             '应用这一签的嵌入沙箱开关'
                             控制器=取控制器(标识)
                             if 控制器 is not None:
                                 控制器.设沙箱(启用)
 
-                        def 读桥错误():
+                        def 读桥错误()->str|None:
                             '桌面桥没读成时的说明。没有就是 None'
                             return 桥错误[0]
 
@@ -323,19 +328,19 @@ class 侧边栏浏览器界面插件:
 
         def 按壳装帧():
             if 桌面 is None:
-                def 取内嵌页(会话标识):
+                def 取内嵌页(会话标识:str)->可调用:
                     '网页壳不按会话分提供方'
                     return 创建内嵌帧页
 
                 装帧(上下文,取内嵌页)
             else:
-                def 等桌面(范围):
+                def 等桌面(范围:上下文):
                     '工作区服务就绪后，用 Electron 宾客装页'
                     注册表=范围.workspaceRegistry
 
-                    def 取电子页(会话标识):
+                    def 取电子页(会话标识:str)->可调用:
                         '这一会话的页工厂。存储账户按工作区归属定'
-                        def 工作区账户(信号):
+                        def 工作区账户(信号:object)->str:
                             '用规范工作目录做存储账户'
                             工作区=None
                             for 项 in 注册表.列出():
@@ -349,7 +354,7 @@ class 侧边栏浏览器界面插件:
                                 return 'session:'+str(会话标识)
                             return 'cwd:'+str(工作区.路径)
 
-                        def 新建页(选项):
+                        def 新建页(选项:dict)->dict:
                             '组装空闲的 Electron 页。宾客等到挂载和导航再创建'
                             帧盒=[None]
 
@@ -372,9 +377,9 @@ class 侧边栏浏览器界面插件:
 
                 上下文.inject(['workspaceRegistry'],等桌面)
 
-        def 挂标题():
+        def 挂标题()->object:
             '标签页标题进带键席'
-            def 登记标题():
+            def 登记标题()->object:
                 '登记 browser 标题'
                 return 上下文.slots.register({
                     'name':席名右侧签标题,

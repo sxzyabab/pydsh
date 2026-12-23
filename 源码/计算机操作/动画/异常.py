@@ -1,9 +1,10 @@
 '动画包的全部失败。消息给人看，原因留在异常链上'
+from __future__ import annotations
 
 class 动画错误(Exception):
     '动画包所有失败的基类。原因是底下那次失败时挂上'
 
-    def __init__(自身,消息,原因=None):
+    def __init__(自身,消息:str,原因:object=None):
         '记下消息与成因'
         super().__init__(消息)
         自身.message=消息#可读的消息

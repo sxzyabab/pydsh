@@ -1,14 +1,14 @@
-'session_projcache 域声明'
+'session_projcache 域声明。这里是落盘 schema 模式，不是进程内的身份值对象'
 from ...依赖.schemastery import 字典字段,数字字段,字符串字段,任意字段,布尔字段#schema
-from ...存储.存储域 import 定义域,域表#域工厂
+from ...存储.存储域 import 域声明,域表#域工厂
 
-检查点行=字典字段(字典结构={
+检查点行模式=字典字段(字典结构={
     'ver':数字字段(),#状态版本
     'seq':数字字段(),#水位
     'val':任意字段(),#JSON 状态
 })
 
-检查点身份=字典字段(字典结构={
+检查点身份模式=字典字段(字典结构={
     'formatVersion':数字字段(),#可选格式代
     'createdAt':数字字段(),#创建时刻
     'cwd':字符串字段(),#可选 cwd
@@ -16,18 +16,18 @@ from ...存储.存储域 import 定义域,域表#域工厂
     'inheritedEventCount':数字字段(),#可选继承切口
 })
 
-检查点记录=字典字段(字典结构={
-    'identity':检查点身份,
-    'rows':字典字段(键值结构=(字符串字段(),检查点行)),
+检查点记录模式=字典字段(字典结构={
+    'identity':检查点身份模式,
+    'rows':字典字段(键值结构=(字符串字段(),检查点行模式)),
 })
 
-投影缓存域规格=定义域({
-    'name':'session_projcache',
-    'version':7,
-    'compatibleVersions':[3,4,5,6],#可读前代
-    'invalidRecords':'backup-and-skip',#畸形记录旁路
-    'layout':'per-record',
-    'tables':{'sessions':域表(检查点记录)},
-})
+投影缓存域规格=域声明(
+    名称='session_projcache',
+    版本=7,
+    表声明项=(('sessions',域表(检查点记录模式)),),
+    布局='per-record',
+    兼容版本=(3,4,5,6),#可读前代
+    坏记录策略='backup-and-skip',#畸形记录旁路
+)
 
-__all__=['检查点行','检查点身份','检查点记录','投影缓存域规格']
+__all__=['检查点行模式','检查点身份模式','检查点记录模式','投影缓存域规格']

@@ -1,7 +1,9 @@
 '历史图片和提交回声的预览。单图按长边适配，多图用方砖'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,img,span
-from ..ui_基础界面组件 import 描边图标,图标加载描边常规
+from ..ui_基础界面组件 import 描边图标工具,描边图标集
 from .标注列表 import 灯箱标签
 from .样式_消息图 import 样式模块,所有样式
 
@@ -37,7 +39,7 @@ class 图像规格:
     宽度:int|None
     高度:int|None
 
-    def 显示名(自身,标签):
+    def 显示名(自身,标签:图像标签)->str:
         '标签优先，其次预览或附件名，最后用标签表里的「图片」'
         if 自身.标签!='':
             return 自身.标签
@@ -83,7 +85,7 @@ class 适配:
 class 载入状态:
     '一张耐久图这一代的加载结果。附件换了就整份换新'
 
-    def __init__(自身,附件):
+    def __init__(自身,附件:dict):
         '记下要加载的引用，结果留到读地址之后'
         自身.附件=附件
         自身.已载=None
@@ -92,7 +94,7 @@ class 载入状态:
 
 ################################ 读外部数据 ################################
 
-def 读图像规格(值,序号):
+def 读图像规格(值:dict,序号:int)->图像规格:
     '''一条图槽份额只在这里读一次。
     attachment 臂：attachment 必填，label 缺席按空串，
     名字与宽高取自附件引用，宽高缺席按未知。
@@ -126,7 +128,7 @@ def 读图像规格(值,序号):
     )
 
 
-def 读图像标签(源):
+def 读图像标签(源:object)->图像标签:
     '''一份标签只在这里读一次。
     源不是 dict 时抛 TypeError；缺席的文本键是空串；
     lightbox 缺席时用共用的中文；openNamed 缺席时记为没有。
@@ -146,13 +148,13 @@ def 读图像标签(源):
     )
 
 
-def 取文本(源,键):
+def 取文本(源:dict,键:str)->str:
     '取一条标签文本。缺席或为 None 时是空串'
     值=源.get(键)
     return '' if 值 is None else str(值)
 
 
-def 读图库规格(属性,缺省标签):
+def 读图库规格(属性:object,缺省标签:dict)->图库规格:
     '''外部份额只在这里读一次。
     images 缺席或为 None 时是空元组；不是 list 或 tuple 时抛 TypeError。
     compact 与 thumbnail 只有 is True 才算；align 缺席时是空串。
@@ -189,7 +191,7 @@ def 读图库规格(属性,缺省标签):
 
 ################################ 单图适配 ################################
 
-def 取适配(图):
+def 取适配(图:图像规格)->适配:
     '''单图的显示盒。宽高未知时按 240 正方形裁，由调用方决定是否用。
     比例夹在 0.25 到 4，超出的部分被 object-fit: cover 裁掉；
     很窄的图留住顶部，很宽的图留住左边。
@@ -223,7 +225,7 @@ def 取适配(图):
 class 图库(div):
     '按变体排一串图。每张图的加载结果按标识从表里取'
 
-    def __init__(自身,规格,载入表,点开,重试):
+    def __init__(自身,规格:图库规格,载入表:dict,点开:可调用,重试:可调用):
         '空列表也照样成块，由拥有方决定要不要显示'
         子=[]
         for 图像 in 规格.图像列:
@@ -239,15 +241,15 @@ class 图库(div):
             属性['data-align']=规格.对齐
         super().__init__(属性,*子)
 
-    def 计算点开(自身,图像,点开):
+    def 计算点开(自身,图像:图像规格,点开:可调用)->可调用:
         '这一张的打开回调。标识在画的时候已经定下'
-        def 打开(事件=None):
+        def 打开(事件:object=None):
             点开(图像.标识)
         return 打开
 
-    def 计算重试(自身,图像,重试):
+    def 计算重试(自身,图像:图像规格,重试:可调用)->可调用:
         '这一张的重试回调'
-        def 再试(事件=None):
+        def 再试(事件:object=None):
             重试(图像.标识)
         return 再试
 
@@ -258,7 +260,7 @@ class 消息图(button):
     预览臂没有加载状态，本地地址直接显示；耐久臂的地址来自授权加载器。
     '''
 
-    def __init__(自身,图像,变体,状态,标签,点开,重试):
+    def __init__(自身,图像:图像规格,变体:str,状态:载入状态|None,标签:图像标签,点开:object,重试:object):
         '按变体与加载结果画。样式只在单图臂按适配尺寸定宽高'
         源=None
         if 图像.预览地址 != None:
@@ -288,7 +290,7 @@ class 消息图(button):
                 属性['title']=标签.加载失败
                 属性['aria-label']=标签.加载失败
                 子.append(span({'aria-hidden':'true'},
-                    描边图标({'size':16},'0 0 16 16',list(刷新路径))))
+                    描边图标工具.描边图标({'size':16},'0 0 16 16',list(刷新路径))))
             else:
                 子.append(标签.加载失败)
             super().__init__(属性,*子,样式=样式)
@@ -315,7 +317,7 @@ class 消息图(button):
             等待子=[]
             if 加载缩略:
                 等待属性['aria-hidden']='true'
-                转=图标加载描边常规({'class':'spinner'})
+                转=描边图标集.加载描边({'class':'spinner'})
                 转.属性['data-dsh-css']=样式模块#模块选择器要落在这颗 svg 上
                 等待子.append(转)
             if len(等待子)>0:

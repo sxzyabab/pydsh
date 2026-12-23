@@ -1,9 +1,13 @@
-'会话命令的派发：在即时通讯会话宿主、人类命令注册表、智能体注册表与耐久命令回执之上的一层。'
-'每条命令先把首条应答与受影响的会话落盘，再发出去，所以重投只会重放原来的应答，不会按改过的会话状态重算'
+'会话命令的派发：在即时通讯会话宿主、人类命令注册表、智能体注册表与耐久命令回执之上的一层。每条命令先把首条应答与受影响的会话落盘，再发出去，所以重投只会重放原来的应答，不会按改过的会话状态重算'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import threading
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 from ...基础设施.通用工具 import 当前毫秒
 from ...依赖.schemastery import 字典字段,字符串字段,数字字段,列表字段,任意字段
-from ...存储.存储域 import 定义域,域表
+from ...存储.存储域 import 域声明,域表
 from .异常 import 即时通讯会话命令错误
 from .文案 import 内置命令顺序,取文案,填数量,描述时长
 
@@ -11,16 +15,16 @@ __all__=['命令域声明','会话命令','归属名','内置命令集']
 
 归属名='session-commands'
 
-命令域声明=定义域({
-    'name':'im_session_commands',
-    'version':1,
-    'tables':{'commands':域表(字典字段(字典结构={
+命令域声明=域声明(
+    名称='im_session_commands',
+    版本=1,
+    表声明项=(('commands',域表(字典字段(字典结构={
         'status':字符串字段(可空=True,格式='^(pending|done)\\Z'),
         'reply':字符串字段(),
         'sessions':列表字段(字符串字段(),可空=True),
         'createdAt':数字字段(),
-    }))},
-})
+    }))),),
+)
 
 内置命令集=set(内置命令顺序)
 
@@ -28,7 +32,7 @@ __all__=['命令域声明','会话命令','归属名','内置命令集']
 class 会话命令:
     '斜杠命令与配置过的 dsh 透传，挂在 im/message 最前面'
 
-    def __init__(自身,上下文,配置):
+    def __init__(自身,上下文:上下文,配置:dict):
         '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置=配置
@@ -57,7 +61,7 @@ class 会话命令:
         if 域 is not None:
             域.close()
 
-    def 处理(自身,参数,下一):
+    def 处理(自身,参数:dict,下一:可调用)->object:
         '回答一条已准入的消息，或者放行给后面的监听器'
         消息=参数['message']
         命令=消息.get('command')
@@ -73,19 +77,19 @@ class 会话命令:
             return 下一()
         return 结果
 
-    def 处理体之(自身,参数,名字,内置,原文输入,下一):
+    def 处理体之(自身,参数:dict,名字:str,内置:bool,原文输入:str,下一:可调用)->可调用:
         '一条消息上的处理闭包'
         def 执行处理():
             '串行跑一次执行'
             return 自身.执行(参数,名字,内置,原文输入,下一)
         return 执行处理
 
-    def 执行(自身,参数,名字,内置,原文输入,下一):
+    def 执行(自身,参数:dict,名字:str,内置:bool,原文输入:str,下一:可调用)->object:
         '一条命令的执行体：先查回执，再算应答，最后落盘并发出'
         #已有回执就重放；pending 先结成 interrupted
         消息=参数['message']
         域=自身.要求域()
-        表=域.table('commands')
+        表=域.commands
         已记=表[消息['key']] if 消息['key'] in 表 else None
         if 已记 is not None:
             if 已记.get('status')=='pending':
@@ -116,7 +120,7 @@ class 会话命令:
         自身.回复(参数,回执['reply'])
         return 自身.结局(回执['sessions'])
 
-    def 决定(自身,参数,名字,内置,原文输入,待定,表):
+    def 决定(自身,参数:dict,名字:str,内置:bool,原文输入:str,待定:dict,表:object)->dict|None:
         '算出一条命令的首次应答与受影响的会话；透传命令不认时交回 None'
         消息=参数['message']
         特权=not 内置 or (名字!='status' and 名字!='help')
@@ -134,7 +138,7 @@ class 会话命令:
             return 自身.帮助(消息,记录表,聊天)
         return 自身.透传(消息,记录表,聊天,名字,原文输入,待定,表)
 
-    def 停止(自身,消息,记录表,待定,表):
+    def 停止(自身,消息:dict,记录表:list,待定:dict,表:object)->dict:
         '/stop：清空该聊天绑定会话的排队输入。本仓没有取消通道，正在跑的那一轮不受影响'
         目标=自身.命中(记录表,消息)
         记下待定(表,消息['key'],待定,[记录['sessionId'] for 记录 in 目标])
@@ -147,7 +151,7 @@ class 会话命令:
             return {'reply':自身.文案['nothingToStop']}
         return {'reply':填数量(自身.文案['stopped'],清掉),'sessions':受影响}
 
-    def 重置(自身,消息,记录表,聊天,名字,待定,表):
+    def 重置(自身,消息:dict,记录表:list,聊天:str,名字:str,待定:dict,表:object)->dict:
         '/clear、/new：重置这个聊天的家会话，按消息键幂等'
         目标=[]
         for 记录 in 记录表:
@@ -167,7 +171,7 @@ class 会话命令:
             return {'reply':自身.文案['nothingToReset']}
         return {'reply':填数量(自身.文案['reset'],len(替换)),'sessions':替换}
 
-    def 状态应答(自身,消息,记录表,聊天):
+    def 状态应答(自身,消息:dict,记录表:list,聊天:str)->dict:
         '/status：身份、模型、运行状态、排队输入与最近活动的时间'
         家=自身.找家(记录表,消息,聊天)
         if 家 is None:
@@ -190,7 +194,7 @@ class 会话命令:
         ]
         return {'reply':'\n'.join(行列表),'sessions':[家['sessionId']]}
 
-    def 帮助(自身,消息,记录表,聊天):
+    def 帮助(自身,消息:dict,记录表:list,聊天:str)->dict:
         '/help：内置命令，加上已登记的可透传命令'
         行列表=[自身.文案['helpTitle']]
         for 名字 in 内置命令顺序:
@@ -204,11 +208,11 @@ class 会话命令:
             return {'reply':'\n'.join(行列表)}
         智能体=自身.上下文.im.sessions.智能体(家['sessionId'])
         for 描述 in 自身.上下文.commands.列出(智能体):
-            if 描述['name'] in 自身.透传集:
-                行列表.append('/'+描述['name']+' — '+描述['description'])
+            if 描述.名称 in 自身.透传集:
+                行列表.append('/'+描述.名称+' — '+描述.说明)
         return {'reply':'\n'.join(行列表),'sessions':[家['sessionId']]}
 
-    def 透传(自身,消息,记录表,聊天,名字,原文输入,待定,表):
+    def 透传(自身,消息:dict,记录表:list,聊天:str,名字:str,原文输入:str,待定:dict,表:object)->dict|None:
         '一个透传名字：把已登记的人类命令跑在聊天里的家会话上'
         家=自身.找家(记录表,消息,聊天)
         if 家 is None:
@@ -218,7 +222,7 @@ class 会话命令:
         命令描述表=自身.上下文.commands.列出(智能体)
         已登记=False
         for 描述 in 命令描述表:
-            if 描述['name']==名字:
+            if 描述.名称==名字:
                 已登记=True
                 break
         if not 已登记:
@@ -227,25 +231,25 @@ class 会话命令:
         执行结果=自身.上下文.commands.执行(智能体,'/'+名字+原文输入,[],None)
         if 执行结果 is None:
             return None
-        文本=执行结果['result'].get('text')
+        文本=执行结果.结果.文本
         if 文本 is None:
             文本=自身.文案['done']
         return {'reply':文本,'sessions':[家['sessionId']]}
 
-    def 回复(自身,参数,内容):
+    def 回复(自身,参数:dict,内容:str):
         '发一条命令应答，按触发消息的键去重'
         参数['reply'](内容,{'operationId':归属名+':reply:'+参数['message']['key']})
 
-    def 结局(自身,会话表):
+    def 结局(自身,会话表:list|None)->dict:
         '一条本插件消费掉的消息的结局'
         if 会话表 is None or len(会话表)==0:
             return {'kind':'handled','by':归属名}
         return {'kind':'handled','by':归属名,'sessions':list(会话表)}
 
-    def 清理过期(自身,域,此刻):
+    def 清理过期(自身,域:object,此刻:int|float):
         '删掉比保留期更旧的命令回执'
         截止=此刻-自身.配置['retentionMs']
-        表=域.table('commands')
+        表=域.commands
         过期=[]
         for 键,回执 in 表.entries():
             if 回执['createdAt']<截止:
@@ -253,7 +257,7 @@ class 会话命令:
         for 键 in 过期:
             表.pop(键)
 
-    def 串行(自身,键,任务):
+    def 串行(自身,键:str,任务:可调用)->object:
         '同一条消息键上的命令流按调用顺序跑'
         with 自身.锁:
             上一条=自身.链.get(键)
@@ -270,7 +274,7 @@ class 会话命令:
                     del 自身.链[键]
             完成.set()
 
-    def 命中(自身,记录表,消息):
+    def 命中(自身,记录表:list,消息:dict)->list:
         '绑定到该聊天的会话；消息在某个线程里时，优先那个线程绑定的会话'
         线程=消息.get('thread')
         if 线程 is None:
@@ -286,14 +290,14 @@ class 会话命令:
             return 内部
         return list(记录表)
 
-    def 找家(自身,记录表,消息,聊天):
+    def 找家(自身,记录表:list,消息:dict,聊天:str)->dict|None:
         '消息目标范围内，这个聊天的家会话'
         for 记录 in 自身.命中(记录表,消息):
             if 是家绑定(记录,聊天):
                 return 记录
         return None
 
-    def 有权限(自身,消息):
+    def 有权限(自身,消息:dict)->bool:
         '发送者能不能跑一条特权命令'
         if 自身.配置['allow']=='all':
             return True
@@ -302,14 +306,14 @@ class 会话命令:
             return True
         return 消息['chat']['bot']+'|'+发送者 in 自身.配置['admins']
 
-    def 要求域(自身):
+    def 要求域(自身)->object:
         '未打开时拒绝'
         if 自身.域 is None:
             raise 即时通讯会话命令错误('会话命令回执存储没有打开')
         return 自身.域
 
 
-def 记下待定(表,键,待定,会话表):
+def 记下待定(表:object,键:str,待定:dict,会话表:list):
     '把 pending 回执写进去，带上受影响的会话'
     记录=dict(待定)
     if len(会话表)>0:
@@ -317,7 +321,7 @@ def 记下待定(表,键,待定,会话表):
     表[键]=记录
 
 
-def 是家绑定(记录,聊天):
+def 是家绑定(记录:dict,聊天:str)->bool:
     '这条记录是不是把这个聊天当成主场'
     for 绑定 in 记录['bindings']:
         if 绑定['chat']==聊天 and 绑定.get('home') is True:
@@ -325,6 +329,6 @@ def 是家绑定(记录,聊天):
     return False
 
 
-def 一行(标签,值,冒号):
+def 一行(标签:str,值:str,冒号:str)->str:
     '一条 /status 的行'
     return 标签+冒号+值

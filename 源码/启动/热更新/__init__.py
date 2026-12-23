@@ -1,19 +1,23 @@
 '串行化的模块与配置档重载，配置档是可安装插件的工作目录。暂存网址是待处理模块，应重载网址是这次接受的，入口依赖是进程入口。'
-import copy,json,os,sys,threading
-from ...基础设施.通用工具 import 路径转正斜杠,相对正斜杠路径
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
+import copy,os,sys,threading
+from ...基础设施.通用工具 import 路径转正斜杠,相对正斜杠路径,紧凑json编码
 from watchfiles import watch as 监视变化,Change as 变化种类
 from ...依赖.cordis import 服务
 from ...依赖.schemastery import 字符串字段,列表字段,自然数字段
 from ...依赖.工具 import 路径转文件url,文件url转路径
 from ...依赖.hmr import 通配命中 as 匹配通配
+from . import 异常,监视配置,模块文件
 from .异常 import 处理错误
-from . import 模块文件
-from .监视配置 import 监视配置 as 精确监视配置
 from ..app启动 import 启动错误
 from ..app启动 import (
     读取配置清单,配置补丁路径,加载可选补丁,加载配置目录,
     应用数据补丁,未激活条目,激活诊断,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文,纤程运行时
 
 __all__=['热更新','重载记录']
 
@@ -24,7 +28,7 @@ __all__=['热更新','重载记录']
     变化种类.deleted:'删除',
 }
 
-def 规范路径(文件名):
+def 规范路径(文件名:str)->str:
     '按真实路径规范文件名；缺失时沿父目录回溯再拼回'
     try:
         return os.path.realpath(文件名)
@@ -36,13 +40,13 @@ def 规范路径(文件名):
             raise
         return os.path.normpath(os.path.join(规范路径(父目录),os.path.basename(文件名)))
 
-def 是否外部模块(网址):
+def 是否外部模块(网址:str)->bool:
     '安装在 site-packages 里的模块不参与插件热更新'
     return '/site-packages/' in 网址.replace('\\','/')
 
 class 重载记录:
     '一个待热更新插件的入口网址与运行时'
-    def __init__(自身,入口网址,运行时):
+    def __init__(自身,入口网址:str,运行时:纤程运行时):
         '保存入口网址与它的插件运行时'
         自身.入口网址=入口网址
         自身.运行时=运行时
@@ -52,7 +56,7 @@ class 缓存备份:
     def __init__(自身):
         自身.模块表={}
 
-    def 摘掉模块(自身,网址):
+    def 摘掉模块(自身,网址:str):
         '按文件路径摘掉已加载模块'
         try:
             规范=os.path.normpath(os.path.abspath(文件url转路径(网址)))
@@ -71,7 +75,7 @@ class 缓存备份:
 
 class 热更新(服务):
     '监视源文件与配置档补丁，串行重载受影响的插件入口'
-    def __init__(自身,上下文,配置):
+    def __init__(自身,上下文:上下文,配置:dict):
         '登记 hmr 服务并解析基准目录'
         服务.__init__(自身,上下文,'hmr')#服务键线协议
         自身.配置=配置
@@ -99,7 +103,7 @@ class 热更新(服务):
         自身.应用就绪事件.set()
         自身.获取外层栈=lambda:[]#省略 HMR 帧
 
-    def 独占执行(自身,操作):
+    def 独占执行(自身,操作:可调用)->object:
         '串行化调用方变更与自动重载路径；禁止嵌套'
         if getattr(自身.事务本地,'执行中',False):
             raise RuntimeError('HMR 事务不能嵌套')
@@ -110,7 +114,7 @@ class 热更新(服务):
             finally:
                 自身.事务本地.执行中=False
 
-    def 运行重载(自身,操作):
+    def 运行重载(自身,操作:可调用)->object:
         '等到应用就绪后独占执行重载'
         while not 自身.应用就绪值:
             自身.应用就绪事件.wait()
@@ -118,11 +122,11 @@ class 热更新(服务):
                 自身.应用就绪事件.clear()#避免门闩仍开着空转
         return 自身.独占执行(操作)
 
-    def 处于事务中(自身):
+    def 处于事务中(自身)->bool:
         '当前线程是否正处于 HMR 事务内'
         return getattr(自身.事务本地,'执行中',False) is True
 
-    def 监视配置(自身,文件名,刷新):
+    def 监视配置(自身,文件名:str,刷新:可调用)->可调用:
         '经独占队列监视一条配置路径；返回拆除器'
         解析=os.path.abspath(文件名)
         路径列表=[解析,规范路径(文件名)]
@@ -134,7 +138,7 @@ class 热更新(服务):
             def 刷新体():
                 '把刷新送进独占重载队列'
                 自身.运行重载(刷新)
-            拆除=精确监视配置(自身.拥有上下文,文件名,自身.配置,刷新体,自身.处于事务中)
+            拆除=监视配置.监视配置(自身.拥有上下文,文件名,自身.配置,刷新体,自身.处于事务中)
             def 包装拆除():
                 '拆除监视并释放路径占用'
                 拆除()
@@ -175,8 +179,8 @@ class 热更新(服务):
             清单路径=os.path.join(配置档['dir'],'package.json')
             补丁文件=[配置档['patchPath'],配置补丁路径(配置档['home'])]#两层用户补丁，yml 或同名 json
             上次输入=None
-            上次组合包=[json.dumps(list(配置档.get('startedBundles') or []),ensure_ascii=False)]
-            def 读配置档补丁():
+            上次组合包=[紧凑json编码(list(配置档.get('startedBundles') or []))]
+            def 读配置档补丁()->list:
                 '内联读当前组合包层与用户补丁'
                 配置=加载配置目录('dsh',配置档['dir'],配置档['installAnchor'],{'userLayer':False})#无用户层
                 层补丁=[]
@@ -186,7 +190,7 @@ class 热更新(服务):
                 主目录=加载可选补丁('dsh',配置补丁路径(配置档['home'])) or []#主目录层，yml 或同名 json
                 补丁=copy.deepcopy(层补丁+用户+主目录+list(配置档.get('overlays') or []))#脱离
                 return 补丁
-            def 应用补丁(补丁):
+            def 应用补丁(补丁:list):
                 '把补丁打到已读入的条目上，再等待激活诊断'
                 应用数据补丁(自身.拥有上下文.根,补丁,'dsh')
                 加载器=自身.拥有上下文.获取服务('加载器',False)
@@ -202,10 +206,10 @@ class 热更新(服务):
                 失败=未激活条目(自身.拥有上下文.根)
                 if len(失败)>0:
                     raise 启动错误(激活诊断('dsh','warning',失败).rstrip())
-            def 刷新配置档(仅清单):
+            def 刷新配置档(仅清单:bool):
                 '清单或补丁变化时重读并应用'
                 nonlocal 上次输入
-                组合包=json.dumps((((读取配置清单('dsh',配置档['dir']).get('dsh') or {}).get('profile') or {}).get('bundles') or []),ensure_ascii=False)
+                组合包=紧凑json编码((((读取配置清单('dsh',配置档['dir']).get('dsh') or {}).get('profile') or {}).get('bundles') or []))
                 if 仅清单 and 组合包==上次组合包[0]:
                     return
                 片段=[组合包]
@@ -215,7 +219,7 @@ class 热更新(服务):
                             片段.append(句柄.read())
                     except FileNotFoundError:
                         片段.append(None)
-                输入=json.dumps(片段,ensure_ascii=False)
+                输入=紧凑json编码(片段)
                 if 输入==上次输入:
                     return
                 补丁=读配置档补丁()
@@ -235,13 +239,13 @@ class 热更新(服务):
         if len(监视根表)>0:
             自身.打开主监视(监视基准,监视根表)
 
-    def 收集框架依赖(自身):
+    def 收集框架依赖(自身)->set:
         '进程入口文件一变就整进程退出。importlib 没有模块依赖图，不再从入口向外爬'
         if len(sys.argv)<1 or not sys.argv[0]:
             return set()
         return {路径转文件url(os.path.abspath(sys.argv[0]))}
 
-    def 打开主监视(自身,监视基准,监视根表):
+    def 打开主监视(自身,监视基准:str,监视根表:list):
         '在后台线程监视模块根，变更经防抖进入独占队列'
         自身.监视器停止=threading.Event()
         忽略模式=自身.配置.get('ignored') or []
@@ -254,14 +258,14 @@ class 热更新(服务):
                 变更路径集.clear()
             自身.派发变更(监视基准,批次)
         防抖派发=自身.所属上下文.防抖(触发派发,自身.配置.get('debounce') or 100)
-        def 忽略路径(绝对路径):
+        def 忽略路径(绝对路径:str)->bool:
             '任一忽略模式命中相对路径时为真'
             try:
                 相对=相对正斜杠路径(绝对路径,监视基准)
             except ValueError:#跨盘
                 return True
             return any(匹配通配(相对,忽略式) for 忽略式 in 忽略模式)
-        def 现存根():
+        def 现存根()->list:
             '仍存在的绝对监视根'
             结果=[]
             for 监视根 in 监视根表:
@@ -299,7 +303,7 @@ class 热更新(服务):
         自身.监视线程=threading.Thread(target=循环,daemon=True)
         自身.监视线程.start()
 
-    def 派发变更(自身,监视基准,批次):
+    def 派发变更(自身,监视基准:str,批次:set):
         '把一批路径变更分类为 Include 刷新、模块暂存或整进程退出'
         def 线程入口():
             '独占体内处理'
@@ -347,7 +351,7 @@ class 热更新(服务):
         except Exception as 错误:
             自身.所属上下文.日志.警告(错误)
 
-    def 判断文件已加载(自身,文件名):
+    def 判断文件已加载(自身,文件名:str)->bool:
         '这个路径是不是某个已导入模块的 __file__'
         规范=os.path.normpath(os.path.abspath(文件名))
         for 模块 in list(sys.modules.values()):
@@ -361,7 +365,7 @@ class 热更新(服务):
         自身.排除网址集=set(自身.入口依赖集)
         自身.应重载网址集=set(自身.暂存网址集)-自身.排除网址集
 
-    def 解析说明符(自身,说明符,父网址):
+    def 解析说明符(自身,说明符:str,父网址:object)->str:
         '把插件名或路径解析成 file URL。裸名按文件、py 文件、包入口的顺序找'
         if 说明符.startswith('file:') or '://' in 说明符:
             return 说明符
@@ -422,7 +426,7 @@ class 热更新(服务):
         自身.所属上下文.广播('hmr/reload',待重载插件表)
         自身.暂存网址集=set()
 
-    def 收集待重载插件(自身):
+    def 收集待重载插件(自身)->dict:
         '找出入口模块落在应重载网址集依赖里的插件'
         #按所在树的基准网址把插件名分组，没有基准就拒绝。
         分组={}
@@ -482,7 +486,7 @@ class 热更新(服务):
                     待重载插件表[插件]=重载记录(网址,纤程.运行时)
         return 待重载插件表
 
-    def 替换一个插件(自身,旧插件,信息,新插件):
+    def 替换一个插件(自身,旧插件:object,信息:重载记录,新插件:object):
         '拆掉旧插件，再用新插件重挂原纤程'
         try:
             相对=os.path.relpath(文件url转路径(信息.入口网址),自身.基准目录)
@@ -501,7 +505,7 @@ class 热更新(服务):
             自身.所属上下文.日志.警告(错误)
             raise#交给部分重载回滚已换上的插件
 
-    def 重挂纤程(自身,插件,运行时):
+    def 重挂纤程(自身,插件:object,运行时:纤程运行时):
         '用新插件在每条旧纤程的父上下文上重新启动'
         for 旧纤程 in list(运行时.纤程表):
             if getattr(旧纤程.父上下文.纤程,'编号',None) is None:#父已拆

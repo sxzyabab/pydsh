@@ -1,5 +1,9 @@
 'QQ 平台插件的入口：把 qq 登记进连接器，直到插件被拆掉'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.schemastery import 字典字段
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 from .异常 import 即时通讯连接器qq错误
 from .平台 import http提交者,qq平台登记,适配器服务名,默认请求超时毫秒
 
@@ -11,7 +15,7 @@ class 即时通讯连接器qq插件:
     依赖=['imConnector','http']
     Config=字典字段()
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值

@@ -1,7 +1,11 @@
 '一次包操作按何顺序询问哪些注册表，以及失败未能触及什么。注册表是包的下载源网址'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import re
 from urllib.parse import urlparse,urlunparse
 from ..异常 import 注册表错误
+if 仅类型检查:
+    from ..安装流程.安装规格 import 安装规格
 
 __all__=[
     '官方npm注册表','npmmirror注册表','注册表网址',
@@ -14,7 +18,7 @@ npmmirror注册表='https://registry.npmmirror.com/'
 下一注册表种类=frozenset(('network','timeout','not-found','no-matching-version'))
 错误行=re.compile(r'ERR_|ERROR|\berror\b|fatal:|Could not resolve|unable to access|ssh:|\bE[A-Z]{4,}\b',re.ASCII)
 
-def 规范化注册表(网址):
+def 规范化注册表(网址:str)->str:
     '解析为 pnpm 比较用形态：小写主机、尾斜杠'
     try:
         解析=urlparse(网址)
@@ -27,12 +31,12 @@ def 规范化注册表(网址):
         路径=路径+'/'
     return urlunparse((解析.scheme,解析.netloc.lower(),路径,解析.params,解析.query,解析.fragment))
 
-def 注册表计划(请求,注册表现状):
+def 注册表计划(请求:str|None,注册表现状:dict)->list:
     '一次操作从先到后询问的注册表，永不为空'
     自身值=None if 注册表现状['resolved'] is None else 规范化注册表(注册表现状['resolved'])
     回退=[规范化注册表(注册表项) for 注册表项 in 注册表现状['fallbackRegistries']]
     自身公开=自身值 is not None and (自身值==官方npm注册表 or 自身值 in 回退)
-    def 比较键(注册表):
+    def 比较键(注册表:str|None)->str|None:
         'pnpm 自有注册表在已知时代表它所命名的网址'
         return 自身值 if 注册表 is None else 规范化注册表(注册表)
     排好的注册表=[]
@@ -54,7 +58,7 @@ def 注册表计划(请求,注册表现状):
         return [规范第一]
     return [规范第一]+[注册表项 for 下标,注册表项 in enumerate(排好的注册表) if 比较键表[下标]!=第一键]
 
-def 归因失败(种类,日志,规格):
+def 归因失败(种类:str,日志:str,规格:安装规格)->str:
     '失败未能触及或得到回答的对象：registry / spec-host / other'
     if 种类 not in 下一注册表种类:
         return 'other'

@@ -1,8 +1,9 @@
 '''改动卡的部件：抬头、行与悬停预览的形状、计数与按钮。'''
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,span,text
 from ..ui_基础界面组件 import 文件类型字形
-from ..ui_基础界面组件 import 摆位规格,摆位样式
+from ..ui_基础界面组件 import 摆位规格
 from .改动 import 改动对比网址
 from .产出文件 import 产出文件
 from .样式_改动文件 import 样式模块,所有样式 as 改动文件样式表
@@ -60,7 +61,7 @@ class 预览规格:
     显示:str
 
 
-def 读抬头规格(属性):
+def 读抬头规格(属性:dict)->抬头规格:
     '读改动卡抬头，缺席的键按文档里的缺省语义'
     图标路径=属性.get('图标路径')
     图标类别=属性.get('图标类别')
@@ -80,7 +81,7 @@ def 读抬头规格(属性):
     )
 
 
-def 读行规格(属性):
+def 读行规格(属性:dict)->行规格:
     '读改动列表里的一行'
     描述标识=属性.get('描述标识')
     return 行规格(
@@ -94,7 +95,7 @@ def 读行规格(属性):
     )
 
 
-def 读预览规格(属性):
+def 读预览规格(属性:dict)->预览规格:
     '读一份悬停预览'
     序号=属性.get('序号')
     下标=属性.get('下标')
@@ -106,7 +107,7 @@ def 读预览规格(属性):
     )
 
 
-def 分组(数):
+def 分组(数:object)->str:
     '按 en-US 给行数加千分位'
     return format(int(数),',')
 
@@ -116,7 +117,7 @@ def 分组(数):
 class 改动计数(span):
     '两个相邻的数字，增减各一颗'
 
-    def __init__(自身,增加,删除):
+    def __init__(自身,增加:int,删除:int):
         super().__init__({},
             span({'data-dsh-css':样式模块,'class':'added'},'+'+str(分组(增加))),
             span({'data-dsh-css':样式模块,'class':'deleted'},'-'+str(分组(删除))),
@@ -126,7 +127,7 @@ class 改动计数(span):
 class 计数值(span):
     '二进制、过大，或增减行数'
 
-    def __init__(自身,二进制,过大,增加,删除):
+    def __init__(自身,二进制:bool,过大:bool,增加:int,删除:int):
         if 二进制 is True:
             super().__init__({'data-dsh-css':样式模块,'class':'statCounts'},
                 text('二进制'))
@@ -144,7 +145,7 @@ class 计数值(span):
 class 改动抬头(button):
     '抬头按钮。图标、标题与计数，悬停时换成预览提示'
 
-    def __init__(自身,规格,锚名):
+    def __init__(自身,规格:抬头规格,锚名:str):
         if 规格.图标路径 is not None:
             图标=文件类型字形(路径=规格.图标路径,尺寸=20)
         else:
@@ -172,7 +173,7 @@ class 改动抬头(button):
 class 改动行(button):
     '改动列表里的一行按钮。路径与计数'
 
-    def __init__(自身,规格,锚名):
+    def __init__(自身,规格:行规格,锚名:str):
         属性={
             'data-dsh-css':样式模块,
             'class':'row',
@@ -195,7 +196,7 @@ class 改动文件预览(div):
     '''悬停卡里的路径与对比正文。
     锚名取自行按钮，位置由 CSS 锚点算，卡片留在改动卡的描述树里。'''
 
-    def __init__(自身,规格,对比,重试,锚名):
+    def __init__(自身,规格:预览规格,对比:object,重试:object,锚名:str):
         正文=产出文件({
             'state':读对比态(规格.会话标识,规格.序号,规格.下标,对比),
             'split':False,
@@ -211,10 +212,10 @@ class 改动文件预览(div):
                 span({'data-dsh-css':样式模块,'class':'previewPath',
                     'data-changes-preview-path':''},规格.显示)),
             正文),
-            样式=摆位样式(摆位规格(锚点侧='bottom',对齐='start',间隙=4),锚名))
+            样式=摆位规格(锚点侧='bottom',对齐='start',间隙=4).定位样式(锚名))
 
 
-def 读对比态(会话标识,序号,下标,对比):
+def 读对比态(会话标识:object,序号:int|None,下标:int,对比:object)->object|None:
     '这一份对比，坐标缺席或还没读过时是 None'
     if 会话标识 is None or 序号 is None:
         return None

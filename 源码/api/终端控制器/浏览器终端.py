@@ -1,36 +1,31 @@
 '一路 PTY、有界屏幕和可拆开的浏览器跟随者'
+from __future__ import annotations
 import codecs
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import re
 import threading
 from threading import Event as 事件
 from threading import Condition as 条件变量
 from threading import RLock as 可重入锁
 from collections import deque
-from ...基础设施.通用工具 import utf8字节数
-from ...基础设施.通用工具 import 最大安全整数
+from ...基础设施.通用工具 import utf8字节数,重载运算符,是否整值数
 from .异常 import 终端控制拒绝,取终端控制器错误
 from .输出跟随 import 终端跟随
 from .保持 import 终端保持,等到结果
+if 仅类型检查:
+    from ...子进程.子进程 import 句柄
 
-__all__=['浏览器终端','是安全整数']
+__all__=['浏览器终端']
 
 制表宽=8#制表停
 控制序列=re.compile(r'\x1b\[([\x30-\x3f]*)[\x20-\x2f]*([\x40-\x7e])')#CSI
 默认样式=()#无 SGR
 
 
-def 是安全整数(数值):
-    '排除布尔后的安全整数'
-    if isinstance(数值,bool) or not isinstance(数值,int):#布尔是 int 的子类
-        return False
-    if 数值>最大安全整数 or 数值<-最大安全整数:#超出双精度整数
-        return False
-    return True
-
-
 class 终端屏幕:
     '有界行缓冲。支持回车、换行、退格、制表、擦行擦屏与 SGR；全屏光标定位不支持'
-    def __init__(自身,列数,行数,回滚行):
+    def __init__(自身,列数:int,行数:int,回滚行:int):
         '从一行空屏开始，回滚行也计入总行数上限'
         自身.列数=列数
         自身.行数=行数#可见行
@@ -40,7 +35,8 @@ class 终端屏幕:
         自身.样式=默认样式
         自身._待处理=''#跨块的不完整转义
 
-    def 写入(自身,文本):
+    @重载运算符('<<')
+    def 写入(自身,文本:str):
         '按控制序列推进行缓冲。SGR 原样留在行文本里，由界面重放'
         缓冲=自身._待处理+文本#接上上次未完的转义
         自身._待处理=''
@@ -69,14 +65,14 @@ class 终端屏幕:
                 自身._写字符(字)
             位置+=1
 
-    def 改尺寸(自身,列数,行数):
+    def 改尺寸(自身,列数:int,行数:int):
         '只改尺寸并裁掉超出的历史行，不重排已有行'
         自身.列数=列数
         自身.行数=行数
         自身.光标列=min(自身.光标列,列数)
         自身._裁剪()
 
-    def 取快照(自身):
+    def 取快照(自身)->dict:
         '纯数据屏幕。行文本保留 SGR，界面按行解析'
         return {
             'lines':[自身._行文本(行) for 行 in 自身.行列表],
@@ -85,7 +81,7 @@ class 终端屏幕:
             'scrollback':自身.回滚行,
         }
 
-    def _转义(自身,缓冲,位置):
+    def _转义(自身,缓冲:str,位置:int)->int|None:
         '解析一个转义序列。没收全返回 None，否则返回新下标'
         if 位置+1>=len(缓冲):
             return None
@@ -103,7 +99,7 @@ class 终端屏幕:
             return 终止
         return 位置+2#其余两字符转义丢掉
 
-    def _找OSC结束(自身,缓冲,起点):
+    def _找OSC结束(自身,缓冲:str,起点:int)->int|None:
         'BEL 或 ST 结束，未找到返回 None'
         索引=起点
         while 索引<len(缓冲):
@@ -114,7 +110,7 @@ class 终端屏幕:
             索引+=1
         return None
 
-    def _处理CSI(自身,参数,终字):
+    def _处理CSI(自身,参数:str,终字:str):
         '只处理 SGR、擦行与擦屏，其余光标定位类序列丢弃'
         if 终字=='m':#SGR
             自身._折样式(参数)
@@ -145,7 +141,7 @@ class 终端屏幕:
                 del 自身.行列表[-1][自身.光标列:]
             return
 
-    def _折样式(自身,参数):
+    def _折样式(自身,参数:str):
         '空参数与 0 复位；其余序列原样累积给后续字符'
         码列表=参数.split(';') if 参数!='' else ['0']
         if '0' in 码列表:
@@ -155,7 +151,7 @@ class 终端屏幕:
             序列='\x1b['+';'.join(其余)+'m'
             自身.样式=自身.样式+(序列,)
 
-    def _写字符(自身,字):
+    def _写字符(自身,字:str):
         '写到当前列并按列宽延迟换行'
         if 自身.光标列>=自身.列数:
             自身._新行()
@@ -195,7 +191,7 @@ class 终端屏幕:
         if 超出>0:
             del 自身.行列表[:超出]
 
-    def _行文本(自身,行):
+    def _行文本(自身,行:list)->str:
         '把格子序列化回带 SGR 的文本'
         片段=[]
         当前=默认样式
@@ -213,7 +209,7 @@ class 终端屏幕:
 
 class 浏览器终端:
     '进程寿命独立于跟随者和组件寿命'
-    def __init__(自身,句柄,信息,回滚行,最大缓冲字节):
+    def __init__(自身,句柄:句柄,信息:dict,回滚行:int,最大缓冲字节:int):
         '装上屏幕并开始排空进程输出'
         自身.句柄=句柄
         自身.info=信息
@@ -229,7 +225,7 @@ class 浏览器终端:
         自身._排空=事件()#输出消费结束
         threading.Thread(target=自身._消费输出,daemon=True).start()
 
-    def 监视(自身,策略,关闭中,已关,失败时):
+    def 监视(自身,策略:dict,关闭中:可调用,已关:可调用,失败时:可调用):
         '分配提交给会话所有者之后才开始监视'
         def 终止():
             '先关上身份，再等进程自己结束，然后摘掉所有者记录'
@@ -245,11 +241,11 @@ class 浏览器终端:
             raise RuntimeError('终端尚未提交')
         yield from 自身._保持器.保持()
 
-    def 附着(自身,输入,限额,信号,输入窗口=None):
+    def 附着(自身,输入:object,限额:dict,信号:object,输入窗口:object=None):
         '独占输入。更早的附着继续收输出。先给屏幕，再给输出、状态和确认'
         跟随者=终端跟随(自身._最大缓冲字节)
 
-        def 建立基线():
+        def 建立基线()->dict:
             '在操作锁里登记控制者并做出屏幕快照'
             自身._控制=跟随者
             自身._广播状态()
@@ -277,7 +273,7 @@ class 浏览器终端:
                 关闭迭代()#打断next
             命令线程.join()
 
-    def 重命名(自身,标题):
+    def 重命名(自身,标题:str):
         '把显示名发给每一个已附着的视图'
         自身.info={**自身.info,'title':标题}
         自身._广播状态()
@@ -296,7 +292,7 @@ class 浏览器终端:
             return
         自身._关闭进程()#没有监视时直接关进程
 
-    def _消费输入(自身,输入迭代,跟随者,限额,信号):
+    def _消费输入(自身,输入迭代:object,跟随者:终端跟随,限额:dict,信号:object):
         '按序号吃命令。序列缺口让这一路失败，控制拒绝只确认不重放'
         序号=0
         #序号从 1 连续。缺口让这一路失败，不杀掉终端
@@ -310,10 +306,10 @@ class 浏览器终端:
                 if not 跟随者.仍活动:
                     return
                 序号+=1
-                if not 是安全整数(命令['sequence']) or 命令['sequence']!=序号:
+                if not 是否整值数(命令['sequence']) or 命令['sequence']!=序号:
                     raise RuntimeError('终端输入序列有缺口')
 
-                def 执行(命令=命令):
+                def 执行(命令:dict=命令):
                     '在屏幕锁里写或改尺寸'
                     自身._要求控制(跟随者)
                     #write 超字节或 resize 超尺寸则拒绝
@@ -326,8 +322,8 @@ class 浏览器终端:
                     elif 命令['type']=='resize':
                         列数=命令['cols']
                         行数=命令['rows']
-                        if (not 是安全整数(列数) or 列数<2 or 列数>限额['maxCols']
-                                or not 是安全整数(行数) or 行数<1 or 行数>限额['maxRows']):
+                        if (isinstance(列数,bool) or not isinstance(列数,int) or 列数<2 or 列数>限额['maxCols']
+                                or isinstance(行数,bool) or not isinstance(行数,int) or 行数<1 or 行数>限额['maxRows']):
                             raise RuntimeError('终端尺寸超过配置上限')
                         等到结果(自身.句柄.调整尺寸(列数,行数))
                         自身.屏幕.改尺寸(列数,行数)
@@ -339,13 +335,13 @@ class 浏览器终端:
                 #控制拒绝只确认不重放。其余失败拆掉这一路
                 try:
                     自身._排入(执行)
-                    跟随者.推入({'type':'ack','sequence':序号})
+                    跟随者 << {'type':'ack','sequence':序号}
                 except BaseException as 错误:
                     拒绝=取终端控制器错误(错误)
                     if isinstance(拒绝,终端控制拒绝):
-                        跟随者.推入({'type':'ack','sequence':序号,'refusal':拒绝.原因})
+                        跟随者 << {'type':'ack','sequence':序号,'refusal':拒绝.原因}
                     elif 自身._已退出:
-                        跟随者.推入({'type':'ack','sequence':序号,'refusal':'not-running'})
+                        跟随者 << {'type':'ack','sequence':序号,'refusal':'not-running'}
                     else:
                         raise
         except BaseException as 错误:
@@ -354,7 +350,7 @@ class 浏览器终端:
             else:
                 跟随者.失败(RuntimeError(str(错误)))#收成Error
 
-    def _可写(自身,跟随者):
+    def _可写(自身,跟随者:终端跟随)->bool:
         '只有当前控制者、进程仍在跑、且还没开始关闭时可写'
         未退出=not 自身._已退出
         未关=自身._关闭任务 is None
@@ -365,21 +361,21 @@ class 浏览器终端:
     def _广播状态(自身):
         '给每一路推一条状态帧'
         for 跟随者 in list(自身.跟随者):#推入时可能摘掉
-            跟随者.推入({'type':'state','info':自身.info,'writable':自身._可写(跟随者)})
+            跟随者 << {'type':'state','info':自身.info,'writable':自身._可写(跟随者)}
 
-    def _要求控制(自身,跟随者):
+    def _要求控制(自身,跟随者:终端跟随):
         '未运行或输入在另一路时拒绝，不拆掉输出附着'
         if 自身._已退出 or 自身._关闭任务 is not None or 自身.info['state']!='running':
             raise 终端控制拒绝('终端未在运行','not-running')
         if 自身._控制 is not 跟随者 or not 跟随者.仍活动:
             raise 终端控制拒绝('终端输入由另一个附件控制','read-only')
 
-    def _广播(自身,帧):
+    def _广播(自身,帧:dict):
         '把一帧推进每一路跟随者'
         for 跟随者 in list(自身.跟随者):#推入时可能摘掉
-            跟随者.推入(帧)
+            跟随者 << 帧
 
-    def _排入(自身,操作):
+    def _排入(自身,操作:可调用)->object:
         '串行执行。这一次的失败由调用方收下，后面的清理仍能跑'
         with 自身._操作锁:
             return 操作()
@@ -396,7 +392,7 @@ class 浏览器终端:
         完成.错误=None#失败写在这一次上
         自身._关闭任务=完成#可写立刻变成假
         try:
-            自身.句柄.done.wait()
+            自身.句柄.完成.wait()
             自身._排空.wait()
             for 跟随者 in list(自身.跟随者):
                 跟随者.完结()
@@ -416,25 +412,25 @@ class 浏览器终端:
         结束了={'值':False}
         结局={'完成':事件(),'值':None,'错误':None,'好':False}
 
-        def 成功(退出值=None):
+        def 成功(退出值:object=None):
             '提供方完成。退出标志先于排空和发布'
             自身._已退出=True
             结局['值']=退出值
             结局['好']=True
             结局['完成'].set()
 
-        def 失败结局(错误=None):
+        def 失败结局(错误:object=None):
             'done 拒绝。先排空再走失败'
             结局['错误']=错误
             结局['完成'].set()
 
         def 等退出():
             '子进程退出后记下结局。done 是退出事件'
-            自身.句柄.done.wait()
-            成功()
+            自身.句柄.完成.wait()
+            成功(自身.句柄.退出事实[0])
         threading.Thread(target=等退出,daemon=True).start()#不等排空就等退出
 
-        def 在数据(输出块):
+        def 在数据(输出块:object):
             '收下一块输出'
             if isinstance(输出块,str):
                 输出块=输出块.encode('utf-8')#按字节解码
@@ -442,7 +438,7 @@ class 浏览器终端:
                 队列.append(输出块)
                 条件.notify()
 
-        def 在结束(*位置参数):
+        def 在结束(*位置参数:object):
             '用户可见输出结束'
             with 条件:
                 结束了['值']=True
@@ -466,20 +462,20 @@ class 浏览器终端:
                 if isinstance(结局['错误'],BaseException):
                     raise 结局['错误']
                 raise RuntimeError(str(结局['错误']))
-            自身.info={**自身.info,'state':'exited','exitCode':结局['值']['exitCode']}
+            自身.info={**自身.info,'state':'exited','exitCode':结局['值'].退出码}
         except BaseException as 错误:
             自身.info={**自身.info,'state':'failed','error':str(错误)}
         自身._广播状态()
         自身._排空.set()#关闭进程可以继续
 
-    def _写出屏幕(自身,数据):
+    def _写出屏幕(自身,数据:str):
         '空串跳过。屏幕与广播在同一把锁里推进'
         if len(数据)==0:
             return
 
         def 写入():
             '写入屏幕并广播这一段输出'
-            自身.屏幕.写入(数据)
+            自身.屏幕 << 数据
             自身.序号+=1
             自身._广播({'type':'output','sequence':自身.序号,'data':数据})
 

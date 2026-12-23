@@ -1,4 +1,5 @@
 '谁可以分叉、在哪条边界上分叉、孩子跑在哪条上限下'
+from __future__ import annotations
 import datetime
 from dataclasses import dataclass as 数据类
 from .共享工具 import 共享工具名
@@ -39,7 +40,7 @@ class 分叉请求:
     tuple(名字 for 名字 in 只读拒绝能力 if 名字 not in ('write','edit')),
 )
 
-def 决定分叉(分享,请求,现在):
+def 决定分叉(分享:object,请求:分叉请求,现在:int|float)->分叉决定:
     '允许时带上边界。拒绝带稳定码'
     if 分享 is None or 分享.shareId!=请求.分享号:
         return 分叉决定(False,'share-not-found','分享未登记')
@@ -56,7 +57,7 @@ def 决定分叉(分享,请求,现在):
     边界=0 if 请求.边界序号 is None else 请求.边界序号
     return 分叉决定(True,边界序号=边界)
 
-def 判断已过期(到期,现在):
+def 判断已过期(到期:object,现在:int|float)->bool:
     '有期限并且已经到了。解析不了的期限不当成过期'
     if 到期 is None:
         return False

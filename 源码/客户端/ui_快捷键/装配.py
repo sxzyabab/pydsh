@@ -1,12 +1,17 @@
 '快捷键速查插件。命令和入口共用一份已声明的存储'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from .异常 import 快捷键界面错误
-from ..ui_基础界面组件 import 关栈顶模态
+from ..ui_基础界面组件 import 模态层
 from . import 反馈
 from . import 图标
 from . import 编辑器
 from . import 快捷键规格
 from . import 速查对话框
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['反馈','图标','编辑器','快捷键规格','速查对话框','快捷键界面插件']
 
@@ -23,18 +28,18 @@ class 速查状态:
 
 class 速查存储:
     '设置行和浮层共用的可见性'
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '状态就长在存储上'
         自身.上下文=上下文
         自身.状态=速查状态()
 
-    def 读快照(自身):
+    def 读快照(自身)->速查状态:
         '当前速查快照。两次变化之间是同一个对象'
         return 自身.状态
 
-    def 订(自身,监听):
+    def 订(自身,监听:可调用)->可调用:
         '速查开关、查询与焦点请求变了就通知。广播不带载荷，这里折成无参回调'
-        def 变化(*_忽略):
+        def 变化(*_忽略:object):
             监听()
         return 自身.上下文.监听(速查面板变了,变化)
 
@@ -50,7 +55,7 @@ class 速查存储:
         自身.状态.查询=''
         自身.上下文.广播(速查面板变了)
 
-    def 搜索(自身,查询):
+    def 搜索(自身,查询:str):
         '写入查询'
         自身.状态.查询=查询
         自身.上下文.广播(速查面板变了)
@@ -60,7 +65,7 @@ class 快捷键界面插件:
     '登记速查命令、设置行，以及唯一的壳层浮层'
     依赖=['shortcuts','slots']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -68,13 +73,13 @@ class 快捷键界面插件:
     def 初始化(自身):
         上下文=自身.上下文
         句柄=速查存储(上下文)
-        def 编辑(*位置参数):
+        def 编辑(*位置参数:object)->dict:
             '转发 shortcuts.edit'
             return 上下文.shortcuts.edit(*位置参数)
-        def 录键(开):
+        def 录键(开:object)->object:
             '转发 shortcuts.recording'
             return 上下文.shortcuts.recording(开)
-        def 描述绑定(绑定):
+        def 描述绑定(绑定:object)->dict:
             '转发 shortcuts.describeBinding'
             return 上下文.shortcuts.describeBinding(绑定)
         固定表=[
@@ -104,7 +109,7 @@ class 快捷键界面插件:
             },
         ]
         for 行 in 固定表:
-            def 标签(文=行['label']):
+            def 标签(文:str=行['label'])->str:
                 '固定动作的展示名'
                 return 文
             命令={
@@ -114,11 +119,11 @@ class 快捷键界面插件:
                 'group':行['group'],
                 'label':标签,
             }
-            def 登记固定(项=命令):
+            def 登记固定(项:dict=命令)->object:
                 '登记一条固定命令'
                 return 上下文.shortcuts.registerFixed(项)
             上下文.副作用(登记固定,'shortcuts: '+命令['id'])
-        def 注入面(*位置参数):
+        def 注入面(*位置参数:object)->dict:
             '平台、运行时、快捷键服务与速查存储。读与订阅都归对象自己'
             return {
                 'platform':上下文.shortcuts.platform,
@@ -129,7 +134,7 @@ class 快捷键界面插件:
                 '快捷键':上下文.shortcuts,
                 '存储':句柄,
             }
-        def 挂设置行():
+        def 挂设置行()->object:
             '通用设置里的快捷键行'
             return 上下文.slots.register({
                 'name':'settings.general.item',
@@ -138,9 +143,9 @@ class 快捷键界面插件:
                 'inject':注入面,
             },快捷键规格.快捷键设置行)
         上下文.slots.inject('settings.general.item',挂设置行)
-        def 挂浮层():
+        def 挂浮层()->可调用:
             '登记打开速查的命令，以及壳层浮层'
-            def 解析(面):
+            def 解析(面:dict)->dict:
                 '被别的模态挡住就放过。开着就关，否则打开'
                 模态=面['modal']
                 if 模态 is not None and 模态!='settings' and 模态!='shortcuts':
@@ -151,11 +156,11 @@ class 快捷键界面插件:
                         目标=面.get('target') if isinstance(面,dict) else None
                         if 目标 is None:
                             raise 快捷键界面错误('调用方没有传入页面')
-                        关栈顶模态(目标.ownerDocument)
+                        模态层.关栈顶模态(目标.ownerDocument)
                     else:
                         句柄.打开()
                 return {'status':'handled','run':跑}
-            def 命令名():
+            def 命令名()->str:
                 '命令面板上的名字'
                 return '快捷键速查'
             卸命令=上下文.shortcuts.register({

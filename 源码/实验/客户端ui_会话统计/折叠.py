@@ -1,10 +1,16 @@
 '把会话事件折成一步的指标'
+from __future__ import annotations
 import re
-from ...模型后端.llm import 助手流首令牌时间
+from dataclasses import dataclass as 数据类
+from ...模型后端.llm import 助手流工具
 from .用量 import 上下文词数,输出词数,缓存命中率,缓存写词数,缓存读词数,是数
 from .折叠文本 import 有界文本,截断,调用参数
+from .合计 import 统计度量
 
-__all__=['调用上限','触发发送方','新状态','提问内容','折叠事件','工具区间并','步骤指标','回退状态']
+__all__=[
+    '调用上限','触发发送方','新状态','提问内容','折叠事件','工具区间并','步骤指标','回退状态',
+    '统计调用','统计工具次','统计步骤',
+]
 
 调用上限=12
 正文上限=16000
@@ -16,7 +22,94 @@ __all__=['调用上限','触发发送方','新状态','提问内容','折叠事�
 不透明会话=re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',re.I)
 
 
-def 是词增量(内容块):
+@数据类(frozen=True)
+class 统计调用:
+    '一步里的一次工具调用'
+    调用标识: object
+    序号: object
+    名称: object
+    字符: object
+    行数: object
+    正文: object
+    截断: bool
+    错误: bool
+    内层: bool
+    毫秒: object
+    开始时刻: object
+    结束时刻: object
+    提示: object
+    增行: object
+    删行: object
+    之前: object
+    之后: object
+    参数: object
+
+    @staticmethod
+    def 从原始(值:dict)->统计调用:
+        '折叠状态里的调用字典收成对象'
+        return 统计调用(
+            值.get('callId'),值.get('seq'),值.get('name'),值.get('chars'),值.get('lines'),
+            值.get('text'),值.get('truncated') is True,值.get('error') is True,值.get('inner') is True,
+            值.get('ms'),值.get('startedAt'),值.get('endedAt'),
+            值.get('hint'),值.get('added'),值.get('removed'),值.get('before'),值.get('after'),值.get('args'),
+        )
+
+
+@数据类(frozen=True)
+class 统计工具次:
+    '一个工具名和它的次数'
+    名称: object
+    次数: int
+
+
+@数据类(frozen=True)
+class 统计步骤:
+    '一步折完之后，表上要画的值'
+    回合: object
+    步骤: object
+    开始时刻: object
+    结束时刻: object
+    上下文: object
+    首词毫秒: object
+    模型毫秒: object
+    解码毫秒: object
+    每秒词数: object
+    输出: object
+    工具毫秒: object
+    工具墙钟: object
+    工具次表: tuple
+    调用表: tuple
+    工具输出: object
+    重试: int
+    工具错误: int
+    回答: object
+    回答正文: object
+    回答截断: bool
+    缓存读: object
+    缓存写: object
+    缓存命中: object
+    墙钟: object
+    工具未完: int
+    进行中: bool
+    中断: bool
+    中止: bool
+    标记: object
+    提示: object
+    图片: tuple
+    已关闭: bool
+    关闭种类: object
+
+    def 成度量(自身)->统计度量:
+        '这一步交给度量格和时间条'
+        return 统计度量(
+            自身.进行中,自身.开始时刻,自身.墙钟,自身.首词毫秒,自身.模型毫秒,自身.工具毫秒,自身.工具墙钟,
+            None,None,自身.工具未完,
+            自身.上下文,自身.输出,自身.缓存命中,自身.缓存读,自身.缓存写,None,
+            自身.每秒词数,自身.重试,自身.中断,自身.中止,
+        )
+
+
+def 是词增量(内容块:object)->bool:
     '这一块算不算第一个模型词'
     if not isinstance(内容块,dict):
         return False
@@ -28,7 +121,7 @@ def 是词增量(内容块):
     return False
 
 
-def 触发发送方(消息):
+def 触发发送方(消息:object)->str|None:
     '队友或智能体通知正文前缀里的发送方。不透明会话号不算名字'
     if not isinstance(消息,dict):
         return None
@@ -53,7 +146,7 @@ def 触发发送方(消息):
     return 标识
 
 
-def 回答内容(消息):
+def 回答内容(消息:object)->dict|None:
     '一行预览、有界全文，以及全文是否被截'
     文本段=[]
     for 内容块 in (消息 or {}).get('content') or []:
@@ -69,7 +162,7 @@ def 回答内容(消息):
     }
 
 
-def 新状态(回合,步号,标记=None):
+def 新状态(回合:object,步号:object,标记:str|None=None)->dict:
     '一步或一轮标记的空状态'
     return {
         'turn':回合,
@@ -105,7 +198,7 @@ def 新状态(回合,步号,标记=None):
     }
 
 
-def 结果文本(内容):
+def 结果文本(内容:object)->str|None:
     '工具消息里的文本块，用换行接起来'
     文本段=[]
     for 内容块 in 内容 or []:
@@ -116,7 +209,7 @@ def 结果文本(内容):
     return '\n'.join(文本段)
 
 
-def 结果信息(内容):
+def 结果信息(内容:object)->dict:
     '一次工具结果的大小、行数和有界正文'
     文本=结果文本(内容)
     if 文本 is None:
@@ -131,7 +224,7 @@ def 结果信息(内容):
     return {'chars':len(文本),'lines':行,'text':体['text'],'truncated':体['truncated']}
 
 
-def 提问内容(消息):
+def 提问内容(消息:object)->dict:
     '人写的提问收成一行，并带上持久图片'
     文本段=[]
     图片=[]
@@ -145,26 +238,26 @@ def 提问内容(消息):
     return {'text':截断(' '.join(文本段),400),'images':图片}
 
 
-def 加工具(工具,名称):
+def 加工具(工具:dict|None,名称:object)->dict:
     '给这个名字加一次。同次数时保留第一次出现的顺序'
     下一状态={} if 工具 is None else dict(工具)
     下一状态[名称]=(下一状态.get(名称) or 0)+1
     return 下一状态
 
 
-def 自有(记录,字段名):
+def 自有(记录:object,字段名:str)->bool:
     '只读这份记录自己的键'
     return isinstance(记录,dict) and 字段名 in 记录
 
 
-def 是词块时间(流):
+def 是词块时间(流:object)->int|None:
     '定稿流里第一个词的时间'
     if not isinstance(流,(list,tuple)):
         return None
-    return 助手流首令牌时间(流)
+    return 助手流工具.助手流首令牌时间(流)
 
 
-def 折叠事件(状态,事件):
+def 折叠事件(状态:dict|None,事件:object)->dict|None:
     '把一条会话事件折进步骤。窗口从半步中间开始时，没有起点也能记下上下文'
     if not isinstance(事件,dict):
         return 状态
@@ -330,10 +423,10 @@ def 折叠事件(状态,事件):
     return 状态
 
 
-def 调用列表(调用表):
+def 调用列表(调用表:object)->tuple:
     '按调用顺序，单次和整步都有正文预算'
     if not isinstance(调用表,dict):
-        return []
+        return ()
     列=sorted(调用表.values(),key=lambda 条目:条目.get('seq') or 0)[:调用上限]
     已用=0
     出=[]
@@ -341,30 +434,30 @@ def 调用列表(调用表):
         大小=0 if 调用.get('text') is None else len(调用['text'])
         if 大小==0 or 已用+大小<=步正文预算:
             已用=已用+大小
-            出.append(调用)
+            出.append(统计调用.从原始(调用))
         else:
             条=dict(调用)
             条['text']=None
             条['truncated']=True
-            出.append(条)
-    return 出
+            出.append(统计调用.从原始(条))
+    return tuple(出)
 
 
-def 排序工具(工具):
+def 排序工具(工具:object)->tuple:
     '按次数从高到低。次数相同保留第一次出现的顺序'
     if not isinstance(工具,dict):
-        return []
-    列=[{'name':名,'count':次} for 名,次 in 工具.items()]
-    列.sort(key=lambda 条目:条目['count'],reverse=True)
-    return 列
+        return ()
+    列=[统计工具次(名,次) for 名,次 in 工具.items()]
+    列.sort(key=lambda 条目:条目.次数,reverse=True)
+    return tuple(列)
 
 
-def 工具区间并(调用列):
+def 工具区间并(调用列:object)->int|None:
     '既有开始又有结束的调用覆盖的墙钟。重叠只算一次'
     区间=[]
     for 调用 in 调用列 or []:
-        if 是数(调用.get('startedAt')) and 是数(调用.get('endedAt')):
-            区间.append((调用['startedAt'],调用['endedAt']))
+        if 是数(调用.开始时刻) and 是数(调用.结束时刻):
+            区间.append((调用.开始时刻,调用.结束时刻))
     区间.sort(key=lambda 条目:条目[0])
     if len(区间)==0:
         return None
@@ -380,16 +473,16 @@ def 工具区间并(调用列):
     return 总+止-起
 
 
-def 输出字符(调用列):
+def 输出字符(调用列:object)->int:
     '这一步推进下一提示词的工具结果字符'
     总=0
     for 调用 in 调用列:
-        if 是数(调用.get('chars')):
-            总=总+调用['chars']
+        if 是数(调用.字符):
+            总=总+调用.字符
     return 总
 
 
-def 步骤指标(状态):
+def 步骤指标(状态:dict)->统计步骤:
     '一步折完之后，表上要画的值'
     #首词、模型和速度从时间戳与用量推出来
     开始=状态.get('startTime')
@@ -404,45 +497,47 @@ def 步骤指标(状态):
     落定=是数(消息)
     #调用按正文预算截断后装成一行
     调用=调用列表(状态.get('calls'))
-    全部=[] if 状态.get('calls') is None else list(状态['calls'].values())
-    return {
-        'turn':状态.get('turn'),
-        'step':状态.get('step'),
-        'startTime':开始 if 是数(开始) else None,
-        'endTime':状态.get('endTime') if 是数(状态.get('endTime')) else None,
-        'context':上下文,
-        'ttft':首延迟,
-        'model':模型,
-        'decode':解码,
-        'tps':速度,
-        'output':输出,
-        'tool':状态.get('toolMs') if (状态.get('toolPairs') or 0)>0 else None,
-        'toolWall':工具区间并(全部),
-        'tools':排序工具(状态.get('tools')),
-        'calls':调用,
-        'toolOutput':输出字符(调用),
-        'retries':状态.get('retries') or 0,
-        'toolErrors':状态.get('toolErrors') or 0,
-        'answer':状态.get('answer'),
-        'answerBody':状态.get('answerBody'),
-        'answerTruncated':状态.get('answerTruncated') is True,
-        'cacheRead':缓存读词数(状态.get('usage')),
-        'cacheWrite':缓存写词数(状态.get('usage')),
-        'cacheHit':缓存命中率(状态.get('usage')),
-        'wall':max(0,状态.get('endTime')-开始) if 是数(开始) and 是数(状态.get('endTime')) else None,
-        'toolPending':(状态.get('toolOpen') or 0)+(状态.get('toolMissing') or 0),
-        'running':状态.get('ended') is not True,
-        'interrupted':状态.get('interrupted') is True,
-        'aborted':状态.get('ended') is True and not 落定,
-        'mark':状态.get('mark'),
-        'prompt':状态.get('prompt'),
-        'images':状态.get('images') or [],
-        'closed':状态.get('closed') is True,
-        'closeKind':状态.get('closeKind'),
-    }
+    全部=() if 状态.get('calls') is None else tuple(
+        统计调用.从原始(项) for 项 in 状态['calls'].values()
+    )
+    return 统计步骤(
+        状态.get('turn'),
+        状态.get('step'),
+        开始 if 是数(开始) else None,
+        状态.get('endTime') if 是数(状态.get('endTime')) else None,
+        上下文,
+        首延迟,
+        模型,
+        解码,
+        速度,
+        输出,
+        状态.get('toolMs') if (状态.get('toolPairs') or 0)>0 else None,
+        工具区间并(全部),
+        排序工具(状态.get('tools')),
+        调用,
+        输出字符(调用),
+        状态.get('retries') or 0,
+        状态.get('toolErrors') or 0,
+        状态.get('answer'),
+        状态.get('answerBody'),
+        状态.get('answerTruncated') is True,
+        缓存读词数(状态.get('usage')),
+        缓存写词数(状态.get('usage')),
+        缓存命中率(状态.get('usage')),
+        max(0,状态.get('endTime')-开始) if 是数(开始) and 是数(状态.get('endTime')) else None,
+        (状态.get('toolOpen') or 0)+(状态.get('toolMissing') or 0),
+        状态.get('ended') is not True,
+        状态.get('interrupted') is True,
+        状态.get('ended') is True and not 落定,
+        状态.get('mark'),
+        状态.get('prompt'),
+        tuple(状态.get('images') or []),
+        状态.get('closed') is True,
+        状态.get('closeKind'),
+    )
 
 
-def 回退状态(匹配列):
+def 回退状态(匹配列:object)->dict|None:
     '窗口还留着的匹配按序重折。什么都折不了就没有状态'
     状态=None
     for 匹配 in 匹配列 or []:

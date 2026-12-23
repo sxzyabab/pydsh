@@ -1,12 +1,17 @@
+from __future__ import annotations
 import json,os,sys,tempfile,threading,time
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.include import 读取配置文件,写出配置,快照配置名
 from ...启动.app启动 import 启动
 from ...acp.acp import 协议版本
 from .异常 import 会话快照错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['启动ACP测试智能体','物化配置档补丁']
 
-def 读补丁文件(参数列表):
+def 读补丁文件(参数列表:list)->list:
     '把 --patch 后面的文件收成补丁对象'
     补丁=[]
     下标=0
@@ -20,31 +25,31 @@ def 读补丁文件(参数列表):
             下标+=1
     return 补丁
 
-def 回放补丁路径(源):
+def 回放补丁路径(源:str)->str:
     '推导仅回放兄弟补丁'
     基=os.path.basename(源)
     回放名=快照配置名(基)
     return os.path.join(os.path.dirname(源),回放名)
 
-def 裸包名(说明符):
+def 裸包名(说明符:str)->str|None:
     '把裸包或子路径说明符解析为包名'
     if 说明符.startswith('.') or 说明符.startswith('/') or ':' in 说明符:
         return None
     段=说明符.split('/')
     return f'{段[0]}/{段[1]}' if 说明符.startswith('@') and len(段)>=2 else 段[0]
 
-def 物化配置档补丁(源,工作目录,目标目录,索引):
+def 物化配置档补丁(源:str,工作目录:str,目标目录:str,索引:int)->str:
     '把手写补丁拷进启动 cwd，并把相对插件名改成绝对'
     解析=读取配置文件(源)
     if not isinstance(解析,list):
         raise 会话快照错误(f'快照配置档补丁必须是顶层数组：{源}')
     基目录=os.path.dirname(源)
-    def 解析名(值):
+    def 解析名(值:str)->str:
         '相对路径转 file URL；裸包保留'
         if 值.startswith('./') or 值.startswith('../'):
             return 'file://'+os.path.abspath(os.path.join(基目录,值)).replace('\\','/')
         return 值
-    def 访问条目(条目):
+    def 访问条目(条目:object):
         '递归解析 name'
         if isinstance(条目,dict) and isinstance(条目.get('name'),str):
             条目['name']=解析名(条目['name'])
@@ -63,7 +68,7 @@ def 物化配置档补丁(源,工作目录,目标目录,索引):
         句柄.write(文本 if 文本.endswith('\n') else 文本+'\n')
     return 目标
 
-def 配置档参数(配置档,基础补丁,选定补丁,快照模式,工作目录):
+def 配置档参数(配置档:str,基础补丁:str,选定补丁:str,快照模式:object,工作目录:str)->list:
     '从基础与可选场景补丁构建一次 dsh 配置档调用'
     基础=os.path.abspath(os.path.join(工作目录,基础补丁))
     选定=os.path.abspath(os.path.join(工作目录,选定补丁))
@@ -77,7 +82,7 @@ def 配置档参数(配置档,基础补丁,选定补丁,快照模式,工作目�
         参数.extend(['--patch',文件])
     return 参数
 
-def 启动ACP测试智能体(选项):
+def 启动ACP测试智能体(选项:dict)->dict:
     '在这个进程里挂上配置。ACP 报文走管道，不再另起 Node'
     # 进程还没启动时，先备好配置参数、管道和要换上的环境
     智能体=选项['agent']
@@ -105,7 +110,7 @@ def 启动ACP测试智能体(选项):
             os.environ.pop(键,None)
         else:
             os.environ[键]=值
-    def 接上管道(_上下文):
+    def 接上管道(_上下文:上下文):
         '插件加载前把标准流换成管道，ACP 会抓住这两个对象'
         sys.stdin=智能体入
         sys.stdout=智能体出
@@ -199,7 +204,7 @@ def 启动ACP测试智能体(选项):
     threading.Thread(target=读标准出,daemon=True).start()
 
     # 测试端从这里发请求、等更新，关闭时拆掉这棵插件树
-    def 请求(方法,参数):
+    def 请求(方法:str,参数:object)->object:
         '发请求并等响应'
         事件=threading.Event()
         盒={}
@@ -224,17 +229,17 @@ def 启动ACP测试智能体(选项):
         'setSessionConfigOption':lambda 参数:请求('session/setConfigOption',参数),
         'prompt':lambda 参数:请求('session/prompt',参数),
     }
-    def 等更新(匹配):
+    def 等更新(匹配:可调用)->object:
         '未来某次会话更新匹配谓词时返回'
         if 更新流失败 is not None:
             raise 更新流失败
         事件=threading.Event()
         盒={}
-        def 兑现(更新):
+        def 兑现(更新:object):
             '写入并放行'
             盒['update']=更新
             事件.set()
-        def 拒绝(原因):
+        def 拒绝(原因:object):
             '写入错误并放行'
             盒['error']=原因
             事件.set()
@@ -250,7 +255,7 @@ def 启动ACP测试智能体(选项):
         if 'error' in 盒:
             raise 盒['error']
         return 盒['update']
-    def 关闭(信号名=None):
+    def 关闭(信号名:object=None):
         '关掉写入端并拆掉这棵插件树'
         try:
             测试写.close()

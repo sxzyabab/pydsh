@@ -1,3 +1,4 @@
+from __future__ import annotations
 from pywebbridge.元素 import span
 from ...ui_基础界面组件 import 组件
 from .偏好行 import 偏好行
@@ -14,7 +15,7 @@ class 链接打开行(组件):
     必需份额=('链接打开','页签')
     __监听事件__=(链接打开变了,页签变了)#两个快照变化时换这一行
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '浏览器在时才有这一行'
         属性=自身.属性
         if 属性['页签'].取('browser') is None:
@@ -33,13 +34,13 @@ class 链接打开行(组件):
             'onSelect':自身.选中,
         }),)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '浏览器不在时留一个不占布局的空壳'
         坑=自身.取坑('行')
         if 坑 == None:
             return span({'style':'display:contents'})
         return span({'style':'display:contents'},坑)
 
-    def 选中(自身,打开位置):
+    def 选中(自身,打开位置:object):
         '改默认打开位置'
         自身.属性['setLinkOpening'](打开位置)

@@ -1,3 +1,4 @@
+from __future__ import annotations
 from ..语音转写 import 校验波形
 
 __all__=['语言表','语音输入错误','校验输入']
@@ -6,7 +7,7 @@ __all__=['语言表','语音输入错误','校验输入']
 
 from .异常 import 语音输入错误
 
-def 校验输入(音频,语言,最大字节):
+def 校验输入(音频:object,语言:str,最大字节:int)->float:
     '校验录音后再碰原生识别器'
     if 语言 not in 语言表:
         raise 语音输入错误('不支持的 SenseVoice 语言')

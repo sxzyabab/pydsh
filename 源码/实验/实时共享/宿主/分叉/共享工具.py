@@ -1,4 +1,5 @@
 '共享会话和它的分叉孩子共用的工具面。表里没有的名字一律拒绝'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from ..线路json import 是记录
 __all__=['路径调用','工具档案','工具描述','共享工具档案','共享工具档案表','共享工具名','描述共享工具','补上默认搜索根']
@@ -24,22 +25,22 @@ class 工具描述:
     路径表:object
     无文件副作用:bool
 
-def 文件路径调用(参数):
+def 文件路径调用(参数:dict)->路径调用|None:
     '只读 file_path。空的没有'
     路径=参数.get('file_path')
     if not isinstance(路径,str) or 路径=='':
         return None
-    def 改写(规范):
+    def 改写(规范:list)->dict:
         '把检查过的规范路径写回去'
         结果=dict(参数)
         结果['file_path']=规范[0]
         return 结果
     return 路径调用([路径],改写)
 
-def 搜索路径调用(参数):
+def 搜索路径调用(参数:dict)->路径调用|None:
     'path 可以不写，不写就搜获授工作区'
     if 'path' not in 参数:
-        def 改写(规范):
+        def 改写(规范:list)->dict:
             '补上工作区根'
             结果=dict(参数)
             结果['path']=规范[0]
@@ -48,14 +49,14 @@ def 搜索路径调用(参数):
     路径=参数.get('path')
     if not isinstance(路径,str) or 路径=='':
         return None
-    def 改写(规范):
+    def 改写(规范:list)->dict:
         '换成检查过的根'
         结果=dict(参数)
         结果['path']=规范[0]
         return 结果
     return 路径调用([路径],改写)
 
-def 呈现文件调用(参数):
+def 呈现文件调用(参数:dict)->路径调用|None:
     'files 里每一项都要有路径'
     文件表=参数.get('files')
     if not isinstance(文件表,list):
@@ -70,7 +71,7 @@ def 呈现文件调用(参数):
             return None
         条目.append(文件)
         路径表.append(路径)
-    def 改写(规范):
+    def 改写(规范:list)->dict:
         '按同样顺序写回规范路径'
         新文件=[]
         for 下标,文件 in enumerate(条目):
@@ -82,9 +83,9 @@ def 呈现文件调用(参数):
         return 结果
     return 路径调用(路径表,改写)
 
-def 无文件调用(参数):
+def 无文件调用(参数:object)->路径调用:
     '工具自己声明不碰文件'
-    def 改写(规范):
+    def 改写(规范:list)->object:
         '参数原样交回去'
         return 参数
     return 路径调用([],改写)
@@ -103,14 +104,14 @@ def 无文件调用(参数):
     工具档案('write','write',False,False,文件路径调用),
 )
 
-def 共享工具档案(名称):
+def 共享工具档案(名称:str)->工具档案|None:
     '按名字找档案。表里没有就没有'
     for 档案 in 共享工具档案表:
         if 档案.名称==名称:
             return 档案
     return None
 
-def 共享工具名(档位):
+def 共享工具名(档位:str)->list:
     'write 档连 view 的名字一起给。顺序跟表一致'
     名字=[]
     for 档案 in 共享工具档案表:
@@ -118,7 +119,7 @@ def 共享工具名(档位):
             名字.append(档案.名称)
     return 名字
 
-def 描述共享工具(名称,参数):
+def 描述共享工具(名称:str,参数:object)->工具描述:
     '给守卫看这次调用点了哪些路径。读不出来就没有路径'
     档案=共享工具档案(名称)
     if 档案 is None:
@@ -130,7 +131,7 @@ def 描述共享工具(名称,参数):
         return 工具描述(None,False)
     return 工具描述(调用.路径表,False)
 
-def 补上默认搜索根(描述,名称,工作区):
+def 补上默认搜索根(描述:工具描述,名称:str,工作区:str)->工具描述:
     '没写路径但仍会读文件的搜索，用会话工作目录当根'
     档案=共享工具档案(名称)
     if 档案 is None or 档案.默认工作区 is not True or 描述.路径表 is None or len(描述.路径表)>0:

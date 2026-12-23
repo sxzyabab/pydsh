@@ -1,8 +1,10 @@
 '所有者网关工人。一条线程上为每份分享保持一条到中继的套接字'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json
-import time
-from ....工具.线程调度 import 排期
-from ...liveshare协议 import 不支持帧拒绝,发送帧,原始文本,查看者请求字段,解析中继帧,解析工人命令
+from ....基础设施.通用工具 import 当前毫秒
+from ....工具.线程调度 import 线程调度器
+from ...liveshare协议 import 不支持帧拒绝,发送帧,原始文本,查看者请求字段,解析中继帧,解析工人命令,分享访问状态
 from .中继拒绝 import 中继拒绝
 from .待定远程调用 import 待定远程调用
 from .注册地址 import 注册网址
@@ -15,12 +17,12 @@ __all__=['跑网关工人','心跳间隔毫秒','最多错过心跳']
 
 待定=待定远程调用()
 
-def 跑网关工人(发送事件,取命令):
+def 跑网关工人(发送事件:可调用,取命令:可调用):
     '从队列取宿主命令，每份分享一条套接字。取命令返回 None 就退出'
     分享表={}
     发送事件({'type':'ready'})
 
-    def 通知取消(请求):
+    def 通知取消(请求:dict):
         发送事件({
             'type':'share-rpc-cancel',
             'registrationToken':请求['owner']['registrationToken'],
@@ -29,11 +31,11 @@ def 跑网关工人(发送事件,取命令):
             'id':请求['id'],
         })
 
-    def 清待定(连接):
+    def 清待定(连接:dict):
         for 请求 in 待定.清空(连接):
             通知取消(请求)
 
-    def 去掉(标识):
+    def 去掉(标识:str):
         状态=分享表.get(标识)
         if 状态 is None:
             return
@@ -46,26 +48,25 @@ def 跑网关工人(发送事件,取命令):
             心跳()
         分享表.pop(标识,None)
 
-    def 处理帧(状态,连接,中继帧):
+    def 处理帧(状态:dict,连接:dict,中继帧:object):
         #访问帧比手里的新才改规格并上交
         标识=状态['spec']['shareId']
-        if 中继帧['type']=='share-access-state':
-            if 状态['accessVersion'] is not None and 状态['accessVersion']>=中继帧['version']:
+        if type(中继帧) is 分享访问状态:
+            if 状态['accessVersion'] is not None and 状态['accessVersion']>=中继帧.版本:
                 return
             规格=dict(状态['spec'])
             规格.pop('expiresAt',None)
-            规格['accessMode']=中继帧['accessMode']
-            规格['allowedSubjectIds']=list(中继帧['allowedSubjectIds'])
-            规格['sessionMode']=中继帧['sessionMode']
-            规格['allowsFork']=中继帧.get('allowsFork') is True
-            if 中继帧.get('expiresAt') is not None:
-                规格['expiresAt']=中继帧['expiresAt']
+            规格['accessMode']=中继帧.访问模式
+            规格['allowedSubjectIds']=list(中继帧.允许主体)
+            规格['sessionMode']=中继帧.会话模式
+            规格['allowsFork']=中继帧.允许分叉 is True
+            if 中继帧.到期 is not None:
+                规格['expiresAt']=中继帧.到期
             状态['spec']=规格
-            状态['accessVersion']=中继帧['version']
-            事件=dict(中继帧)
-            事件['registrationToken']=状态['registrationToken']
-            事件['shareId']=标识
-            发送事件(事件)
+            状态['accessVersion']=中继帧.版本
+            中继帧.注册令牌=状态['registrationToken']
+            中继帧.分享标识=标识
+            发送事件(中继帧.转字典())
             return
 
         #新的远程调用换掉同号的旧请求
@@ -87,7 +88,7 @@ def 跑网关工人(发送事件,取命令):
         if 中继帧['type']=='share-rpc-cancel':
             return
 
-    def 连接(状态):
+    def 连接(状态:dict):
         网址=注册网址(状态['spec'])
         请求头={'authorization':'Bearer '+状态['spec']['gatewayToken']}
         凭据=状态['spec'].get('ownerCredential')
@@ -111,15 +112,15 @@ def 跑网关工人(发送事件,取命令):
             else:
                 连接盒['等心跳']=True
                 套接字.ping()
-            状态['heartbeat']=排期(心跳间隔毫秒,心跳)
+            状态['heartbeat']=线程调度器.排期(心跳间隔毫秒,心跳)
 
         def 打开了():
             if 状态['stopped'] or 状态.get('gateway') is not 连接体:
                 return
-            状态['openedAt']=int(time.time()*1000)
+            状态['openedAt']=当前毫秒()
             发送事件({'type':'share-connected','registrationToken':状态['registrationToken'],'shareId':状态['spec']['shareId']})
 
-        def 消息(数据):
+        def 消息(数据:object):
             连接盒['等心跳']=False
             连接盒['错过']=0
             文本=原始文本(数据)
@@ -132,7 +133,7 @@ def 跑网关工人(发送事件,取命令):
             if 拒绝 is not None and not 状态['stopped'] and 状态.get('gateway') is 连接体:
                 发送帧(套接字,拒绝)
 
-        def 关闭(关闭码=1006,原因=b''):
+        def 关闭(关闭码:int=1006,原因:bytes=b''):
             清待定(连接体)
             if 状态.get('gateway') is not 连接体:
                 return
@@ -148,7 +149,7 @@ def 跑网关工人(发送事件,取命令):
                 状态['stopped']=True
                 分享表.pop(状态['spec']['shareId'],None)
                 return
-            if 状态.get('openedAt') is not None and int(time.time()*1000)-状态['openedAt']>=重试稳定毫秒:
+            if 状态.get('openedAt') is not None and 当前毫秒()-状态['openedAt']>=重试稳定毫秒:
                 状态['retry']=重试已稳住()
             状态['openedAt']=None
             延迟=状态['retry']['delayMs']
@@ -157,10 +158,10 @@ def 跑网关工人(发送事件,取命令):
                 '退避到点后再连这一份分享'
                 连接(状态)
             延迟毫秒=延迟 if 延迟>0 else 1#排期不接受非正延迟
-            状态['retryTimer']=排期(延迟毫秒,再连)
+            状态['retryTimer']=线程调度器.排期(延迟毫秒,再连)
             发送事件({'type':'share-closed','registrationToken':状态['registrationToken'],'shareId':状态['spec']['shareId']})
 
-        def 出错(错误):
+        def 出错(错误:object):
             if 状态['stopped'] or 状态.get('gateway') is not 连接体:
                 return
             拒绝=中继拒绝(连接盒['握手状态'])
@@ -185,7 +186,7 @@ def 跑网关工人(发送事件,取命令):
         elif 套接字.握手状态 is not None:
             出错(RuntimeError('handshake '+str(套接字.握手状态)))
 
-    def 增加(规格,令牌):
+    def 增加(规格:dict,令牌:str):
         现存分享=分享表.get(规格['shareId'])
         if 现存分享 is not None and 现存分享['registrationToken']==令牌:
             return

@@ -4,10 +4,11 @@
 这些类里，提供方非法、协议错误、响应畸形、需要工作区、工作区与源是改输入或改配置；
 冲突是换一个没占过的标识；不可用是这个文件没有提供方；已拆除和内部错误不要重试同一实例；
 不支持是换一种操作'''
+from __future__ import annotations
 
 class 语言服务器错误(Exception):
     '语言服务器失败的基类'
-    def __init__(自身,消息,原因=None):
+    def __init__(自身,消息:str,原因:object=None):
         '原因是对面缝抛来的原始失败，有就挂上'
         super().__init__(消息)
         if isinstance(原因,BaseException):
@@ -63,11 +64,11 @@ class 语言服务器源错误(语言服务器错误,ValueError):
 )
 
 
-def 取失败码(错误):
+def 取失败码(错误:object)->str:
     '''把语言服务器失败映射成工具结果里的稳定码。
 
     未登记的类型当场 KeyError，新增失败种类必须同时决定它的线上身份'''
     for 类型,码 in 失败码表:
         if isinstance(错误,类型):
             return 码
-    raise KeyError('没有登记边界码的语言服务器失败类型：'+type(错误).__name__)
+    raise KeyError(f'没有登记边界码的语言服务器失败类型：{type(错误).__name__}')

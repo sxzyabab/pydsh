@@ -1,8 +1,13 @@
 '停靠分割树。份额用 flex，分割条可以拖。拖动时只改格子样式，松手才记一条'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import div
 from ...ui_基础界面组件 import 组件
 from .窗格 import 标签面板
 from .渲染 import 停靠变了,类名,所有样式,样式模块
+if 仅类型检查:
+    from pywebbridge import 元素,JavaScript对象
 
 __all__=['窗格树']
 
@@ -11,7 +16,7 @@ __all__=['窗格树']
 
 class 分割条(div):
     '两层格子之间的分割条。按下时读当下那份回调，换份额不用重绑'
-    def __init__(自身,分割标识,界,按下):
+    def __init__(自身,分割标识:str,界:int,按下:可调用):
         '界是分割条左边那一格的序号，数据属性写成 分割标识:界'
         super().__init__({
             'class':'divider',
@@ -26,7 +31,7 @@ class 窗格树(组件):
     __样式表__=所有样式
     __监听事件__=(停靠变了,)#布局快照变了就换这一棵
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '窗格的格、分割的每个子节点，各占一个坑'
         状态=自身.属性['state']
         节点=状态['nodes'][自身.属性['nodeId']]
@@ -45,7 +50,7 @@ class 窗格树(组件):
             }))
         return tuple(声明)
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '窗格交一个格子；分割按这一层份额把子坑与分割条排开'
         状态=自身.属性['state']
         节点=状态['nodes'][自身.属性['nodeId']]
@@ -67,9 +72,9 @@ class 窗格树(组件):
             'data-dockkit-split':节点['id'],
         },*子)
 
-    def 分割按下(自身,分割标识,界):
+    def 分割按下(自身,分割标识:str,界:int)->可调用:
         '分割条这一轮的处理函数。按下时读当下那份回调，换份额不用重绑'
-        def 按下(事件):
+        def 按下(事件:JavaScript对象):
             '分割条按下交给表面'
             自身.属性['callbacks']['onDividerPressed'](分割标识,界,事件)
         return 按下

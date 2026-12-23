@@ -1,9 +1,10 @@
 '待发送文件卡：类型图标、名字、大小或上传状态、移除和重试'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import 描边图标
-from ..ui_基础界面组件 import 文件大小文本
-from ..ui_基础界面组件 import 文件扩展名,文件类型字形
+from ..ui_基础界面组件 import 描边图标工具
+from ..ui_基础界面组件 import 文本度量工具
+from ..ui_基础界面组件 import 文件类型分类,文件类型字形
 from .样式_文件卡 import 样式模块,所有样式
 
 __all__=[
@@ -47,7 +48,7 @@ class 上传规格:
     总数:int|None
 
     @property
-    def 进度(自身):
+    def 进度(自身)->float|None:
         '已传占总数的比例，夹在 0 到 1。总数未知或非正时没有进度'
         if 自身.总数 == None or 自身.总数<=0:
             return None
@@ -83,7 +84,7 @@ class 文件卡规格:
 
 ################################ 读外部数据 ################################
 
-def 读附件规格(值):
+def 读附件规格(值:dict)->附件规格:
     '''一份草稿附件只在这里读一次。
     id、kind、file 必填，缺了抛 KeyError。
     previewUrl 缺席按没有预览；width 与 height 缺席按未知。
@@ -103,7 +104,7 @@ def 读附件规格(值):
     )
 
 
-def 读上传规格(记录):
+def 读上传规格(记录:object)->上传规格:
     '''一条上传记录只在这里读一次。
     记录为 None（还没排到）按上传中、已传 0。
     status 缺席按 uploading；loaded 缺席按 0；total 缺席按未知。
@@ -120,7 +121,7 @@ def 读上传规格(记录):
     )
 
 
-def 读文件卡规格(附件,上传,移除,重试):
+def 读文件卡规格(附件:附件规格,上传:上传规格,移除:object,重试:object)->文件卡规格:
     '''把附件与上传状态收成一张卡。
     只认 ready 与 uploading，其余状态一律按失败画，才给得出重试。
     名字为空时显示「文件」，移除与重试的无障碍名也用它。
@@ -157,7 +158,7 @@ def 读文件卡规格(附件,上传,移除,重试):
 class 文件卡(div):
     '一张待发送文件。上传中显示转圈和进度，失败后整卡正文可点重试'
 
-    def __init__(自身,规格):
+    def __init__(自身,规格:文件卡规格):
         '按规格画图标、名字、状态和移除钮。渲染不读外部份额'
         失败=规格.状态=='error'
         if 规格.状态=='uploading':
@@ -166,10 +167,10 @@ class 文件卡(div):
             元=规格.标签.失败
         else:
             段=[]
-            扩展=文件扩展名(规格.名字).upper()[:8]
+            扩展=文件类型分类.文件扩展名(规格.名字).upper()[:8]
             if 扩展!='':
                 段.append(扩展)
-            大小文=文件大小文本(规格.字节)
+            大小文=文本度量工具.文件大小文本(规格.字节)
             if 大小文!='':
                 段.append(大小文)
             元=' '.join(段)
@@ -208,7 +209,7 @@ class 文件卡(div):
             'data-dsh-css':样式模块,
             'aria-label':f'移除文件 {规格.名字}',
             '被点击时':规格.移除,
-        },描边图标({'size':12},'0 0 16 16',list(关闭路径)))
+        },描边图标工具.描边图标({'size':12},'0 0 16 16',list(关闭路径)))
 
         #进度条：只有上传中才有，比例已知才定宽
         进度条属性={'class':'progressBar','data-dsh-css':样式模块}

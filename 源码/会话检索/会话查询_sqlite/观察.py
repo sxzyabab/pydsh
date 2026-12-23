@@ -1,5 +1,6 @@
 '''索引对账时用的观察结果。先列两次语料，两次一致才把这一瞬交给索引
 '''
+from __future__ import annotations
 from dataclasses import dataclass as 数据类,replace
 
 __all__=['持久化绑定','会话观察','持久快照','稳定观察','目标观察','活替换批次']
@@ -11,7 +12,7 @@ class 持久化绑定:
     身份:object
     服务:object
 
-    def 有效(自身):
+    def 有效(自身)->bool:
         '这一时刻到底有没有持久化服务'
         return 自身.服务 is not None
 
@@ -32,7 +33,7 @@ class 持久快照:
     修订:str
     已载:会话观察=None
 
-    def 带上(自身,观察):
+    def 带上(自身,观察:会话观察)->持久快照:
         '附上已经读出来的观察结果'
         return replace(自身,已载=观察)
 

@@ -1,8 +1,14 @@
 '模型分区页的渲染块：行、装卡、添加区与编辑卡份额'
+from __future__ import annotations
 from dataclasses import replace
+from typing import TYPE_CHECKING as 仅类型检查
+if 仅类型检查:
+    from .模型设置规格 import 模型分区规格
+    from .存储 import 提供方行规格,命名空间视图
 from pywebbridge.元素 import button,div,h2,li,option,p,section,select,span,ul
 from ..ui_基础界面组件 import 图标
-from .模型设置规格 import 目标自,密钥已配,提供方说明
+from .存储 import 就绪阶段,失败阶段
+from .模型设置规格 import 编辑目标
 from .编辑器页脚 import 样式模块
 
 __all__=[
@@ -13,38 +19,38 @@ __all__=[
 class 模型分区渲染:
     '模型分区页的渲染块。靠混入拼进 模型分区，状态都在那个实例上'
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '整页那一节。删除确认由节自己接在最后'
         return 模型分区节(自身)
 
-    def 取槽节点(自身,槽名,拥有方=None,选项=None):
+    def 取槽节点(自身,槽名:str,拥有方:dict|None=None,选项:dict|None=None)->object:
         '取一次业主槽。没有 renderSlot 或槽是空的，就没有节点'
         槽=自身.属性.get('renderSlot')
         if callable(槽) is not True:
             return None
         return 槽(槽名,{} if 拥有方 is None else 拥有方,选项)
 
-    def 已保存说明(自身,规格):
+    def 已保存说明(自身,规格:模型分区规格)->编辑目标|None:
         '已保存的目标要在最新行里重新取显示名'
         目标=自身.已保存
         if 目标 is None:
             return None
-        行=自身.找行(规格,目标.提供方)
+        行=规格.找行(目标.提供方)
         if 行 is None:
             return 目标
         return replace(目标,显示名=行.条目.显示名)
 
-    def 计算行种类(自身,规格,行节点):
+    def 计算行种类(自身,规格:模型分区规格,行节点:提供方行规格)->str|None:
         '这一行画成装卡还是普通行。命名空间取不到时这一行不画'
-        目标=目标自(行节点)
-        if 自身.命名空间(规格,目标.设置命名空间) == None:
+        目标=编辑目标.从行(行节点)
+        if 规格.命名空间(目标.设置命名空间) == None:
             return None
         if 自身.需要装(规格,行节点) is True:
             if 行节点.条目.提供方 not in 自身.已关装卡:
                 return '装'
         return '行'
 
-    def 需要装(自身,规格,行节点):
+    def 需要装(自身,规格:模型分区规格,行节点:提供方行规格)->bool:
         '没有可用提供方时，首张卡只让人填密钥'
         if 规格.任一可用 is True:
             return False
@@ -56,25 +62,25 @@ class 模型分区渲染:
             return False
         return True
 
-    def 取卡槽(自身,提供方行):
+    def 取卡槽(自身,提供方行:提供方行规格)->object:
         '按路由取这一行已经画好的槽位节点'
         return 自身.取槽节点(
             'settings.models.provider-card',
             {
                 'provider':自身.条目对外(提供方行.条目),
                 'configured':提供方行.已配置,
-                'keyConfigured':密钥已配(提供方行),
+                'keyConfigured':提供方行.密钥已配(),
             },
             {'entryKey':提供方行.条目.设置命名空间},
         )
 
-    def 计算装属性(自身,提供方行,目标,命名空间):
+    def 计算装属性(自身,提供方行:提供方行规格,目标:编辑目标,命名空间:命名空间视图)->dict:
         '首张装卡的份额'
         属性=自身.计算编辑器属性(提供方行,目标,命名空间)
         属性['onClose']=自身.计算关装卡回调(目标)
         return 属性
 
-    def 计算编辑器属性(自身,提供方行,目标,命名空间):
+    def 计算编辑器属性(自身,提供方行:提供方行规格,目标:编辑目标,命名空间:命名空间视图)->dict:
         '一张提供方编辑器的份额'
         规格=自身.规格
         return {
@@ -95,7 +101,7 @@ class 模型分区渲染:
             'onBusyChange':自身.目录忙变,
         }
 
-    def 计算目录属性(自身,提供方行,目标,命名空间):
+    def 计算目录属性(自身,提供方行:提供方行规格,目标:编辑目标,命名空间:命名空间视图)->dict:
         '添加卡里目录编辑器的份额'
         属性=自身.计算编辑器属性(提供方行,目标,命名空间)
         属性['hideTitle']=True
@@ -103,13 +109,13 @@ class 模型分区渲染:
             属性['credentialChecks']=提供方行.凭据检查
         return 属性
 
-    def 计算自定义属性(自身):
+    def 计算自定义属性(自身)->dict:
         '自定义提供方卡的份额'
         已占=[]
         for 行 in 自身.规格.行列表:
             已占.append(行.条目.提供方)
         修订=None
-        派=自身.命名空间(自身.规格,'llm-pi-ai')
+        派=自身.规格.命名空间('llm-pi-ai')
         if 派 != None:
             修订=派.修订
         return {
@@ -126,12 +132,13 @@ class 模型分区渲染:
 
 class 模型分区节(section):
     '整页那一节。删除确认有目标时接在最后'
-    def __init__(自身,页面):
+
+    def __init__(自身,页面:object):
         规格=页面.重读规格()
         内容=[]
-        if 规格.状态=='error':
+        if isinstance(规格.阶段,失败阶段):
             #加载失败：只留一句错误与重试钮
-            文='' if 规格.错误 is None else str(规格.错误)
+            文='' if 规格.阶段.错误 is None else str(规格.阶段.错误)
             内容.append(p({'class':'error','data-dsh-css':样式模块},
                 '加载提供商目录失败: '+文))
             内容.append(button({
@@ -150,7 +157,7 @@ class 模型分区节(section):
             内容.append(h2({'class':'title','data-dsh-css':样式模块},'模型'))
             内容.append(p({'class':'intro','data-dsh-css':样式模块},
                 '填入各提供商的 API 密钥即可使用其模型。'))
-            if 规格.可写 is not True and 规格.状态=='ready':
+            if 规格.可写 is not True and isinstance(规格.阶段,就绪阶段):
                 内容.append(p({'class':'notice','data-dsh-css':样式模块},
                     '当前部署的设置文档为只读。'))
             已存=页面.已保存说明(规格)
@@ -158,7 +165,7 @@ class 模型分区节(section):
                 内容.append(p(
                     {'class':'savedNotice','data-dsh-css':样式模块,
                      'role':'status','aria-live':'polite'},
-                    提供方说明('已保存 {provider}。',已存),
+                    已存.套说明('已保存 {provider}。'),
                 ))
             项节点=[]
             for 行 in 规格.已配置:
@@ -180,8 +187,9 @@ class 模型分区节(section):
 
 class 模型行项(li):
     '一行提供方：身份、动作、槽位与按需打开的编辑器'
-    def __init__(自身,页面,规格,行节点):
-        目标=目标自(行节点)
+
+    def __init__(自身,页面:object,规格:模型分区规格,行节点:提供方行规格):
+        目标=编辑目标.从行(行节点)
         开着=页面.添加开 is not True and 页面.编辑中 != None
         开着=开着 and 页面.编辑中.提供方==目标.提供方
         #身份：显示名、自定义标、登录态或密钥状态点
@@ -202,7 +210,7 @@ class 模型行项(li):
                 }),
                 '已登录',
             ))
-        elif 密钥已配(行节点) is True:
+        elif 行节点.密钥已配() is True:
             身份子.append(span({
                 'class':'credentialDot credentialDotConfigured',
                 'data-dsh-css':样式模块,
@@ -221,15 +229,16 @@ class 模型行项(li):
                 }))
         #动作：编辑与删除，状态不足时禁用
         动作子=[]
+        就绪=isinstance(规格.阶段,就绪阶段)
         if 行节点.条目.提供方!='deepseek-account':
             编属性={
                 'type':'button',
                 'class':'secondaryButton',
                 'data-dsh-css':样式模块,
-                'aria-label':提供方说明('编辑 {provider}',目标),
+                'aria-label':目标.套说明('编辑 {provider}'),
                 '被点击时':页面.计算点编辑回调(目标,开着),
             }
-            if 开着 is not True and 规格.状态!='ready':
+            if 开着 is not True and 就绪 is not True:
                 编属性['disabled']=True
             动作子.append(button(编属性,'编辑'))
         if 行节点.可移除 is True:
@@ -237,10 +246,10 @@ class 模型行项(li):
                 'type':'button',
                 'class':'dangerButton',
                 'data-dsh-css':样式模块,
-                'aria-label':提供方说明('删除 {provider}',目标),
+                'aria-label':目标.套说明('删除 {provider}'),
                 '被点击时':页面.计算点删除回调(目标),
             }
-            if 规格.可写 is not True or 规格.状态!='ready':
+            if 规格.可写 is not True or 就绪 is not True:
                 删属性['disabled']=True
             动作子.append(button(删属性,'删除'))
         项子=[div(
@@ -265,7 +274,8 @@ class 模型行项(li):
 
 class 装卡项(li):
     '首张装卡：错误、编辑器与槽位'
-    def __init__(自身,页面,行节点):
+
+    def __init__(自身,页面:object,行节点:提供方行规格):
         项子=[]
         if 行节点.条目.错误 != None:
             项子.append(p(
@@ -283,8 +293,10 @@ class 装卡项(li):
 
 class 添加区(div):
     '添加按钮，或已经展开的添加卡'
-    def __init__(自身,页面,规格):
+
+    def __init__(自身,页面:object,规格:模型分区规格):
         子=[]
+        就绪=isinstance(规格.阶段,就绪阶段)
         if 页面.添加开 is not True:
             if 规格.目录提供 is True or 规格.自定义提供 is True:
                 #收起时只有一颗添加钮，没有入口可开时连钮都不画
@@ -294,7 +306,7 @@ class 添加区(div):
                     'data-dsh-css':样式模块,
                     '被点击时':页面.点击_添加按钮,
                 }
-                if 规格.可写 is not True or 规格.状态!='ready':
+                if 规格.可写 is not True or 就绪 is not True:
                     钮属性['disabled']=True
                 elif 规格.可添加==() and 规格.协议==():
                     钮属性['disabled']=True
@@ -369,7 +381,7 @@ class 添加区(div):
                 编辑=页面.取坑('编辑卡')
                 if 编辑 != None:
                     面子.append(编辑)
-                添加行=页面.找行(规格,草稿.提供方)
+                添加行=规格.找行(草稿.提供方)
                 if 添加行 != None:
                     槽节点=页面.取卡槽(添加行)
                     if 槽节点 != None:
@@ -398,7 +410,8 @@ class 添加区(div):
 
 class 分段控件(div):
     '两种添加方式的页签。页签按这一轮的添加方式标选中'
-    def __init__(自身,页面):
+
+    def __init__(自身,页面:object):
         选项列=[
             ('catalog','第三方模型提供商',len(页面.规格.可添加)==0,
                 '目录中的提供商都已添加。'),
@@ -433,15 +446,15 @@ class 分段控件(div):
 
 class 删除确认层(div):
     '删除确认这一层。目标由调用方判断，这里只画有目标的那一份'
-    def __init__(自身,页面,目标):
-        标题=提供方说明('删除 {provider}？',目标)
-        说明=提供方说明(
-            '删除 {provider} 会移除其配置；其使用的凭证（如有）由其他位置管理，将会保留。',
-            目标)
+
+    def __init__(自身,页面:object,目标:编辑目标):
+        标题=目标.套说明('删除 {provider}？')
+        说明=目标.套说明(
+            '删除 {provider} 会移除其配置；其使用的凭证（如有）由其他位置管理，将会保留。')
         #点了名密钥引用时，说明改成会一并删掉存下的密钥
         if 目标.凭据引用 != None:
-            说明=提供方说明(
-                '删除 {provider} 会移除其配置和存储的 API 密钥。',目标)
+            说明=目标.套说明(
+                '删除 {provider} 会移除其配置和存储的 API 密钥。')
         取消属性={
             'type':'button',
             'class':'secondaryButton',

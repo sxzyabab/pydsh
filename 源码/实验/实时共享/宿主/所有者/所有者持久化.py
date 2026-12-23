@@ -1,19 +1,68 @@
 '所有者状态文件：保存的中继地址、要恢复的分享，以及还欠中继的删除'
+from __future__ import annotations
 import json
 import os
 import secrets
 import threading
 from urllib.parse import quote
-from .....工具.原子写入 import 原子写文件
+from .....工具.原子写入 import 原子替换工具
 from ..线路json import 编码base64网址,是记录
 from ..隧道与中继.中继地址 import 规范化中继地址
-__all__=['读取所有者状态','写入所有者状态','转换存储访问模式']
+from ..隧道与中继.中继权威 import 分享访问摘要,访问选择
+__all__=['持久分享','待删除分享','所有者状态','分享访问摘要','访问选择','读取所有者状态','写入所有者状态','转换存储访问模式']
+
+class 待删除分享:
+    '还欠中继的一行删除'
+    def __init__(自身,中继:str,分享标识:str,网关令牌:str):
+        '三样都要齐才能再删一次'
+        自身.中继=中继
+        自身.分享标识=分享标识
+        自身.网关令牌=网关令牌
+
+class 所有者状态:
+    '状态文件读出来的实例标识、分享表和待删除表'
+    def __init__(自身,实例标识:str,分享表:dict,待删除:dict,中继地址:str|None=None):
+        '中继地址缺席时留空'
+        自身.实例标识=实例标识
+        自身.分享表=分享表
+        自身.待删除=待删除
+        自身.中继地址=中继地址
+
+class 持久分享:
+    '一份还在所有者手里的分享。在线与修订会改，所以不是冻结值'
+    def __init__(自身,分享标识:str,会话标识:str,会话标题:str,访问模式:str,链接:str,中继:str,网关令牌:str,允许主体:list,修订:int,创建于:str,允许分叉:bool,会话模式:str,在线:bool,访问:object=None,到期:str|None=None,查看者能力:list|None=None):
+        '字段与状态文件一一对应。访问、到期、能力缺席时留空'
+        自身.分享标识=分享标识
+        自身.会话标识=会话标识
+        自身.会话标题=会话标题
+        自身.访问模式=访问模式
+        自身.链接=链接
+        自身.中继=中继
+        自身.网关令牌=网关令牌
+        自身.允许主体=允许主体
+        自身.修订=修订
+        自身.创建于=创建于
+        自身.允许分叉=允许分叉
+        自身.会话模式=会话模式
+        自身.在线=在线
+        自身.访问=访问
+        自身.到期=到期
+        自身.查看者能力=查看者能力
+
+    def 复制(自身)->持久分享:
+        '改字段前先拷一份，失败时还能把旧记录放回去'
+        return 持久分享(
+            自身.分享标识,自身.会话标识,自身.会话标题,自身.访问模式,自身.链接,自身.中继,自身.网关令牌,
+            list(自身.允许主体),自身.修订,自身.创建于,自身.允许分叉,自身.会话模式,自身.在线,
+            None if 自身.访问 is None else 自身.访问.复制(),自身.到期,
+            None if 自身.查看者能力 is None else list(自身.查看者能力),
+        )
 
 写锁表={}
 表锁=threading.Lock()
 组件安全="-_.!~*'()"
 
-def 获取文件写锁(文件):
+def 获取文件写锁(文件:str)->object:
     '同一文件的写入串起来，后拿到锁的内容后落地'
     with 表锁:
         锁=写锁表.get(文件)
@@ -22,21 +71,21 @@ def 获取文件写锁(文件):
             写锁表[文件]=锁
         return 锁
 
-def 生成新实例标识():
+def 生成新实例标识()->str:
     '第一次使用时签发，之后留在状态文件里'
     return 编码base64网址(secrets.token_bytes(9))
 
-def 转换存储访问模式(模式):
+def 转换存储访问模式(模式:str)->str:
     '旧的 approval 拼写读成 selected'
     if 模式=='approval':
         return 'selected'
     return 模式
 
-def 是选择(候选):
+def 是选择(候选:object)->bool:
     '一条访问控制选择'
     return 是记录(候选) and isinstance(候选.get('providerId'),str) and 候选['providerId']!='' and isinstance(候选.get('tenantId'),str) and 候选['tenantId']!='' and isinstance(候选.get('subjectId'),str) and 候选['subjectId']!='' and isinstance(候选.get('identityKey'),str) and 候选['identityKey']!=''
 
-def 是访问摘要(候选):
+def 是访问摘要(候选:object)->bool:
     '状态文件里的访问摘要。approval 仍算一种存储模式'
     if not 是记录(候选):
         return False
@@ -50,7 +99,7 @@ def 是访问摘要(候选):
         return False
     return isinstance(候选.get('broadenedByDeploymentSubjects'),bool) and 候选.get('identityKeyAcl') is True
 
-def 是能力组(候选):
+def 是能力组(候选:object)->bool:
     '插件名和非空字符串端点列表。名字本身不在这里对活声明'
     if not 是记录(候选) or not isinstance(候选.get('plugin'),str) or 候选['plugin']=='':
         return False
@@ -58,7 +107,7 @@ def 是能力组(候选):
         return False
     return isinstance(候选.get('writable'),list) and all(isinstance(成员,str) for 成员 in 候选['writable'])
 
-def 是持久分享(候选):
+def 是持久分享(候选:object)->bool:
     '能恢复的一条分享'
     if not 是记录(候选):
         return False
@@ -85,11 +134,11 @@ def 是持久分享(候选):
         return False
     return True
 
-def 是待删除(候选):
+def 是待删除(候选:object)->bool:
     '还欠中继的一行'
     return 是记录(候选) and isinstance(候选.get('relay'),str) and 候选['relay']!='' and isinstance(候选.get('shareId'),str) and 候选['shareId']!='' and isinstance(候选.get('gatewayToken'),str) and 候选['gatewayToken']!=''
 
-def 规范化持久中继(候选,文件):
+def 规范化持久中继(候选:object,文件:str)->str|None:
     '缺席可以。写了就必须是能规范化的地址'
     if 候选 is None:
         return None
@@ -97,11 +146,11 @@ def 规范化持久中继(候选,文件):
         raise RuntimeError('liveshare-share-host：所有者状态文件无效 '+文件)
     return 规范化中继地址(候选)
 
-def 读取所有者状态(文件):
+def 读取所有者状态(文件:str)->所有者状态:
     '文件不在时给出空状态和新的实例标识'
     #文件不在就是还没分享过
     if not os.path.exists(文件):
-        return {'instanceId':生成新实例标识(),'shares':{},'pendingRemovals':{}}
+        return 所有者状态(生成新实例标识(),{},{})
 
     #读不懂或不是这份文档就拒绝
     try:
@@ -122,29 +171,20 @@ def 读取所有者状态(文件):
         if not 是持久分享(候选):
             raise RuntimeError('liveshare-share-host：所有者状态文件无效 '+文件)
         地址=规范化中继地址(候选['relay'])
-        记录={
-            'shareId':候选['shareId'],
-            'sessionId':候选['sessionId'],
-            'sessionTitle':候选['sessionTitle'],
-            'accessMode':转换存储访问模式(候选['accessMode']),
-            'link':地址+'/?shareId='+quote(候选['shareId'],safe=组件安全),
-            'relay':地址,
-            'gatewayToken':候选['gatewayToken'],
-            'allowedSubjectIds':list(候选['allowedSubjectIds']),
-            'revision':1,
-            'createdAt':候选['createdAt'],
-            'sessionMode':'write' if 候选.get('sessionMode')=='write' else 'view',
-            'allowsFork':候选.get('allowsFork') is True,
-            'online':False,
-        }
+        访问=None
         if isinstance(候选.get('access'),dict):
-            访问=dict(候选['access'])
-            访问['mode']=转换存储访问模式(访问['mode'])
-            记录['access']=访问
-        if isinstance(候选.get('expiresAt'),str):
-            记录['expiresAt']=候选['expiresAt']
-        if isinstance(候选.get('viewerCapabilities'),list):
-            记录['viewerCapabilities']=候选['viewerCapabilities']
+            访问=分享访问摘要.从原始(候选['access'])
+        记录=持久分享(
+            候选['shareId'],候选['sessionId'],候选['sessionTitle'],
+            转换存储访问模式(候选['accessMode']),
+            地址+'/?shareId='+quote(候选['shareId'],safe=组件安全),
+            地址,候选['gatewayToken'],list(候选['allowedSubjectIds']),1,候选['createdAt'],
+            候选.get('allowsFork') is True,
+            'write' if 候选.get('sessionMode')=='write' else 'view',
+            False,访问,
+            候选['expiresAt'] if isinstance(候选.get('expiresAt'),str) else None,
+            候选['viewerCapabilities'] if isinstance(候选.get('viewerCapabilities'),list) else None,
+        )
         分享表[候选['shareId']]=记录
 
     #欠中继的删除。地址能规范化才留下
@@ -153,40 +193,37 @@ def 读取所有者状态(文件):
     for 候选 in 持久删除 if isinstance(持久删除,list) else []:
         if not 是待删除(候选):
             raise RuntimeError('liveshare-share-host：所有者状态文件无效 '+文件)
-        待删除[候选['shareId']]={'relay':规范化中继地址(候选['relay']),'shareId':候选['shareId'],'gatewayToken':候选['gatewayToken']}
-    结果={'instanceId':实例,'shares':分享表,'pendingRemovals':待删除}
-    if 中继 is not None:
-        结果['relayUrl']=中继
-    return 结果
+        待删除[候选['shareId']]=待删除分享(规范化中继地址(候选['relay']),候选['shareId'],候选['gatewayToken'])
+    return 所有者状态(实例,分享表,待删除,中继)
 
-def 写入所有者状态(文件,中继地址,实例标识,分享表,待删除):
+def 写入所有者状态(文件:str,中继地址:str|None,实例标识:str,分享表:dict,待删除:dict):
     '同一文件串行写。这一次写完才返回，失败原样抛出'
     #按文件字段收分享
     持久=[]
     for 分享 in 分享表.values():
         一项={
-            'shareId':分享['shareId'],
-            'sessionId':分享['sessionId'],
-            'sessionTitle':分享['sessionTitle'],
-            'accessMode':分享['accessMode'],
-            'relay':分享['relay'],
-            'gatewayToken':分享['gatewayToken'],
-            'allowedSubjectIds':list(分享['allowedSubjectIds']),
-            'createdAt':分享['createdAt'],
-            'sessionMode':分享['sessionMode'],
+            'shareId':分享.分享标识,
+            'sessionId':分享.会话标识,
+            'sessionTitle':分享.会话标题,
+            'accessMode':分享.访问模式,
+            'relay':分享.中继,
+            'gatewayToken':分享.网关令牌,
+            'allowedSubjectIds':list(分享.允许主体),
+            'createdAt':分享.创建于,
+            'sessionMode':分享.会话模式,
         }
-        if 'access' in 分享 and 分享['access'] is not None:
-            一项['access']=分享['access']
-        if 'expiresAt' in 分享 and 分享['expiresAt'] is not None:
-            一项['expiresAt']=分享['expiresAt']
-        if 分享.get('allowsFork'):
+        if 分享.访问 is not None:
+            一项['access']=分享.访问.转字典()
+        if 分享.到期 is not None:
+            一项['expiresAt']=分享.到期
+        if 分享.允许分叉:
             一项['allowsFork']=True
-        if 'viewerCapabilities' in 分享 and 分享['viewerCapabilities'] is not None:
-            一项['viewerCapabilities']=分享['viewerCapabilities']
+        if 分享.查看者能力 is not None:
+            一项['viewerCapabilities']=分享.查看者能力
         持久.append(一项)
 
     #同一文件串行原子写
-    删除行=[{'relay':删除项['relay'],'shareId':删除项['shareId'],'gatewayToken':删除项['gatewayToken']} for 删除项 in 待删除.values()]
+    删除行=[{'relay':删除项.中继,'shareId':删除项.分享标识,'gatewayToken':删除项.网关令牌} for 删除项 in 待删除.values()]
     文档={'instanceId':实例标识,'shares':持久}
     if 中继地址 is not None:
         文档['relayUrl']=中继地址
@@ -194,4 +231,4 @@ def 写入所有者状态(文件,中继地址,实例标识,分享表,待删除):
         文档['pendingRemovals']=删除行
     内容=json.dumps(文档,ensure_ascii=False,indent=2)
     with 获取文件写锁(文件):
-        原子写文件(文件,内容,{'mode':0o600,'dirMode':0o700})
+        原子替换工具.原子写文件(文件,内容,{'mode':0o600,'dirMode':0o700})

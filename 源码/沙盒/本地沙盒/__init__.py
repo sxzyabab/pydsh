@@ -1,4 +1,7 @@
 '本地沙箱后端'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass
 from ...基础设施.通用工具 import 紧凑json编码
 import re
@@ -8,7 +11,8 @@ import sys
 import tempfile
 from ...依赖.schemastery import 字符串字段,自然数字段,列表字段
 
-from ..沙盒 import 沙箱提供方,规范路径
+from . import 异常,配置,landlock入口
+from ..沙盒 import 沙箱提供方,规范路径,隔离结果,运行器失败规则
 from ..沙盒策略 import 沙箱政策
 from ..沙盒 import 沙箱不可用错误,沙箱不支持政策错误
 from .配置 import bwrap配置参数,landlock配置参数,seatbelt配置参数
@@ -19,6 +23,8 @@ from .landlock入口 import (
     探测 as 默认探测Landlock,
 )
 from .异常 import 本地沙箱错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 配置模式={
     'runnerCommand':列表字段(字符串字段(),默认值=[]),
@@ -45,7 +51,7 @@ from .异常 import 本地沙箱错误
     'runnerCommand':('read-only file system','permission denied'),
 }
 windowsAcl运行器失败退出=127
-运行器失败规则={
+运行器失败规则表={
     'bwrap':({'fatalSignatures':('bwrap: ',)},),
     'landlock':({
         'allowedExitCodes':(启动器失败退出,),
@@ -69,7 +75,7 @@ class 临时能力:
     写入身份:str
     授权:object
 
-def 探测进程(参数表,超时毫秒):
+def 探测进程(参数表:list,超时毫秒:int)->bool:
     '在超时内跑一条探测命令。缺失、超时或非零退出都是这档不可用'
     try:
         探测=subprocess.run(
@@ -82,13 +88,13 @@ def 探测进程(参数表,超时毫秒):
         return False
     return 探测.returncode==0
 
-def 规范平台(平台):
+def 规范平台(平台:str)->str:
     '把宿主平台名收到平台链的键。linux 族收成 linux，其余原样'
     if 平台.startswith('linux'):
         return 'linux'
     return 平台
 
-def 载入访问控制():
+def 载入访问控制()->tuple:
     '只有 windows-acl 档才装载访问控制。其它平台的隔离不碰 Win32'
     from ..沙盒_windows访问控制 import (
         ACL写入授权,
@@ -102,15 +108,15 @@ def 载入访问控制():
 class 本地沙箱提供方(沙箱提供方):
     '链裁决与 windows-acl 授权在生命周期内各算一次'
     Config=配置模式
-    def __init__(自身,上下文,配置):
+    def __init__(自身,上下文:上下文,配置:dict|None):
         '记下覆盖运行器与探测超时，并在拆除时撤销临时 ACL 授权'
         super().__init__(上下文)
-        运行器=配置['runnerCommand'] if 'runnerCommand' in 配置 else []
-        if 运行器 is None:
-            运行器=[]
-        失败签名=配置['runnerFailureSignatures'] if 'runnerFailureSignatures' in 配置 else []
-        if 失败签名 is None:
-            失败签名=[]
+        if 配置 is None:
+            配置={}
+        if type(配置) is not dict:
+            raise 本地沙箱错误('sandbox-local: 配置必须是对象')
+        运行器=配置['runnerCommand'] if 'runnerCommand' in 配置 and 配置['runnerCommand'] is not None else []
+        失败签名=配置['runnerFailureSignatures'] if 'runnerFailureSignatures' in 配置 and 配置['runnerFailureSignatures'] is not None else []
         if len(运行器)==0 and len(失败签名)>0:
             raise 本地沙箱错误('sandbox-local: runnerFailureSignatures 需要 runnerCommand')
         if len(运行器)>0 and len(失败签名)==0:
@@ -118,8 +124,8 @@ class 本地沙箱提供方(沙箱提供方):
         for 签名 in 失败签名:
             if len(签名.strip())==0 or re.search(r'[\r\n]',签名) is not None:
                 raise 本地沙箱错误('sandbox-local: runnerFailureSignatures 的每一项都必须是非空的单行字符串')
-        自身.运行器命令=运行器 if len(运行器)>0 else None
-        自身.运行器失败签名=list(失败签名)
+        自身.运行器命令=tuple(运行器) if len(运行器)>0 else None
+        自身.运行器失败签名=tuple(失败签名)
         if 'probeTimeoutMs' in 配置:
             自身.探测超时毫秒=配置['probeTimeoutMs']
         else:
@@ -131,7 +137,7 @@ class 本地沙箱提供方(沙箱提供方):
         自身.工作区授权表={}
         自身.临时能力表={}
         自身.内部钩子={}
-        def 挂拆():
+        def 挂拆()->可调用:
             '返回撤销 ACL 授权的拆除器'
             def 拆除():
                 '提供方拆除时撤销临时 ACE'
@@ -139,26 +145,31 @@ class 本地沙箱提供方(沙箱提供方):
             return 拆除
         上下文.副作用(挂拆,'sandbox-local acl grant cleanup')
 
-    def 隔离(自身,参数表,政策,信号=None):
+    def 隔离(自身,参数表:list,政策:沙箱政策,信号:object=None)->隔离结果:
         '按政策把 argv 包进所选运行器。已配置 runnerCommand 时用它，不再探测'
         政策=沙箱政策(政策.模式,规范路径(政策.工作区根),政策.附加可写根,政策.会话号)
         if 自身.运行器命令 is not None:
-            return {
-                'argv':[*自身.运行器命令,*bwrap配置参数(政策),'--',*参数表],
-                'enforcement':'full',
-                'denialSignatures':list(拒绝签名['runnerCommand']),
-                'runnerFailureRules':[{'fatalSignatures':list(自身.运行器失败签名)}],
-            }
+            return 隔离结果(
+                tuple([*自身.运行器命令,*bwrap配置参数(政策),'--',*参数表]),
+                'full',
+                tuple(拒绝签名['runnerCommand']),
+                (运行器失败规则(自身.运行器失败签名),),
+            )
         选定=自身.选择运行器(政策.模式)
         运行器参数表=自身.运行器参数表(选定.运行器,政策)
-        return {
-            'argv':[*运行器参数表,'--',*参数表],
-            'enforcement':选定.强制,
-            'denialSignatures':list(拒绝签名[选定.运行器]),
-            'runnerFailureRules':[{规则键:list(规则值) if isinstance(规则值,tuple) else 规则值 for 规则键,规则值 in 规则.items()} for 规则 in 运行器失败规则[选定.运行器]],
-        }
+        规则列表=[]
+        for 规则 in 运行器失败规则表[选定.运行器]:
+            允许=tuple(规则['allowedExitCodes']) if 'allowedExitCodes' in 规则 else None
+            说明=tuple(规则['informationalLines']) if 'informationalLines' in 规则 else None
+            规则列表.append(运行器失败规则(tuple(规则['fatalSignatures']),允许,说明))
+        return 隔离结果(
+            tuple([*运行器参数表,'--',*参数表]),
+            选定.强制,
+            tuple(拒绝签名[选定.运行器]),
+            tuple(规则列表),
+        )
 
-    def 运行器参数表(自身,运行器,政策):
+    def 运行器参数表(自身,运行器:str,政策:沙箱政策)->list:
         '所选档的运行器调用，对应一份政策'
         if 运行器=='bwrap':
             return ['bwrap',*bwrap配置参数(政策)]
@@ -170,7 +181,7 @@ class 本地沙箱提供方(沙箱提供方):
             return 自身.访问控制运行器参数表(政策)
         raise ValueError('未知的运行器：'+repr(运行器))
 
-    def 访问控制运行器参数表(自身,政策):
+    def 访问控制运行器参数表(自身,政策:沙箱政策)->list:
         'workspace-write 不接受显式附加目录。有会话时授权在生命周期内物化一次'
         附加=政策.附加可写根
         if 政策.模式=='workspace-write' and 附加 is not None and len(附加)>0:
@@ -194,7 +205,7 @@ class 本地沙箱提供方(沙箱提供方):
             '--temp-write-sid',临时.写入身份,
         ]
 
-    def 物化ACL授权(自身,会话号,工作区根):
+    def 物化ACL授权(自身,会话号:object,工作区根:str)->临时能力:
         """在提供方生命周期内物化一份 workspace-write 政策的 ACE 一次。
         半物化的临时授权在错误传播之前撤销
         """
@@ -266,7 +277,7 @@ class 本地沙箱提供方(沙箱提供方):
             for 错误 in 失败列表:
                 自身.ctx.日志.警告(错误)
 
-    def 删除临时目录(自身,目录):
+    def 删除临时目录(自身,目录:str):
         '删除一个提供方拥有的私有临时目录。测试可经内部钩子替换'
         钩子删除=自身.内部钩子['rmTempDir'] if 'rmTempDir' in 自身.内部钩子 else None
         if 钩子删除 is not None:
@@ -274,7 +285,7 @@ class 本地沙箱提供方(沙箱提供方):
             return
         shutil.rmtree(目录,ignore_errors=False)
 
-    def 选择运行器(自身,模式):
+    def 选择运行器(自身,模式:str)->运行器选择:
         '为提供方生命周期解析一次哪个运行器隔离命令。没有可用档则失败即关闭'
         if not 自身.已裁决:
             自身.运行器选择=自身.链裁决()
@@ -283,7 +294,7 @@ class 本地沙箱提供方(沙箱提供方):
             raise 沙箱不可用错误(模式)
         return 自身.运行器选择
 
-    def 链裁决(自身):
+    def 链裁决(自身)->运行器选择|None:
         '走本平台的链。唯一候选不探测，多个按顺序探测，没有则空'
         钩子链=自身.内部钩子['chain'] if 'chain' in 自身.内部钩子 else None
         if 钩子链 is not None:
@@ -306,7 +317,7 @@ class 本地沙箱提供方(沙箱提供方):
                 return 运行器选择(运行器,强制)
         return None
 
-    def 探测运行器(自身,运行器):
+    def 探测运行器(自身,运行器:str)->str:
         '一档的功能探测。链上每个候选至多走一次'
         if 运行器=='bwrap':
             if 'probeBwrap' in 自身.内部钩子:
@@ -316,7 +327,7 @@ class 本地沙箱提供方(沙箱提供方):
         if 运行器=='landlock':
             if 'probeLandlock' in 自身.内部钩子:
                 return 自身.内部钩子['probeLandlock'](自身.landlock启动器())
-            return 默认探测Landlock(自身.landlock启动器(),{'timeoutMs':自身.探测超时毫秒})
+            return 默认探测Landlock(自身.landlock启动器(),自身.探测超时毫秒)
         if 运行器=='seatbelt':
             if 'probeSeatbelt' in 自身.内部钩子:
                 return 'full' if 自身.内部钩子['probeSeatbelt'](自身.seatbelt可执行()) else 'unusable'
@@ -332,19 +343,19 @@ class 本地沙箱提供方(沙箱提供方):
             return 'partial' if 探测进程(参数表,自身.探测超时毫秒) else 'unusable'
         raise ValueError('未知的运行器：'+repr(运行器))
 
-    def landlock启动器(自身):
+    def landlock启动器(自身)->str:
         '要探测并 exec 的 Landlock 启动器。测试钩子盖过已解析的路径'
         if 'landlockLauncher' in 自身.内部钩子:
             return 自身.内部钩子['landlockLauncher']
         return landlock启动器路径()
 
-    def seatbelt可执行(自身):
+    def seatbelt可执行(自身)->str:
         '要探测并 exec 的 sandbox-exec。测试钩子盖过系统名'
         if 'seatbeltExec' in 自身.内部钩子:
             return 自身.内部钩子['seatbeltExec']
         return 'sandbox-exec'
 
-    def 访问控制运行器调用(自身):
+    def 访问控制运行器调用(自身)->list:
         'windows-acl 运行器 argv 前缀。以模块方式启动，运行器的包内相对导入才能成立'
         if 'windowsAclRunnerArgs' in 自身.内部钩子:
             return list(自身.内部钩子['windowsAclRunnerArgs'])

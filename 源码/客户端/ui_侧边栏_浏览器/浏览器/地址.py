@@ -1,3 +1,4 @@
+from __future__ import annotations
 import re
 from urllib.parse import urlsplit,urlunsplit
 
@@ -7,7 +8,7 @@ __all__=['最大地址长度','解析浏览器地址']
 显式方案=re.compile(r'^[A-Za-z][A-Za-z\d+.-]*:(?!\d+(?:[/?#]|$))')
 
 
-def 解析浏览器地址(输入,应用源=None):
+def 解析浏览器地址(输入:str,应用源:str|None=None)->dict:
     '把地址栏的值收进 HTTP 和 HTTPS。成功带 target，拒绝带 reason'
     修剪=输入.strip()
     if 修剪=='':

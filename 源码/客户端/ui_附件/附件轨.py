@@ -1,4 +1,5 @@
 '草稿附件轨：横向滚动盒与两端的空标记'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div
 from .样式_附件轨 import 样式模块,所有样式
@@ -17,7 +18,7 @@ class 轨道标签:
 class 附件轨(div):
     '水平排列草稿附件。滚动条藏起，翻页箭头已删（原按几何显隐，需句柄）'
 
-    def __init__(自身,项列,标签):
+    def __init__(自身,项列:list,标签:轨道标签):
         '整条轨一次建成，滚动交给样式'
         盒子=[]
         for 项 in 项列:

@@ -1,3 +1,4 @@
+from __future__ import annotations
 from pywebbridge.元素.SVG import svg
 from ..ui_基础界面组件 import path
 
@@ -6,7 +7,7 @@ __all__=['文件标识','引导文件标记']
 文件标识='@deepseek-ai/dsh-client-ui-sidebar-files'
 
 
-def 引导文件标记(尺寸=36,类名=None):
+def 引导文件标记(尺寸:int=36,类名:str|None=None)->object:
     '固定配色的文件夹向导图。向导按尺寸、类名调用'
     属性={
         'width':str(尺寸),

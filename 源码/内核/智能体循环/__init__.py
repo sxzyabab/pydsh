@@ -1,5 +1,4 @@
 '具体 Agent 工厂与驱动服务'
-from ...依赖.cordis import 服务
 from . import (
     助手流,
     工具调用,

@@ -1,4 +1,7 @@
 '工作区插件的浏览器半。登记浏览区、挑选流、会话菜单项、行动作、对话框与提示'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ..样式工具 import 写剪贴板
 from .导航 import 工作区界面服务
 from .存储 import 工作区查看存储,行提示存储,归档确认存储,工作区动作存储
@@ -16,11 +19,16 @@ from .约定 import (
     槽位_侧栏浏览区,槽位_侧栏目录流,槽位_会话菜单项,槽位_会话行动作,
     槽位_会话行前导,槽位_会话行悬停,槽位_浮层,槽位_英雄工作区,槽位_英雄目录流,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话存储
+    from ...工作区.工作区 import 工作区注册表
+    from ...宿主.目录选择器 import 目录选择器
 
 __all__=['工作区界面插件']
 
 
-def 会话运行态(上下文,会话号):
+def 会话运行态(上下文:上下文,会话号:object)->bool|None:
     '会话绑定上的运行态。没有绑定就是 None'
     绑定=上下文.sessions.binding(会话号)
     if 绑定 is None:
@@ -36,7 +44,7 @@ class 工作区界面插件:
         'shortcuts','uiSession',
     ]
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -44,8 +52,8 @@ class 工作区界面插件:
     def 初始化(自身):
         '建四份存储与服务，再把各处登记挂到槽位声明上'
         上下文=自身.上下文
-        会话=上下文.获取服务('sessions')
-        工作区=上下文.获取服务('workspaceRegistry')
+        会话:会话存储=上下文.获取服务('sessions')
+        工作区:工作区注册表=上下文.获取服务('workspaceRegistry')
         自身.会话=会话
         自身.工作区=工作区
         自身.视图存储=工作区查看存储(上下文)
@@ -53,19 +61,20 @@ class 工作区界面插件:
         自身.归档请求=归档确认存储(上下文)
         自身.动作请求=工作区动作存储(上下文)
         自身.控制=工作区快捷控制(上下文)
+        目录选择:目录选择器=上下文.directoryPicker
         自身.界面=工作区界面服务(
-            上下文,上下文.directoryPicker,工作区,会话,
+            上下文,目录选择,工作区,会话,
             自身.视图存储,自身.通知)
         自身.安装快捷键()
         自身.登记浏览区()
         自身.登记挑选流()
         自身.登记浮层()
 
-    def 通知(自身,一条提示):
+    def 通知(自身,一条提示:dict):
         '换一条行提示'
         自身.行提示.换(一条提示)
 
-    def 归档会话(自身,会话号):
+    def 归档会话(自身,会话号:object):
         '运行中的会话先问要不要停，否则直接归档'
         if 会话运行态(自身.上下文,会话号) is True:
             摘要表=自身.会话.list.取快照()['byId']
@@ -82,11 +91,11 @@ class 工作区界面插件:
         except Exception as 原因:
             自身.上下文.日志.警告('ui-workspace: 归档被拒绝',原因)
 
-    def 打开会话(自身,会话号):
+    def 打开会话(自身,会话号:object):
         '选中会话并露出对话'
         自身.界面.openSession(会话号)
 
-    def 检索会话(自身,查询,信号):
+    def 检索会话(自身,查询:str,信号:object)->object:
         '检索失败抛出宿主说明'
         结果=自身.会话.search(查询,信号)
         if type(结果) is not dict or 结果.get('ok') is not True:
@@ -100,16 +109,16 @@ class 工作区界面插件:
             raise RuntimeError(消息)
         return 结果.get('value')
 
-    def 置顶面(自身):
+    def 置顶面(自身)->dict:
         '置顶菜单与行按钮共用的注入'
-        def 置顶(会话号):
+        def 置顶(会话号:object):
             '失败发提示'
             try:
                 自身.界面.pinSession(会话号)
             except Exception:
                 自身.通知({'kind':'pinFailed'})
 
-        def 取消置顶(会话号):
+        def 取消置顶(会话号:object):
             '失败发提示'
             try:
                 自身.界面.unpinSession(会话号)
@@ -119,13 +128,13 @@ class 工作区界面插件:
         return {'工作区':自身.工作区,'快捷控制':自身.控制,
             'pinSession':置顶,'unpinSession':取消置顶}
 
-    def 归档面(自身):
+    def 归档面(自身)->dict:
         '归档菜单与行按钮共用的注入'
-        def 归档(会话号):
+        def 归档(会话号:object):
             '走共享的归档'
             自身.归档会话(会话号)
 
-        def 取消归档(会话号):
+        def 取消归档(会话号:object):
             '撤销归档。失败只记日志'
             try:
                 自身.界面.unarchiveSession(会话号)
@@ -135,32 +144,32 @@ class 工作区界面插件:
         return {'工作区':自身.工作区,'快捷控制':自身.控制,
             'archiveSession':归档,'unarchiveSession':取消归档}
 
-    def 改名面(自身):
+    def 改名面(自身)->dict:
         '菜单只提出改名'
         return {'工作区':自身.工作区,'快捷控制':自身.控制,
             'requestSessionRename':自身.控制.改名}
 
-    def 分叉面(自身):
+    def 分叉面(自身)->dict:
         '分叉。内核分叉直接成功，不再有迁移拒绝'
-        def 分叉(会话号):
+        def 分叉(会话号:object):
             '从这一会话分叉'
             自身.界面.forkSession(会话号)
 
         return {'工作区':自身.工作区,'快捷键':自身.上下文.shortcuts,
             'forkSession':分叉}
 
-    def 会话号面(自身):
+    def 会话号面(自身)->dict:
         '复制会话号'
-        def 复制(会话号):
+        def 复制(会话号:object):
             '按剪贴板结果发提示'
             已复制=写剪贴板(会话号)
             自身.通知({'kind':'sessionIdCopied' if 已复制 else 'sessionIdCopyFailed'})
 
         return {'工作区':自身.工作区,'copySessionId':复制}
 
-    def 固定注入(自身,面):
+    def 固定注入(自身,面:dict)->可调用:
         '把一份稳定的注入面包成每次调用交回同一份的函数'
-        def 注入(*位置参数):
+        def 注入(*位置参数:object)->dict:
             '交回同一份面'
             return 面
 
@@ -169,29 +178,29 @@ class 工作区界面插件:
     def 安装快捷键(自身):
         '新建、搜索、添加、改名、分叉与归档'
 
-        def 报告分叉失败(原因):
+        def 报告分叉失败(原因:object):
             '快捷键分叉失败'
             自身.通知({'kind':'shortcutForkFailed','reason':原因})
 
         安装工作区快捷键(
             自身.上下文,自身.界面,自身.控制,自身.归档会话,报告分叉失败)
 
-    def 浏览注入(自身):
+    def 浏览注入(自身)->可调用:
         '浏览区能做的事，以及共用的查看存储'
         # 改名、删除、恢复、新建，以及对话框请求
         上下文=自身.上下文
         会话=自身.会话
         工作区=自身.工作区
 
-        def 重命名工作区(工作区号,标题):
+        def 重命名工作区(工作区号:object,标题:object)->object:
             '改工作区名'
             return 工作区.改名(工作区号,标题)
 
-        def 删除工作区(工作区号):
+        def 删除工作区(工作区号:object)->bool:
             '删登记'
             return 工作区.删除(工作区号)
 
-        def 取消归档一条(会话号):
+        def 取消归档一条(会话号:object):
             '搜索结果上的恢复'
             return 自身.界面.unarchiveSession(会话号)
 
@@ -199,20 +208,20 @@ class 工作区界面插件:
             '点了归档行'
             自身.通知({'kind':'archivedNotOpenable'})
 
-        def 开始(工作区号=None,选项=None):
+        def 开始(工作区号:object=None,选项:dict|None=None):
             '新建或复用会话'
             自身.界面.startSession(工作区号,选项)
 
-        def 创建(输入):
+        def 创建(输入:dict)->object:
             '把目录登记成工作区'
             return 工作区.创建(输入['path'])
 
-        def 请求工作区动作(工作区号,动作):
+        def 请求工作区动作(工作区号:object,动作:str):
             '改名与删除都先过对话框'
             自身.动作请求.写({'workspaceId':工作区号,'action':动作})
 
         # 收成浏览区这一轮的注入面
-        def 注入(*位置参数):
+        def 注入(*位置参数:object)->dict:
             '一份注入面'
             return {
                 '存储':自身.视图存储,
@@ -247,11 +256,11 @@ class 工作区界面插件:
         '浏览区与它的子洞一次声明完，再挂菜单项与行按钮'
         上下文=自身.上下文
 
-        def 菜单项注入(*位置参数):
+        def 菜单项注入(*位置参数:object)->dict:
             '菜单项共用的快捷键服务'
             return {'快捷键':上下文.shortcuts}
 
-        def 登记():
+        def 登记()->可调用:
             '浏览区与它的子洞'
             return 上下文.slots.register({
                 'name':槽位_侧栏浏览区,
@@ -320,11 +329,11 @@ class 工作区界面插件:
         # 改名经会话引用，停止并归档后再给提示
         上下文=自身.上下文
 
-        def 改名注入(*位置参数):
+        def 改名注入(*位置参数:object)->dict:
             '对话框执行改名'
-            def 改名(会话号,标题):
+            def 改名(会话号:object,标题:str):
                 '经引用改标题'
-                def 改(引用):
+                def 改(引用:object)->object:
                     '绑定上改名'
                     结果=引用.binding.session.rename(标题)
                     if type(结果) is dict and not 结果.get('ok'):
@@ -338,9 +347,9 @@ class 工作区界面插件:
             return {'快捷控制':自身.控制,'settleSessionRename':自身.控制.关闭改名,
                 'renameSession':改名}
 
-        def 确认注入(*位置参数):
+        def 确认注入(*位置参数:object)->dict:
             '停止并归档对话框'
-            def 停止并归档(会话号):
+            def 停止并归档(会话号:object):
                 '先停再归档，然后提示'
                 自身.界面.archiveSession(会话号,{'stopActivity':True})
                 自身.通知({'kind':'stoppedAndArchived','sessionId':会话号})
@@ -348,9 +357,9 @@ class 工作区界面插件:
             return {'存储':自身.归档请求,'settleSessionArchive':自身.归档请求.清,
                 'stopAndArchiveSession':停止并归档}
 
-        def 提示注入(*位置参数):
+        def 提示注入(*位置参数:object)->dict:
             '浮层上的提示'
-            def 撤销归档(会话号):
+            def 撤销归档(会话号:object):
                 '归档提示上的撤销'
                 try:
                     自身.界面.unarchiveSession(会话号)
@@ -365,13 +374,13 @@ class 工作区界面插件:
                 'undoArchive':撤销归档,'showArchived':显示已归档}
 
         # 工作区改名和删除，四份浮层一次登记
-        def 工作区动作注入(*位置参数):
+        def 工作区动作注入(*位置参数:object)->dict:
             '工作区改名与删除对话框'
-            def 重命名(工作区号,标题):
+            def 重命名(工作区号:object,标题:object)->object:
                 '经注册表改名'
                 return 自身.工作区.改名(工作区号,标题)
 
-            def 删除(工作区号):
+            def 删除(工作区号:object)->bool:
                 '经注册表删登记'
                 return 自身.工作区.删除(工作区号)
 
@@ -403,13 +412,13 @@ class 工作区界面插件:
         '对话空态的工作区选择'
         上下文=自身.上下文
 
-        def 挑选注入(*位置参数):
+        def 挑选注入(*位置参数:object)->dict:
             '选择器只创建工作区。renderSlot 由上级槽的注入面提供'
-            def 创建工作区(输入):
+            def 创建工作区(输入:dict)->object:
                 '把挑到的目录登记成工作区'
                 return 自身.工作区.创建(输入['path'])
 
-            def 挑选(工作区号):
+            def 挑选(工作区号:object):
                 '挑到一个工作区就打开它'
                 自身.界面.startSession(工作区号)
 
@@ -426,7 +435,7 @@ class 工作区界面插件:
                 'onClose':关闭,
             }
 
-        def 登记():
+        def 登记()->可调用:
             '选择器与它的目录流洞'
             return 上下文.slots.register({
                 'name':槽位_英雄工作区,

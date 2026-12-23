@@ -1,4 +1,5 @@
 '一条窗口保持，由这个终端的全部出现共用'
+from __future__ import annotations
 from threading import Event as 事件
 from threading import Thread as 线程
 from threading import current_thread as 当前线程#释放时不要等自己
@@ -9,7 +10,7 @@ __all__=['终端窗口保持']
 
 class 终端窗口保持:
     '流上的确认门控每个物理连接的输出附着'
-    def __init__(自身,终端调用,会话标识,标识):
+    def __init__(自身,终端调用:object,会话标识:str,标识:str):
         '直接迭代 terminalController.retain 并开始消费'
         自身._等待者=set()#还在等确认的人
         自身._代际=None#当前已确认的保持
@@ -21,11 +22,11 @@ class 终端窗口保持:
         自身._消费线程.start()
 
     @property
-    def 已失败(自身):
+    def 已失败(自身)->bool:
         '是否因为终端域失败结束，从而允许显式重试'
         return 自身._失败 is not None
 
-    def 就绪(自身,信号):
+    def 就绪(自身,信号:object):
         '在跟随屏幕之前，等待当前物理保持已被确认'
         if 自身._失败 is not None:
             raise 自身._失败
@@ -38,7 +39,7 @@ class 终端窗口保持:
             '确认到达'
             完成.set()
 
-        def 拒绝(错误):
+        def 拒绝(错误:object):
             '取消或失败'
             完成.错误=错误
             完成.set()
@@ -54,7 +55,7 @@ class 终端窗口保持:
         finally:#无论成败都摘掉这一位
             自身._等待者.discard(一对)
 
-    def 释放(自身):
+    def 释放(自身)->object:
         '放开这个窗口的全部确认等待，并等到保留流自己结束。失败返回，不抛'
         try:#拆除失败不带出
             自身._拒绝(RuntimeError('终端窗口保持已释放'))
@@ -81,7 +82,7 @@ class 终端窗口保持:
         except BaseException as 错误:#流失败
             自身._拒绝(错误)
 
-    def _拒绝(自身,错误):
+    def _拒绝(自身,错误:object):
         '记下失败并拒绝全部等待者'
         if isinstance(错误,Exception):#普通异常原样留下
             自身._失败=错误

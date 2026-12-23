@@ -1,4 +1,5 @@
 '上传前的录音校验与 DeepSeek 语音识别接口要的分段正文'
+from __future__ import annotations
 import uuid
 from dataclasses import dataclass as 数据类
 from ..语音转写 import 校验波形
@@ -12,7 +13,7 @@ class 分段正文:
     正文:bytes
     内容类型:str
 
-def 录音秒数(音频,最长秒,最大字节):
+def 录音秒数(音频:object,最长秒:int|float,最大字节:int)->float:
     '上传前按规范 WAV、时长与服务端体积上限校验录音；不合规按音频无效拒绝'
     try:
         秒=校验波形(音频,最长秒)
@@ -26,7 +27,7 @@ def 录音秒数(音频,最长秒,最大字节):
         )
     return 秒
 
-def 分段编码(录音):
+def 分段编码(录音:object)->分段正文:
     '把录音编成服务端唯一接收的 file 字段；字段名、文件名与内容类型都是接口约定'
     边界='dsh-speech-'+uuid.uuid4().hex
     头部文本=(

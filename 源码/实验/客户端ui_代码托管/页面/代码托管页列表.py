@@ -1,4 +1,6 @@
 '代码托管页的变更请求卡片列表'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import div,p
 from ..差异视图.变更请求卡片 import 变更请求卡片
 from .代码托管页公共 import 样式模块,空标题段
@@ -8,15 +10,15 @@ __all__=[]
 
 class 代码托管页列表:
     '按地址复用卡片，空列表和卡片列表互换'
-    def 绑切换(自身,网址):
+    def 绑切换(自身,网址:object)->可调用:
         '记下这张卡片的展开'
-        def 点击_条目(要展开,钉网址=网址):
+        def 点击_条目(要展开:bool,钉网址:object=网址):
             '写进用户选择再刷新'
             自身.记展开(钉网址,要展开)
             自身.刷新()
         return 点击_条目
 
-    def 列表子组件(自身,条目表):
+    def 列表子组件(自身,条目表:list)->list:
         '每条变更请求一张卡片'
         展开=自身.展开集(条目表)
         项=[]
@@ -35,7 +37,7 @@ class 代码托管页列表:
             }))
         return 项
 
-    def 列表描述(自身,条目表):
+    def 列表描述(自身,条目表:list)->object:
         '空列表给一句说明，有卡片就按顺序取坑'
         if len(条目表)==0:
             return div(

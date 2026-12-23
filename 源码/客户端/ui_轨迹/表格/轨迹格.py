@@ -1,7 +1,8 @@
 '独立的一步轨迹格：序号、种类标签、正文与尾部用量'
+from __future__ import annotations
 from pywebbridge.元素 import div,span,text
 from ...ui_基础界面组件 import 组件
-from ..支撑.轨迹记录 import 格式化已用秒数#时长标签
+from ..支撑.轨迹记录 import 时长格式#时长标签
 from .样式_轨迹格 import 样式模块,所有样式
 
 __all__=['轨迹格','样式模块','所有样式']
@@ -30,7 +31,7 @@ class 轨迹格(组件):
     '独立的一步轨迹格。账本行另画，这里留给直接使用'
     __样式表__=所有样式
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '序号、种类标签、正文与尾部用量'
         属性=自身.属性
         种类=属性.get('kind') or 'message'
@@ -45,7 +46,7 @@ class 轨迹格(组件):
                 值=属性.get(键)
                 尾子.append(span({'class':'metric','data-dsh-css':样式模块},
                     text('' if 值 is None else str(值))))
-        时间=格式化已用秒数(属性.get('timeSeconds'))
+        时间=时长格式.秒(属性.get('timeSeconds'))
         尾子.append(span({'class':'time','data-dsh-css':样式模块},
             text('' if 时间 is None else str(时间))))
         return div({

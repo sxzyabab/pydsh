@@ -1,24 +1,25 @@
 '悬停卡里一行的详情：标题、次行、状态与度量'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div,span,text
 from ..ui_基础界面组件 import 组件
 from ..ui_基础界面组件 import 状态点标记
-from ..ui_基础界面组件 import 图标数据16,描边图标,常规描边
+from ..ui_基础界面组件 import 具名图标,描边图标工具,常规描边
 from .样式_面板详情 import 样式模块,所有样式
 
 __all__=['面板详情','详情规格','状态规格','度量规格','读详情规格','样式模块','所有样式']
 
 
-def 图标时钟(属性=None):
+def 图标时钟(属性:dict|None=None)->object:
     '时长度量'
-    return 描边图标(属性,'0 0 16 16',[
+    return 描边图标工具.描边图标(属性,'0 0 16 16',[
         'M8 14.5C11.5899 14.5 14.5 11.5899 14.5 8C14.5 4.41015 11.5899 1.5 8 1.5C4.41015 1.5 1.5 4.41015 1.5 8C1.5 11.5899 4.41015 14.5 8 14.5Z',
         'M8 4.5V8.5L10.5 10',
     ],14,常规描边)
 
 
 度量图标={
-    'tokens':图标数据16,
+    'tokens':具名图标.数据16,
     'duration':图标时钟,
 }
 
@@ -46,7 +47,7 @@ class 详情规格:
     度量:tuple
 
 
-def 读状态(源):
+def 读状态(源:object)->状态规格:
     '''状态份额收成规格。
     源不是 dict 时抛 TypeError；state 缺席或为 None 时是 idle；
     label 缺席或为 None 时是空串。
@@ -62,7 +63,7 @@ def 读状态(源):
     return 状态规格(状态名=态,标签=标签)
 
 
-def 读度量(源):
+def 读度量(源:object)->度量规格:
     '''一条度量收成规格。
     源不是 dict 时抛 TypeError；kind 缺席时是空串；
     label 缺席或为 None 时是空串。
@@ -78,7 +79,7 @@ def 读度量(源):
     return 度量规格(度量种类=种,标签=标签)
 
 
-def 读详情规格(属性):
+def 读详情规格(属性:dict)->详情规格:
     '''外部份额只在这里读一次。
     title 缺席或为 None 时没有标题，否则转成字符串。
     lines 缺席或为 None 时是空元组；不是 list 或 tuple 就抛 TypeError。
@@ -115,7 +116,7 @@ class 面板详情(组件):
     '工厂 conversation.session.panel.details：标题、次行、状态与度量'
     __样式表__=所有样式
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '标题、逐行次文、状态和度量。缺席的段落不画'
         规格=读详情规格(自身.属性)
         子=[]
@@ -143,7 +144,7 @@ class 面板详情(组件):
             'data-session-panel-details':'',
         },*子)
 
-    def 计算度量(自身,事实):
+    def 计算度量(自身,事实:度量规格)->object:
         '一条度量：种类图标在前，文字在后。认不出的种类只留文字'
         槽属性={
             'class':'factIcon',

@@ -1,18 +1,24 @@
 '提供方编辑器的渲染块：标题、密钥区、自定义区与页脚'
+from __future__ import annotations
 from dataclasses import dataclass
+from typing import TYPE_CHECKING as 仅类型检查
+if 仅类型检查:
+    from .模型设置规格 import 提供方编辑器规格
+    from .密钥判定 import 密钥问题
+    from .存储 import 凭据检查表,凭据状态
 from pywebbridge.元素 import details,div,input,option,p,select,span,summary
 from .协议标注 import 协议标注
-from .密钥判定 import 密钥失败
+from .密钥判定 import 密钥判定工具,密钥缺失,密钥空白
 from .密钥输入 import 密钥输入
-from .存储 import 协议选项
+from .存储 import 设置模式选项
 from .编辑器页脚 import 编辑器页脚,样式模块
 
-__all__=['提供方编辑器渲染','编辑卡','密钥区','自定义区']
+__all__=['提供方编辑器渲染','认证事实','编辑卡','密钥区','自定义区']
 
 class 提供方编辑器渲染:
     '一张提供方卡片的渲染块。靠混入拼进 提供方编辑器，状态都在那个实例上'
 
-    def 布局(自身,规格):
+    def 布局(自身,规格:提供方编辑器规格)->str:
         '按命名空间决定卡片长什么样'
         if 规格.命名空间 is None:
             return 'unknown'
@@ -22,19 +28,19 @@ class 提供方编辑器渲染:
             return 'pi-ai'
         return 'unknown'
 
-    def 密钥错(自身,规格):
-        '必填时只含空白优先于格式错误'
-        if 规格.凭据必填 is True:
-            if len(自身.密钥草稿)>0 and len(自身.密钥草稿.strip())==0:
-                return 'keyRequired'
-        return 密钥失败(自身.密钥草稿)
+    def 密钥错(自身,规格:提供方编辑器规格)->密钥问题|None:
+        '这一轮密钥草稿的问题。合格时是 None。必填时只含空白优先于格式错误'
+        错=密钥判定工具.判定(自身.密钥草稿)
+        if 规格.凭据必填 is True and type(错) is 密钥空白:
+            return 密钥缺失()
+        return 错
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '整张卡。根是卡片本身，类名随仅凭据模式收窄'
         规格=自身.重读规格()
         return 编辑卡(自身,规格,自身.候选层())
 
-    def 计算认证事实(自身,规格,布局):
+    def 计算认证事实(自身,规格:提供方编辑器规格,布局:str)->认证事实:
         '这一轮认证引用的全部事实。密钥区与自定义区都从这里读'
         禁用=自身.禁用(规格)
         回退=自身.回退值(规格)
@@ -55,57 +61,51 @@ class 提供方编辑器渲染:
         认证引用=自身.认证引用(点名,原生,端点环境)
         可见=自身.认证可见(认证引用)
         提示引用=可见[0] if len(可见)>0 else None
-        检查=规格.凭据检查 if 规格.凭据检查 is not None else {}
+        检查=规格.凭据检查
         #检测引用：第一条已配置的引用，用于说明文案
         检测引用=None
         for 引用 in 认证引用:
-            信息=None
-            if 引用 in 检查:
-                信息=检查[引用]
-            if 引用==点名 and 信息 is None:
-                信息=规格.凭据
+            信息=自身.引用状态(检查,点名,规格,引用)
             if 信息 is not None and 信息.已配置 is True:
                 检测引用=引用
                 break
-        检测可见=None
-        if 检测引用 is not None and 检测引用 in 可见:
-            检测可见=检测引用
         #全缺：每一条引用都明确未配置
         全缺=len(认证引用)>0
         for 引用 in 认证引用:
-            信息=None
-            if 引用 in 检查:
-                信息=检查[引用]
-            if 引用==点名 and 信息 is None:
-                信息=规格.凭据
+            信息=自身.引用状态(检查,点名,规格,引用)
             if 信息 is None or 信息.已配置 is not False:
                 全缺=False
                 break
         #已存文件：来源是文件，留空会沿用已保存凭据
         已存文件=False
         for 引用 in 认证引用:
-            信息=检查.get(引用)
-            if 引用==点名 and 信息 is None:
-                信息=规格.凭据
+            信息=自身.引用状态(检查,点名,规格,引用)
             if 信息 is not None and 信息.来源=='file':
                 已存文件=True
         return 认证事实(
             禁用=禁用,回退=回退,拥有身份=拥有身份,基址=基址,
             端点环境=端点环境,端点注=端点注,点名=点名,原生=原生,
             认证引用=认证引用,可见=可见,提示引用=提示引用,
-            检测引用=检测引用,检测可见=检测可见,全缺=全缺,
-            已存文件=已存文件,
+            检测引用=检测引用,全缺=全缺,已存文件=已存文件,
         )
 
-    def 认证引用(自身,点名,原生,端点环境):
+    def 引用状态(自身,检查:凭据检查表|None,点名:str|None,规格:提供方编辑器规格,引用:str)->凭据状态|None:
+        '一条认证引用的凭据状态。检查表里没有、又不是点名引用时是 None'
+        信息=None
+        if 检查 is not None:
+            信息=检查.取(引用)
+        if 引用==点名 and 信息 is None:
+            信息=规格.凭据
+        return 信息
+
+    def 认证引用(自身,点名:str|None,原生:object,端点环境:tuple)->list:
         '档案点名优先，否则用提供方自己的认证环境'
         if 点名 != None:
             return [点名]
         引用=[]
-        if type(原生) is dict:
-            环境=原生.get('env')
-            if type(环境) is list:
-                引用=list(环境)
+        if type(原生) is dict and 'env' in 原生:
+            if type(原生['env']) is list:
+                引用=list(原生['env'])
         留下=[]
         for 项 in 引用:
             if type(项) is str and 'oauth' not in 项.lower():
@@ -113,7 +113,7 @@ class 提供方编辑器渲染:
                     留下.append(项)
         return 留下
 
-    def 认证可见(自身,认证引用):
+    def 认证可见(自身,认证引用:list)->list:
         '能写进提示的环境后备'
         可见=[]
         for 引用 in 认证引用:
@@ -121,19 +121,7 @@ class 提供方编辑器渲染:
                 可见.append(引用)
         return 可见
 
-    def 无密钥原生(自身,原生):
-        '原生 OAuth 且没有环境后备时不画密钥框'
-        if type(原生) is not dict:
-            return False
-        环境=原生.get('env')
-        if type(环境) is not list:
-            return False
-        if len(环境)>0:
-            return False
-        OAuth=原生.get('oauth')
-        return OAuth is not None and OAuth is not False
-
-    def 密钥占位(自身,规格,提示引用,已存文件):
+    def 密钥占位(自身,规格:提供方编辑器规格,提示引用:str|None,已存文件:bool)->str:
         '密钥框的占位说明'
         if 规格.凭据必填 is True or 提示引用 is None:
             return '输入 API 密钥'
@@ -141,7 +129,7 @@ class 提供方编辑器渲染:
             return '留空使用已保存凭据'
         return '留空使用环境认证（'+提示引用+'）'
 
-    def 密钥说明(自身,可见):
+    def 密钥说明(自身,可见:list)->str|None:
         '认证说明那一句。没有环境后备时没有'
         if len(可见)==0:
             return None
@@ -151,7 +139,7 @@ class 提供方编辑器渲染:
             +'。来源依次为启动环境、$cwd/.env、$PYDSH_HOME/.env。'
         )
 
-    def 凭据说明(自身,规格,提示引用,检测引用,全缺,已存文件):
+    def 凭据说明(自身,规格:提供方编辑器规格,提示引用:str|None,检测引用:str|None,全缺:bool,已存文件:bool)->str|None:
         '没有草稿时告诉用户现在靠什么认证'
         if len(自身.密钥草稿)>0:
             return None
@@ -168,7 +156,7 @@ class 提供方编辑器渲染:
             return '环境凭据状态尚未确认'
         return '已检测到环境变量（'+提示引用+'）'
 
-    def 地址占位(自身,布局,基址,端点环境):
+    def 地址占位(自身,布局:str,基址:object,端点环境:tuple)->str:
         '地址框里的占位'
         if 布局=='deepseek':
             return 'https://api.deepseek.com/anthropic（默认使用环境 DEEPSEEK_BASE_URL）'
@@ -178,7 +166,7 @@ class 提供方编辑器渲染:
             return '没有默认地址'
         return 基址
 
-    def 计算页脚份额(自身,规格,布局):
+    def 计算页脚份额(自身,规格:提供方编辑器规格,布局:str)->dict:
         '页脚上的取消与提交。提交在飞时两个钮一起停'
         模型错=None
         if 规格.仅凭据 is not True:
@@ -220,14 +208,14 @@ class 认证事实:
     可见:tuple=()
     提示引用:object=None
     检测引用:object=None
-    检测可见:object=None
     全缺:bool=False
     已存文件:bool=False
 
 
 class 编辑卡(div):
     '一张提供方卡片的整个描述树。标题、密钥、自定义区、错误行与页脚'
-    def __init__(自身,页面,规格,候选):
+
+    def __init__(自身,页面:object,规格:提供方编辑器规格,候选:object):
         类名='editor'
         if 规格.仅凭据 is True:
             类名='addBlock'
@@ -274,7 +262,7 @@ class 编辑卡(div):
                 if 模型错 is not None:
                     子.append(p(
                         {'class':'advancedHint','data-dsh-css':样式模块},
-                        '模型 '+str(模型错['index']+1)+': '+模型错['key'],
+                        模型错.说明文(),
                     ))
             子.append(编辑器页脚(页面.计算页脚份额(规格,布局)))
         if 候选 is not None:
@@ -284,7 +272,8 @@ class 编辑卡(div):
 
 class 密钥区(div):
     '密钥标签、输入框、认证说明与错误'
-    def __init__(自身,页面,规格,事实):
+
+    def __init__(自身,页面:object,规格:提供方编辑器规格,事实:认证事实):
         行子=[span({'class':'fieldLabel','data-dsh-css':样式模块},'API 密钥')]
         行子.append(密钥输入({
             'value':页面.密钥草稿,
@@ -311,12 +300,7 @@ class 密钥区(div):
             ))
         错=页面.密钥错(规格)
         if 错 is not None:
-            错文='该 API 密钥格式错误，请检查。'
-            if 错=='keyRequired':
-                错文='请输入 API 密钥后继续。'
-            elif 错=='keyBlank':
-                错文='请输入 API 密钥；留空则保持已存储的密钥。'
-            行子.append(p({'class':'error','data-dsh-css':样式模块},错文))
+            行子.append(p({'class':'error','data-dsh-css':样式模块},错.说明()))
         说明=页面.密钥说明(事实.可见)
         if 说明 is not None:
             行子.append(p({'class':'advancedHint','data-dsh-css':样式模块},
@@ -326,7 +310,8 @@ class 密钥区(div):
 
 class 自定义区(details):
     '折叠的自定义区：显示名、地址、协议与模型目录'
-    def __init__(自身,页面,规格,布局,事实):
+
+    def __init__(自身,页面:object,规格:提供方编辑器规格,布局:str,事实:认证事实):
         体子=[]
         拥有身份=事实.拥有身份
         if 拥有身份 is True:
@@ -384,7 +369,7 @@ class 自定义区(details):
             项列=[]
             if 探询协议 is None:
                 项列.append(option({'value':''},'未选择'))
-            for 候选 in 协议选项(规格.命名空间,规格.模式):
+            for 候选 in 设置模式选项.协议(规格.命名空间,规格.模式):
                 项列.append(option({'value':候选},协议标注(候选)))
             选属性={
                 'class':'input selectInput',

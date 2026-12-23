@@ -1,3 +1,4 @@
+from __future__ import annotations
 import base64,re,sys,threading
 from .异常 import 宿主运行器错误
 from .门面规则 import 沙箱定义工具,沙箱登记工具
@@ -46,7 +47,7 @@ __all__=[
 
 class 文本编码器:
     '沙箱内的 UTF-8 编码器，对应 TextEncoder'
-    def encode(自身,文本):
+    def encode(自身,文本:object)->bytes:
         '编码为字节'
         if not isinstance(文本,str):
             文本=str(文本)
@@ -54,42 +55,42 @@ class 文本编码器:
 
 class 文本解码器:
     '沙箱内的 UTF-8 解码器，对应 TextDecoder'
-    def decode(自身,数据):
+    def decode(自身,数据:object)->str:
         '解码为字符串'
         if isinstance(数据,memoryview):
             数据=bytes(数据)
         return bytes(数据).decode('utf-8')
 
-def 编码base64(文本):
+def 编码base64(文本:str)->str:
     'utf-8 文本转 base64'
     return base64.b64encode(文本.encode('utf-8')).decode('ascii')
 
-def 解码base64(文本):
+def 解码base64(文本:str)->str:
     'base64 转 utf-8 文本'
     return base64.b64decode(文本).decode('utf-8')
 
-def 标记控制台(标识):
+def 标记控制台(标识:object)->dict:
     '带包 id 标签的直通控制台'
     前缀=f'[cordis:{标识}]'
-    def 写(*参数):
+    def 写(*参数:object):
         '写到标准输出'
         print(前缀,*参数)
-    def 写入错误流(*参数):
+    def 写入错误流(*参数:object):
         '写到标准错误'
         print(前缀,*参数,file=sys.stderr)
     return {'log':写,'info':写,'warn':写,'debug':写,'error':写入错误流}
 
-def 节点接口陷阱():
+def 节点接口陷阱()->dict:
     '调用即抛出重定向教学'
     陷阱={}
     for 接口名,重定向文 in 节点接口重定向.items():
-        def 拦截(捕获名=接口名,捕获文=重定向文):
+        def 拦截(捕获名:str=接口名,捕获文:str=重定向文):
             '循环变量收进默认参数，调用时仍抛教学错误'
             raise 宿主运行器错误(f'动态包沙箱里没有 {捕获名} —— {捕获文}')
         陷阱[接口名]=拦截
     return 陷阱
 
-def 包装宿主源(代码):
+def 包装宿主源(代码:str)->str:
     '把宿主半源码收成可 exec 的函数体，对应 async 包装'
     源码行=['def __宿主半():']
     if 代码=='':
@@ -100,7 +101,7 @@ def 包装宿主源(代码):
     源码行.append('__结果=__宿主半()')
     return '\n'.join(源码行)
 
-def 语法错误上下文(错误):
+def 语法错误上下文(错误:object)->str:
     '语法失败时带出问题行与插入符'
     if not isinstance(错误,SyntaxError):
         return str(错误)
@@ -112,7 +113,7 @@ def 语法错误上下文(错误):
     段.append(f'SyntaxError: {错误.msg}')
     return '\n'.join(段)
 
-def 解析失败消息(半,上下文):
+def 解析失败消息(半:str,上下文:str)->str:
     'define 预检与运行时求值共用的教学文本'
     上下文行=上下文.split('\n')
     问题行=上下文行[0] if len(上下文行)>0 else ''
@@ -130,7 +131,7 @@ def 解析失败消息(半,上下文):
         '普通 `return { … }` 以 `}` 结束（可选 `;`），不要 `)`。'
     )
 
-def 预检代码(代码,半):
+def 预检代码(代码:str,半:str):
     '只编译不运行，把无法解析的源码挡在登记之外'
     包装=包装宿主源(代码)
     try:
@@ -138,7 +139,7 @@ def 预检代码(代码,半):
     except SyntaxError as 错误:
         raise 宿主运行器错误(解析失败消息(半,语法错误上下文(错误)))
 
-def 创建沙箱(标识,额外=None):
+def 创建沙箱(标识:object,额外:dict|None=None)->dict:
     '一份宿主半求值用的干净全局'
     if 额外 is None:
         额外={}
@@ -155,7 +156,7 @@ def 创建沙箱(标识,额外=None):
     }
     return 沙箱
 
-def 求值宿主代码(沙箱,代码,标识,超时毫秒):
+def 求值宿主代码(沙箱:dict,代码:str,标识:object,超时毫秒:object)->object:
     '在沙箱里把宿主半当函数体求值；超时只约束同步部分'
     #语法错误在进线程前就变成教学文本
     包装=包装宿主源(代码)

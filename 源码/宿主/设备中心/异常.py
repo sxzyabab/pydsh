@@ -1,10 +1,11 @@
 '设备中心的失败。错误码沿用上游 code，给调用方按码分支'
+from __future__ import annotations
 __all__=['设备中心错误','设备目录不可用错误','设备身份非法错误','设备重复登记错误']
 
 
 class 设备中心错误(Exception):
     '设备目录拒绝一次登记、一次读取或一次登出'
-    def __init__(自身,消息,错误码,详情=None,原因=None):
+    def __init__(自身,消息:str,错误码:str,详情:dict|None=None,原因:object=None):
         '错误码是上游 code 原文，详情里的键也是线路字段名'
         super().__init__(消息)
         自身.code=错误码

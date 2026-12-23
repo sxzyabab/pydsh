@@ -1,4 +1,5 @@
 '右侧栏里的变更请求标签页'
+from __future__ import annotations
 from pywebbridge.元素 import div
 from ....客户端.ui_基础界面组件 import 组件
 from ..会话与工作树.状态 import 判断需要处理,查找当前变更请求,选取默认展开
@@ -21,7 +22,7 @@ class 代码托管页(代码托管页主体,代码托管页检出,代码托管�
     必需份额=('面板','宿主')
     __监听事件__=(面板变了,)#任一会话的面板流换了就刷新，读的是自己这一份快照
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只记份额与用户展开、正在刷新两份本地状态'
         合并=dict(属性 or {})
         合并.update(关键字参数)
@@ -29,11 +30,11 @@ class 代码托管页(代码托管页主体,代码托管页检出,代码托管�
         自身.用户展开=None
         自身.正在刷新=False
 
-    def 取快照(自身):
+    def 取快照(自身)->object:
         '这一轮的面板快照'
         return 自身.属性['面板'].读快照()
 
-    def 取状态(自身):
+    def 取状态(自身)->dict|None:
         '快照里的状态。还没到就是 None'
         快照=自身.取快照()
         if not isinstance(快照,dict):
@@ -41,34 +42,34 @@ class 代码托管页(代码托管页主体,代码托管页检出,代码托管�
         状态=快照.get('state')
         return 状态 if isinstance(状态,dict) else None
 
-    def 取家目录(自身):
+    def 取家目录(自身)->object:
         '宿主给的家目录，只参与检出标签'
         宿主=自身.属性['宿主']
         if isinstance(宿主,dict):
             return 宿主.get('home')
         return None
 
-    def 取条目表(自身):
+    def 取条目表(自身)->list:
         '这一轮的变更请求条目'
         状态=自身.取状态()
         if 状态 is None:
             return []
         return 状态.get('changeRequests') or []
 
-    def 取检出标签(自身):
+    def 取检出标签(自身)->dict|None:
         '成功检查之后才有标签'
         状态=自身.取状态()
         if 状态 is None:
             return None
         return 生成检出标签(状态,自身.取家目录(),None)
 
-    def 展开集(自身,条目表):
+    def 展开集(自身,条目表:list)->set:
         '用户动过之后以用户的选择为准'
         if 自身.用户展开 is not None:
             return 自身.用户展开
         return 选取默认展开(条目表)
 
-    def 记展开(自身,网址,要展开):
+    def 记展开(自身,网址:object,要展开:bool):
         '记下用户对这一条的展开或收起'
         if 自身.用户展开 is None:
             自身.用户展开=set()
@@ -77,13 +78,13 @@ class 代码托管页(代码托管页主体,代码托管页检出,代码托管�
         else:
             自身.用户展开.discard(网址)
 
-    def 要本地(自身,状态):
+    def 要本地(自身,状态:dict)->bool:
         '有本地变更且没有以当前分支为头的打开变更请求'
         return (isinstance(状态.get('local'),dict)
             and len(状态['local'].get('files') or [])>0
             and 查找当前变更请求(状态) is None)
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '标记、卡片和本地变更卡片'
         状态=自身.取状态()
         if 状态 is None:
@@ -102,7 +103,7 @@ class 代码托管页(代码托管页主体,代码托管页检出,代码托管�
             }))
         return tuple(项)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '还没有状态时居中等待。有状态时按检出、横幅、节头、本地、列表排'
         属性=自身.属性
         报=属性.get('reportVisible')

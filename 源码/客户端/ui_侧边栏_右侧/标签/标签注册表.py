@@ -1,9 +1,14 @@
 '标签类型登记。扩展可以盖住内建，卸掉后再回来'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import json
 import fnmatch
 from dataclasses import dataclass as 数据类
 from urllib.parse import urlparse as 解析网址
 from ..异常 import 右侧侧栏错误
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 @数据类(frozen=True)
 class 标签候选:
@@ -20,12 +25,12 @@ __all__=['右侧侧栏标签注册表','默认优先级带','优先级秩','类�
 类型表变了='sidebar-right/tabs-changed'#右侧侧栏标签注册表广播
 
 
-def 编译匹配(模式):
+def 编译匹配(模式:str)->可调用:
     '含冒号匹配整段地址，否则匹配路径；没有斜杠时只匹配文件名'
     整址=':' in 模式
     折=模式.casefold()
 
-    def 测(地址):
+    def 测(地址:str)->bool:
         '这一条模式是否认这个地址'
         if 整址:
             return fnmatch.fnmatchcase(地址.casefold(),折)
@@ -47,7 +52,7 @@ def 编译匹配(模式):
 class 右侧侧栏标签注册表:
     '按种类持有生效定义。扩展在场时内建退到影子里'
 
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '登记寿命挂在这个上下文的副作用上'
         自身.上下文=上下文
         自身.种类表={}
@@ -56,7 +61,7 @@ class 右侧侧栏标签注册表:
         自身.缓存=()
         自身.向导条目=()
 
-    def 登记(自身,定义):
+    def 登记(自身,定义:dict)->可调用:
         '登记一种类型，返回拆除器'
         标识=定义['id']
         种类=定义['kind']
@@ -80,7 +85,7 @@ class 右侧侧栏标签注册表:
             'order':自身.登记序,
         }
 
-        def 效应():
+        def 效应()->可调用:
             '挂进表，卸的时候再摘掉'
             自身.标识集.add(标识)
             槽=自身._进入(种类,条目)
@@ -104,7 +109,7 @@ class 右侧侧栏标签注册表:
 
     register=登记
 
-    def _进入(自身,种类,条目):
+    def _进入(自身,种类:str,条目:dict)->dict:
         '更高的带成为生效项'
         持有=自身.种类表.get(种类)
         if 持有 is None:
@@ -118,7 +123,7 @@ class 右侧侧栏标签注册表:
             持有['shadowed']=条目
         return 持有
 
-    def _离开(自身,种类,槽,条目):
+    def _离开(自身,种类:str,槽:dict,条目:dict):
         '影子里的内建重新生效。种类空了就删槽'
         if 槽['inForce'] is not 条目:
             槽['shadowed']=None
@@ -129,35 +134,35 @@ class 右侧侧栏标签注册表:
         槽['inForce']=槽['shadowed']
         槽['shadowed']=None
 
-    def _生效(自身):
+    def _生效(自身)->list:
         '生效登记，按登记顺序'
-        def 取登记序(项):
+        def 取登记序(项:dict)->int:
             '登记早的排前面'
             return 项['order']
         表=[槽['inForce'] for 槽 in 自身.种类表.values()]
         表.sort(key=取登记序)
         return 表
 
-    def 条目(自身):
+    def 条目(自身)->tuple:
         '生效定义，引用保持稳定直到下一次变更'
         return 自身.缓存
 
-    def 订(自身,监听):
+    def 订(自身,监听:可调用)->object:
         '类型或向导入口变了就通知。广播不带载荷，监听不收参数'
         return 自身.上下文.监听(类型表变了,监听)
 
-    def 向导(自身):
+    def 向导(自身)->tuple:
         '向导入口，按 order'
         return 自身.向导条目
 
-    def 取(自身,种类):
+    def 取(自身,种类:str)->dict|None:
         '这个种类当前生效的定义'
         槽=自身.种类表.get(种类)
         if 槽 is None:
             return None
         return 槽['inForce']['definition']
 
-    def 候选(自身,地址):
+    def 候选(自身,地址:str)->tuple:
         '能打开这个地址的类型，优者在前'
         排名=[]
         for 项 in 自身._生效():
@@ -171,13 +176,13 @@ class 右侧侧栏标签注册表:
             if 定义.get('canOpen') is not None and not 定义['canOpen'](地址):
                 continue
             排名.append(标签候选(定义=定义,优先秩=优先级秩[项['band']],长度=长度,登记序=项['order']))
-        def 取候选排序键(项):
+        def 取候选排序键(项:标签候选)->tuple:
             '秩高、匹配长、登记早的排前面'
             return (-项.优先秩,-项.长度,项.登记序)
         排名.sort(key=取候选排序键)
         return tuple(项.定义 for 项 in 排名)
 
-    def 认领(自身,地址,种类=None):
+    def 认领(自身,地址:str,种类:str|None=None)->dict:
         '决定谁来打开。点了种类就不再看模式'
         if 种类 is not None:
             定义=自身.取(种类)
@@ -203,7 +208,7 @@ class 右侧侧栏标签注册表:
                 盒子['kind']=定义['kind']
                 盒子['providerId']=定义['id']
                 入口.append(盒子)
-        def 取登记序(项):
+        def 取登记序(项:dict)->object:
             '登记早的排前面'
             return 项['order']
         入口.sort(key=取登记序)

@@ -1,8 +1,9 @@
 '发现页的工具栏：索引菜单、搜索、标签、排序和分类'
+from __future__ import annotations
 import threading
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div,span
-from ...ui_基础界面组件 import 图标下箭头描边常规
+from ...ui_基础界面组件 import 描边图标集
 from ...ui_基础界面组件 import 菜单
 from ...ui_基础界面组件 import 按钮,胶囊标记
 from .呈现 import 带文本,显示声明,索引标签
@@ -21,7 +22,7 @@ class 声明组:
 
 class 发现筛选部分:
     '搜索、分类、标签与排序，以及索引源菜单'
-    def 当前列表(自身):
+    def 当前列表(自身)->dict|None:
         '整份发现状态里的列表段'
         状态=读状态(自身.属性)
         if not isinstance(状态,dict):
@@ -29,7 +30,7 @@ class 发现筛选部分:
         列表=状态.get('listing')
         return 列表 if isinstance(列表,dict) else None
 
-    def 市场名(自身,状态,列表):
+    def 市场名(自身,状态:dict,列表:dict|None)->str:
         '当前索引的显示名。还没有列表时用选中的索引'
         网址=None if 列表 is None else 列表.get('url')
         if 网址 is None:
@@ -40,12 +41,12 @@ class 发现筛选部分:
                 选中=索引
         return 索引标签(选中)
 
-    def 市场按钮(自身,状态,列表):
+    def 市场按钮(自身,状态:dict,列表:dict|None)->object:
         '索引切换钮'
         名=自身.市场名(状态,列表)
         return 按钮(子节点=[
                 span({'class':'marketName','data-dsh-css':样式模块},名),
-                图标下箭头描边常规({'size':12}),
+                描边图标集.下箭头({'size':12}),
             ],变体='ghost',尺寸='sm',附加类='marketButton',
             按下=自身.点击_市场按钮,无障碍名=f'切换插件索引，当前为 {名}',
             额外属性={
@@ -53,7 +54,7 @@ class 发现筛选部分:
                 'aria-expanded':'true' if 自身.菜单=='market' else 'false',
             })
 
-    def 标签按钮(自身,已选):
+    def 标签按钮(自身,已选:list)->object:
         '标签菜单钮'
         文='标签' if len(已选)==0 else f'标签 · {str(len(已选))}'
         return 按钮(子节点=文,变体='ghost',尺寸='sm',按下=自身.点击_标签按钮,
@@ -62,7 +63,7 @@ class 发现筛选部分:
                 'aria-expanded':'true' if 自身.菜单=='filter' else 'false',
             })
 
-    def 排序按钮(自身,排序名):
+    def 排序按钮(自身,排序名:str)->object:
         '排序菜单钮'
         return 按钮(子节点=f'排序：{排序名}',变体='ghost',尺寸='sm',
             按下=自身.点击_排序按钮,
@@ -71,31 +72,31 @@ class 发现筛选部分:
                 'aria-expanded':'true' if 自身.菜单=='sort' else 'false',
             })
 
-    def 点击_市场按钮(自身,事件=None):
+    def 点击_市场按钮(自身,事件:object=None):
         '打开或关上索引菜单'
         自身.切菜单('market')
 
-    def 点击_标签按钮(自身,事件=None):
+    def 点击_标签按钮(自身,事件:object=None):
         '打开或关上标签菜单'
         自身.切菜单('filter')
 
-    def 点击_排序按钮(自身,事件=None):
+    def 点击_排序按钮(自身,事件:object=None):
         '打开或关上排序菜单'
         自身.切菜单('sort')
 
-    def 切菜单(自身,菜单名):
+    def 切菜单(自身,菜单名:str):
         '同时只开一个菜单'
         自身.菜单=None if 自身.菜单==菜单名 else 菜单名
         自身.刷新()
 
-    def 关菜单(自身,事件=None):
+    def 关菜单(自身,事件:object=None):
         '选中或要求关上时收起'
         if 自身.菜单 is None:
             return
         自身.菜单=None
         自身.刷新()
 
-    def 声明(自身,列表):
+    def 声明(自身,列表:dict|None)->声明组:
         '分类、标签和排序键按标题排列'
         值=None if 列表 is None else 列表.get('value')
         元=(值 or {}).get('metadata') or {}
@@ -105,7 +106,7 @@ class 发现筛选部分:
             排序键=显示声明(元.get('sortKeys') or {}),
         )
 
-    def 排序材料(自身,列表):
+    def 排序材料(自身,列表:dict)->tuple:
         '排序项、当前排序名与是否有方向'
         查询=列表.get('query') or {}
         排序项=[]
@@ -123,7 +124,7 @@ class 发现筛选部分:
                 排序名=项['label']
         return 排序项,排序名,排序.get('kind') in ('published','key')
 
-    def 菜单声明(自身,状态,列表):
+    def 菜单声明(自身,状态:dict,列表:dict)->tuple:
         '开着的那一张菜单。收着时没有这一项子组件'
         # 市场菜单带上管理索引
         if 自身.菜单=='market':
@@ -170,7 +171,7 @@ class 发现筛选部分:
             return (('排序菜单',菜单,份额),)
         return ()
 
-    def 选市场(自身,标识):
+    def 选市场(自身,标识:object):
         '管理或切换索引'
         自身.菜单=None
         面=自身.属性
@@ -181,7 +182,7 @@ class 发现筛选部分:
             面['select'](标识)
         自身.刷新()
 
-    def 选标签(自身,标识):
+    def 选标签(自身,标识:object):
         '点一下加上，再点去掉'
         列表=自身.当前列表() or {}
         已选=list((列表.get('query') or {}).get('labels') or [])
@@ -199,14 +200,14 @@ class 发现筛选部分:
         自身.菜单=None
         自身.提交查询(查询下一)
 
-    def 提交查询(自身,查询):
+    def 提交查询(自身,查询:dict):
         '把查询交给控制器'
         面=自身.属性
         if 面.get('search') is not None:
             面['search'](查询)
         自身.刷新()
 
-    def 选排序(自身,标识):
+    def 选排序(自身,标识:str):
         '写成下一次查询的排序'
         列表=自身.当前列表() or {}
         查询=dict(列表.get('query') or {})
@@ -232,12 +233,12 @@ class 发现筛选部分:
         查询['sort']=排序
         自身.提交查询(查询)
 
-    def 分类行(自身,查询,声明):
+    def 分类行(自身,查询:dict,声明:声明组)->object:
         '全部在前，其余按声明顺序'
         # 全部在最前
         行子=[]
 
-        def 选全部(事件=None):
+        def 选全部(事件:object=None):
             '清掉分类'
             查询下一=dict(查询)
             查询下一['category']=None
@@ -253,7 +254,7 @@ class 发现筛选部分:
         for 项 in 声明.分类:
             标识=项.标识
 
-            def 选类(事件=None,标识=标识):
+            def 选类(事件:object=None,标识:object=标识):
                 '换成这个分类'
                 查询下一=dict(查询)
                 查询下一['category']=标识
@@ -272,7 +273,7 @@ class 发现筛选部分:
             'aria-label':'分类',
         },*行子)
 
-    def 改文本(自身,文字):
+    def 改文本(自身,文字:str):
         '停输入后再把查询交给控制器。停下来的那一次会重铺，输入框换新，值与这一次相同'
         自身.文本=文字
         if 自身.文本定时 is not None:

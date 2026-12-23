@@ -1,4 +1,5 @@
 '面板状态用的字典字段，以及宿主配置的缺省值和分支前缀校验'
+from __future__ import annotations
 __all__=['默认配置','判断分支前缀合法','工作树记录名']
 
 工作树记录名='plugin:client-ui-forge/worktree'
@@ -16,7 +17,7 @@ __all__=['默认配置','判断分支前缀合法','工作树记录名']
 }
 
 
-def 判断分支前缀合法(前缀):
+def 判断分支前缀合法(前缀:str)->bool:
     '前缀接上十六进制之后仍是 Git 接受的分支名'
     名称=前缀+'0'
     if 名称.startswith('-') or '..' in 名称 or '@{' in 名称:

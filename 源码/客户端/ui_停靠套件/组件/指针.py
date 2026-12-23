@@ -1,8 +1,14 @@
 '停靠面和浮动层共用的指针占用。文档上的三个监听才是手势本身'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
+if 仅类型检查:
+    from pywebbridge import JavaScript对象
+
 __all__=['使用手势']
 
 
-def 使用手势(能力,复位):
+def 使用手势(能力:object,复位:可调用)->dict:
     '一次只跟一个指针。松开、取消或新的按下都会结束。返回开始与拆除'
     飞行={'当前':None}
 
@@ -13,13 +19,13 @@ def 使用手势(能力,复位):
         if 当前 != None:
             当前['停']()
 
-    def 开始(指针标识,跟随):
+    def 开始(指针标识:int,跟随:dict):
         '从这次按下开始跟这个指针'
         上一=飞行['当前']
         if 上一 != None:
             上一['结束']()
 
-        def 移动(事件):
+        def 移动(事件:JavaScript对象):
             '只认这一根指针的移动'
             if 事件.pointerId != 指针标识:
                 return
@@ -36,7 +42,7 @@ def 使用手势(能力,复位):
             飞行['当前']=None
             复位()
 
-        def 抬起(事件):
+        def 抬起(事件:JavaScript对象):
             '松开：先结束手势和预览，再交给跟随'
             if 事件.pointerId != 指针标识:
                 return
@@ -44,7 +50,7 @@ def 使用手势(能力,复位):
             落定()
             跟随['up'](事件)
 
-        def 取消(事件):
+        def 取消(事件:JavaScript对象):
             '指针被取消时只收起，不结算'
             if 事件.pointerId != 指针标识:
                 return

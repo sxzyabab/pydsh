@@ -1,14 +1,18 @@
 '查看页侧栏上的分叉来源标记'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import span,text
 from ....客户端.ui_基础界面组件 import 组件
 from ..分享选项 import 获取文案
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 __all__=['查看者会话行插件','查看者分叉标记']
 
 会话列表变了='session/list-changed'#会话列表源一次通知广播一次
 
 
-def 按标识获取(列表,标识):
+def 按标识获取(列表:object,标识:object)->object:
     '列表快照里的一行'
     if isinstance(列表,dict):
         按标识=列表.get('byId') or {}
@@ -19,7 +23,7 @@ def 按标识获取(列表,标识):
     return None
 
 
-def 投影值(会话行):
+def 投影值(会话行:object)->object:
     '这一行的 forkLineage'
     if isinstance(会话行,dict):
         投影=会话行.get('projectionValues') or {}
@@ -32,7 +36,7 @@ def 投影值(会话行):
     return getattr(投影,'forkLineage',None)
 
 
-def 读谱系(列表,会话标识):
+def 读谱系(列表:object,会话标识:object)->str|None:
     '只标只读工作区上的分叉。源会话标识可以是空字符串'
     谱系值=投影值(按标识获取(列表,会话标识))
     if not isinstance(谱系值,dict):
@@ -45,7 +49,7 @@ def 读谱系(列表,会话标识):
     return ''
 
 
-def 字段标题(会话行):
+def 字段标题(会话行:object)->object:
     '行上的标题'
     if isinstance(会话行,dict):
         return 会话行.get('title')
@@ -58,20 +62,20 @@ class 查看者会话行插件:
     '在会话行前面挂上分叉标记'
     依赖=['slots','locale','sessions']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        def 注入(*位置参数):
+        def 注入(*位置参数:object)->dict:
             '整份会话表，分叉标记自己按行算'
             return {
                 '会话面':上下文.sessions,
             }
 
-        def 登记():
+        def 登记()->object:
             'liveshare.fork 这一格'
             return 上下文.slots.register({
                 'name':'sidebar.session.row.leading',
@@ -79,7 +83,7 @@ class 查看者会话行插件:
                 'inject':注入,
             },查看者分叉标记)
 
-        def 效应():
+        def 效应()->object:
             '插进行首槽'
             return 上下文.slots.inject('sidebar.session.row.leading',登记)
 
@@ -93,7 +97,7 @@ class 查看者分叉标记(组件):
     必需份额=('会话面',)
     __监听事件__=(会话列表变了,)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '叉子字形。没有谱系就藏起'
         会话标识=自身.属性.get('sessionId')
         列表=自身.属性['会话面'].list.取快照()

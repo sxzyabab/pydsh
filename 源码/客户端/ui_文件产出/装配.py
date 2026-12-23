@@ -1,3 +1,5 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from . import 文件动作
 from . import 回合产出
 from . import 审阅定义
@@ -13,6 +15,9 @@ from . import 产出文件
 from . import 已呈现文件卡
 from . import 审阅标签
 from .改动 import 改动审阅地址
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话
 
 __all__=[
     '文件动作','回合产出','审阅定义','审阅存储','宿主读存储',
@@ -26,27 +31,27 @@ class 文件产出界面插件:
     '登记词表、回合尾、present 行、审阅标签，以及收口散文里的文件提及'
     依赖=['slots','uiConversation','sidebarRightTabs','sidebarRight','configForms']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
         打开器=呈现打开.已呈现打开控制器(上下文)
-        from ..ui_渲染器 import 挂接上页面
-        挂接上页面(上下文,打开器.接页面,'ui-deliverables: 页面钩子')
+        from ..ui_渲染器 import 挂载工具
+        挂载工具.挂接上页面(上下文,打开器.接页面,'ui-deliverables: 页面钩子')
         摘要=改动摘要.改动摘要存储(上下文)
         对比=改动对比.改动对比存储(上下文)
 
         审阅表={}
 
-        def 取审阅(会话标识):
+        def 取审阅(会话标识:object)->审阅存储.审阅存储:
             '这一会话的审阅存储，没有就建'
             if 会话标识 not in 审阅表:
                 审阅表[会话标识]=审阅存储.审阅存储(上下文)
             return 审阅表[会话标识]
 
-        def 忘审阅(会话标识):
+        def 忘审阅(会话标识:object):
             '丢掉这一会话的审阅存储'
             审阅表.pop(会话标识,None)
 
@@ -57,19 +62,19 @@ class 文件产出界面插件:
             对比.重置()
 
         上下文.监听('connection/reset',连接重置)
-        def 会话拆除(派发对象,会话):
+        def 会话拆除(派发对象:object,会话:会话):
             '丢掉这一会话的审阅状态'
             忘审阅(会话.id)
         上下文.监听('session/disposed',会话拆除)
         上下文.uiConversation.events.register(回合产出.交付物定义)
 
-        def 登记尾():
+        def 登记尾()->object:
             '回合尾：改动卡和交付文件'
 
-            def 注入(会话标识=None,*位置参数):
+            def 注入(会话标识:object=None,*位置参数:object)->dict:
                 '摘要、对比、打开、开发者工具偏好与会话面'
                 偏好=上下文.configForms.developerTools
-                def 读对比(会话标识,序号,下标):
+                def 读对比(会话标识:object,序号:object,下标:object):
                     '读一份对比'
                     对比.加载(会话标识,序号,下标)
 
@@ -77,19 +82,19 @@ class 文件产出界面插件:
                     '再读桌面'
                     打开器.加载宿主()
 
-                def 读摘要(会话标识,序号):
+                def 读摘要(会话标识:object,序号:object):
                     '读一份摘要'
                     摘要.加载(会话标识,序号)
 
-                def 打开已呈现(会话标识,序号,下标,动作,应用=None):
+                def 打开已呈现(会话标识:object,序号:object,下标:object,动作:object,应用:object=None)->object:
                     '打开已声明文件'
                     return 打开器.打开(会话标识,序号,下标,动作,应用)
 
-                def 打开已改(会话标识,序号,下标,动作,应用=None):
+                def 打开已改(会话标识:object,序号:object,下标:object,动作:object,应用:object=None)->object:
                     '打开已改文件'
                     return 打开器.打开改动(会话标识,序号,下标,动作,应用)
 
-                def 打开审阅(坐标,下标):
+                def 打开审阅(坐标:object,下标:object):
                     '右侧边栏打开这一轮'
                     上下文.sidebarRight.打开资源(
                         改动审阅地址(坐标),{'params':{'index':下标}})
@@ -118,7 +123,7 @@ class 文件产出界面插件:
 
         上下文.slots.inject('conversation.chat.turnTail',登记尾)
 
-        def 登记呈现行():
+        def 登记呈现行()->object:
             'present 工具行'
             return 上下文.slots.register({
                 'name':'tool.call.toolview',
@@ -127,26 +132,26 @@ class 文件产出界面插件:
 
         上下文.slots.inject('tool.call.toolview',登记呈现行)
 
-        def 登记审阅种():
+        def 登记审阅种()->object:
             '登记 changes-review 标签种'
             return 上下文.sidebarRightTabs.登记(审阅定义.改动审阅定义())
 
         上下文.副作用(登记审阅种,'ui-deliverables: changes-review type')
 
-        def 登记审阅体():
+        def 登记审阅体()->object:
             '审阅标签正文'
 
-            def 注入页():
+            def 注入页()->object:
                 '登记审阅页'
-                def 注入(会话标识,*位置参数):
+                def 注入(会话标识:object,*位置参数:object)->dict:
                     '摘要、对比、桌面、打开与会话面'
                     实例=取审阅(会话标识)
 
-                    def 读摘要(会话标识,序号):
+                    def 读摘要(会话标识:object,序号:object):
                         '读一份摘要'
                         摘要.加载(会话标识,序号)
 
-                    def 读对比(会话标识,序号,下标):
+                    def 读对比(会话标识:object,序号:object,下标:object):
                         '读一份对比'
                         对比.加载(会话标识,序号,下标)
 
@@ -154,7 +159,7 @@ class 文件产出界面插件:
                         '再读桌面'
                         打开器.加载宿主()
 
-                    def 打开已改(会话标识,序号,下标,动作,应用=None):
+                    def 打开已改(会话标识:object,序号:object,下标:object,动作:object,应用:object=None)->object:
                         '打开已改文件'
                         return 打开器.打开改动(会话标识,序号,下标,动作,应用)
 
@@ -182,7 +187,7 @@ class 文件产出界面插件:
 
         上下文.副作用(登记审阅体,'ui-deliverables: changes-review body')
 
-        def 收口提及(所有者):
+        def 收口提及(所有者:dict)->dict|None:
             '收口散文里，产出或交付过的路径才能点开'
             路径表=回合产出.选出产出文件(所有者)
             已呈现=回合产出.收口已呈现(所有者)
@@ -208,7 +213,7 @@ class 文件产出界面插件:
                         if 一项['seq']<=所有者['seq']:
                             操作.append(一项)
 
-            def 标签(路径):
+            def 标签(路径:object)->str:
                 '无障碍名带上路径'
                 return '在侧边栏打开 '+('' if 路径 is None else str(路径))
 

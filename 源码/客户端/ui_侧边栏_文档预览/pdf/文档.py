@@ -1,6 +1,9 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+
 __all__=['渲染pdf页']
 
-def 渲染pdf页(文档,页号,画布,信号,像素比,渲染文本=None):
+def 渲染pdf页(文档:object,页号:object,画布:object,信号:object,像素比:object,渲染文本:可调用|None=None)->dict:
     '把一页画进独占画布，返回 CSS 像素。无后端抛错，文本层共用清理'
     if not hasattr(文档,'getPage'):
         raise NotImplementedError('PDF.js 文档后端不可用')

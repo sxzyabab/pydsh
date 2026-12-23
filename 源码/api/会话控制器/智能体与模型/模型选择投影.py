@@ -1,56 +1,89 @@
 '持久模型选择意图与请求使用投影'
-__all__=['安装模型选择投影']
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from ....工具.值 import 解析数据类,字段
+from ..异常 import 会话控制器错误
+from ....会话.会话投影 import 投影定义
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
+    from ....内核.会话 import 会话事件
 
-def 选择相同(选择一,选择二):
-    '两条模型选择是否相同。二者为 dict 或 None'
-    if 选择一 is 选择二:#包括双方都是 None
-        return True
-    if 选择一 is None or 选择二 is None:
-        return False
-    左力度=选择一['reasoningEffort'] if 'reasoningEffort' in 选择一 else None
-    右力度=选择二['reasoningEffort'] if 'reasoningEffort' in 选择二 else None
-    return 选择一['provider']==选择二['provider'] and 选择一['model']==选择二['model'] and 左力度==右力度
+__all__=['模型选择','模型选择状态','模型选择投影工具']
 
-def 应用模型选择投影(状态,事件):
-    '按事件推进 durable modelSelection。用户选择写入 pending；请求头写下 lastUsed，并在与 pending 相同时清掉它。状态与事件为 dict'
-    种类=事件['type']
-    if 种类=='model/selection':
-        数据=事件['data']
-        待定=状态['pending'] if 'pending' in 状态 else None
-        if 选择相同(待定,数据):
+@解析数据类(错误=会话控制器错误)
+class 模型选择:
+    '一条精确提供方与模型的会话选择，推理力度缺席时为 None'
+    提供方:str=字段(键名='provider',最小长度=1)
+    模型:str=字段(键名='model',最小长度=1)
+    推理力度:str|None=字段(键名='reasoningEffort',默认值=None)
+
+@解析数据类(错误=会话控制器错误)
+class 模型选择状态:
+    '持久投影保存的最近请求选择与待生效选择'
+    上次使用:模型选择|None=字段(键名='lastUsed')
+    待定:模型选择|None=字段(键名='pending')
+
+    def 应用选择(自身,选择:模型选择)->模型选择状态:
+        '用户选择写入待定；与待定相同则状态不变'
+        if 自身.待定==选择:
+            return 自身
+        return 模型选择状态(自身.上次使用,选择)
+
+    def 应用请求头(自身,选择:模型选择)->模型选择状态:
+        '请求头写下最近使用，与待定相同时清掉待定'
+        待定=None if 自身.待定==选择 else 自身.待定
+        if 自身.上次使用==选择 and 待定 is 自身.待定:
+            return 自身
+        return 模型选择状态(选择,待定)
+
+    def 组视图字典(自身)->dict:
+        '线上视图：next 优先待定，否则最近使用'
+        下次=自身.待定 if 自身.待定 is not None else 自身.上次使用
+        return {
+            'lastUsed':自身.上次使用.转字典() if 自身.上次使用 is not None else None,
+            'next':下次.转字典() if 下次 is not None else None,
+        }
+
+class 模型选择投影工具:
+    'modelSelection 投影单元的登记、折叠与线上视图'
+
+    @staticmethod
+    def 初值()->dict:
+        '投影初值'
+        return 模型选择状态(None,None).转字典()
+
+    @staticmethod
+    def 应用(状态:dict,事件:会话事件)->dict:
+        '按事件推进 durable modelSelection。状态与事件为边界 dict'
+        类型=事件.类型
+        if 类型=='model/selection':
+            数据=事件.数据
+            选择字段=数据
+            if isinstance(数据,dict):
+                选择字段={键:数据[键] for 键 in ('provider','model','reasoningEffort') if 键 in 数据}
+            当前=模型选择状态.解析(状态)
+            下一=当前.应用选择(模型选择.解析(选择字段))
+        elif 类型=='request/header':
+            配置=事件.数据['header']['config']
+            选择字段=配置
+            if isinstance(配置,dict):
+                选择字段={键:配置[键] for 键 in ('provider','model','reasoningEffort') if 键 in 配置}
+            当前=模型选择状态.解析(状态)
+            下一=当前.应用请求头(模型选择.解析(选择字段))
+        else:
             return 状态
-        return {'lastUsed':状态['lastUsed'] if 'lastUsed' in 状态 else None,'pending':数据}
-    if 种类!='request/header':
-        return 状态
-    头=事件['data']['header']
-    配置=头['config']
-    最近使用={'provider':配置['provider'],'model':配置['model']}
-    if 'reasoningEffort' in 配置 and 配置['reasoningEffort'] is not None:
-        最近使用['reasoningEffort']=str(配置['reasoningEffort'])
-    待定=状态['pending'] if 'pending' in 状态 else None
-    待定=None if 选择相同(待定,最近使用) else 待定
-    上次使用=状态['lastUsed'] if 'lastUsed' in 状态 else None
-    原待定=状态['pending'] if 'pending' in 状态 else None
-    if 选择相同(上次使用,最近使用) and 待定 is 原待定:
-        return 状态
-    return {'lastUsed':最近使用,'pending':待定}
+        if 下一==当前:
+            return 状态
+        return 下一.转字典()
 
-def 初值模型选择():
-    '投影初值'
-    return {'lastUsed':None,'pending':None}
+    @staticmethod
+    def 视图(状态:dict)->dict:
+        '线上视图，状态为边界 dict'
+        return 模型选择状态.解析(状态).组视图字典()
 
-def 视图模型选择(状态):
-    '线上视图：next 回退 pending 否则 lastUsed。状态为 dict'
-    待定=状态['pending'] if 'pending' in 状态 else None
-    上次使用=状态['lastUsed'] if 'lastUsed' in 状态 else None
-    return {'lastUsed':上次使用,'next':待定 if 待定 is not None else 上次使用}
-
-def 安装模型选择投影(上下文):
-    '在 sessionProjections 注册 modelSelection 列'
-    上下文.sessionProjections.登记({
-        'key':'modelSelection',
-        'init':初值模型选择,
-        'apply':应用模型选择投影,
-        'wire':{'view':视图模型选择},
-        'stateVersion':2,
-    })
+    @staticmethod
+    def 安装(上下文:上下文):
+        '在 sessionProjections 注册 modelSelection 列'
+        上下文.sessionProjections.登记(投影定义(
+            'modelSelection',2,None,模型选择投影工具.初值,模型选择投影工具.应用,模型选择投影工具.视图,
+        ))

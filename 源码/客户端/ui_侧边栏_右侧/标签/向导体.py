@@ -1,4 +1,7 @@
 '向导正文。链上有人接走就用那一页，否则画出入口'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,kbd,span
 from ...ui_基础界面组件 import 组件
@@ -8,6 +11,8 @@ from ..状态.存储 import 页签变了
 from .标签注册表 import 类型表变了
 from .向导标题 import 罗盘字形,立方字形
 from .向导.样式_向导体 import 样式模块,所有样式
+if 仅类型检查:
+    from .标签域 import 页签动作
 
 __all__=[
     '向导体','入口盒','出厂向导','向导规格','向导入口',
@@ -36,7 +41,7 @@ class 向导规格:
     写出说明:bool=False
 
 
-def 读快捷键(入口,快捷表):
+def 读快捷键(入口:dict,快捷表:list|tuple)->tuple:
     'commandId 对上的那条快捷键。缺席时是空键表与没有无障碍串'
     命令=None
     if 'commandId' in 入口:
@@ -55,7 +60,7 @@ def 读快捷键(入口,快捷表):
     return (),None
 
 
-def 读入口(入口,写出说明,快捷表):
+def 读入口(入口:object,写出说明:bool,快捷表:list|tuple)->向导入口:
     '一条入口。标题由可调用的 title 读，说明只在写出说明时读'
     if type(入口) is not dict:
         raise TypeError('向导入口必须是 dict')
@@ -84,7 +89,7 @@ def 读入口(入口,写出说明,快捷表):
     )
 
 
-def 读向导规格(属性):
+def 读向导规格(属性:object)->向导规格:
     '外部协议只在这里读一次。标签表或快捷键交出的不是 list 或 tuple 就抛 TypeError。'
     if type(属性) is not dict:
         raise TypeError('向导体份额必须是 dict')
@@ -101,7 +106,7 @@ def 读向导规格(属性):
     return 向导规格(条目列=tuple(条目列),写出说明=写出说明)
 
 
-def 计算入口图标(图标,尺寸,类名):
+def 计算入口图标(图标:object,尺寸:int,类名:str|None)->object:
     '入口自带的图标按尺寸和类名调用。缺席时用立方字形占位'
     if 图标 is None:
         return 立方字形(尺寸,类名)
@@ -113,7 +118,7 @@ def 计算入口图标(图标,尺寸,类名):
 class 入口盒(button):
     '一个入口：图标、标题，名单短的时候还有说明。纯描述，直接放进树里'
 
-    def __init__(自身,入口,选中):
+    def __init__(自身,入口:向导入口,选中:可调用):
         '点下时才读那张签的动作，所以 选中 收的是一条入口'
         说明=入口.说明
         尺寸=22 if 说明 is None else 26
@@ -147,7 +152,7 @@ class 出厂向导(组件):
     __样式表__=所有样式
     必需份额=('格列',)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '罗盘在前，入口格按这一轮的名单摆'
         格列=自身.属性['格列']
         块=[span({
@@ -170,14 +175,14 @@ class 向导体(组件):
     必需份额=('标签表','快捷键','页签')
     __监听事件__=(类型表变了,快捷键变了,页签变了)#入口名单、快捷键或这张签变了就重铺
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只记份额、派生出的入口格与链盒'
         super().__init__(属性)
         自身.规格=None
         自身.格列=None
         自身.链盒=None
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '出厂向导那一坑。链槽接走时它仍建着，只是不出现在描述里'
         自身.同步入口()
         return (('向导',出厂向导,{'格列':自身.格列}),)
@@ -191,7 +196,7 @@ class 向导体(组件):
         if 自身.格列 is None:
             自身.格列=自身.铺入口()
 
-    def 铺入口(自身):
+    def 铺入口(自身)->tuple:
         '每条入口要么走条目槽，要么用内置入口盒'
         画槽=自身.属性.get('renderSlot')
         格列=[]
@@ -218,15 +223,15 @@ class 向导体(组件):
             },内))
         return tuple(格列)
 
-    def 选中回调(自身,入口):
+    def 选中回调(自身,入口:向导入口)->可调用:
         '点的时候再读这张签的动作，名单没变也不会拿旧的'
-        def 选中(_事件=None):
+        def 选中(_事件:object=None):
             动作=自身.取动作()
             if 动作 is not None:
                 动作.打开标签(入口.种类,{'replaceTab':True})
         return 选中
 
-    def 取动作(自身):
+    def 取动作(自身)->页签动作|None:
         '这张签现在的动作。信息里读不出就没有'
         信息=自身.属性['页签'].读()
         if type(信息) is not dict or 'tab' not in 信息:
@@ -236,7 +241,7 @@ class 向导体(组件):
             return None
         return 签['actions']
 
-    def 取链(自身,回退):
+    def 取链(自身,回退:object)->object|None:
         '链槽只画一次。没有链接口就交回 None'
         画链=自身.属性.get('renderSlotChain')
         if callable(画链) is False:
@@ -247,7 +252,7 @@ class 向导体(组件):
             'fallback':回退,
         })
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '链槽接走时只留它；没人接就用出厂向导的坑'
         自身.同步入口()
         if 自身.链盒 is None:

@@ -1,27 +1,21 @@
 '活优先会话观察：history/follow 与冷探测共用'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类#冷读缓存条目
 from ....会话.会话持久化 import 会话持久化未找到错误
 from ..异常 import 会话查询错误,会话已损坏,会话持久化失败,会话来源冲突
 from .配置 import 会话查询默认准备会话缓存大小#默认缓存
-from ..读取.语料库 import 未找到#未找到工厂
-from ..读取.冷读 import 读冷会话日志#句柄冷读 + 中断闭合
+from ..读取.语料库 import 会话语料库#未找到与错误消息
+from ..读取.冷读 import 冷读工具#句柄冷读 + 中断闭合
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
+    from ....内核.会话 import 会话
+    from ..读取.语料库 import 会话语料库 as 会话语料库类型
+    from ..读取.冷读 import 逻辑源
 
 __all__=['会话观测','会话观测读取器']#仅中文公开名
 
-def _映射持久失败(会话标识,错误):
-    '映射持久化失败到查询分类'
-    名=getattr(错误,'name',None) or type(错误).__name__
-    if isinstance(错误,会话持久化未找到错误) or 名 in ('SessionPersistenceNotFoundError','会话持久化未找到错误'):
-        return 未找到(会话标识)
-    if 'Corrupt' in str(名) or '损坏' in str(名):
-        return 会话已损坏(
-            '已存储的会话「'+str(会话标识)+'」已损坏：'+str(错误),
-            原因=错误,
-        )
-    return 会话持久化失败(
-        '观察会话「'+str(会话标识)+'」失败：'+str(错误),
-        原因=错误,
-    )
 
 @数据类
 class 冷读条目:
@@ -32,40 +26,42 @@ class 冷读条目:
     事件:tuple
     引用数:int=0
 
+
 class 会话观测:
     '一次精确不可变会话切口'
 
-    def __init__(自身,来源,头,继承事件数,事件列表,游标,投影=None,修订=None,保留工厂=None,关闭器=None):
+    def __init__(自身,来源:str,头:dict,继承事件数:int,事件列表:tuple|list,游标:int,投影:dict|None=None,修订:str|None=None,保留工厂:可调用|None=None,关闭器:可调用|None=None):
         '记下切口字段'
-        自身.source=来源
-        自身.header=头
-        自身.inheritedEventCount=继承事件数
+        自身.来源=来源
+        自身.会话头=头
+        自身.继承事件数=继承事件数
         自身._事件列表=事件列表
-        自身.cursor=游标
-        自身.projections=投影
-        自身.revision=修订
+        自身.游标=游标
+        自身.投影=投影
+        自身.修订=修订
         自身._保留工厂=保留工厂
         自身._关闭器=关闭器
         自身._已关闭=False
 
     @property
-    def events(自身):
+    def 事件(自身)->tuple|list:
         '切口事件前缀'
         return 自身._事件列表
 
-    def retain(自身):
+    def 保留(自身)->会话观测:
         '为另一所有者再租一份'
         if 自身._已关闭:
-            raise RuntimeError('会话观察「'+str(自身.header.get('id'))+'」已释放')
+            标识=自身.会话头['id'] if 'id' in 自身.会话头 else None
+            raise RuntimeError('会话观察「'+str(标识)+'」已释放')
         # 没有保留工厂时交出一份不再持有关闭器的副本
         if 自身._保留工厂 is None:
             return 会话观测(
-                自身.source,自身.header,自身.inheritedEventCount,自身._事件列表,自身.cursor,
-                自身.projections,自身.revision,None,None,
+                自身.来源,自身.会话头,自身.继承事件数,自身._事件列表,自身.游标,
+                自身.投影,自身.修订,None,None,
             )
         return 自身._保留工厂()
 
-    def close(自身):
+    def 关闭(自身):
         '释放租约'
         if 自身._已关闭:
             return
@@ -73,19 +69,20 @@ class 会话观测:
         if 自身._关闭器 is not None:
             自身._关闭器()
 
-    def __enter__(自身):
+    def __enter__(自身)->会话观测:
         '上下文管理'
         return 自身
 
-    def __exit__(自身,类型,异常值,回溯):
+    def __exit__(自身,类型:object,异常值:object,回溯:object)->bool:
         '退出时关闭'
-        自身.close()
+        自身.关闭()
         return False#不吞掉这次异常
+
 
 class 会话观测读取器:
     '构建点观察；冷路径按修订钉住 prepared LRU'
 
-    def __init__(自身,上下文,语料库,缓存容量=None):
+    def __init__(自身,上下文:上下文,语料库:会话语料库类型,缓存容量:int|None=None):
         '保存上下文、语料与缓存容量'
         自身._上下文=上下文
         自身._语料库=语料库
@@ -93,7 +90,7 @@ class 会话观测读取器:
         # 字典插入序当 LRU，删掉再放回末尾才算最近使用
         自身._缓存={}
 
-    def 读(自身,会话标识,选项=None):
+    def 读(自身,会话标识:str,选项:dict|None=None)->会话观测:
         '观察一个活优先会话。选项为 dict'
         if 选项 is None:
             选项={}
@@ -101,20 +98,20 @@ class 会话观测读取器:
         投影模式=选项['projectionMode'] if 'projectionMode' in 选项 else 'all'
         # 活会话优先；准备冷会话时若被挂上，就改走活路径或整轮重试
         while True:
-            活会话=自身._上下文.sessions.get(会话标识)
+            活会话=自身._上下文.sessions.获取(会话标识)
             if 活会话 is not None:
                 return 自身._活(活会话,投影模式)
             持久化=自身._上下文.获取服务('sessionPersistence')
             if 持久化 is None:
-                raise 未找到(会话标识)
+                raise 会话语料库.未找到(会话标识)
             快照=自身._统计源(持久化,会话标识,信号)
-            挂上=自身._上下文.sessions.get(会话标识)
+            挂上=自身._上下文.sessions.获取(会话标识)
             if 挂上 is not None:
                 return 自身._活(挂上,投影模式)
             条目=自身._缓存条目(持久化.identity,会话标识,快照['revision'])
             if 条目 is None:
                 加载结果=自身._加载源(持久化,会话标识,信号)
-                挂上=自身._上下文.sessions.get(会话标识)
+                挂上=自身._上下文.sessions.获取(会话标识)
                 if 挂上 is not None:
                     return 自身._活(挂上,投影模式)
                 会话=自身._准备(会话标识,加载结果)
@@ -131,7 +128,7 @@ class 会话观测读取器:
                 )
             return 自身._准备租约(会话标识,条目,投影)
 
-    def _准备(自身,会话标识,加载结果):
+    def _准备(自身,会话标识:str,加载结果:逻辑源)->会话|None:
         '把冷读结果装成一份未发布会话；被别的路径抢先时返回 None 让调用方重试'
         准备项={
             'seed':list(加载结果.事件),
@@ -143,38 +140,38 @@ class 会话观测读取器:
         try:
             return 自身._上下文.sessions.准备(会话标识,准备项)
         except BaseException as 错误:
-            if 自身._上下文.sessions.get(会话标识) is not None:
+            if 自身._上下文.sessions.获取(会话标识) is not None:
                 return None
             raise 会话已损坏(
                 '已存储的会话「'+str(会话标识)+'」已损坏：'+str(错误),
                 原因=错误,
             )
 
-    def _统计源(自身,持久化,会话标识,信号):
+    def _统计源(自身,持久化:object,会话标识:str,信号:object)->dict:
         '轻量修订观察；映射缺席与后端失败'
         try:
             快照=持久化.观察(会话标识,{'signal':信号} if 信号 is not None else None)
         except BaseException as 错误:
-            raise _映射持久失败(会话标识,错误)
+            raise 会话观测读取器._映射持久失败(会话标识,错误)
         if 快照 is None:
-            raise 未找到(会话标识)
+            raise 会话语料库.未找到(会话标识)
         if 快照['header']['id']!=会话标识:
             raise 会话来源冲突(
                 '会话持久化为「'+str(会话标识)+'」返回了「'+str(快照['header']['id'])+'」',
             )
         return 快照
 
-    def _加载源(自身,持久化,会话标识,信号):
+    def _加载源(自身,持久化:object,会话标识:str,信号:object)->逻辑源:
         '完整平衡冷日志（已存 + 中断末回合内存闭合）'
         try:
-            return 读冷会话日志(持久化,会话标识,信号)
+            return 冷读工具.读取(持久化,会话标识,信号)
         except 会话查询错误:
             # 已经是查询错误就不再包一层
             raise
         except BaseException as 错误:
-            raise _映射持久失败(会话标识,错误)
+            raise 会话观测读取器._映射持久失败(会话标识,错误)
 
-    def _缓存条目(自身,持久化身份,会话标识,修订):
+    def _缓存条目(自身,持久化身份:object,会话标识:str,修订:str|None)->冷读条目|None:
         '仍有效的缓存条目并标为最近使用'
         条目=自身._缓存.get(会话标识)
         if 条目 is None:
@@ -188,13 +185,13 @@ class 会话观测读取器:
         自身._缓存[会话标识]=条目
         return 条目
 
-    def _入库(自身,会话标识,条目):
+    def _入库(自身,会话标识:str,条目:冷读条目):
         '插入或替换，再驱逐超容量'
         自身._缓存.pop(会话标识,None)
         自身._缓存[会话标识]=条目
         自身._驱逐超容量(条目)
 
-    def _驱逐超容量(自身,保留=None):
+    def _驱逐超容量(自身,保留:冷读条目|None=None):
         '驱逐最旧未钉条目直至合容量'
         if len(自身._缓存)<=自身._缓存容量:
             return
@@ -206,15 +203,15 @@ class 会话观测读取器:
             if len(自身._缓存)<=自身._缓存容量:
                 return
 
-    def _准备租约(自身,会话标识,条目,投影):
+    def _准备租约(自身,会话标识:str,条目:冷读条目,投影:dict|None)->会话观测:
         '在缓存条目上构建可处置租约'
         条目.引用数+=1
 
-        def 租约():
+        def 租约()->会话观测:
             '新租约'
             已处置=False
 
-            def 保留():
+            def 保留()->会话观测:
                 '再钉'
                 if 已处置:
                     raise RuntimeError('会话观察「'+str(会话标识)+'」已释放')
@@ -232,7 +229,7 @@ class 会话观测读取器:
                     自身._驱逐超容量()
 
             事件列表=条目.事件
-            游标=事件列表[-1]['seq'] if len(事件列表)>0 else -1
+            游标=事件列表[-1].序号 if len(事件列表)>0 else -1
             return 会话观测(
                 'prepared',条目.会话.header,条目.会话.inheritedEventCount,
                 事件列表,游标,投影,条目.修订,保留,关闭,
@@ -240,7 +237,7 @@ class 会话观测读取器:
 
         return 租约()
 
-    def _活(自身,会话,投影模式):
+    def _活(自身,会话:会话,投影模式:str)->会话观测:
         '活会话切口'
         序号=会话.seq
         事件列表=list(会话.snapshotEvents(0,序号))
@@ -257,7 +254,7 @@ class 会话观测读取器:
             事件列表,游标,投影,None,None,None,
         )
 
-    def _准备投影(自身,条目):
+    def _准备投影(自身,条目:冷读条目)->dict|None:
         '准备投影：优先投影缓存注水'
         注册表=自身._上下文.获取服务('sessionProjections')
         if 注册表 is None:
@@ -266,3 +263,19 @@ class 会话观测读取器:
         if 缓存 is None:
             return 注册表.注水(条目.会话,{},条目.事件,0)
         return 缓存.注水预备(条目.会话,条目.事件)
+
+    @staticmethod
+    def _映射持久失败(会话标识:str,错误:BaseException)->BaseException:
+        '映射持久化失败到查询分类'
+        名=getattr(错误,'name',None) or type(错误).__name__
+        if isinstance(错误,会话持久化未找到错误) or 名 in ('SessionPersistenceNotFoundError','会话持久化未找到错误'):
+            return 会话语料库.未找到(会话标识)
+        if 'Corrupt' in str(名) or '损坏' in str(名):
+            return 会话已损坏(
+                '已存储的会话「'+str(会话标识)+'」已损坏：'+str(错误),
+                原因=错误,
+            )
+        return 会话持久化失败(
+            '观察会话「'+str(会话标识)+'」失败：'+str(错误),
+            原因=错误,
+        )

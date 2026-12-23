@@ -1,8 +1,9 @@
 '选择工作用途。两张卡片可以同时选'
+from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div,em,h1,img,input,label,p,span,元素
-from ..ui_基础界面组件 import 图标勾描边常规
+from ..ui_基础界面组件 import 描边图标集
 from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
 from ..ui_基础界面组件 import 文件类型字形
 from ..ui_基础界面组件 import 组件
@@ -32,7 +33,7 @@ class 目的卡片规格:
     切换:可调用|None=None
 
 
-def 读目的卡片规格(属性):
+def 读目的卡片规格(属性:dict)->目的卡片规格:
     '外部份额只在这里读一次，渲染只读字段'
     if type(属性) is not dict:
         raise TypeError('目的卡片份额必须是 dict')
@@ -47,12 +48,12 @@ def 读目的卡片规格(属性):
 
 class 目的卡片(元素):
     '一张可勾选的用途卡。刚选中时图标入场'
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只把份额收成规格，不建节点'
         自身.规格=读目的卡片规格(属性)
         super().__init__({})
 
-    def 构建(自身):
+    def 构建(自身)->元素:
         '勾选框、标题、说明和顶上的图都在描述里'
         规格=自身.规格
         if 规格.用途=='office':
@@ -62,7 +63,7 @@ class 目的卡片(元素):
             题='代码与开发'
             述='修改代码、调试问题、运行命令和管理项目文件等'
         勾=span({'data-dsh-css':样式模块,'class':'indicator',
-            'aria-hidden':'true'},图标勾描边常规({}))
+            'aria-hidden':'true'},描边图标集.勾描边({}))
         选=input({
             'type':'checkbox',
             'aria-label':题,
@@ -105,7 +106,7 @@ class 目的卡片(元素):
             span({'data-dsh-css':样式模块,'class':'cardDescription'},述),
         )
 
-    def 切换(自身,事件=None):
+    def 切换(自身,事件:object=None):
         '把勾选变化交给父级'
         if 自身.规格.切换 is not None:
             自身.规格.切换()
@@ -124,7 +125,7 @@ class 目的步规格:
     继续:可调用|None=None
 
 
-def 读目的步规格(属性):
+def 读目的步规格(属性:dict)->目的步规格:
     '外部份额只在这里读一次，渲染只读字段'
     if type(属性) is not dict:
         raise TypeError('上手引导目的步份额必须是 dict')
@@ -141,18 +142,18 @@ class 上手引导目的步(组件):
     __样式表__=所有样式
     __监听事件__=(引导变了,)#父级只换份额，画由这一层自己刷
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '两张卡的上一次选中态留到这一轮结束'
         super().__init__(属性)
         自身.上次办公=False
         自身.上次开发=False
 
-    def 已选(自身,规格,值):
+    def 已选(自身,规格:目的步规格,值:str)->bool:
         '单独选中或两个都选都算这张卡选中'
         目的=规格.用途
         return 目的==值 or 目的=='both'
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '标题、两张卡和继续按钮'
         规格=读目的步规格(自身.属性)
         题=h1({'id':'desktop-onboarding-title','tabIndex':-1},
@@ -190,7 +191,7 @@ class 上手引导目的步(组件):
         自身.上次开发=开发
         return div({'data-dsh-css':样式模块,'class':'content purpose'},文,卡列,动作槽)
 
-    def 切换(自身,目的取值):
+    def 切换(自身,目的取值:str):
         '点一下翻转这一张，再合成 office、development、both 或空'
         规格=读目的步规格(自身.属性)
         if 规格.是否忙碌:
@@ -228,7 +229,7 @@ class 上手引导目的步(组件):
         if 规格.继续 is not None:
             规格.继续()
 
-    def 继续按钮(自身,规格):
+    def 继续按钮(自身,规格:目的步规格)->元素:
         '有选择时才出现的继续按钮'
         return 按钮(
             子节点='继续',

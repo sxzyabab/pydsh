@@ -1,4 +1,5 @@
 '待办三态与一条待办。整表替换，条目没有稳定身份'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 __all__=['待办状态','待办条目']
 

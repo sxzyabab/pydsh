@@ -1,4 +1,6 @@
+from __future__ import annotations
 import hashlib,json,os,shutil,tempfile,time,threading
+from collections.abc import Callable as 可调用
 from .启动器 import 启动ACP测试智能体
 from .工作区 import 捕获工作区快照
 from .会话文件 import 最新持久会话路径,断言持久会话版本
@@ -10,7 +12,7 @@ __all__=['快照溢出根','运行场景']
 默认等待超时毫秒=10_000
 轮询间隔毫秒=10
 
-def 等待直到(谓词,超时毫秒=默认等待超时毫秒,间隔毫秒=轮询间隔毫秒):
+def 等待直到(谓词:可调用,超时毫秒:int=默认等待超时毫秒,间隔毫秒:int=轮询间隔毫秒):
     '超时前反复调用谓词直至不抛'
     截止=time.monotonic()+超时毫秒/1000
     末次=None
@@ -23,7 +25,7 @@ def 等待直到(谓词,超时毫秒=默认等待超时毫秒,间隔毫秒=轮�
             time.sleep(间隔毫秒/1000)
     raise 末次 or TimeoutError('等待超时')
 
-def 快照溢出根(夹具文件,平台=None):
+def 快照溢出根(夹具文件:str,平台:str|None=None)->str:
     '推导稳定定长逻辑溢出前缀；绝不在此分配文件'
     if 平台 is None:
         平台=os.name
@@ -32,7 +34,7 @@ def 快照溢出根(夹具文件,平台=None):
     根='/t' if 平台=='nt' else '/tmp'
     return f'{根}/dsh-acp-snap-{键}'
 
-def 收获会话日志(根):
+def 收获会话日志(根:str)->list:
     '收获会话根下每个最高世代持久化日志，主优先'
     日志列表=[]
     if not os.path.isdir(根):
@@ -55,24 +57,24 @@ def 收获会话日志(根):
     日志列表.sort(key=lambda 项:(0 if 'parentSession' not in 项 else 1,项['createdAt'],项['id']))
     return 日志列表
 
-def 最新回合已关闭(内容):
+def 最新回合已关闭(内容:str)->bool:
     '最新完整原始 JSONL 回合边界是否关闭'
     完整=内容[:内容.rfind('\n')+1] if '\n' in 内容 else 内容
     return 完整.rfind('\n{"type":"turn/end",')>完整.rfind('\n{"type":"turn/start",')
 
-def 最新标题跟在回合结束后(内容):
+def 最新标题跟在回合结束后(内容:str)->bool:
     '最新完整标题是否出现在最新完整回合结束之后'
     完整=内容[:内容.rfind('\n')+1] if '\n' in 内容 else 内容
     回合结束=完整.rfind('\n{"type":"turn/end",')
     return 回合结束>=0 and 完整.rfind('\n{"type":"session/title",')>回合结束
 
-def 最新事件跟在回合结束后(内容,类型):
+def 最新事件跟在回合结束后(内容:str,类型:str)->bool:
     'type 的完整记录是否出现在最新完整回合结束之后'
     完整=内容[:内容.rfind('\n')+1] if '\n' in 内容 else 内容
     回合结束=完整.rfind('\n{"type":"turn/end",')
     return 回合结束>=0 and 完整.rfind(f'\n{{"type":"{类型}",')>回合结束
 
-def 最新打开回合(内容):
+def 最新打开回合(内容:str)->int|None:
     '返回最新打开回合号'
     完整=内容[:内容.rfind('\n')+1] if '\n' in 内容 else 内容
     开始=完整.rfind('\n{"type":"turn/start",')
@@ -85,7 +87,7 @@ def 最新打开回合(内容):
         raise 会话快照错误('snapshot-harness: 非法的已持久化 turn/start 记录')
     return 回合
 
-def 有关闭回合(内容,回合):
+def 有关闭回合(内容:str,回合:int)->bool:
     '原始会话日志是否含请求的关闭回合'
     for 行 in 内容.split('\n'):
         if not 行:
@@ -95,7 +97,7 @@ def 有关闭回合(内容,回合):
             return True
     return False
 
-def 描述符后有请求头(内容):
+def 描述符后有请求头(内容:str)->bool:
     '子日志是否在自有描述符事件后含模型工作'
     行列表=[行 for 行 in 内容.split('\n') if 行]
     事件列表=[json.loads(行) for 行 in 行列表]
@@ -105,7 +107,7 @@ def 描述符后有请求头(内容):
             描述符=索引
     return 描述符>=0 and any(事件.get('type')=='request/header' for 事件 in 事件列表[描述符+1:])
 
-def 运行步骤(客户端,步骤,工作目录,等更新,取会话标识,设会话标识,等回合开始,等回合结束,等子回合结束,等目标阶段,等收件箱,等标题,等事件后):
+def 运行步骤(客户端:dict,步骤:dict,工作目录:str,等更新:可调用,取会话标识:可调用,设会话标识:可调用,等回合开始:可调用,等回合结束:可调用,等子回合结束:可调用,等目标阶段:可调用,等收件箱:可调用,等标题:可调用,等事件后:可调用):
     '经客户端连接驱动一步输入'
     # 会话还没建起来时，只做初始化和新建
     操作=步骤.get('op')
@@ -146,7 +148,7 @@ def 运行步骤(客户端,步骤,工作目录,等更新,取会话标识,设会�
         if 标识 is None:
             raise 会话快照错误('snapshot-harness: 在 newSession 之前调用 promptAndWaitForAgentMessage')
         等待文本=步骤['waitForText']
-        def 匹配(更新):
+        def 匹配(更新:dict)->bool:
             '精确文本块'
             return 更新.get('sessionUpdate')=='agent_message_chunk' and 更新.get('content',{}).get('type')=='text' and 更新.get('content',{}).get('text')==等待文本
         完成=threading.Thread(target=lambda:等更新(匹配),daemon=True)
@@ -241,11 +243,11 @@ def 运行步骤(客户端,步骤,工作目录,等更新,取会话标识,设会�
         return
     raise 会话快照错误(f'snapshot-harness：未知输入操作 {步骤!r}')
 
-def sys_exc():
+def sys_exc()->object:
     '返回当前异常实例'
     return __import__('sys').exc_info()[1]
 
-def 等待工作区文件(工作目录,路径,超时毫秒=None):
+def 等待工作区文件(工作目录:str,路径:str,超时毫秒:int|None=None):
     '等待证明外部动作到达就绪的 cwd 相对标记'
     if 超时毫秒 is None:
         超时毫秒=默认等待超时毫秒
@@ -256,7 +258,7 @@ def 等待工作区文件(工作目录,路径,超时毫秒=None):
             raise 会话快照错误(f'snapshot-harness：工作区文件 "{路径}" 在 {超时毫秒}ms 内没有出现')
     等待直到(检查,超时毫秒)
 
-def 运行场景(输入,选项):
+def 运行场景(输入:dict,选项:dict)->dict:
     '对新鲜 spawn 的子进程端到端运行场景'
     # 临时目录先备好。溢出根要等进入主路径才创建
     父=选项.get('workspaceParent') or tempfile.gettempdir()
@@ -303,7 +305,7 @@ def 运行场景(输入,选项):
             环境['DSH_SNAPSHOT_CHILD_FILES']=os.pathsep.join(选项['childFiles'])
         权限队列=list(输入.get('permissionAnswers') or [])
         脚本错误=None
-        def 请求权限(参数):
+        def 请求权限(参数:dict)->dict:
             'FIFO 消费权限答案'
             nonlocal 脚本错误
             if not 权限队列:
@@ -323,11 +325,11 @@ def 运行场景(输入,选项):
             启动选项['configPath']=选项['configPath']
         已启动=启动ACP测试智能体(启动选项)
         客户端=已启动['client']
-        def 设标识(标识):
+        def 设标识(标识:object):
             '写入会话标识'
             nonlocal 会话标识
             会话标识=标识
-        def 等回合开始(标识,超时=None,最小=None):
+        def 等回合开始(标识:str,超时:int|None=None,最小:int|None=None):
             '等待持久化打开回合'
             def 检查():
                 '打开回合就绪'
@@ -337,7 +339,7 @@ def 运行场景(输入,选项):
                     细节='turn/start' if 最小 is None else f'回合 {最小} 或更后的 turn/start'
                     raise 会话快照错误(f'snapshot-harness：会话 "{标识}" 在 {超时 or 默认等待超时毫秒}ms 内没有持久化 {细节}')
             等待直到(检查,超时 or 默认等待超时毫秒)
-        def 等回合结束(标识,超时=None):
+        def 等回合结束(标识:str,超时:int|None=None):
             '等待关闭回合'
             def 检查():
                 '关闭回合就绪'
@@ -345,7 +347,7 @@ def 运行场景(输入,选项):
                 if 日志 is None or not 最新回合已关闭(日志['content']):
                     raise 会话快照错误(f'snapshot-harness：会话 "{标识}" 在 {超时 or 默认等待超时毫秒}ms 内没有持久化 turn/end')
             等待直到(检查,超时 or 默认等待超时毫秒)
-        def 等子回合结束(子,超时=None,最小=1):
+        def 等子回合结束(子:int,超时:int|None=None,最小:int=1):
             '等待第 N 个子会话关闭回合'
             消息=f'snapshot-harness：子智能体 #{子} 在 {超时 or 默认等待超时毫秒}ms 内没有持久化已关闭的回合 {最小 or 1}'
             def 检查():
@@ -358,7 +360,7 @@ def 运行场景(输入,选项):
                 等待直到(检查,超时 or 默认等待超时毫秒)
             except Exception as 原因:
                 raise 会话快照错误(消息) from 原因
-        def 等目标阶段(标识,阶段,超时=None):
+        def 等目标阶段(标识:str,阶段:object,超时:int|None=None):
             '等待目标阶段'
             def 检查():
                 '阶段到达'
@@ -375,7 +377,7 @@ def 运行场景(输入,选项):
                 if not 命中:
                     raise 会话快照错误(f'snapshot-harness：会话 "{标识}" 在 {超时 or 默认等待超时毫秒}ms 内没有持久化目标阶段 "{阶段}"')
             等待直到(检查,超时 or 默认等待超时毫秒)
-        def 等收件箱(标识,文本,超时=None):
+        def 等收件箱(标识:str,文本:str,超时:int|None=None):
             '等待收件箱文本'
             def 检查():
                 '收件箱含文本'
@@ -395,7 +397,7 @@ def 运行场景(输入,选项):
                 if not 命中:
                     raise 会话快照错误(f'snapshot-harness：会话 "{标识}" 在 {超时 or 默认等待超时毫秒}ms 内没有持久化预期的收件箱消息')
             等待直到(检查,超时 or 默认等待超时毫秒)
-        def 等标题(标识,超时=None):
+        def 等标题(标识:str,超时:int|None=None):
             '等待标题跟在回合结束后'
             def 检查():
                 '标题就绪'
@@ -403,7 +405,7 @@ def 运行场景(输入,选项):
                 if 日志 is None or not 最新标题跟在回合结束后(日志['content']):
                     raise 会话快照错误(f'snapshot-harness：会话 "{标识}" 在 turn/end 之后 {超时 or 默认等待超时毫秒}ms 内没有持久化 session/title')
             等待直到(检查,超时 or 默认等待超时毫秒)
-        def 等事件后(标识,类型,超时=None):
+        def 等事件后(标识:str,类型:str,超时:int|None=None):
             '等待事件跟在回合结束后'
             def 检查():
                 '事件就绪'

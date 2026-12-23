@@ -1,3 +1,4 @@
+from __future__ import annotations
 import os,subprocess,errno
 from .异常 import 原生命令错误,命令未找到,原生命令结果非法,原生命令不支持
 __all__=[
@@ -7,11 +8,11 @@ __all__=[
     '桌面条目字段','桌面数据目录','桌面应用程序图标','是否视窗子系统',
 ]
 
-def 附着失败(消息,状态码,标准输出,标准错误,原因):
+def 附着失败(消息:object,状态码:object,标准输出:object,标准错误:object,原因:object)->原生命令错误:
     '把退出/系统状态码与两路捕获输出挂到异常上'
     return 原生命令错误(消息,状态码,标准输出,标准错误,原因)
 
-def 运行原生命令(命令,参数列表,信号):
+def 运行原生命令(命令:str,参数列表:list,信号:object)->dict:
     '以 utf-8 和 Windows 隐藏方式运行宿主命令。argv 不是 shell 字符串，退出 0 才返回 stdout 与 stderr'
     参数表=list(参数列表)
     关键字={'stdout':subprocess.PIPE,'stderr':subprocess.PIPE,'shell':False,'text':True,'encoding':'utf-8'}

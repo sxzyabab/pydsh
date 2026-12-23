@@ -1,19 +1,20 @@
 '聊天组席组件。过程组：显示策略只改可见性，不改成员的父节点'
+from __future__ import annotations
 import time as 时间模块
 from pywebbridge.元素 import button,div,span
-from .....工具.线程调度 import 排期#标题稳定走进程内定时堆
-from ....ui_基础界面组件 import 图标,图标上chevron14,图标下箭头描边常规
+from .....工具.线程调度 import 线程调度器#标题稳定走进程内定时堆
+from ....ui_基础界面组件 import 图标,具名图标,描边图标集
 from ....ui_基础界面组件 import 组件
 from ....ui_基础界面组件 import 闪烁文字
 from ....ui_基础界面组件 import 文字闪烁所有样式 as 闪烁样式
-from .步骤过程 import 过程标题
-from ..视图与流程.渲染条目 import 聊天渲染键,聊天变了,会话变了,投影变了
+from .步骤过程 import 步骤摘要读取
+from ..视图与流程.渲染条目 import 渲染条目读取,聊天变了,会话变了,投影变了
 from .聊天节点席 import 聊天节点席
 from ..样式_聊天组席 import 样式模块,所有样式 as 组席样式
 from .组席规格 import (
-    同一标题,
+    组席标题比较,
     组头规格,
-    读组席规格,
+    组席规格读取,
     标题最短毫秒,
     活动图标,
     进行标签,
@@ -30,7 +31,7 @@ class 聊天组席(组件):
     __样式表__=所有样式
     __监听事件__=(聊天变了,会话变了,投影变了)#成员与组数据都从这几份快照现读
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '份额只归一一次，标题稳定与定时留到实例上'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -40,9 +41,9 @@ class 聊天组席(组件):
         自身.显示于=0
         自身.定时=None
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '成员各占一个键。标识用渲染位置身份，成员增删由渲染器对账'
-        规格=读组席规格(自身.属性)
+        规格=组席规格读取.读组席规格(自身.属性)
         基=自身.席属性()
         声明=[]
         for 员 in 规格.成员:
@@ -54,19 +55,19 @@ class 聊天组席(组件):
             席属性['nodeKey']=员.get('key')
             if 'groupPart' in 员 and 员['groupPart'] is not None:
                 席属性['groupPart']=员['groupPart']
-            声明.append((聊天渲染键(员),聊天节点席,席属性))
+            声明.append((渲染条目读取.聊天渲染键(员),聊天节点席,席属性))
         return tuple(声明)
 
-    def 席属性(自身):
+    def 席属性(自身)->dict:
         '成员席共用的份额。父级那份 parent 不进份额'
         属性=dict(自身.属性)
         if 'parent' in 属性:
             del 属性['parent']
         return 属性
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '成组时画头，成员始终留在内容里'
-        规格=读组席规格(自身.属性)
+        规格=组席规格读取.读组席规格(自身.属性)
         属性={
             'class':'root',
             'data-dsh-css':样式模块,
@@ -93,7 +94,7 @@ class 聊天组席(组件):
                 continue
             if 'kind' not in 员 or 'key' not in 员:
                 continue
-            坑=自身.取坑(聊天渲染键(员))
+            坑=自身.取坑(渲染条目读取.聊天渲染键(员))
             if 坑 != None:
                 内容子.append(坑)
         内容=div({
@@ -117,7 +118,7 @@ class 聊天组席(组件):
             'data-step-process-header':'',
         },*自身.计算头(体号,规格)),div(体属性,内容))
 
-    def 计算头(自身,体号,规格):
+    def 计算头(自身,体号:str,规格:组席规格)->list:
         '闭合用计数标题。进行中用稳定的活动标题'
         数据=规格.数据
         if type(数据) is not dict:
@@ -131,7 +132,7 @@ class 聊天组席(组件):
             'data-step-process-icon':'',
             'aria-hidden':'true',
         },图标(图标名))]
-        箭头=图标上chevron14({}) if 自身.打开 else 图标下箭头描边常规({})
+        箭头=具名图标.上chevron14({}) if 自身.打开 else 描边图标集.下箭头({})
         前导子.append(span({
             'class':'chevron',
             'data-dsh-css':样式模块,
@@ -155,7 +156,7 @@ class 聊天组席(组件):
         },前导,题)
         return [钮]
 
-    def 头规格(自身,规格):
+    def 头规格(自身,规格:组席规格)->组头规格:
         '从头数据算标题，并在活动时稳定 150 毫秒'
         数据=规格.数据
         摘要=数据['summary'] if 'summary' in 数据 and type(数据['summary']) is dict else {}
@@ -171,7 +172,7 @@ class 聊天组席(组件):
         活=自身.稳定标题(想要,not 关闭)
         #已关闭时用前几类计数拼标题，活动取第一项
         if 关闭:
-            标签=过程标题(摘要)
+            标签=步骤摘要读取.过程标题(摘要)
             细节=''
             活动='thinking'
             if 'counts' in 摘要 and type(摘要['counts']) is list:
@@ -190,7 +191,7 @@ class 聊天组席(组件):
             详细=False
             if 规格.策略 is not None:
                 政策=规格.策略.读快照()
-                详细=bool(政策.get('liveProcessDetail',False)) if type(政策) is dict else False
+                详细=政策.实时过程细节
             细节=活['detail'] if 详细 and type(活['detail']) is str else ''
             活动=活动名
         标题=标签 if 细节=='' else 标签+' · '+细节
@@ -200,12 +201,12 @@ class 聊天组席(组件):
             闪烁=not 关闭,
         )
 
-    def 稳定标题(自身,想要,活动):
+    def 稳定标题(自身,想要:dict,活动:bool)->dict:
         '活动标题至少停 150 毫秒，避免闪'
         if not 活动:
             自身.显示标题=想要
             return 想要
-        if 自身.显示标题 is None or 同一标题(自身.显示标题,想要):
+        if 自身.显示标题 is None or 组席标题比较.同一标题(自身.显示标题,想要):
             if 自身.显示标题 is None:
                 自身.显示标题=想要
                 自身.显示于=int(时间模块.time()*1000)
@@ -223,10 +224,10 @@ class 聊天组席(组件):
                 自身.显示于=int(时间模块.time()*1000)
                 自身.刷新()
 
-            自身.定时=排期(剩余,提交)
+            自身.定时=线程调度器.排期(剩余,提交)
         return 自身.显示标题
 
-    def 切换(自身,事件=None):
+    def 切换(自身,事件:object=None):
         '打开时按闭合与否到顶或底'
         自身.打开=not 自身.打开
         自身.刷新()

@@ -1,14 +1,15 @@
 '按平台网页的两位小数和不足一分规则显示余额'
+from __future__ import annotations
 from decimal import Decimal,ROUND_DOWN,ROUND_HALF_UP
 
 __all__=['格式化余额','加逗号']
 
-def 加逗号(文本):
+def 加逗号(文本:str)->str:
     '整数部分按三位分组'
     段=文本.split('.')
     return format(int(段[0]),',')+'.'+段[1]
 
-def 格式化余额(金额,符号):
+def 格式化余额(金额:object,符号:str)->str:
     '带符号的余额。零是 0.00，不足一分按小于或最小一分显示'
     值=Decimal(金额)
     分=Decimal('0.01')

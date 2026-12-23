@@ -1,4 +1,6 @@
 '''Claude Code 的导入适配器：定位它的 `.claude.json`，读出文件里的 MCP 服务器。'''
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json
 
 from .导入适配器 import 受阻服务器,字段读取,文件在,是表
@@ -9,7 +11,7 @@ __all__=['读取','适配器']
 远端类型=('http','streamable-http')
 
 
-def _表在(属主,键):
+def _表在(属主:dict,键:str)->dict:
     '字段上的那张表。字段缺席或为 null 时是空表，不是表就抛'
     值=属主[键] if 键 in 属主 else None
     if 值 is None:
@@ -19,7 +21,7 @@ def _表在(属主,键):
     return 值
 
 
-def _服务器(名称,条目,项目,已停用):
+def _服务器(名称:str,条目:object,项目:str|None,已停用:bool)->dict:
     '读一条条目。项目是本地作用域所属的项目目录'
     if not 是表(条目):
         return 受阻服务器(名称,项目,{'kind':'entry','detail':'mcpServers.'+名称})
@@ -55,7 +57,7 @@ def _服务器(名称,条目,项目,已停用):
     return {'name':名称,'project':项目,'disabled':已停用,'transport':'streamable-http','url':网址}
 
 
-def 读取(文本):
+def 读取(文本:str)->list:
     '读出一个 `.claude.json` 里的全部服务器。先用户作用域，再各项目的本地作用域'
     文档=json.loads(文本)
     if not 是表(文档):
@@ -75,7 +77,7 @@ def 读取(文本):
     return 用户+本地
 
 
-def 定位(读取变量,主目录):
+def 定位(读取变量:可调用,主目录:str)->str:
     '用户级配置文件的位置。`CLAUDE_CONFIG_DIR` 指到哪就放哪，否则放主目录'
     return 文件在(读取变量('CLAUDE_CONFIG_DIR'),主目录,'.claude.json')
 

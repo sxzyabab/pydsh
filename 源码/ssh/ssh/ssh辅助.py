@@ -1,11 +1,14 @@
+from __future__ import annotations
 import os,sys,threading,uuid
 import tempfile,shutil
 from dataclasses import dataclass as 数据类
 from ...依赖.cordis import 上下文 as 新建上下文
 from ...依赖.工具 import 二进制
-from ...文件系统.文件系统 import 文件过大
+from ...文件系统.文件系统 import (
+    文件过大,解析选项,文件系统目标,仅新建意图,按版本替换意图,编辑请求,编辑守卫,字节窗口,
+)
 from ...文件系统.文件系统沙盒 import 沙箱文件系统
-from ...子进程.子进程 import 可执行未找到错误
+from ...子进程.子进程 import 可执行未找到错误,进程环境
 from ...子进程.本地子进程 import 本地子进程运行时
 from ...沙盒.本地沙盒 import 本地沙箱提供方
 from ...沙盒.沙盒策略 import 沙箱政策插件,沙箱政策
@@ -32,7 +35,7 @@ __all__=['运行ssh辅助']
 最大帧字节=64*1024*1024
 最大文本字节=8*1024*1024
 
-def 空对象(待验):
+def 空对象(待验:object)->dict:
     '空对象'
     if not isinstance(待验,dict) or len(待验)>0:
         raise ssh错误('需要空对象')
@@ -54,23 +57,23 @@ class 文本流登记:
     '一条还没读完的文本流迭代器'
     迭代器:object
 
-def 进程标识请求(待验):
+def 进程标识请求(待验:object)->标识请求:
     '只含 id'
     if not isinstance(待验,dict) or 'id' not in 待验:
         raise ssh错误('需要进程 id')
     return 标识请求(进程标识模式(待验['id']))
 
-def 文本流标识请求(待验):
+def 文本流标识请求(待验:object)->标识请求:
     '只含流 id'
     if not isinstance(待验,dict) or 'id' not in 待验:
         raise ssh错误('需要文本流 id')
     return 标识请求(文本流标识模式(待验['id']))
 
-def 装服务():
+def 装服务()->服务装配:
     '挂投影、政策、沙箱 fs、本地进程与本地沙箱'
     上下文=新建上下文()
     纤程表=[]
-    def 挂(插件,配置=None):
+    def 挂(插件:object,配置:object=None):
         '启动插件并记下纤程'
         纤程=上下文.启动插件(插件,配置)
         纤程.等待()
@@ -87,7 +90,7 @@ def 装服务():
                 纤程.拆除()
     return 服务装配(上下文,关闭)
 
-def 运行ssh辅助(传输):
+def 运行ssh辅助(传输:dict):
     '传输含 input/output/entryPath。调用线程等到通道关闭且清理完成；非 POSIX、装服务失败或清理失败则抛出'
     #非 POSIX 直接拒绝，然后装本地服务和进程表
     平台=sys.platform
@@ -124,23 +127,24 @@ def 运行ssh辅助(传输):
             if 进程关闭错误 is not None:
                 raise 进程关闭错误
 
-    def 解析政策(原始):
+    def 解析政策(原始:object)->沙箱政策:
         '规范化 workspaceRoot，并收成助手本地沙箱文件系统认的沙箱政策对象'
         解析结果=政策模式(原始)
-        目标=上下文.fs.解析(解析结果['workspaceRoot'])
-        附加=解析结果['additionalWritableRoots'] if 'additionalWritableRoots' in 解析结果 else None
+        目标=上下文.fs.解析(解析结果.工作区根)
+        附加=None if 解析结果.附加可写根 is None else list(解析结果.附加可写根)
         return 沙箱政策(
-            解析结果['mode'],
+            解析结果.模式,
             上下文.fs.进程路径(目标),
             附加,
-            解析结果['sessionId'] if 'sessionId' in 解析结果 else None,
+            解析结果.会话号,
         )
 
-    def 作目标(原始):
+    def 作目标(原始:object)->文件系统目标:
         '校验目标'
-        return 目标模式(原始)
+        目标=目标模式(原始)
+        return 文件系统目标(目标.目标键,目标.展示路径)
 
-    def 处理方法(方法,原始):
+    def 处理方法(方法:str,原始:object)->object:
         'hello 之后的私有操作。成功返回结果，失败抛出'
         nonlocal 工作区,已握手
         #hello 只接受一次，并记下工作区
@@ -199,7 +203,7 @@ def 运行ssh辅助(传输):
             return 进程表.终止(进程标识请求(原始).标识)
         if 方法=='terminal.environment':
             空对象(原始)
-            return 上下文.subprocess.终端环境()
+            return 上下文.subprocess.终端环境().转字典()
         if 方法=='terminal.resize':
             if not isinstance(原始,dict):
                 raise ssh错误('需要调整大小对象')
@@ -219,7 +223,7 @@ def 运行ssh辅助(传输):
         if 方法=='executable':
             if not isinstance(原始,dict) or 'command' not in 原始:
                 raise ssh错误('需要 command')
-            环境=None if 'env' not in 原始 else {环境键:环境值 for 环境键,环境值 in 环境模式(原始['env']).items() if 环境值 is not None}#丢掉值为空的墓碑
+            环境=None if 'env' not in 原始 else 进程环境.从原始({环境键:环境值 for 环境键,环境值 in 环境模式(原始['env']).items() if 环境值 is not None})#丢掉值为空的墓碑
             try:
                 return 上下文.subprocess.解析可执行文件(原始['command'],环境)
             except 可执行未找到错误 as 错误:
@@ -235,17 +239,19 @@ def 运行ssh辅助(传输):
         if 方法=='fs.resolve' or 方法=='fs.lstat':
             if not isinstance(原始,dict):
                 raise ssh错误('需要路径对象')
-            选项={'cwd':原始['cwd'] if 原始.get('cwd') is not None else 工作区}
+            工作目录=原始['cwd'] if 'cwd' in 原始 and 原始['cwd'] is not None else 工作区
+            选项=解析选项(工作目录)
             if 方法=='fs.resolve':
-                return 上下文.fs.解析(原始['path'],选项)
+                return 上下文.fs.解析(原始['path'],选项).转字典()
             信息=上下文.fs.链接状态(原始['path'],选项)
-            return 信息
+            return None if 信息 is None else 信息.转字典()
         if 方法=='fs.stat' or 方法=='fs.list' or 方法=='fs.readText' or 方法=='fs.stream':
             目标=作目标(原始['target'] if isinstance(原始,dict) and 'target' in 原始 else 原始)
             if 方法=='fs.stat':
-                return 上下文.fs.状态(目标)
+                信息=上下文.fs.状态(目标)
+                return None if 信息 is None else 信息.转字典()
             if 方法=='fs.list':
-                return 上下文.fs.列目录(目标)
+                return [条目.转字典() for 条目 in 上下文.fs.列目录(目标)]
             if 方法=='fs.stream':
                 if len(迭代器表)>=ssh文本流上限:
                     raise ssh错误('SSH 文本流已达上限')
@@ -302,7 +308,7 @@ def 运行ssh辅助(传输):
                     raise ssh错误('需要非负的 offset')
                 if isinstance(长度,bool) or not isinstance(长度,int) or 长度<0 or 长度>最大文本字节:
                     raise ssh错误('需要 length')
-                字节=上下文.fs.读取字节范围(目标,{'offset':偏移,'length':长度})
+                字节=上下文.fs.读取字节范围(目标,字节窗口(偏移,长度))
             return 二进制.转base64(字节 if isinstance(字节,bytes) else bytes(字节))
         if 方法=='fs.write' or 方法=='fs.edit':
             if not isinstance(原始,dict):
@@ -313,23 +319,29 @@ def 运行ssh辅助(传输):
                 内容=原始.get('content')
                 if not isinstance(内容,str):
                     raise ssh错误('需要内容字符串')
-                期望=None if 'expected' not in 原始 else 意图模式(原始['expected'])
-                return 上下文.fs.写文本(目标,内容,期望,沙箱政策=解析结果)
-            编辑=编辑模式(原始.get('edit'))
+                期望=None
+                if 'expected' in 原始:
+                    意图=意图模式(原始['expected'])
+                    if 意图.种类=='createIfAbsent':
+                        期望=仅新建意图()
+                    else:
+                        期望=按版本替换意图(意图.版本)
+                return 上下文.fs.写文本(目标,内容,期望,沙箱政策=解析结果).转字典()
+            编辑=编辑请求.从原始(编辑模式(原始.get('edit')).转字典())
             期望=None
             if 'expected' in 原始 and 原始['expected'] is not None:
                 期望对象=原始['expected']
                 if not isinstance(期望对象,dict) or set(期望对象.keys())!={'version'} or not isinstance(期望对象.get('version'),str):#只能有一个 version 字符串
                     raise ssh错误('需要版本字符串')
-                期望=期望对象
-            return 上下文.fs.编辑文本(目标,编辑,期望,沙箱政策=解析结果)
+                期望=编辑守卫(期望对象['version'])
+            return 上下文.fs.编辑文本(目标,编辑,期望,沙箱政策=解析结果).转字典()
         raise ssh错误('未知的 SSH 助手操作：'+方法)
 
     #对等关掉之后，清理错误才回到这条调用线程
     对等=ssh请求对等(传输['input'],传输['output'],最大帧字节,128,处理方法)
     通道门=threading.Event()
     通道错误=None
-    def 对等已关(错误=None):
+    def 对等已关(错误:object=None):
         '在读线程里做完清理，再唤醒调用线程'
         nonlocal 通道错误
         try:

@@ -1,7 +1,12 @@
-'输出渲染器登记表：按会话 spec.output 指定的渲染器驱动每一轮 im/activity；把已准入聊天里的按钮、下拉与勾选'
-'重新发成 im/button、im/select 与 im/check'
+'输出渲染器登记表：按会话 spec.output 指定的渲染器驱动每一轮 im/activity；把已准入聊天里的按钮、下拉与勾选重新发成 im/button、im/select 与 im/check'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import threading
-from ...工具.线程调度 import 启动线程,线程调度错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from .发送 import 发送器
+from ...工具.线程调度 import 线程调度器,线程调度错误
 from .异常 import 即时通讯配置错误
 from .协议 import 消息键
 from .接收 import 准入聊天,允许发送者
@@ -15,7 +20,7 @@ __all__=['输出登记表','输入面','无输出','最大反应事件数']
 class 输入面:
     '一轮渲染与一次交互要读的宿主切片：聊天、来源与历史'
 
-    def __init__(自身,聊天,来源,历史):
+    def __init__(自身,聊天:可调用,来源:可调用,历史:object):
         '逐个记下，调用处直接用成员'
         自身.聊天=聊天
         自身.来源=来源
@@ -25,7 +30,7 @@ class 输入面:
 class 输出登记表:
     '渲染器登记表：按活动驱动一轮输出，并重发交互'
 
-    def __init__(自身,上下文,输入,发送):
+    def __init__(自身,上下文:上下文,输入:输入面,发送:发送器):
         '输入是宿主切片；发送是出站发送器'
         自身.上下文=上下文
         自身.输入=输入
@@ -40,19 +45,19 @@ class 输出登记表:
         '订阅活动、交互与反应事件；监听随上下文拆除'
         自身.上下文.监听('im/activity',自身.活动)
 
-        def 按钮到(会话):
+        def 按钮到(会话:dict):
             自身.守('按钮点击',自身.按钮体之(会话))
 
-        def 选择到(会话):
+        def 选择到(会话:dict):
             自身.守('下拉选择',自身.选择体之(会话))
 
-        def 勾选到(会话):
+        def 勾选到(会话:dict):
             自身.守('勾选切换',自身.勾选体之(会话))
 
-        def 反应加(会话):
+        def 反应加(会话:dict):
             自身.守('反应',自身.反应体之(会话,'added'))
 
-        def 反应减(会话):
+        def 反应减(会话:dict):
             自身.守('反应',自身.反应体之(会话,'removed'))
 
         自身.上下文.监听('interaction/button',按钮到)
@@ -61,38 +66,38 @@ class 输出登记表:
         自身.上下文.监听('reaction-added',反应加)
         自身.上下文.监听('reaction-removed',反应减)
 
-    def 按钮体之(自身,会话):
+    def 按钮体之(自身,会话:dict)->可调用:
         '按钮处理的闭包'
         def 处理():
             自身.按钮(会话)
         return 处理
 
-    def 选择体之(自身,会话):
+    def 选择体之(自身,会话:dict)->可调用:
         '下拉处理的闭包'
         def 处理():
             自身.选择(会话)
         return 处理
 
-    def 勾选体之(自身,会话):
+    def 勾选体之(自身,会话:dict)->可调用:
         '勾选处理的闭包'
         def 处理():
             自身.勾选(会话)
         return 处理
 
-    def 反应体之(自身,会话,动作):
+    def 反应体之(自身,会话:dict,动作:str)->可调用:
         '反应处理的闭包'
         def 处理():
             自身.反应(会话,动作)
         return 处理
 
-    def 守(自身,标签,处理):
+    def 守(自身,标签:str,处理:可调用):
         '跑一个同步交互处理，抛出的失败在这里记下来而不是漏进广播'
         try:
             处理()
         except Exception as 错误:
             自身.上下文.日志.警告(f'即时通讯{标签}没有被处理：{错误}')
 
-    def 登记(自身,渲染器):
+    def 登记(自身,渲染器:dict)->可调用:
         '登记一个渲染器；id 唯一，none 保留'
         标识=渲染器['id']
         if len(标识.strip())==0 or 标识==无输出:
@@ -109,12 +114,12 @@ class 输出登记表:
             自身.渲染器表[标识]=渲染器
         return 撤回
 
-    def 获取(自身,标识):
+    def 获取(自身,标识:str)->dict|None:
         '按 id 取渲染器'
         with 自身.锁:
             return 自身.渲染器表.get(标识)
 
-    def 按钮(自身,会话):
+    def 按钮(自身,会话:dict):
         'interaction/button 的处理体'
         按钮=会话.get('button')
         if 按钮 is None:
@@ -140,7 +145,7 @@ class 输出登记表:
             事件['session']=交互上下文['session']
         自身.上下文.广播('im/button',事件)
 
-    def 选择(自身,会话):
+    def 选择(自身,会话:dict):
         'interaction/select 的处理体'
         选择=会话.get('select')
         if 选择 is None:
@@ -165,7 +170,7 @@ class 输出登记表:
             事件['session']=交互上下文['session']
         自身.上下文.广播('im/select',事件)
 
-    def 勾选(自身,会话):
+    def 勾选(自身,会话:dict):
         'interaction/check 的处理体'
         勾选=会话.get('check')
         if 勾选 is None:
@@ -190,7 +195,7 @@ class 输出登记表:
             事件['session']=交互上下文['session']
         自身.上下文.广播('im/check',事件)
 
-    def 反应(自身,会话,动作):
+    def 反应(自身,会话:dict,动作:str):
         '反应事件：消息从耐久存储里查（平台在反应事件上不给 chat_id），再走准入与去重'
         #缺表情、缺用户，或是机器人自己的工作反应，不当成外部事件
         反应=会话.get('reaction')
@@ -231,7 +236,7 @@ class 输出登记表:
             return
         if not 准入聊天(来源,会话['bot']['id'],聊天['ref']):
             return
-        if not 允许发送者(来源['users'],用户['id']):
+        if not 允许发送者(来源.用户,用户['id']):
             return
         #拼好再广播 im/reaction，找得到发布会话就带上
         事件={
@@ -250,7 +255,7 @@ class 输出登记表:
             事件['id']=事件标识
         自身.上下文.广播('im/reaction',事件)
 
-    def 交互(自身,交互):
+    def 交互(自身,交互:dict)->dict|None:
         '一次交互所在的已准入聊天、携带该控件的自有消息与产生它的会话'
         聊天=自身.输入.聊天(交互['bot']['id']+'|'+交互['chat']['id'])
         if 聊天 is None:
@@ -264,7 +269,7 @@ class 输出登记表:
         #下一帧入站会按当前规则重新准入，控件也得一样
         if not 准入聊天(来源,交互['bot']['id'],交互['chat']):
             return None
-        if not 允许发送者(来源['users'],交互['user']['id']):
+        if not 允许发送者(来源.用户,交互['user']['id']):
             return None
         候选=None
         if 交互.get('message') is not None:
@@ -278,7 +283,7 @@ class 输出登记表:
                 结果['session']=所有者
         return 结果
 
-    def 活动(自身,活动,变化):
+    def 活动(自身,活动:dict,变化:str):
         '把一次活动变化排到该会话的链上，让一轮的步骤保持追踪器给出的顺序'
         会话标识=活动['session']['sessionId']
         with 自身.锁:
@@ -301,12 +306,12 @@ class 输出登记表:
                         del 自身.链[会话标识]
                 完成.set()
         try:
-            启动线程('D4',跑,'即时通讯输出')
+            线程调度器.启动线程('D4',跑,'即时通讯输出')
         except 线程调度错误 as 错误:
             完成.set()
             自身.上下文.日志.警告(f'即时通讯输出线程启动失败：{错误}')
 
-    def 应用(自身,活动,变化):
+    def 应用(自身,活动:dict,变化:str):
         '开始、更新或结束一轮的输出'
         会话标识=活动['session']['sessionId']
         with 自身.锁:
@@ -334,7 +339,7 @@ class 输出登记表:
             自身.开着的轮次.pop(会话标识,None)
         自身.关闭(条目)
 
-    def 开始(自身,活动,标识):
+    def 开始(自身,活动:dict,标识:str)->dict|None:
         '解析渲染器与家聊天并开始一轮；不合格就是 None'
         记录=活动['session']
         渲染器=自身.获取(标识)
@@ -350,7 +355,7 @@ class 输出登记表:
             自身.上下文.日志.警告(f'即时通讯输出 {标识} 无法为会话 {记录["sessionId"]} 开始：{错误}')
             return None
 
-    def 关闭(自身,条目):
+    def 关闭(自身,条目:dict):
         '结束一轮的渲染器输出；失败的渲染器不打断这个会话的其它轮'
         会话标识=条目['activity']['session']['sessionId']
         if 条目['output'] is None:
@@ -363,11 +368,11 @@ class 输出登记表:
             自身.上下文.日志.警告(
                 f'即时通讯输出渲染器无法结束 {会话标识} 的第 {条目["turn"]} 轮：{错误}')
 
-    def 输出通道(自身,活动,目标):
+    def 输出通道(自身,活动:dict,目标:dict)->dict:
         '每轮的出口：归属到会话；只有触发器属于目标聊天且仍在 im_messages 里时才引用它'
         聊天=目标['chat']
 
-        def 发送选项():
+        def 发送选项()->dict:
             '引用触发器的那套选项'
             触发器=活动.get('trigger')
             引用=None
@@ -386,14 +391,14 @@ class 输出登记表:
                 选项['thread']=线程
             return 选项
 
-        def 流(流选项=None):
+        def 流(流选项:dict|None=None)->object:
             '开一条流'
             合并=发送选项()
             if 流选项 is not None:
                 合并.update(流选项)
             return 自身.发送.流(聊天,合并)
 
-        def 发送(内容):
+        def 发送(内容:dict)->object:
             '发一条'
             return 自身.发送.发送(聊天,内容,发送选项())
         return {'chat':聊天,'stream':流,'send':发送}
@@ -412,7 +417,7 @@ class 输出登记表:
             自身.关闭(条目)
 
 
-def 目标绑定(活动):
+def 目标绑定(活动:dict)->dict|None:
     '一轮渲染到哪条绑定：触发器所在的聊天（会话在那里有可写绑定时），否则是可写的家绑定'
     绑定=活动['session']['bindings']
     触发器=活动.get('trigger')

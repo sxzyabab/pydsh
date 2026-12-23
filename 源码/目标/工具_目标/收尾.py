@@ -1,11 +1,12 @@
 '自主目标进入终态后，面向模型的收尾指令'
+from __future__ import annotations
 import json
 
 依据说明=(
     '只报告本会话中先前轮次和工具结果实际确立的内容；'
     + '某项细节若不在会话里，就明说，不要编造。'
 )
-def 渲染收尾上下文(目标陈述,阻塞原因=None):
+def 渲染收尾上下文(目标陈述:str,阻塞原因:str|None=None)->list:
     '自主目标进入 complete 或 blocked 后，注入给模型的收尾指令'
     标题行='目标：'+json.dumps(目标陈述,ensure_ascii=False)+'\n'
     if 阻塞原因 is None:

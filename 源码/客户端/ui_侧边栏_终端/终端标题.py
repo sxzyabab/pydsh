@@ -1,4 +1,6 @@
 '双击停靠标签页就地改名'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import input,span,text
 from pywebbridge.元素.SVG import svg
@@ -24,7 +26,7 @@ class 终端标题规格:
     模型:object=None
 
 
-def 读出标题(状态):
+def 读出标题(状态:dict|None)->object|None:
     '优先进程信息上的标题，否则用状态上的标题'
     if 状态 is None:
         return None
@@ -36,7 +38,7 @@ def 读出标题(状态):
     return None
 
 
-def 读终端标题规格(属性):
+def 读终端标题规格(属性:dict)->终端标题规格:
     '''外部份额只在这里读一次。
     属性不是 dict 时抛 TypeError。
     页签 与 终端视图 必需；页签的 tab 里 id 是必需键。
@@ -87,7 +89,7 @@ class 标题折角字形(svg):
 class 标题输入框(input):
     '改名用的单行框。回车提交、Escape 取消、失焦提交'
 
-    def __init__(自身,编辑文,输入回调,按键回调,失焦回调):
+    def __init__(自身,编辑文:str,输入回调:可调用,按键回调:可调用,失焦回调:可调用):
         super().__init__({
             'class':'editor',
             'data-dsh-css':样式模块,
@@ -107,7 +109,7 @@ class 终端标题(组件):
     必需份额=('页签','终端视图')
     __监听事件__=(页签变了,终端状态变了)#页签标题与终端状态都要重读
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '改名状态留在实例上'
         super().__init__(属性)
         自身.编辑中=False
@@ -116,7 +118,7 @@ class 终端标题(组件):
         自身.规格=None
         自身.规格源=None
 
-    def 取规格(自身):
+    def 取规格(自身)->终端标题规格:
         '份额整份换过才重读'
         if 自身.规格源 is 自身.属性:
             return 自身.规格
@@ -124,7 +126,7 @@ class 终端标题(组件):
         自身.规格源=自身.属性
         return 自身.规格
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '编辑中只画输入框，否则画字形与标题'
         规格=自身.取规格()
         if 自身.编辑中 is not True:
@@ -140,7 +142,7 @@ class 终端标题(组件):
         return span({'style':'display:contents'},
             标题输入框(自身.编辑文,自身.编辑输入,自身.编辑按键,自身.编辑失焦))
 
-    def 双击改名(自身,事件=None):
+    def 双击改名(自身,事件:object=None):
         '双击开始改名，不让这一下继续冒到页签'
         if 事件 != None:
             事件.preventDefault()
@@ -156,11 +158,11 @@ class 终端标题(组件):
         自身.编辑文=自身.取规格().标题
         自身.刷新()
 
-    def 编辑输入(自身,事件):
+    def 编辑输入(自身,事件:object):
         '只记下输入框里的字，不重画'
         自身.编辑文=事件.currentTarget.value
 
-    def 编辑按键(自身,事件):
+    def 编辑按键(自身,事件:object):
         '回车提交，Esc 取消。其余按键不冒泡'
         事件.stopPropagation()
         if 事件.key=='Escape':
@@ -171,7 +173,7 @@ class 终端标题(组件):
             事件.preventDefault()
             自身.提交改名()
 
-    def 编辑失焦(自身,事件=None):
+    def 编辑失焦(自身,事件:object=None):
         '失焦即提交'
         if 自身.编辑中 is not True:
             return

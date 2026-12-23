@@ -1,4 +1,6 @@
 '对应 npm 包 `@deepseek-ai/node-addon-system/landlock-run` 的 Python 入口面：解析启动器路径、构建授权 argv、跑功能探测'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import os,platform,re,subprocess,sys
 from dataclasses import dataclass as 数据类
 
@@ -6,7 +8,7 @@ from dataclasses import dataclass as 数据类
 启动器失败退出=125#每次启动器级失败的退出码（约定的一部分）
 部分强制报告=re.compile(r'partially enforced')#探测 stdout 上的部分强制标记
 
-def 机器架构():
+def 机器架构()->str:
     '把 platform.machine 收成 npm cpu 词表（x64 / arm64）'
     低=platform.machine().lower()
     if 低 in ('x86_64','amd64','x64'):
@@ -15,7 +17,7 @@ def 机器架构():
         return 'arm64'
     return 低 if 低!='' else 'unknown'
 
-def 启动器路径(解析包清单=None):
+def 启动器路径(解析包清单:可调用|None=None)->str:
     """解析本宿主的 landlock-run 绝对路径。
     故意不检查是否存在；探测才是可用性信号
     """
@@ -38,7 +40,7 @@ class 文件系统授权:
     只读:object=None
     读写:object=None
 
-def 授权参数(授权):
+def 授权参数(授权:文件系统授权)->list:
     '为一组文件系统授权构建启动器参数（`--` 分隔符之前）'
     参数=[]
     只读路径列表=[] if 授权.只读 is None else 授权.只读
@@ -49,16 +51,10 @@ def 授权参数(授权):
         参数.extend(['--rw',根])
     return 参数
 
-def 探测(启动器=None,选项=None):
+def 探测(启动器:str|None=None,超时毫秒:int=2000)->str:
     '跑 `landlock-run --probe`。仅内核真正强制时退出 0，返回 full、partial 或 unusable'
     if 启动器 is None:
         启动器=启动器路径()
-    if 选项 is None:
-        选项={}
-    if 'timeoutMs' in 选项:
-        超时毫秒=选项['timeoutMs']
-    else:
-        超时毫秒=2000
     try:
         结果=subprocess.run(
             [启动器,'--probe'],

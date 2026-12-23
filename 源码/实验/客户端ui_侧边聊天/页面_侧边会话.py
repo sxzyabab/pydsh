@@ -1,4 +1,5 @@
 '侧边会话页签的正文与嵌入式对话内容'
+from __future__ import annotations
 from pywebbridge.元素 import div,span,text
 from ...客户端.ui_基础界面组件 import 组件
 from .资源 import 解析侧边会话地址
@@ -9,7 +10,7 @@ __all__=['侧边会话页','侧边对话内容','固定聊天视图','对话变�
 对话变了='conversation/session-changed'#对话绑定广播
 
 
-def 固定聊天视图(属性):
+def 固定聊天视图(属性:dict)->object:
     '嵌进来的会话只渲染 chat 这一种视图'
     return 属性['renderSlot']('conversation.session',{'view':'chat'})
 
@@ -19,7 +20,7 @@ class 侧边对话内容(组件):
     __样式表__=所有样式
     必需份额=('renderFactorySlot',)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '内容工厂的嵌入式形态'
         对话=自身.属性['renderFactorySlot']('conversation.content',{
             'variant':'embedded','phase':'active','hero':False,
@@ -35,12 +36,12 @@ class 侧边会话页(组件):
     必需份额=('页签','资源','renderSlot','SessionProvider')
     __监听事件__=(对话变了,)#子会话的聊天内容变了就换这一棵
 
-    def 读资源(自身):
+    def 读资源(自身)->object:
         '这张签上钉着的资源快照'
         信息=自身.属性['页签'].读()
         return 自身.属性['资源'].取源(信息['tab']['contentId']).读快照()
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '资源有值就把对话内容交给会话提供者，否则写一行状态'
         快照=自身.读资源()
         值=None if not isinstance(快照,dict) else 快照.get('value')
@@ -57,7 +58,7 @@ class 侧边会话页(组件):
             'session':值['reference'],'children':子,
         }))
 
-    def 读子标识(自身):
+    def 读子标识(自身)->str|None:
         '这张签指向的子会话。地址坏了就没有'
         信息=自身.属性['页签'].读()
         return 解析侧边会话地址(信息['tab']['contentId'])

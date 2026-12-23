@@ -1,4 +1,5 @@
 '页眉里显示或隐藏会话面板的开关'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,span,text
 from ..ui_基础界面组件 import 组件
@@ -30,7 +31,7 @@ class 开关规格:
     点击:object
 
 
-def 读开关规格(属性):
+def 读开关规格(属性:dict)->开关规格:
     '''外部份额只在这里读一次，缺省语义如下。
     状态 交出各会话的停靠空间表与可见性；表里没有本会话时 够宽 是 None，开关按不可用画。
     呈现不是 hidden 才算展示中。
@@ -68,7 +69,7 @@ class 会话面板开关(组件):
     必需份额=('状态',)
     __监听事件__=(会话面板变了,)#可见性与可停靠变了就换自己
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '按钮与指示点。指示点每轮重新问槽位要一次'
         规格=读开关规格(自身.属性)
         指示=[]
@@ -106,7 +107,7 @@ class 会话面板开关(组件):
                 'data-dsh-css':样式模块,
             },*指示))
 
-    def 按下(自身,事件=None):
+    def 按下(自身,事件:object|None=None):
         '把这一会话交给切换。没有回调就什么都不做'
         规格=读开关规格(自身.属性)
         回调=规格.点击

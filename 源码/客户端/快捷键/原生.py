@@ -1,5 +1,11 @@
 'Desktop 手势使用实时焦点、模态状态和已验证的嵌入所有权'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ..ui_基础界面组件 import 模态选择器#对话框与菜单
+
+if 仅类型检查:
+    from .注册表 import 快捷键注册表
 
 __all__=['安装原生键盘']
 
@@ -7,11 +13,11 @@ __all__=['安装原生键盘']
 侧栏网页视图='webview[data-sidebar-browser-frame]'
 侧栏框架='iframe[data-sidebar-browser-frame], iframe[data-html-preview]'
 
-def 安装原生键盘(窗口,键盘,注册表,取快照,重置=None):
+def 安装原生键盘(窗口:object,键盘:object,注册表:快捷键注册表,取快照:可调用,重置:可调用|None=None)->object:
     '把原生菜单、主 frame 和嵌入 frame 的输入接到共享命令注册表'
     文档=窗口.document
 
-    def 是内嵌框架(节点):
+    def 是内嵌框架(节点:object)->bool:
         '是否 iframe。标签名是能从页面读回的字符串'
         if 节点 == None:#桥上缺节点时是 undefined，不是 None
             return False
@@ -20,7 +26,7 @@ def 安装原生键盘(窗口,键盘,注册表,取快照,重置=None):
             return False
         return str(标签).upper()=='IFRAME'
 
-    def 手势自(输入):
+    def 手势自(输入:dict)->dict:
         '从已验证输入取出分发用手势'
         手势={
             'code':输入['code'],
@@ -40,7 +46,7 @@ def 安装原生键盘(窗口,键盘,注册表,取快照,重置=None):
         '原生侧已经消费，这里不再阻止默认'
         return None
 
-    def 处理(输入):
+    def 处理(输入:dict):
         '一条已验证的原生输入'
         if 输入['revision']!=取快照()['revision']:
             return

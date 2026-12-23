@@ -1,4 +1,6 @@
 '投影原生 Config 输入约束，不执行其校验器或变换回调'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import math
 from ..异常 import 启动错误
 from .模式识别 import (
@@ -11,11 +13,11 @@ from .模式浅校验 import 浅校验
 
 __all__=['装载器表达式模式','创建配置投影器','是否原生模式','创建模式检查']
 
-def 创建配置投影器():
+def 创建配置投影器()->可调用:
     '返回把一份受信任原生 Config 图投影进外围文档定义的函数'
     可移植模式=创建模式检查()
     构建结果={}
-    def 投影(根,前缀):
+    def 投影(根:object,前缀:str)->dict:
         '投影一棵图'
         校验易变放置(根,'config')
         完成={}
@@ -25,12 +27,12 @@ def 创建配置投影器():
         定义={}
         限制=[]
         元效果=[]
-        def 记限制(路径,消息):
+        def 记限制(路径:str,消息:str)->str:
             '记下限制文案'
             文本=路径+': '+消息
             限制.append(文本)
             return 文本
-        def 访问(节点,路径,严格=False):
+        def 访问(节点:object,路径:str,严格:bool=False)->dict:
             '访问一个原生节点'
             键=id(节点)
             if 严格:
@@ -44,7 +46,7 @@ def 创建配置投影器():
             if 键 in 活动:
                 定义名=递归名.get(键)
                 if 定义名 is None:
-                    定义名=前缀+'Recursive'+str(len(递归名))
+                    定义名=f'{前缀}Recursive{len(递归名)}'
                     递归名[键]=定义名
                 元=取值(节点,'meta') or {}
                 类型=取值(节点,'type')
@@ -112,22 +114,22 @@ def 创建配置投影器():
                 自有限制=[]
                 输入限制=[]
                 不支持=False
-                def 输入限制消息(消息):
+                def 输入限制消息(消息:str):
                     '记下输入限制'
                     输入限制.append(消息)
                     自有限制.append(记限制(路径,消息))
-                def 注解(值,名):
+                def 注解(值:object,名:str)->dict:
                     'JSON 兼容注解'
                     try:
                         return {'ok':True,'value':json值(值)}
                     except Exception as 错误:
-                        自有限制.append(记限制(路径+'/'+名,'annotation omitted: '+str(错误)))
+                        自有限制.append(记限制(f'{路径}/{名}',f'注解被省略: {错误}'))
                         return {'ok':False}
                 子结果=[]
-                def 子(值,后缀,子严格=False):
+                def 子(值:object,后缀:str,子严格:bool=False)->dict:
                     '访问子节点'
                     if 值 is None:
-                        raise 启动错误(路径+': '+str(类型)+' schema is missing '+后缀)
+                        raise 启动错误(f'{路径}: {类型} schema 缺少 {后缀}')
                     结果=访问(值,路径+'/'+后缀,子严格)
                     子结果.append(结果)
                     return 结果
@@ -152,7 +154,7 @@ def 创建配置投影器():
                         核心=False if 取值(节点,'value') is None else 常量(json值(取值(节点,'value'),True),对象比较)
                     except Exception as 错误:
                         核心=True
-                        输入限制消息('常量约束需要原生校验：'+str(错误))
+                        输入限制消息(f'常量约束需要原生校验：{错误}')
                 elif 类型=='boolean':
                     核心={'type':'boolean'}
                 elif 类型=='string':
@@ -261,7 +263,7 @@ def 创建配置投影器():
                 else:
                     核心=True
                     不支持=True
-                    输入限制消息('原生模式类型 '+str(类型)+' 没有静态投影')
+                    输入限制消息(f'原生模式类型 {类型} 没有静态投影')
                 #loose 放宽精确性；默认值能静态核对时才决定可否省略。
                 if 元.get('loose'):
                     核心=True
@@ -304,7 +306,7 @@ def 创建配置投影器():
                             注解表['description']=英文
                 if 字典校验 is not None:
                     原生['dictionaryValidation']=字典校验
-                def 拷贝(名,值):
+                def 拷贝(名:str,值:object):
                     '拷贝注解'
                     if 值 is None:
                         return

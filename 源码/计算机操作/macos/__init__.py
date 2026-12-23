@@ -1,13 +1,18 @@
 'macOS 原生计算机操作提供方。先准备原生组件，再交给共享执行器登记工具'
+from __future__ import annotations
 import os,platform,sys
+from typing import TYPE_CHECKING as 仅类型检查
+from . import 共享原生,原生构建,指引
 from ..cua import 计算机操作后端,计算机操作配置,安装计算机操作
 from .原生构建 import 本机原生架构,准备原生可执行文件
 from .共享原生 import 创建共享原生通道
 from .指引 import 指引
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['计算机操作_macos插件','说明']
 
-def 节点架构():
+def 节点架构()->str:
     '把 Python 的机器名收成 Node 的 arm64 或 x64'
     机器=os.uname().machine if hasattr(os,'uname') else platform.machine()
     机器=机器.lower()
@@ -23,7 +28,7 @@ class 计算机操作_macos插件:
     可选依赖=['ptcRuntime','settings']#提示读程序格式；长期授权取设置写入器，缺了只是不能长期保存
     Config=计算机操作配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:计算机操作配置|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值

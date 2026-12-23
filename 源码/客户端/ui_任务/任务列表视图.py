@@ -1,11 +1,13 @@
 '任务列表动作的渲染混入：触发器、菜单、逐行与实时输出面板'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,div,li,span,ul
 from pywebbridge.元素.SVG import svg
-from ..ui_基础界面组件 import 解析ansi行#实时输出按行拆段
+from ..ui_基础界面组件 import ansi解析器#实时输出按行拆段
 from ..ui_基础界面组件 import 状态点标记#行首与触发器状态点
 from ..ui_基础界面组件 import path as 画稿#箭头与停止字形
 from .样式_任务列表动作 import 样式模块
-from .任务形状 import 作业
+from .任务形状 import 作业,作业视图,停止阶段,作业视图,停止阶段
 from .任务形状 import 读任务列表规格,读任务快照
 from .任务形状 import 点状态,时长文,展示文
 
@@ -17,31 +19,31 @@ __all__=['任务列表渲染']
 
 class 种类格(span):
     '一行作业的种类'
-    def __init__(自身,种类):
+    def __init__(自身,种类:str):
         super().__init__({'class':'kind','data-dsh-css':样式模块},种类)
 
 
 class 标签格(span):
     '一行作业的标签，悬停给全文'
-    def __init__(自身,标签):
+    def __init__(自身,标签:str):
         super().__init__({'class':'label','data-dsh-css':样式模块,'title':标签},标签)
 
 
 class 时长格(span):
     '一行作业的时长'
-    def __init__(自身,文本):
+    def __init__(自身,文本:str):
         super().__init__({'class':'duration','data-dsh-css':样式模块},文本)
 
 
 class 箭头盒(span):
     '展开箭头的座位'
-    def __init__(自身,箭头):
+    def __init__(自身,箭头:object):
         super().__init__({'class':'chevronBox','data-dsh-css':样式模块},箭头)
 
 
 class 任务列表渲染:
     '任务列表动作的界面描述。只读这一轮的属性，不持有状态'
-    def 计算描述(自身):
+    def 计算描述(自身)->object:
         '读这一轮作业，画出触发器与菜单。没有可见作业时整颗收起'
         #读名册并排序，展开或停止已经不在的就清掉
         规格=读任务列表规格(自身.属性)
@@ -92,7 +94,7 @@ class 任务列表渲染:
             计数=f'{len(进行行)} 个后台任务运行中'
         else:
             计数=f'{可见数} 个后台任务'
-        子=[触发钮(计数,有进行,自身.打开,自身.点击_触发按钮,自身.触发样式())]
+        子=[触发按钮(计数,有进行,自身.打开,自身.点击_触发按钮,自身.触发样式())]
         if 自身.打开:
             子.append(自身.计算菜单(进行行,已结束行,快照.观测))
         return span({
@@ -100,7 +102,7 @@ class 任务列表渲染:
             '键按下时':自身.按键,
         },*子)
 
-    def 计算菜单(自身,进行行,已结束行,观测):
+    def 计算菜单(自身,进行行:list,已结束行:list,观测:dict)->object:
         '一列作业。进行中与已结束各一个分组头'
         #没有进行中时，已结束默认展开
         已结束展开=自身.已结束展开
@@ -153,7 +155,7 @@ class 任务列表渲染:
                 'aria-label':'后台任务',
             },*列表子),样式=自身.菜单样式())
 
-    def 计算行(自身,作业项,观测,进行):
+    def 计算行(自身,作业项:作业,观测:dict,进行:bool)->object:
         '一行作业。展开的那一条带实时输出面板'
         #进行中带状态和时长，已结束带展示文
         展开=自身.展开键==作业项.标识
@@ -203,7 +205,7 @@ class 任务列表渲染:
             },*行子)
         行线子=[行]
         if 作业项.状态=='running':
-            行线子.append(停止钮(作业项,自身.停止阶段,自身.停止回调(作业项.标识)))
+            行线子.append(停止按钮(作业项,自身.停止阶段,自身.停止回调(作业项.标识)))
         行线类='rowLine rowLineLive' if 进行 else 'rowLine'
         项子=[
             div({'class':行线类,'data-dsh-css':样式模块},*行线子),
@@ -214,13 +216,13 @@ class 任务列表渲染:
             项子.append(自身.画面板(作业项,观测[作业项.标识],进行))
         return li({'class':'item','data-dsh-css':样式模块},*项子)
 
-    def 画面板(自身,作业项,视图,进行):
+    def 画面板(自身,作业项:作业,视图:作业视图,进行:bool)->object:
         '实时输出。行按段拼好，复制钮显示已复制或复制'
         #丢掉末尾全空的 ansi 行，并判断有没有正文
         文本=''
         if 视图.文本!='':
             文本=视图.文本
-        行列表=解析ansi行(文本)
+        行列表=ansi解析器.解析行(文本)
         if len(行列表)>1:
             末=行列表[-1]
             全空=True
@@ -283,7 +285,7 @@ class 任务列表渲染:
             'data-dsh-css':样式模块,
         },*面板子)
 
-    def 展开标签(自身,标签,展开):
+    def 展开标签(自身,标签:str,展开:bool)->str:
         '行按钮的可读名。点下去的动作与当前展开态相反'
         if 展开:
             return f'收起 {标签} 的实时输出'
@@ -293,7 +295,7 @@ class 任务列表渲染:
 class 箭头字形(svg):
     '一像素下箭头。展开态只换类名'
 
-    def __init__(自身,附加类=None,基础类='chevron'):
+    def __init__(自身,附加类:str|None=None,基础类:str='chevron'):
         类名=基础类
         if 附加类 is not None and 附加类!='':
             类名=类名+' '+附加类
@@ -309,10 +311,10 @@ class 箭头字形(svg):
         },画稿({'d':下箭头路径,'stroke':'currentColor'}))
 
 
-class 触发钮(button):
+class 触发按钮(button):
     '触发器。圆点、计数与箭头都在里面'
 
-    def __init__(自身,计数,有进行,打开,点击,触发样式):
+    def __init__(自身,计数:str,有进行:bool,打开:bool,点击:可调用,触发样式:dict):
         子=[]
         if 有进行:
             子.append(状态点标记(
@@ -331,10 +333,10 @@ class 触发钮(button):
         },*子,样式=触发样式)
 
 
-class 停止钮(button):
+class 停止按钮(button):
     '两击停止。待确认态拉成胶囊，失败态留提示到计时结束'
 
-    def __init__(自身,作业项,停止阶段,点击):
+    def __init__(自身,作业项:作业,停止阶段:停止阶段|None,点击:可调用):
         停止态='idle'
         if 停止阶段 is not None and 停止阶段.作业标识==作业项.标识:
             停止态=停止阶段.状态

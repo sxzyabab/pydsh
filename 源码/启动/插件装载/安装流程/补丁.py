@@ -1,12 +1,13 @@
 '保留注释风格的配置档插件启停补丁编辑'
+from __future__ import annotations
 from ....依赖.include import 读取配置,写出配置
-from ....工具.原子写入 import 原子写文件
+from ....工具.原子写入 import 原子替换工具
 from ...app启动 import 加载可选补丁
 from ..异常 import 注册表错误
 
 __all__=['写入插件启用']
 
-def 写入插件启用(文件名,编号,模块名,启用):
+def 写入插件启用(文件名:str,编号:str,模块名:str,启用:bool)->bool:
     """替换最后一条匹配覆盖，或在已有插入之后追加。
     返回文件是否变化"""
     #读不到文件且是不存在时当成空序列，其它错误照常抛
@@ -47,5 +48,5 @@ def 写入插件启用(文件名,编号,模块名,启用):
     else:
         文档.append({'id':编号,'disabled':not 启用})
     写出=写出配置(文档,文件名)
-    原子写文件(文件名,写出 if 写出.endswith('\n') else 写出+'\n',{'mode':0o600})
+    原子替换工具.原子写文件(文件名,写出 if 写出.endswith('\n') else 写出+'\n',{'mode':0o600})
     return True

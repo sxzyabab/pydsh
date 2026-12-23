@@ -2,6 +2,7 @@
 
 服务器条目就是 mcp 管理器配置里 `servers` 下的一条。草稿里的请求头、环境变量与参数按文本存，
 一行一项：键值行写作 `名称=值`，参数一行一个。这样输入框里正在敲的半行不会被提前拆散。'''
+from __future__ import annotations
 import re
 from dataclasses import dataclass as 数据类
 from urllib.parse import urlsplit
@@ -52,22 +53,22 @@ class 服务器草稿:
     范围:str=''
 
 
-def 空草稿():
+def 空草稿()->服务器草稿:
     '新服务器的草稿。一台不带认证的远程服务器'
     return 服务器草稿()
 
 
-def _文本(值):
+def _文本(值:object)->str:
     '配置里的字符串；其余类型一律当空串'
     return 值 if isinstance(值,str) else ''
 
 
-def _映射(值):
+def _映射(值:object)->dict:
     '配置里的映射；数组与标量一律当空表'
     return 值 if isinstance(值,dict) else {}
 
 
-def 含表达式(值):
+def 含表达式(值:object)->bool:
     '值里有没有 !!js 表达式。加载器会在服务器启动时求值，表单改不了这种行'
     if isinstance(值,list):
         for 项 in 值:
@@ -83,7 +84,7 @@ def 含表达式(值):
     return False
 
 
-def _键值文本(值表):
+def _键值文本(值表:dict)->str:
     '配置里的键值表摊成多行文本'
     行=[]
     for 键,值 in 值表.items():
@@ -91,7 +92,7 @@ def _键值文本(值表):
     return '\n'.join(行)
 
 
-def 读键值文本(文本):
+def 读键值文本(文本:str)->list:
     '多行文本读回键值对。没有等号的行按整行当键，值留空；空行跳过'
     对=[]
     for 行 in 文本.split('\n'):
@@ -105,7 +106,7 @@ def 读键值文本(文本):
     return 对
 
 
-def 读草稿(名称,配置):
+def 读草稿(名称:str,配置:dict)->服务器草稿:
     '把一条配置读成草稿。Authorization 里带 Bearer 令牌的读成令牌认证'
     请求头=_映射(配置.get('headers'))
     令牌=''
@@ -141,7 +142,7 @@ def 读草稿(名称,配置):
     )
 
 
-def 校验草稿(草稿,他人名称,原配置=None):
+def 校验草稿(草稿:服务器草稿,他人名称:list,原配置:dict|None=None)->list:
     '列出这份草稿为什么不能保存。空表就是能保存'
     if 原配置 is None:
         原配置={}
@@ -186,7 +187,7 @@ def 校验草稿(草稿,他人名称,原配置=None):
     return 问题
 
 
-def 写出条目(草稿,原配置=None):
+def 写出条目(草稿:服务器草稿,原配置:dict|None=None)->dict:
     '''草稿写成一条服务器配置，原配置里表单不编辑的字段原样保留。
 
     令牌写成 Authorization 请求头。本仓库的 mcp 客户端不展开凭据模板，所以这里存字面值。'''

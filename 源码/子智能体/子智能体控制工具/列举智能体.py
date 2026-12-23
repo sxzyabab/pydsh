@@ -1,79 +1,58 @@
-from typing import Literal,NotRequired,TypedDict
-from ...内核.工具 import 定义工具
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from dataclasses import dataclass as 数据类
+from ...内核.工具 import 工具定义工具
 
 from ..子智能体 import 子智能体错误
 from ..子智能体工具 import 工具子智能体错误,作为工具失败
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.智能体 import 智能体注册表
+    from ...内核.工具 import 工具执行
 
 __all__=[
     '列举智能体插件',
-    '列举智能体作用域','列举智能体请求','列举智能体规格',
-    '列举智能体子体行','列举智能体诊断行','列举智能体条目',
+    '列举智能体作用域','列举智能体规格',
     '解析列举智能体请求','状态于','投影',
 ]
 
-列举智能体作用域=Literal['children','descendants']
+列举智能体作用域=('children','descendants')
 
-class 列举智能体请求(TypedDict):
-    scope:NotRequired[列举智能体作用域]
+@数据类(frozen=True)
+class 列举智能体规格:
+    '内部必填作用域'
+    作用域:str
 
-class 列举智能体规格(TypedDict):
-    scope:列举智能体作用域
-
-class 列举智能体子体行(TypedDict):
-    kind:Literal['child']
-    id:str
-    label:str
-    status:Literal['running','inactive']
-    parent:NotRequired[str]
-    depth:NotRequired[int]
-
-class 列举智能体诊断行(TypedDict):
-    kind:Literal['diagnostic']
-    id:str
-    reason:Literal['corrupt','unsupported','unavailable']
-    parent:NotRequired[str]
-    depth:NotRequired[int]
-
-列举智能体条目=列举智能体子体行|列举智能体诊断行
-
-__all__=[
-    '列举智能体插件',
-    '列举智能体作用域','列举智能体请求','列举智能体规格',
-    '列举智能体子体行','列举智能体诊断行','列举智能体条目',
-    '解析列举智能体请求','状态于','投影',
-]
-
-def 解析列举智能体请求(请求):
-    '把可选模型请求解析成内部必填作用域规格；缺省 scope 为 `children`。请求为 dict'
+def 解析列举智能体请求(请求:dict|None)->列举智能体规格:
+    '把可选模型请求解析成内部必填作用域规格；缺省 scope 为 children。请求为 dict'
     if 请求 is None or 'scope' not in 请求 or 请求['scope'] is None:
-        return {'scope':'children'}
-    return {'scope':请求['scope']}
+        return 列举智能体规格('children')
+    return 列举智能体规格(请求['scope'])
 
-def 状态于(智能体服务,标识):
+def 状态于(智能体服务:智能体注册表,标识:object)->str:
     '经活 Agent 注册表报告回合活动：正在跑为 `running`，否则 `inactive`'
     智能体=智能体服务.获取(标识)
     if 智能体 is not None and 智能体.状态=='running':
         return 'running'
     return 'inactive'
 
-def 投影(智能体服务,条目,位置=None):
-    '把一行服务条目投影成面向模型的条目，或省略一次性子体。条目与位置为 dict'
+def 投影(智能体服务:智能体注册表,条目:object,位置:object=None)->dict|None:
+    '把一行服务条目投影成面向模型的条目，或省略一次性子体。工具结果字典只在这里出现'
     if 位置 is None:
         处={}
     else:
-        处={'parent':位置['parentId'],'depth':位置['depth']}
-    种类=条目['kind'] if 'kind' in 条目 else 'child'
-    if 种类=='diagnostic':
-        行={'kind':'diagnostic','id':条目['id'],'reason':条目['reason']}
+        处={'parent':位置.父标识,'depth':位置.深度}
+    if 条目.种类=='diagnostic':
+        行={'kind':'diagnostic','id':条目.标识,'reason':条目.原因}
         行.update(处)
         return 行
-    if 条目['mode']!='continuable':
+    if 条目.模式!='continuable':
         return None
     行={
         'kind':'child',
-        'id':条目['id'],
-        'label':条目['label'],
-        'status':状态于(智能体服务,条目['id']),
+        'id':条目.标识,
+        'label':条目.标签,
+        'status':状态于(智能体服务,条目.标识),
     }
     行.update(处)
     return 行
@@ -82,7 +61,7 @@ class 列举智能体插件:
     '登记 `list_agents` 工具'
     依赖=['tools','subagents','agents']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -90,7 +69,7 @@ class 列举智能体插件:
     def 初始化(自身):
         上下文=自身.上下文
         #渲染和执行都按作用域投影；没有调用方就拒绝
-        def 渲染列表(参数,条目列表):
+        def 渲染列表(参数:dict,条目列表:list)->list:
             '按作用域渲染列表文本块；空列表渲染 `(no subagents)`。参数与条目为 dict'
             请求=解析列举智能体请求(参数)
             if len(条目列表)==0:
@@ -98,7 +77,7 @@ class 列举智能体插件:
             else:
                 行列表=[]
                 for 条目 in 条目列表:
-                    if 请求['scope']=='descendants':
+                    if 请求.作用域=='descendants':
                         处=' 父='+str(条目['parent'] if 'parent' in 条目 else None)+' 深度='+str(条目['depth'] if 'depth' in 条目 else None)
                     else:
                         处=''
@@ -108,13 +87,13 @@ class 列举智能体插件:
                         行列表.append(str(条目['id'])+' [诊断: '+str(条目['reason'])+']'+处)
                 正文='\n'.join(行列表)
             return [{'type':'text','text':正文}]
-        def 执行列举(参数,执行元数据):
+        def 执行列举(参数:dict,执行元数据:工具执行)->list:
             '按作用域列举可续运行子体或后代树，并投影为面向模型的条目。参数与执行为 dict；父为智能体对象'
             if 执行元数据.智能体 is None:
                 raise 工具子智能体错误('list_agents 需要调用方智能体（exec.agent 未定义）','NO_AGENT')
             父智能体=执行元数据.智能体
             请求=解析列举智能体请求(参数)
-            作用域=请求['scope']
+            作用域=请求.作用域
             信号=None#执行对象不带信号
             try:
                 if 作用域=='children':
@@ -136,7 +115,7 @@ class 列举智能体插件:
             return 结果
 
         #登记 list_agents。descendants 才带父和深度
-        上下文.tools.登记(定义工具({
+        上下文.tools.登记(工具定义工具.定义工具({
             'name':'list_agents',
             'description':(
                 '按持久 id 和标签列出你可续跑的后台子智能体。用它回忆你启动了哪些，'

@@ -1,5 +1,11 @@
 'im_ 系列工具的执行体工厂：读、历史、成员、读图、读文件、发送、回复'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from .异常 import 即时通讯错误
+if 仅类型检查:
+    from .协议 import 即时通讯配置
+    from .工具 import 工具宿主
 from .工具共用 import (
     调用方,归属聊天,允许线程集,线程判定,机器人自身标识,解析消息,视图,发送视图,
     花名册,操作标识,错误值,
@@ -9,9 +15,9 @@ __all__=[
     '执行读取之','执行历史之','执行成员之','执行读图之','执行读文件之','执行发送之','执行回复之',
 ]
 
-def 执行读取之(宿主):
+def 执行读取之(宿主:工具宿主)->可调用:
     'im_read 的执行体工厂'
-    def 执行(参数,执行上下文):
+    def 执行(参数:dict,执行上下文:object)->dict:
         '读一条消息'
         try:
             记录=调用方(宿主,执行上下文)
@@ -23,19 +29,19 @@ def 执行读取之(宿主):
             return 错误值(错误)
     return 执行
 
-def 执行历史之(宿主,配置):
+def 执行历史之(宿主:工具宿主,配置:即时通讯配置)->可调用:
     'im_history 的执行体工厂'
-    def 执行(参数,执行上下文):
+    def 执行(参数:dict,执行上下文:object)->dict:
         '读一页消息'
         try:
             记录=调用方(宿主,执行上下文)
             聊天=归属聊天(宿主,记录,参数.get('chat'))
             保留=线程判定(宿主,记录,聊天)
-            上限=配置['tools']['maxHistoryItems']
+            上限=配置.工具.最大历史项
             条数=上限 if 参数.get('limit') is None else 参数['limit']
             条数=max(1,min(条数,上限))
             if 参数.get('after') is None:
-                消息列表=宿主.历史.之前(聊天,2**53 if 参数.get('before') is None else 参数['before'],条数,保留)
+                消息列表=宿主.历史.之前(聊天,float('inf') if 参数.get('before') is None else 参数['before'],条数,保留)
             else:
                 消息列表=宿主.历史.之后(聊天,参数['after'],条数,保留)
             自身标识=机器人自身标识(宿主,聊天)
@@ -44,9 +50,9 @@ def 执行历史之(宿主,配置):
             return 错误值(错误)
     return 执行
 
-def 执行成员之(宿主,配置):
+def 执行成员之(宿主:工具宿主,配置:即时通讯配置)->可调用:
     'im_members 的执行体工厂'
-    def 执行(参数,执行上下文):
+    def 执行(参数:dict,执行上下文:object)->dict:
         '翻页列出成员'
         try:
             记录=调用方(宿主,执行上下文)
@@ -56,9 +62,9 @@ def 执行成员之(宿主,配置):
             return 错误值(错误)
     return 执行
 
-def 执行读图之(宿主):
+def 执行读图之(宿主:工具宿主)->可调用:
     'im_read_image 的执行体工厂'
-    def 执行(参数,执行上下文):
+    def 执行(参数:dict,执行上下文:object)->dict:
         '按媒体标识读图'
         try:
             记录=调用方(宿主,执行上下文)
@@ -74,10 +80,10 @@ def 执行读图之(宿主):
             return 错误值(错误)
     return 执行
 
-def 执行读文件之(宿主):
+def 执行读文件之(宿主:工具宿主)->可调用:
     'im_read_file 的执行体工厂'
 
-    def 执行(参数,执行上下文):
+    def 执行(参数:dict,执行上下文:object)->dict:
         '按媒体标识取文件'
         try:
             记录=调用方(宿主,执行上下文)
@@ -103,9 +109,9 @@ def 执行读文件之(宿主):
             return 错误值(错误)
     return 执行
 
-def 执行发送之(宿主):
+def 执行发送之(宿主:工具宿主)->可调用:
     'im_send 的执行体工厂'
-    def 执行(参数,执行上下文):
+    def 执行(参数:dict,执行上下文:object)->dict:
         '发一条 markdown 消息'
         try:
             记录=调用方(宿主,执行上下文)
@@ -122,9 +128,9 @@ def 执行发送之(宿主):
             return 错误值(错误)
     return 执行
 
-def 执行回复之(宿主):
+def 执行回复之(宿主:工具宿主)->可调用:
     'im_reply 的执行体工厂'
-    def 执行(参数,执行上下文):
+    def 执行(参数:dict,执行上下文:object)->dict:
         '引用一条消息作答'
         try:
             记录=调用方(宿主,执行上下文)

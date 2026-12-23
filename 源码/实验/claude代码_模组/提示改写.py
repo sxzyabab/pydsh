@@ -1,6 +1,8 @@
 '提示改写与钩子输入输出之间的值工具'
+from __future__ import annotations
 import json
-from .值 import 消息,记录,编码json,是有限数
+from ...基础设施.通用工具 import 是否有限数
+from .值 import 消息,记录,编码json
 
 __all__=[
     '人的消息','换内容','改写提示文本','附上上下文','收下提示提交','折助手',
@@ -9,14 +11,14 @@ __all__=[
 
 缺席=object()#区分「键不在」和 None
 
-def 断言正数(字段,数值):
+def 断言正数(字段:str,数值:object):
     '时限必须是正的毫秒，列数和行数必须是正数'
-    if not 是有限数(数值) or 数值<=0:
+    if not 是否有限数(数值) or 数值<=0:
         if str(字段).endswith('Ms'):
             raise ValueError('claude-code-mods：'+字段+'必须是正的毫秒数')
         raise ValueError('claude-code-mods：'+字段+'必须是正数')
 
-def 块文本(块们):
+def 块文本(块们:list|tuple)->str:
     '把内容块里的文本接起来'
     段=[]
     for 内容块 in 块们:
@@ -24,7 +26,7 @@ def 块文本(块们):
             段.append(内容块['text'] if isinstance(内容块.get('text'),str) else '')
     return ''.join(段)
 
-def 人的消息(已认领):
+def 人的消息(已认领:list|tuple)->list:
     '一批领取里，人自己打的那些。注入的上下文不算提示'
     结果=[]
     for 消息 in 已认领:
@@ -33,13 +35,13 @@ def 人的消息(已认领):
             结果.append(消息)
     return 结果
 
-def 换内容(消息,内容):
+def 换内容(消息:dict,内容:list)->dict:
     '复制一条消息并换掉内容块，不改原来那条'
     下一份=dict(消息)
     下一份['content']=内容
     return 下一份
 
-def 改写提示文本(提示,文本):
+def 改写提示文本(提示:list,文本:str)->list:
     '用一段新文本换掉人的消息里的文本块。第一块文本承接它，其余文本块去掉，非文本块留在原处。一段文本都没有时，接到第一条消息后面'
     放置={'已放':False}#写在闭包里，后面的消息能看见已经放过
     改过=[]
@@ -65,7 +67,7 @@ def 改写提示文本(提示,文本):
     首内容.append({'type':'text','text':文本})
     return [换内容(首,首内容)]+改过[1:]
 
-def 附上上下文(提示,上下文块):
+def 附上上下文(提示:list,上下文块:list)->list:
     '钩子附上的上下文，按原样接在人的最后一条消息后面'
     if len(提示)==0:
         return list(提示)
@@ -74,7 +76,7 @@ def 附上上下文(提示,上下文块):
     末内容=list(末['content'] if isinstance(末.get('content'),(list,tuple)) else [])
     return list(提示[:-1])+[换内容(末,末内容+块们)]
 
-def 收下提示提交(结果,原文):
+def 收下提示提交(结果:object,原文:str)->dict:
     '只留下模组可以设的字段，并且各自符合声明的类型'
     if isinstance(结果,dict) and isinstance(结果.get('drop'),str):
         return {'drop':结果['drop']}
@@ -89,7 +91,7 @@ def 收下提示提交(结果,原文):
         出来['context']=上下文块
     return 出来
 
-def 折助手(回合记录,数据):
+def 折助手(回合记录:dict,数据:object):
     '把一条已提交的助手消息折进这一回合的回答和用量'
     消息体=数据.get('message') if isinstance(数据,dict) else None
     内容=消息体.get('content') if isinstance(消息体,dict) else []
@@ -117,24 +119,24 @@ def 折助手(回合记录,数据):
     用量['model']=模型#以最后一条为准
     回合记录['usage']=用量
 
-def 紧凑(值):
+def 紧凑(值:object)->str:
     '对照用的 JSON。两边用同一种写法，才能看出钩子有没有改参数'
     return json.dumps(值,ensure_ascii=False,separators=(',',':'))
 
-def json值(值):
+def json值(值:object)->object|None:
     '能无损带走的 JSON。带不走则 None'
     文本=编码json(值)
     if not isinstance(文本,str):
         return None
     return json.loads(文本)
 
-def 读取键(对象,键):
+def 读取键(对象:object,键:str)->object:
     '键不在时返回缺席，不把 None 当成没给'
     if isinstance(对象,dict) and 键 in 对象:
         return 对象[键]
     return 缺席
 
-def 严格同(甲,乙):
+def 严格同(甲:object,乙:object)->bool:
     '对齐 ===：字符串按值，对象按身份，缺席只和缺席相同'
     if 甲 is 乙:
         return True
@@ -148,7 +150,7 @@ def 严格同(甲,乙):
         return type(甲) is type(乙) and 甲==乙
     return False
 
-def 模组代答(文本,码,呈现=None):
+def 模组代答(文本:object,码:str,呈现:object=None)->dict:
     '用模组的文本代替工具自己的结果，形状是失败'
     if 呈现 is None:
         呈现=文本 if isinstance(文本,str) else ''

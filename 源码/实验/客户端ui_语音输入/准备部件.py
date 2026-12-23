@@ -1,4 +1,6 @@
 '准备界面的画面部件：度量、进度、失败说明、披露行与步骤行'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import dd,div,dt,li,p,progress,small,span
 from pywebbridge.元素.SVG import svg
 from ...客户端.ui_基础界面组件 import 按钮所有样式
@@ -14,7 +16,7 @@ __all__=[
 所有样式=(*语音输入所有样式,*按钮所有样式,*状态点所有样式)#本包加两颗原语的样式
 
 
-def 读取字段(对象,字段名,默认=None):
+def 读取字段(对象:object,字段名:str,默认:object=None)->object:
     '字典用键，对象用同名属性'
     if 对象 is None:
         return 默认
@@ -23,7 +25,7 @@ def 读取字段(对象,字段名,默认=None):
     return getattr(对象,字段名,默认)
 
 
-def 套入(模板,占位表):
+def 套入(模板:str,占位表:dict)->str:
     '把花括号占位换成具体文字'
     句=模板
     for 占位名 in 占位表:
@@ -31,7 +33,7 @@ def 套入(模板,占位表):
     return 句
 
 
-def 步骤句(种类,名称):
+def 步骤句(种类:object,名称:object)->str:
     '准备步骤的中文名'
     if 种类=='check':
         return '检查本地资源'
@@ -48,14 +50,14 @@ def 步骤句(种类,名称):
 
 class 度量小字(small):
     '一档灰色的度量小字。下载来源、错误码与下载源助文共用'
-    def __init__(自身,文本):
+    def __init__(自身,文本:str):
         '样式固定在元素里，调用处只给文字'
         super().__init__({'class':'metric','data-dsh-css':样式模块},文本)
 
 
 class 度量读数(span):
     '会被读屏念出来的度量读数。步骤行与收起行共用'
-    def __init__(自身,文本):
+    def __init__(自身,文本:str):
         'role 是给读屏的，样式与度量小字同源'
         super().__init__({
             'class':'metric',
@@ -66,7 +68,7 @@ class 度量读数(span):
 
 class 识别错误段(p):
     '一行语音识别失败。保存失败与传输失败共用'
-    def __init__(自身,消息):
+    def __init__(自身,消息:str):
         '句子骨架在元素里，只有消息不同'
         super().__init__({'role':'alert'},套入(
             '语音识别失败：{message}',{'message':消息}))
@@ -74,17 +76,17 @@ class 识别错误段(p):
 
 class 估算行(div):
     '估算表里的一行'
-    def __init__(自身,标题名,句子):
+    def __init__(自身,标题名:str,句子:str):
         '名与值'
         super().__init__({},dt({},标题名),dd({},句子))
 
 
 class 下载进度(progress):
     '已知总大小时画出进度条。不显示时由调用方决定不挂'
-    def __init__(自身,准备状态):
+    def __init__(自身,准备状态:object):
         '已完成与总量写成这一轮根的属性'
-        已完成=读取字段(准备状态,'completedBytes')
-        总计=读取字段(准备状态,'totalBytes')
+        已完成=准备状态.已完成字节
+        总计=准备状态.总字节
         属性={
             'class':'progress',
             'data-dsh-css':样式模块,
@@ -99,35 +101,35 @@ class 下载进度(progress):
 
 class 准备失败(div):
     '下载失败时写出原因、建议、来源和错误码'
-    def __init__(自身,准备状态):
+    def __init__(自身,准备状态:object):
         '没有下载分类时只显示准备失败'
-        失败=读取字段(准备状态,'download')
+        失败=准备状态.下载
         if 失败 is None:
             super().__init__({
                 'class':'preparationError',
                 'data-dsh-css':样式模块,
                 'role':'alert',
             },套入('准备失败：{message}',{
-                'message':读取字段(准备状态,'message') or '',
+                'message':准备状态.消息 or '',
             }))
             return
         #有下载分类时写原因、建议、来源，有错误码再补一行
-        原因=读取字段(失败,'reason')
+        原因=失败.原因
         子节点=[
             p({
                 'class':'preparationError',
                 'data-dsh-css':样式模块,
             },自身.下载句(
                 原因,
-                读取字段(失败,'resource'),
-                读取字段(失败,'status'),
+                失败.资源,
+                失败.状态码,
             )),
             p({},自身.建议句(原因)),
             度量小字(套入('下载来源：{source}',{
-                'source':读取字段(失败,'source') or '',
+                'source':失败.来源 or '',
             })),
         ]
-        错误码=读取字段(失败,'code')
+        错误码=失败.错误码
         if 错误码:
             子节点.append(度量小字(套入('错误码：{code}',{'code':错误码})))
         super().__init__({
@@ -136,7 +138,7 @@ class 准备失败(div):
             'role':'alert',
         },*子节点)
 
-    def 下载句(自身,原因,资源,状态码):
+    def 下载句(自身,原因:object,资源:object,状态码:object)->str:
         '按失败原因取中文表里的下载句'
         失败占位={
             'resource':'' if 资源 is None else 资源,
@@ -161,7 +163,7 @@ class 准备失败(div):
                 '无法保存 {resource}：磁盘空间不足或没有写入权限。',失败占位)
         return 套入('准备 {resource} 失败。',失败占位)
 
-    def 建议句(自身,原因):
+    def 建议句(自身,原因:object)->str:
         '按失败原因取中文表里的建议'
         if 原因=='network':
             return ('请检查运行 DSH 的机器能否访问下载来源及其模型下载服务；'
@@ -185,7 +187,7 @@ class 准备失败(div):
 
 class 准备披露(div):
     '准备步骤的展开行。整行可点，收起时不把图标换成箭头'
-    def __init__(自身,打开,可展,标题,图标,收起列,步骤体,切换):
+    def __init__(自身,打开:bool,可展:bool,标题:object,图标:object,收起列:object,步骤体:object,切换:可调用):
         '展开时标题前是上箭头，收起时是状态点'
         自身.切换=切换
         前子=[]
@@ -258,7 +260,7 @@ class 准备披露(div):
             'min-width':'0',
         })
 
-    def 按键(自身,事件):
+    def 按键(自身,事件:object):
         '回车或空格也切换'
         按键名=读取字段(事件,'key')
         if 按键名!='Enter' and 按键名!=' ':
@@ -270,12 +272,11 @@ class 准备披露(div):
 
 class 步骤行(li):
     '一条准备步骤。进行中的那一步带度量和进度条'
-    def __init__(自身,步骤项,名称,度量,准备状态,阶段):
+    def __init__(自身,步骤项:object,名称:object,度量:str,准备状态:object,阶段:object):
         '按状态给点色与中文状态名'
-        状态=读取字段(步骤项,'status')
-        步种类='' if 读取字段(步骤项,'kind') is None else str(
-            读取字段(步骤项,'kind'))
-        步名=步骤句(读取字段(步骤项,'kind'),名称)
+        状态=步骤项.状态
+        步种类=str(步骤项.种类)
+        步名=步骤句(步骤项.种类,名称)
         if 状态=='complete':
             点态='done'
             状态名='已完成'
@@ -296,10 +297,10 @@ class 步骤行(li):
         if 状态=='running':#正在这一步
             进度子=[度量读数(度量)]
             if (阶段=='downloading' and
-                    读取字段(准备状态,'totalBytes') is not None):
+                    准备状态.总字节 is not None):
                 进度子.append(下载进度(准备状态))
             if 阶段=='downloading':#显示资源名
-                资源值=读取字段(准备状态,'resource')
+                资源值=准备状态.资源
                 进度子.append(small(
                     {},'' if 资源值 is None else str(资源值)))
             身子.append(div({

@@ -1,3 +1,4 @@
+from __future__ import annotations
 import threading
 from threading import Thread as 线程
 from ..异常 import (
@@ -10,7 +11,7 @@ from .工作者 import 工作者入口
 from .模型 import 不支持特性表
 __all__=['解析excel']
 
-def 解析excel(字节,格式,上限,信号):
+def 解析excel(字节:bytes,格式:str,上限:dict,信号:object)->dict:
     '在一次性线程里解析，拷贝保留的预览缓冲'
     if len(字节)>上限['maxBytes']:
         raise 表格过大()
@@ -32,7 +33,7 @@ def 解析excel(字节,格式,上限,信号):
         raise 错误
     raise 表格打不开()
 
-def 有效预览(值):
+def 有效预览(值:object)->bool:
     '有工作表、非负缺结果，且特性都在已知表里'
     if not isinstance(值,dict) or 'sheets' not in 值 or 'missingResults' not in 值:
         return False

@@ -1,4 +1,5 @@
 '语音激活和识别不可用时共用的模态'
+from __future__ import annotations
 from pywebbridge.元素 import p,span#说明段与不占布局的壳
 from ...客户端.ui_基础界面组件 import 组件
 from ...客户端.ui_基础界面组件 import 按钮,按钮所有样式
@@ -14,7 +15,7 @@ class 语音输入安装对话框(组件):
     '把激活或麦克风点击导向已有的插件详情。从不启动准备或录音'
     __样式表__=所有样式
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '对话框由渲染器安放，这一层不占布局'
         子=[]
         坑=自身.取坑('模态')
@@ -22,7 +23,7 @@ class 语音输入安装对话框(组件):
             子.append(坑)
         return span({'style':'display:contents'},*子)
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '需要安装时用安装文案，否则说明尚未就绪'
         要安装=自身.属性.get('needsInstallation') is True
         if 要安装:#首次安装

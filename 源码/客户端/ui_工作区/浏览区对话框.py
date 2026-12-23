@@ -1,10 +1,16 @@
 '工作区改名与删除确认。挂在浮层槽上，一次只开一份对话框'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import div,input,span
 from ..ui_基础界面组件 import 模态
 from ..ui_基础界面组件 import 按钮
 from ..ui_基础界面组件 import 组件
 from .存储 import 工作区动作变了,工作区列表变了
 from .样式_浏览区 import 样式模块,所有样式
+if 仅类型检查:
+    from pywebbridge import JavaScript对象
+    from pywebbridge.元素 import 元素
 
 __all__=['工作区动作对话框']
 
@@ -15,7 +21,7 @@ class 工作区动作对话框(组件):
     __监听事件__=(工作区动作变了,工作区列表变了)
     必需份额=('存储','renameWorkspace','deleteWorkspace')
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '草稿、进行中、错误与已认过的请求都留在实例上'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -26,11 +32,11 @@ class 工作区动作对话框(组件):
         自身.已提交=None
         自身.冲突=False
 
-    def 请求(自身):
+    def 请求(自身)->dict|None:
         '当前请求。没有就是 None'
         return 自身.属性['存储'].读快照()
 
-    def 同步请求(自身):
+    def 同步请求(自身)->dict|None:
         '换了请求就重置草稿与进行中'
         请求=自身.请求()
         标识=None if 请求 is None else (请求['workspaceId'],请求['action'])
@@ -42,24 +48,24 @@ class 工作区动作对话框(组件):
             自身.草稿='' if 请求 is None else (请求.get('displayTitle') or '')
         return 请求
 
-    def 存储标题(自身,工作区号,缺省):
+    def 存储标题(自身,工作区号:object,缺省:str)->str:
         '注册表里的标题。没有就沿用界面上的名字'
-        for 项 in 自身.属性['工作区'].读列表().get('items') or []:
-            if 项['workspaceId']==工作区号:
-                return 项.get('title') or 缺省
+        for 项 in 自身.属性['工作区'].读列表().条目:
+            if 项.标识==工作区号:
+                return 项.标题 or 缺省
         return 缺省
 
-    def 重名(自身,剪):
+    def 重名(自身,剪:str)->bool:
         '除自己以外还有同名的工作区'
         请求=自身.请求()
         if 请求 is None or 剪=='':
             return False
-        for 项 in 自身.属性['工作区'].读列表().get('items') or []:
-            if 项['workspaceId']!=请求['workspaceId'] and 项.get('title')==剪:
+        for 项 in 自身.属性['工作区'].读列表().条目:
+            if 项.标识!=请求['workspaceId'] and 项.标题==剪:
                 return True
         return False
 
-    def 挡住(自身):
+    def 挡住(自身)->bool:
         '改名时草稿空、没改动或重名都挡住'
         请求=自身.请求()
         if 自身.正在 or 请求 is None:
@@ -124,7 +130,7 @@ class 工作区动作对话框(组件):
             ],
         })
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '对话框自己占满浮层，包裹不占布局'
         子=[]
         坑=自身.取坑('对话框')
@@ -132,18 +138,18 @@ class 工作区动作对话框(组件):
             子.append(坑)
         return span({'style':'display:contents'},*子)
 
-    def 聚焦(自身,事件):
+    def 聚焦(自身,事件:JavaScript对象):
         '选中全文'
         事件.target.select()
 
-    def 改草稿(自身,事件):
+    def 改草稿(自身,事件:JavaScript对象):
         '写草稿并重算冲突'
         自身.草稿=事件.target.value
         自身.错误=None
         自身.冲突=自身.重名(自身.草稿.strip())
         自身.刷新()
 
-    def 按键(自身,事件):
+    def 按键(自身,事件:JavaScript对象):
         '回车提交。输入法组合中的回车不算'
         if 事件.key=='Enter' and not 事件.isComposing:
             事件.preventDefault()
@@ -169,7 +175,7 @@ class 工作区动作对话框(组件):
             return
         自身.进行(自身.属性['deleteWorkspace'],请求['workspaceId'])
 
-    def 进行(自身,动作,*位置参数):
+    def 进行(自身,动作:可调用,*位置参数:object):
         '跑一次动作，成功就收起，失败把原因留在框里'
         自身.正在=True
         自身.错误=None

@@ -1,10 +1,19 @@
 '代码托管提供方注册表。同一变更请求的监视方共用一条轮询'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import threading
-import time
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+from ...基础设施.通用工具 import 当前毫秒
 from dataclasses import dataclass as 数据类
-from ...工具.线程调度 import 排期
+from ...工具.线程调度 import 线程调度器
 from ...依赖.cordis import 服务
 from ...工具.超时 import 定时器延迟上限毫秒
+from . import (
+    键,
+    调度,
+)
 from .键 import 变更请求键
 from .调度 import (
     下次轮询延迟,托管失败,托管要登录,托管过大,托管已变,托管找不到,
@@ -18,12 +27,15 @@ __all__=[
     '失败码','成失败字典','成结果','对外',
 ]
 
-默认间隔={
-    'activeIntervalMs':30000,
-    'idleIntervalMs':120000,
-    'maxBackoffMs':600000,
-    'fetchTimeoutMs':30000,
-}
+@数据类(frozen=True)
+class 轮询间隔:
+    '校验后的代码托管轮询间隔'
+    活跃间隔毫秒:int
+    空闲间隔毫秒:int
+    最大退避毫秒:int
+    抓取超时毫秒:int
+
+默认间隔=轮询间隔(30000,120000,600000,30000)
 
 @数据类(frozen=True)
 class 家族登记:
@@ -43,18 +55,33 @@ class 变更监视:
 
 class 代码托管插件(服务):
     '一个家族同时最多一次抓取，抓取把该家族已到期的变更请求打成一批'
-    def __init__(自身,上下文,配置=None):
+    def __init__(自身,上下文:上下文,配置:dict|None=None):
         '校验间隔后开始轮询。配置缺省项用默认间隔'
         super().__init__(上下文,'forge')
-        自身.配置=dict(默认间隔)
+        活跃=默认间隔.活跃间隔毫秒
+        空闲=默认间隔.空闲间隔毫秒
+        退避=默认间隔.最大退避毫秒
+        抓取=默认间隔.抓取超时毫秒
         if 配置 is not None:
-            自身.配置.update(配置)
-        for 字段名 in 默认间隔:
-            间隔值=自身.配置[字段名]
+            if 'activeIntervalMs' in 配置:
+                活跃=配置['activeIntervalMs']
+            if 'idleIntervalMs' in 配置:
+                空闲=配置['idleIntervalMs']
+            if 'maxBackoffMs' in 配置:
+                退避=配置['maxBackoffMs']
+            if 'fetchTimeoutMs' in 配置:
+                抓取=配置['fetchTimeoutMs']
+        for 字段名,间隔值 in (
+            ('activeIntervalMs',活跃),
+            ('idleIntervalMs',空闲),
+            ('maxBackoffMs',退避),
+            ('fetchTimeoutMs',抓取),
+        ):
             if isinstance(间隔值,bool) or not isinstance(间隔值,int) or 间隔值<=0 or 间隔值>定时器延迟上限毫秒:
                 raise RuntimeError(f'forge：{字段名} 必须是不大于 {定时器延迟上限毫秒} 的正整数')
-        if 自身.配置['maxBackoffMs']<自身.配置['activeIntervalMs']:
+        if 退避<活跃:
             raise RuntimeError('forge：maxBackoffMs 必须大于或等于 activeIntervalMs')
+        自身.配置=轮询间隔(活跃,空闲,退避,抓取)
         自身.锁=threading.RLock()
         自身.提供方表={}#家族名 → 家族登记
         自身.监视表={}#监视键 → 变更监视
@@ -72,9 +99,9 @@ class 代码托管插件(服务):
             return 拆
         上下文.副作用(装停止)
 
-    def 注册(自身,提供方):
+    def 注册(自身,提供方:dict)->object:
         '登记一个家族的提供方，返回拆除器'
-        def 装():
+        def 装()->可调用:
             '占住家族并立刻到期已有监视'
             家族=提供方['forge']
             with 自身.锁:
@@ -103,7 +130,7 @@ class 代码托管插件(服务):
             return 拆
         return 自身.上下文.副作用(装)
 
-    def 从远端找仓库(自身,网址):
+    def 从远端找仓库(自身,网址:object)->object|None:
         '第一个认领该 Git 远端的提供方返回仓库，否则 None'
         with 自身.锁:
             登记表=list(自身.提供方表.values())
@@ -113,7 +140,7 @@ class 代码托管插件(服务):
                 return 仓库
         return None
 
-    def 从网址找变更请求(自身,网址):
+    def 从网址找变更请求(自身,网址:object)->object|None:
         '第一个认领该网页的提供方返回引用，否则 None'
         with 自身.锁:
             登记表=list(自身.提供方表.values())
@@ -123,53 +150,53 @@ class 代码托管插件(服务):
                 return 引用
         return None
 
-    def 变更请求网址(自身,引用):
+    def 变更请求网址(自身,引用:dict)->object:
         '已登记家族的规范网页'
         return 自身._提供方(引用)['changeRequestUrl'](引用)
 
-    def 按头查找(自身,仓库,分支,信号):
+    def 按头查找(自身,仓库:dict,分支:object,信号:object)->object:
         '打开的、头为该分支的变更请求。排除默认分支与 fork'
         登记=自身._登记(仓库['forge'])
         return 自身._调用(登记,信号,lambda 提供方,操作信号:提供方['findByHead'](仓库,分支,操作信号))
 
-    def 就绪(自身,仓库,信号):
+    def 就绪(自身,仓库:dict,信号:object)->object:
         '当前凭据能否到达该宿主'
         登记=自身._登记(仓库['forge'])
         return 自身._调用(登记,信号,lambda 提供方,操作信号:提供方['readiness'](仓库['host'],操作信号))
 
-    def 标为可评审(自身,引用,信号):
+    def 标为可评审(自身,引用:dict,信号:object)->object:
         '草稿改为可评审。若正在监视则马上再抓一次'
         登记=自身._登记(引用['repository']['forge'])
         失败=自身._调用(登记,信号,lambda 提供方,操作信号:提供方['markReady'](引用,操作信号))
         自身.刷新(引用)
         return 失败
 
-    def 合并(自身,引用,请求,信号):
+    def 合并(自身,引用:dict,请求:object,信号:object)->object:
         '头仍是请求里的提交时合并。若正在监视则马上再抓一次'
         登记=自身._登记(引用['repository']['forge'])
         失败=自身._调用(登记,信号,lambda 提供方,操作信号:提供方['merge'](引用,请求,操作信号))
         自身.刷新(引用)
         return 失败
 
-    def 抓取检查(自身,引用,信号):
+    def 抓取检查(自身,引用:dict,信号:object)->object:
         '按需读完整检查。提供方没有该方法时返回不可用'
         登记=自身._登记(引用['repository']['forge'])
-        def 动作(提供方,当前信号):
+        def 动作(提供方:dict,当前信号:object)->object:
             方法=提供方.get('fetchChecks')
             if 方法 is None:
                 return 托管不可用('此提供方不支持完整的检查读取')
             return 方法(引用,当前信号)
         return 自身._调用(登记,None,动作)
 
-    def 差异(自身,引用,信号):
+    def 差异(自身,引用:dict,信号:object)->object:
         '宿主算出的统一差异，路径带 a/ 与 b/ 前缀'
         登记=自身._登记(引用['repository']['forge'])
         return 自身._调用(登记,信号,lambda 提供方,操作信号:提供方['diff'](引用,操作信号))
 
-    def 提交评审(自身,引用,请求,信号):
+    def 提交评审(自身,引用:dict,请求:object,信号:object)->object:
         '发表评论或完成评审。不支持时返回 unsupported'
         登记=自身._登记(引用['repository']['forge'])
-        def 动作(提供方,当前信号):
+        def 动作(提供方:dict,当前信号:object)->object:
             方法=提供方.get('submitReview')
             if 方法 is None:
                 return 成结果(托管不支持('此提供方不支持提交评审'))
@@ -178,19 +205,19 @@ class 代码托管插件(服务):
         自身.刷新(引用)
         return 结果
 
-    def 文件文本(自身,引用,提交,路径,信号):
+    def 文件文本(自身,引用:dict,提交:object,路径:object,信号:object)->object:
         '读取该仓库某次提交上的文件文本'
         登记=自身._登记(引用['repository']['forge'])
         return 自身._调用(登记,信号,lambda 提供方,操作信号:提供方['fileText'](引用,提交,路径,操作信号))
 
-    def 文件网址(自身,引用,提交,路径):
+    def 文件网址(自身,引用:dict,提交:object,路径:object)->object:
         '该文件在该提交上的网页'
         return 自身._提供方(引用)['fileUrl'](引用,提交,路径)
 
-    def 监视(自身,引用,监听):
+    def 监视(自身,引用:dict,监听:可调用)->object:
         '第一个监视方立刻开始轮询。返回停止这一次监视的可调用对象'
         监视键=变更请求键(引用)
-        def 装():
+        def 装()->可调用:
             '加入监听。最后一个离开时停止这条监视'
             with 自身.锁:
                 监视=自身.监视表.get(监视键)
@@ -210,7 +237,7 @@ class 代码托管插件(服务):
             return 拆
         return 自身.上下文.副作用(装)
 
-    def 刷新(自身,引用):
+    def 刷新(自身,引用:dict):
         '正在监视时立刻到期。已经在抓的，这一轮结束后再抓一次'
         监视键=变更请求键(引用)
         with 自身.锁:
@@ -220,7 +247,7 @@ class 代码托管插件(服务):
             object.__setattr__(监视,'到期毫秒',自身._现在())#冻结记录按身份认这一条监视
         自身.安排()
 
-    def 获取最新(自身,引用):
+    def 获取最新(自身,引用:dict)->object|None:
         '最近一次轮询结果。还没有结果或没有监视时为 None'
         with 自身.锁:
             监视=自身.监视表.get(变更请求键(引用))
@@ -228,23 +255,23 @@ class 代码托管插件(服务):
                 return None
             return 监视.最新
 
-    def _提供方(自身,引用):
+    def _提供方(自身,引用:dict)->dict:
         return 自身._登记(引用['repository']['forge']).提供方
 
-    def _登记(自身,家族):
+    def _登记(自身,家族:object)->家族登记:
         with 自身.锁:
             登记=自身.提供方表.get(家族)
         if 登记 is None:
             raise RuntimeError('forge: '+自身._缺失(家族).消息)
         return 登记
 
-    def _缺失(自身,家族):
+    def _缺失(自身,家族:object)->托管不可用:
         return 托管不可用(f'没有为 "{家族}" 登记提供方')
 
-    def _现在(自身):
-        return int(time.time()*1000)
+    def _现在(自身)->int:
+        return 当前毫秒()
 
-    def _调用(自身,登记,信号,动作):
+    def _调用(自身,登记:家族登记,信号:object,动作:可调用)->object:
         '提供方调用期间记在在途集合里'
         登记.在途.add(threading.get_ident())
         try:
@@ -253,7 +280,7 @@ class 代码托管插件(服务):
         finally:
             登记.在途.discard(threading.get_ident())
 
-    def _通知提供方变化(自身,家族):
+    def _通知提供方变化(自身,家族:object):
         try:
             自身.上下文.parallel('forge/providers-changed',家族)
         except Exception as 错误:
@@ -288,7 +315,7 @@ class 代码托管插件(服务):
             旧槽[0]()
         if 槽 is None:
             return
-        取消=排期(延迟毫秒,自身._到点)
+        取消=线程调度器.排期(延迟毫秒,自身._到点)
         with 自身.锁:
             if 自身.定时器 is 槽:
                 槽[0]=取消
@@ -318,7 +345,7 @@ class 代码托管插件(服务):
             threading.Thread(target=自身._抓取,args=(家族,监视批),daemon=True).start()
         自身.安排()
 
-    def _抓取(自身,家族,监视批):
+    def _抓取(自身,家族:object,监视批:list):
         '抓一个家族的一批。失败记成不可用，不把异常抛出定时器'
         #取出提供方并抓这一批；异常收成不可用
         失败=None
@@ -358,7 +385,7 @@ class 代码托管插件(服务):
             自身._结算(监视,一项,刷新时刻)
         自身.安排()
 
-    def _结算(自身,监视,结果,刷新时刻):
+    def _结算(自身,监视:变更监视,结果:object,刷新时刻:object):
         '写入最新结果，并按节奏计算下一次到期'
         取到=自身._现在()
         if isinstance(结果,托管失败):

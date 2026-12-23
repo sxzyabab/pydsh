@@ -1,37 +1,30 @@
 '输入框上方的目标条。加载、没有目标和已完成都不画'
+from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,span,text
 from ..ui_基础界面组件 import 内联编辑器
 from ..ui_基础界面组件 import (
     常规描边,
-    描边图标,
-    图标关闭描边常规,
-    图标勾描边常规,
+    描边图标工具,
+    描边图标集,
 )
 from ..ui_基础界面组件 import 组件
+from .异常 import 目标错误
+from .槽位 import 目标条注入面
 from .样式_目标条 import 样式模块,所有样式
 
 __all__=[
-    '目标坞','目标规格','目标条动作','读目标规格','动作区','所有样式',
+    '目标坞','目标规格','动作区','所有样式',
+    '目标阶段','活跃阶段','暂停阶段','受阻阶段','完成阶段',
+    '目标武装','已武装','已解除','目标激活边',
+    '目标变更结局','目标变更成功','目标变更失败','变更进度',
 ]
 
 #组件订阅的事实名。发布方分别是投影集合与这一会话的目标激活源
 目标投影变了='session/projections-invalidated'#投影集合广播
 目标激活变了='goal/activation'#目标激活源广播
 
-
-class 动作区(div):
-    '目标条右侧的动作槽。查看态与编辑态各一个'
-    def __init__(自身,*子):
-        super().__init__({'class':'actions','data-dsh-css':样式模块},*子)
-
-阶段标题={#查看态的阶段标题
-    'active':'进行中的目标',#进行中
-    'paused':'已暂停的目标',#已暂停
-    'blocked':'受阻的目标',#受阻
-}#阶段结束
-未武装标题='待继续的目标'#进行中但进程内还没武装
 编辑路径=[#编辑图标
     {'d':'M8.85596 2.69971H4.19971C3.37141 2.69971 2.69992 3.37146 2.69971 4.19971V11.8003C2.69992 12.6285 3.37141 13.3003 4.19971 13.3003H11.8003C12.6283 13.2999 13.3001 12.6283 13.3003 11.8003V7.89893H14.3003V11.8003C14.3001 13.1806 13.1806 14.2999 11.8003 14.3003H4.19971C2.81913 14.3003 1.69992 13.1808 1.69971 11.8003V4.19971C1.69992 2.81918 2.81913 1.69971 4.19971 1.69971H8.85596V2.69971Z','fill':'currentColor'},
     'M7.7849 8.23878L13.888 2.13574',
@@ -59,84 +52,257 @@ class 动作区(div):
     'M9.55054 6.98926V11.1238',
 ]#垃圾桶结束
 
+################################ 目标阶段 ################################
 
 @数据类(frozen=True)
-class 目标条动作:
-    '四个变更回调。都返回带 ok 与可选 error 的结果字典'
-    编辑:可调用
-    暂停:可调用
-    恢复:可调用
-    清除:可调用
+class 目标阶段:
+    '目标条的阶段。变体各自记线上阶段名与条上的标题'
 
+    @classmethod
+    def 从线上(类,值:str)->目标阶段:
+        '把目标视图里的阶段名收成变体；未知阶段直接失败'
+        if 值=='active':
+            return 活跃阶段()
+        if 值=='paused':
+            return 暂停阶段()
+        if 值=='blocked':
+            return 受阻阶段()
+        if 值=='complete':
+            return 完成阶段()
+        raise 目标错误(f'目标条：不认识的目标阶段 "{值}"')
+
+
+@数据类(frozen=True)
+class 活跃阶段(目标阶段):
+    '目标正在接受续跑轮次'
+    线上值='active'
+    标题文='进行中的目标'
+    待继续标题文='待继续的目标'
+
+
+@数据类(frozen=True)
+class 暂停阶段(目标阶段):
+    '目标被暂停，不再自动续跑'
+    线上值='paused'
+    标题文='已暂停的目标'
+
+
+@数据类(frozen=True)
+class 受阻阶段(目标阶段):
+    '目标被标记受阻，带一条阻塞说明'
+    线上值='blocked'
+    标题文='受阻的目标'
+
+
+@数据类(frozen=True)
+class 完成阶段(目标阶段):
+    '目标已经完成。这一条不画'
+    线上值='complete'
+
+################################ 目标武装 ################################
+
+@数据类(frozen=True)
+class 目标武装:
+    '进程内续跑武装。读不到时用 None 表示还不知道'
+
+    @classmethod
+    def 从线上(类,值:str)->目标武装:
+        '把激活边的线上值收成变体；未知值直接失败'
+        if 值=='armed':
+            return 已武装()
+        if 值=='disarmed':
+            return 已解除()
+        raise 目标错误(f'目标条：不认识的激活状态 "{值}"')
+
+
+@数据类(frozen=True)
+class 已武装(目标武装):
+    '允许本进程自动续跑这个目标'
+    线上值='armed'
+
+
+@数据类(frozen=True)
+class 已解除(目标武装):
+    '不允许自动续跑这个目标'
+    线上值='disarmed'
+
+################################ 激活边与变更结局 ################################
+
+@数据类(frozen=True)
+class 目标激活边:
+    '进程内激活快照。标识与修订对准当前目标时，武装才是这一轮的'
+    标识:str|None=None
+    修订:int|None=None
+    武装:目标武装|None=None
+
+    @classmethod
+    def 空(类)->目标激活边:
+        '还没有读到任何激活边'
+        return 类()
+
+    def 对准(自身,标识:object,修订:object)->bool:
+        '这条边是不是当前目标那一条'
+        return 自身.标识==标识 and 自身.修订==修订
+
+
+@数据类(frozen=True)
+class 目标变更结局:
+    '一次目标变更的结局。条只关心成没成，失败时再读码与说明'
+
+
+@数据类(frozen=True)
+class 目标变更成功(目标变更结局):
+    '变更已经生效'
+
+
+@数据类(frozen=True)
+class 目标变更失败(目标变更结局):
+    '变更被拒绝或没做成。码缺席时只有说明'
+    码:str|None
+    说明:str
+
+    def 失败句(自身)->str:
+        '条上显示的一句。码写在说明后的括号里'
+        return 自身.说明+' ('+str(自身.码)+')'
+
+################################ 目标规格 ################################
 
 @数据类(frozen=True)
 class 目标规格:
-    '条这一轮要读的目标字段。渲染只读这里，不再碰份额'
+    '条这一轮要读的目标字段。渲染只读这里，不再碰注入面'
     标识:str
     陈述:str
-    阶段:str
-    激活:str|None
+    阶段:目标阶段
+    武装:目标武装|None
     阻塞说明:str|None
-    动作:目标条动作
+
+    @classmethod
+    def 从注入面(类,注入面:目标条注入面)->目标规格|None:
+        '''把目标坞的注入面收成一份规格。
+
+        投影缺席或为 None、goal.phase 为 complete 时返回 None，这一条不画。
+        投影一定有 goal；goal 的 id、objective、phase、revision 也一定有，
+        缺席就抛 KeyError，不去猜默认值。
+        blockedReason 只在受阻时出现，它的 message 是条的悬停说明。
+        activation 只认同一 id 与 revision 的激活边；不匹配、边里还没有
+        activation 或读法给出空边时是 None，表示还不知道武装状态。
+        '''
+        投影=注入面.目标投影.取快照()
+        if 投影 == None:
+            return None
+        目标=投影['goal']
+        阶段=目标阶段.从线上(目标['phase'])
+        if isinstance(阶段,完成阶段):
+            return None
+        边=注入面.目标激活.读快照()
+        武装=None
+        if 边.对准(目标['id'],目标['revision']):
+            武装=边.武装
+        阻塞说明=None
+        if 'blockedReason' in 目标 and 目标['blockedReason'] is not None:
+            阻塞说明=目标['blockedReason']['message']
+        return 类(
+            标识=目标['id'],
+            陈述=目标['objective'],
+            阶段=阶段,
+            武装=武装,
+            阻塞说明=阻塞说明,
+        )
+
+    def 阶段文(自身)->str:
+        '进行中按武装分两句话，其余按阶段自己的标题'
+        if isinstance(自身.阶段,活跃阶段) and isinstance(自身.武装,已解除):
+            return 活跃阶段.待继续标题文
+        return 自身.阶段.标题文
+
+    def 是否可暂停(自身)->bool:
+        '活跃且进程内已武装才给暂停键'
+        return isinstance(自身.阶段,活跃阶段) and isinstance(自身.武装,已武装)
+
+    def 是否可恢复(自身)->bool:
+        '暂停的，或活跃但进程内还没武装的，给恢复键'
+        if isinstance(自身.阶段,暂停阶段):
+            return True
+        return isinstance(自身.阶段,活跃阶段) and isinstance(自身.武装,已解除)
+
+################################ 变更进度 ################################
+
+class 变更进度:
+    '一次目标变更的进行状态。同一时刻只接受一个变更，按钮按它禁用'
+    def __init__(自身):
+        '空闲，没有失败句'
+        自身.进行中=False
+        自身.失败句=None
+
+    def 试开始(自身)->bool:
+        '开始一次变更。上一次还没结算就交回 False'
+        if 自身.进行中 is True:
+            return False
+        自身.进行中=True
+        自身.失败句=None
+        return True
+
+    def 结束(自身):
+        '这一次变更的调用已经返回'
+        自身.进行中=False
+
+    def 记下失败句(自身,失败:目标变更失败):
+        '把失败的说明与码拼成一句带到条上'
+        自身.失败句=失败.失败句()
+
+    def 重置失败句(自身):
+        '换目标时清掉上一句'
+        自身.失败句=None
+
+################################ 目标条 ################################
+
+class 动作区(div):
+    '目标条右侧的动作槽。查看态与编辑态各一个'
+    def __init__(自身,*子:object):
+        super().__init__({'class':'actions','data-dsh-css':样式模块},*子)
 
 
-def 读目标规格(属性):
-    '''把目标坞的注入面收成一份规格。
-    投影缺席或为 None、goal.phase 为 complete 时返回 None，这一条不画。
-    投影一定有 goal；goal 的 id、objective、phase、revision 也一定有，
-    缺席就抛 KeyError，不去猜默认值。
-    blockedReason 只在受阻时出现，它的 message 是条的悬停说明。
-    activation 只认同一 id 与 revision 的激活边；不匹配、边里还没有
-    activation 或读法给出空边时是 None，表示还不知道武装状态。
-    onEdit、onPause、onResume、onClear 缺席时抛 KeyError，注入面必须给全。
-    '''
-    投影=属性['目标投影'].取快照()
-    if 投影 == None:
-        return None
-    目标=投影['goal']
-    if 目标['phase']=='complete':
-        return None
-    标识=目标['id']
-    修订=目标['revision']
-    边=属性['目标激活'].读快照()
-    if ('id' in 边 and 'revision' in 边
-        and 边['id']==标识 and 边['revision']==修订):
-        激活=边.get('activation')
-    else:
-        激活=None
-    阻塞说明=None
-    if 'blockedReason' in 目标 and 目标['blockedReason'] is not None:
-        阻塞说明=目标['blockedReason']['message']
-    动作=目标条动作(
-        编辑=属性['onEdit'],
-        暂停=属性['onPause'],
-        恢复=属性['onResume'],
-        清除=属性['onClear'],
-    )
-    return 目标规格(标识=标识,陈述=目标['objective'],阶段=目标['phase'],
-        激活=激活,阻塞说明=阻塞说明,动作=动作)
+class 目标查看条(div):
+    '目标条的查看态：字形、阶段、陈述与动作'
+
+    def __init__(自身,阻塞说明:str|None,子节点:list):
+        super().__init__({'class':'bar','data-dsh-css':样式模块,
+            'title':阻塞说明},*子节点)
+
+
+class 目标编辑条(div):
+    '目标条的编辑态：编辑器、错误与保存取消'
+
+    def __init__(自身,子节点:list):
+        super().__init__({'class':'bar editBar','data-dsh-css':样式模块},*子节点)
+
+
+class 目标错误句(span):
+    '失败句放在动作前，屏幕阅读器当警告'
+
+    def __init__(自身,失败句:str):
+        super().__init__({'class':'error','data-dsh-css':样式模块,
+            'role':'alert'},text(失败句))
 
 
 class 目标坞(组件):
-    '读 goal 投影，并把进程内武装叠到目标条上。整条状态的输入都来自份额'
+    '读 goal 投影，并把进程内武装叠到目标条上。整条状态的输入都来自注入面'
     __样式表__=所有样式
-    必需份额=('目标投影','目标激活',
-        'onEdit','onPause','onResume','onClear')
+    必需份额=('目标投影','目标激活','onEdit','onPause','onResume','onClear')
     __监听事件__=(目标投影变了,目标激活变了)#目标投影或激活快照一变就刷新
 
-    def __init__(自身,属性):
-        '本地只有编辑态。目标身份与份规每轮在渲染里算'
+    def __init__(自身,属性:dict):
+        '本地只有编辑态。目标身份与规格每轮在渲染里算'
         super().__init__(属性)
+        自身.注入面=目标条注入面.从属性(属性)
         自身.规格=None
         自身.编辑中=False#看或改
         自身.草稿=''#编辑草稿
-        自身.待定=False#正在变更
-        自身.待定锁=False#同一次变更里挡住连点
-        自身.动作错误=None#失败句
+        自身.进度=变更进度()
         自身.已清标识=None#本地已清除的目标
         自身.已见标识=None#用来发现目标身份变化
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '目标条。没有目标时根不占布局；刚在本地清除时整条藏起'
         if 自身.规格 is None:
             return span({'style':'display:contents'})
@@ -144,7 +310,7 @@ class 目标坞(组件):
         return div({
             'class':'dock',
             'data-dsh-css':样式模块,
-            'hidden':自身.隐藏(),
+            'hidden':'true' if 自身.是否本地已清除() else None,
         },条)
 
     def 同步目标身份(自身):
@@ -154,16 +320,17 @@ class 目标坞(组件):
         自身.已见标识=自身.规格.标识
         自身.编辑中=False
         自身.草稿=''
-        自身.动作错误=None
+        自身.进度.重置失败句()
         自身.已清标识=None
 
-    def 隐藏(自身):
+    def 是否本地已清除(自身)->bool:
         '刚在本地清除的目标不再画条，等投影自己跟上来'
         return 自身.规格.标识==自身.已清标识
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '先读这一轮的规格与目标身份，编辑态才声明编辑器'
-        自身.规格=读目标规格(自身.属性)
+        自身.注入面=目标条注入面.从属性(自身.属性)
+        自身.规格=目标规格.从注入面(自身.注入面)
         if 自身.规格 is None:
             return ()
         自身.同步目标身份()
@@ -177,58 +344,45 @@ class 目标坞(组件):
             '取消':自身.取消编辑,
         }),)
 
-    def 计算查看(自身):
+    def 计算查看(自身)->object:
         '字形、阶段、陈述，错误在动作前，动作最后'
         规格=自身.规格
         子=[
             span({'class':'goalGlyph','data-dsh-css':样式模块},
                 自身.画图标(目标路径)),
             span({'class':'label','data-dsh-css':样式模块},
-                text(自身.阶段文())),
+                text(规格.阶段文())),
             span({'class':'objective','data-dsh-css':样式模块},
                 text(规格.陈述)),
         ]
-        if 自身.动作错误 is not None:
-            子.append(目标错误句(自身.动作错误))
+        if 自身.进度.失败句 is not None:
+            子.append(目标错误句(自身.进度.失败句))
         子.append(动作区(*自身.计算动作键()))
         return 目标查看条(规格.阻塞说明,子)
 
-    def 计算编辑(自身):
+    def 计算编辑(自身)->object:
         '编辑器、错误句和保存取消，编辑器排在动作前'
-        待定=自身.待定 is True
+        待定=自身.进度.进行中 is True
         子=[自身.取坑('编辑器')]
-        if 自身.动作错误 is not None:
-            子.append(目标错误句(自身.动作错误))
+        if 自身.进度.失败句 is not None:
+            子.append(目标错误句(自身.进度.失败句))
         子.append(动作区(
             自身.图标按钮('保存目标',自身.保存编辑,
-                图标勾描边常规({'size':14}),待定 or 自身.草稿.strip()==''),
+                描边图标集.勾描边({'size':14}),待定 or 自身.草稿.strip()==''),
             自身.图标按钮('取消编辑',自身.取消编辑,
-                图标关闭描边常规({'size':14}),待定),
+                描边图标集.关闭描边({'size':14}),待定),
         ))
         return 目标编辑条(子)
 
-    def 阶段文(自身):
-        '进行中按武装分两句话，其余按阶段'
-        规格=自身.规格
-        if 规格.阶段=='active':
-            if 规格.激活=='disarmed':
-                return 未武装标题
-            return 阶段标题['active']
-        return 阶段标题[规格.阶段]
-
-    def 计算动作键(自身):
+    def 计算动作键(自身)->list:
         '暂停、恢复、编辑、清除按当前阶段与武装给'
         规格=自身.规格
-        待定=自身.待定 is True
-        暂停态=规格.阶段=='active' and 规格.激活=='armed'
-        恢复态=规格.阶段=='paused'
-        if 规格.阶段=='active' and 规格.激活=='disarmed':
-            恢复态=True
+        待定=自身.进度.进行中 is True
         钮列=[]
-        if 暂停态:
+        if 规格.是否可暂停():
             钮列.append(自身.图标按钮('暂停目标',自身.点击_暂停按钮,
                 自身.画图标(暂停路径),待定))
-        if 恢复态:
+        if 规格.是否可恢复():
             钮列.append(自身.图标按钮('恢复目标',自身.点击_恢复按钮,
                 自身.画图标(播放路径),待定))
         钮列.append(自身.图标按钮('编辑目标',自身.点击_编辑按钮,
@@ -237,109 +391,75 @@ class 目标坞(组件):
             自身.画图标(垃圾桶路径),待定))
         return 钮列
 
-    def 图标按钮(自身,标签,点下,图标节点,禁用):
+    def 图标按钮(自身,标签:str,点下:可调用,图标节点:object,禁用:bool)->object:
         '图标按钮。禁用每轮按当前状态写进属性'
-        属性={
+        return button({
             'type':'button',
             'class':'iconBtn',
             'data-dsh-css':样式模块,
             'aria-label':标签,
             'title':标签,
+            'disabled':'true' if 禁用 else None,
             '被点击时':点下,
-        }
-        if 禁用:
-            属性['disabled']=True
-        return button(属性,图标节点)
+        },图标节点)
 
-    def 画图标(自身,路径列表):
+    @staticmethod
+    def 画图标(路径列表:list)->object:
         '按上游常规描边画 14 像素'
-        return 描边图标({'size':14},'0 0 16 16',路径列表,14,常规描边)
+        return 描边图标工具.描边图标({'size':14},'0 0 16 16',路径列表,14,常规描边)
 
-
-class 目标查看条(div):
-    '目标条的查看态：字形、阶段、陈述与动作'
-
-    def __init__(自身,阻塞说明,子节点):
-        属性={'class':'bar','data-dsh-css':样式模块}
-        if 阻塞说明 is not None:
-            属性['title']=阻塞说明
-        super().__init__(属性,*子节点)
-
-
-class 目标编辑条(div):
-    '目标条的编辑态：编辑器、错误与保存取消'
-
-    def __init__(自身,子节点):
-        super().__init__({'class':'bar editBar','data-dsh-css':样式模块},*子节点)
-
-
-class 目标错误句(span):
-    '失败句放在动作前，屏幕阅读器当警告'
-
-    def __init__(自身,动作错误):
-        super().__init__({'class':'error','data-dsh-css':样式模块,
-            'role':'alert'},text(动作错误))
-
-    def 点击_暂停按钮(自身,事件=None):
+    def 点击_暂停按钮(自身,事件:object=None):
         '暂停当前目标'
-        自身.执行动作(自身.规格.动作.暂停)
+        自身.执行动作(自身.注入面.暂停)
 
-    def 点击_恢复按钮(自身,事件=None):
+    def 点击_恢复按钮(自身,事件:object=None):
         '恢复当前目标'
-        自身.执行动作(自身.规格.动作.恢复)
+        自身.执行动作(自身.注入面.恢复)
 
-    def 点击_编辑按钮(自身,事件=None):
+    def 点击_编辑按钮(自身,事件:object=None):
         '草稿取当前陈述并进入编辑'
         自身.草稿=自身.规格.陈述
         自身.编辑中=True
         自身.刷新()
 
-    def 点击_清除按钮(自身,事件=None):
+    def 点击_清除按钮(自身,事件:object=None):
         '清除成功后按这个身份藏起条'
         标识=自身.规格.标识
-        结果=自身.执行动作(自身.规格.动作.清除)
-        if 结果 is not None and 结果['ok'] is True:
+        结局=自身.执行动作(自身.注入面.清除)
+        if isinstance(结局,目标变更成功):
             自身.已清标识=标识
             自身.刷新()
 
-    def 执行动作(自身,动作):
+    def 执行动作(自身,动作:可调用,*参数:object)->目标变更结局|None:
         '同一时刻只接受一个变更。失败句带到条上'
-        if 自身.待定锁 is True:
+        if 自身.进度.试开始() is False:
             return None
-        自身.待定锁=True
-        自身.待定=True
-        自身.动作错误=None
         自身.刷新()
         try:
-            结果=动作()
+            结局=动作(*参数)
         finally:
-            自身.待定锁=False
-            自身.待定=False
-        if 结果['ok'] is not True:
-            失败=结果['error']
-            自身.动作错误=str(失败['message'])+' ('+str(失败['code'])+')'
+            自身.进度.结束()
+        if isinstance(结局,目标变更失败):
+            自身.进度.记下失败句(结局)
         自身.刷新()
-        return 结果
+        return 结局
 
-    def 保存编辑(自身,事件=None):
+    def 保存编辑(自身,事件:object=None):
         '空草稿不提交。成功后回到查看'
         修剪=自身.草稿.strip()
         if 修剪=='':
             return
-        def 提交():
-            '把修剪后的陈述交给编辑回调'
-            return 自身.规格.动作.编辑(修剪)
-        结果=自身.执行动作(提交)
-        if 结果 is not None and 结果['ok'] is True:
+        结局=自身.执行动作(自身.注入面.编辑,修剪)
+        if isinstance(结局,目标变更成功):
             自身.编辑中=False
             自身.刷新()
 
-    def 取消编辑(自身,事件=None):
+    def 取消编辑(自身,事件:object=None):
         '退出编辑，不提交'
         自身.编辑中=False
         自身.刷新()
 
-    def 改草稿(自身,草稿文本):
+    def 改草稿(自身,草稿文本:str):
         '记下草稿。只在空与非空之间跨过时重建，免得每敲一个字就把编辑框换掉'
         原为空=自身.草稿.strip()==''
         自身.草稿=草稿文本

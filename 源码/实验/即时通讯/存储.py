@@ -1,6 +1,12 @@
 '按聊天单调递增序号的消息存储、保留期清扫，以及 ctx.im.history 的读取面'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import threading
-from ...基础设施.通用工具 import 当前毫秒
+from ...基础设施.通用工具 import 当前毫秒,重载运算符
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from .协议 import 即时通讯配置
 from .异常 import 即时通讯持久化错误,即时通讯容量
 from .状态 import 消息域声明,读取聊天值
 from .协议 import 消息键之
@@ -10,12 +16,12 @@ __all__=['消息存储','最近保留条数']
 最近保留条数=100
 
 
-def 按序号(消息):
+def 按序号(消息:dict)->int:
     '按每聊天序号排序'
     return 消息['seq']
 
 
-def 派发次序(状态):
+def 派发次序(状态:dict)->tuple:
     '派发顺序：先按聊天键，再按聊天内序号'
     return (状态['message']['chat']['key'],状态['message']['seq'])
 
@@ -23,7 +29,7 @@ def 派发次序(状态):
 class 消息存储:
     '耐久消息存储：同一把锁里先查后写，读打内存镜像'
 
-    def __init__(自身,上下文,配置):
+    def __init__(自身,上下文:上下文,配置:即时通讯配置):
         自身.上下文=上下文
         自身.配置=配置
         自身.锁=threading.RLock()
@@ -39,11 +45,11 @@ class 消息存储:
         '打开 im_messages 域，把已存聊天、事件与消息装进内存镜像'
         域=自身.上下文.storageDomain.open(消息域声明)
         自身.域=域
-        for 键,聊天 in 域.table('chats').entries():
+        for 键,聊天 in 域.chats.entries():
             自身.聊天表[键]=聊天
-        for 键,事件 in 域.table('events').entries():
+        for 键,事件 in 域.events.entries():
             自身.事件表[键]=事件
-        for 键,记录 in 域.table('messages').entries():
+        for 键,记录 in 域.messages.entries():
             自身.记录表[键]=记录
             自身.索引别名(记录['message'])
             聊天键值=记录['message']['chat']['key']
@@ -68,7 +74,7 @@ class 消息存储:
         if 域 is not None:
             域.close()
 
-    def 触碰聊天(自身,聊天):
+    def 触碰聊天(自身,聊天:dict):
         '登记或刷新一个聊天的身份（来源按第一条准入规则）；没变就不重写'
         with 自身.锁:
             if 自身.是当前聊天(聊天):
@@ -82,10 +88,10 @@ class 消息存储:
                 'seq':0 if 已知 is None else 已知['seq'],
                 'updatedAt':当前毫秒(),
             }
-            自身.域.table('chats')[聊天['key']]=记录
+            自身.域.chats[聊天['key']]=记录
             自身.聊天表[聊天['key']]=记录
 
-    def 聊天(自身,键):
+    def 聊天(自身,键:str)->dict|None:
         '一个已准入聊天的留存身份；从未准入过的聊天是 None'
         with 自身.锁:
             记录=自身.聊天表.get(键)
@@ -93,7 +99,7 @@ class 消息存储:
             return None
         return 读取聊天值(记录)
 
-    def 存入(自身,草稿,派发):
+    def 存入(自身,草稿:dict,派发:str)->dict:
         '存一条消息，分配该聊天的下一个 seq；同一个键幂等。派发是 pending 或 none'
         #同一个键已在就交回；none 被要求 pending 时才提升
         with 自身.锁:
@@ -102,7 +108,7 @@ class 消息存储:
                 if 派发=='pending' and 已知['dispatch']=='none' and 已知['message']['via']!='self':
                     提升=dict(已知)
                     提升['dispatch']='pending'
-                    自身.域.table('messages')[草稿['key']]=提升
+                    自身.域.messages[草稿['key']]=提升
                     自身.记录表[草稿['key']]=提升
                 return 已知['message']
             #新消息：腾出位置并分配下一个 seq
@@ -121,10 +127,10 @@ class 消息存储:
                 'updatedAt':存入时刻,
             }
             #计数器先写：中途崩只留空洞，绝不重复
-            自身.域.table('chats')[聊天记录['key']]=聊天记录
+            自身.域.chats[聊天记录['key']]=聊天记录
             自身.聊天表[聊天记录['key']]=聊天记录
             记录={'message':消息,'dispatch':派发,'storedAt':存入时刻}
-            自身.域.table('messages')[草稿['key']]=记录
+            自身.域.messages[草稿['key']]=记录
             自身.记录表[草稿['key']]=记录
             #别名和聊天列表指向刚写入的这条，锁外再广播
             自身.索引别名(消息)
@@ -135,20 +141,20 @@ class 消息存储:
         自身.上下文.广播('im/stored',消息)
         return 消息
 
-    def 结算(自身,键,结果):
+    def 结算(自身,键:str,结果:object):
         '记下一次消息瀑布的结局（恰好一次的对账）'
         with 自身.锁:
             记录=自身.记录表.get(键)
             if 记录 is None:
                 raise 即时通讯持久化错误(f'即时通讯消息 {键} 已经不在存储里')
             下一条={'message':记录['message'],'dispatch':'done','outcome':结果,'storedAt':记录['storedAt']}
-            自身.域.table('messages')[键]=下一条
+            自身.域.messages[键]=下一条
             自身.记录表[键]=下一条
             自身.最近结果.append({'key':键,'outcome':结果,'at':当前毫秒()})
             if len(自身.最近结果)>最近保留条数:
                 del 自身.最近结果[0:len(自身.最近结果)-最近保留条数]
 
-    def 待派发(自身):
+    def 待派发(自身)->list:
         '仍在等派发的入站消息，按（聊天, seq）升序'
         with 自身.锁:
             状态列表=[]
@@ -158,37 +164,37 @@ class 消息存储:
             状态列表.sort(key=派发次序)
             return 状态列表
 
-    def 状态(自身,键):
+    def 状态(自身,键:str)->dict|None:
         '一条已存消息的派发状态'
         with 自身.锁:
             return 自身.记录表.get(键)
 
-    def 最近(自身,条数):
+    def 最近(自身,条数:int)->list:
         '最近的结局，供 status() 诊断；只留内存，永不落盘'
         with 自身.锁:
             return list(自身.最近结果[-条数:]) if 条数>0 else []
 
-    def 事件(自身,键):
+    def 事件(自身,键:str)->dict|None:
         '一条平台事件的去重记录；第一次投递之前是 None'
         with 自身.锁:
             return 自身.事件表.get(键)
 
-    def 记住事件(自身,键,事件):
+    def 记住事件(自身,键:str,事件:dict):
         '耐久记下一条平台事件；入站只在它落定之后回执'
         with 自身.锁:
-            自身.域.table('events')[键]=事件
+            自身.域.events[键]=事件
             自身.事件表[键]=事件
 
-    def 清扫(自身,此刻):
+    def 清扫(自身,此刻:int|float):
         '过期超期保留的记录，pending 的永不过期'
         with 自身.锁:
-            截止=此刻-自身.配置['retentionMs']
+            截止=此刻-自身.配置.保留毫秒
             过期消息=[]
             for 记录 in 自身.记录表.values():
                 if 记录['dispatch']!='pending' and 记录['storedAt']<截止:
                     过期消息.append(记录['message'])
             if len(过期消息)>0:
-                表=自身.域.table('messages')
+                表=自身.域.messages
                 for 消息 in 过期消息:
                     表.pop(消息['key'])
                     自身.记录表.pop(消息['key'],None)
@@ -202,13 +208,13 @@ class 消息存储:
                 if 事件['receivedAt']<截止:
                     过期事件.append(键)
             if len(过期事件)>0:
-                表=自身.域.table('events')
+                表=自身.域.events
                 for 键 in 过期事件:
                     表.pop(键)
                 for 键 in 过期事件:
                     自身.事件表.pop(键,None)
 
-    def 之后(自身,聊天,序号,条数,保留=None):
+    def 之后(自身,聊天:str,序号:int|float,条数:int,保留:可调用|None=None)->list:
         'seq 大于给定位置的最多 条数 条消息，最旧的在前'
         with 自身.锁:
             消息列表=自身.聊天消息表.get(聊天)
@@ -225,7 +231,7 @@ class 消息存储:
                     break
             return 结果
 
-    def 之前(自身,聊天,序号,条数,保留=None):
+    def 之前(自身,聊天:str,序号:int|float,条数:int,保留:可调用|None=None)->list:
         'seq 小于给定位置的最多 条数 条消息，最旧的在前'
         with 自身.锁:
             消息列表=自身.聊天消息表.get(聊天)
@@ -242,7 +248,8 @@ class 消息存储:
                     break
             return 结果
 
-    def 获取(自身,键):
+    @重载运算符('[]')
+    def 获取(自身,键:str)->dict|None:
         '按规范键或已记录的别名（机器人|别名）取一条已存消息'
         with 自身.锁:
             记录=自身.记录表.get(键)
@@ -254,7 +261,7 @@ class 消息存储:
             记录=自身.记录表.get(规范)
             return None if 记录 is None else 记录['message']
 
-    def 最新(自身,聊天):
+    def 最新(自身,聊天:str)->dict|None:
         '一个聊天最新的一条消息'
         with 自身.锁:
             消息列表=自身.聊天消息表.get(聊天)
@@ -262,12 +269,12 @@ class 消息存储:
                 return None
             return 消息列表[-1]
 
-    def 淘汰(自身,聊天):
+    def 淘汰(自身,聊天:str):
         '丢掉该聊天最旧的已结算消息，直到再放一条也不超 maxRecords'
         消息列表=自身.聊天消息表.get(聊天)
         if 消息列表 is None:
             return
-        while len(消息列表)>=自身.配置['maxRecords']:
+        while len(消息列表)>=自身.配置.最大记录数:
             牺牲=None
             for 消息 in 消息列表:
                 记录=自身.记录表.get(消息['key'])
@@ -278,12 +285,12 @@ class 消息存储:
                 raise 即时通讯容量(
                     f'即时通讯聊天 {聊天} 的 {len(消息列表)} 条消息全在等派发；先处理掉待办，或者调大 maxRecords',
                     永久=True)
-            自身.域.table('messages').pop(牺牲['key'])
+            自身.域.messages.pop(牺牲['key'])
             自身.记录表.pop(牺牲['key'],None)
             自身.摘别名(牺牲)
             消息列表.remove(牺牲)
 
-    def 索引别名(自身,消息):
+    def 索引别名(自身,消息:dict):
         '同一条消息的平台别名也指向规范键'
         别名=消息.get('aliases')
         if 别名 is None:
@@ -291,7 +298,7 @@ class 消息存储:
         for 项 in 别名:
             自身.别名表[消息键之(消息['chat']['bot'],项)]=消息['key']
 
-    def 摘别名(自身,消息):
+    def 摘别名(自身,消息:dict):
         '去掉一条消息登记的全部别名'
         别名=消息.get('aliases')
         if 别名 is None:
@@ -299,7 +306,7 @@ class 消息存储:
         for 项 in 别名:
             自身.别名表.pop(消息键之(消息['chat']['bot'],项),None)
 
-    def 是当前聊天(自身,聊天):
+    def 是当前聊天(自身,聊天:dict)->bool:
         '已存聊天记录是否已经描述了这份身份'
         已知=自身.聊天表.get(聊天['key'])
         if 已知 is None:
@@ -311,7 +318,7 @@ class 消息存储:
             and 已知['ref'].get('name')==聊天['ref'].get('name'))
 
 
-def 首个更后下标(消息列表,序号):
+def 首个更后下标(消息列表:list,序号:int|float)->int:
     '第一条 seq 大于给定位置的消息的下标（每聊天的消息表按 seq 升序且有界）'
     下标=0
     for 消息 in 消息列表:

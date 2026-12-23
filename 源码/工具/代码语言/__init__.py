@@ -1,4 +1,5 @@
 'Client 代码界面与 Host read 卡片共享的扩展名→语法高亮语言表'
+from __future__ import annotations
 __all__=[
     '代码高亮扩展名列表',
     '按路径解析语言',
@@ -149,7 +150,7 @@ for 语言,扩展名列表 in 语言扩展名表.items():
     'groovy':'groovy',
 }
 
-def 获取路径扩展名(路径):
+def 获取路径扩展名(路径:str)->str|None:
     '获取最后路径段最后一个点之后的小写扩展名；无点则返回 None'
     斜杠=max(路径.rfind('/'),路径.rfind('\\'))
     基名=路径[斜杠+1:]
@@ -158,14 +159,14 @@ def 获取路径扩展名(路径):
         return None
     return 基名[点位置+1:].lower()
 
-def 按路径解析语言(路径):
+def 按路径解析语言(路径:str)->str|None:
     '按文件名或路径解析规范化语法高亮语言 id；未识别返回 None'
     扩展名=获取路径扩展名(路径)
     if 扩展名 is None:
         return None
     return 扩展名到语言.get(扩展名)
 
-def 按路径解析读取语言提示(路径):
+def 按路径解析读取语言提示(路径:str)->str|None:
     'Host read 卡片持久化的短 lang；未识别返回 None'
     扩展名=获取路径扩展名(路径)
     if 扩展名 is None:

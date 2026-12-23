@@ -1,4 +1,5 @@
 '轨迹轮次：粘性头加正文'
+from __future__ import annotations
 from pywebbridge.元素 import div,section
 from ...ui_基础界面组件 import 组件
 from .轨迹轮次头 import 轨迹轮次头#粘性头
@@ -11,11 +12,11 @@ class 轨迹轮次(组件):
     '粘性头加正文'
     __样式表__=所有样式
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '粘性头只吃轮次号'
         return (('头',轨迹轮次头,{'turn':自身.属性.get('turn') or 1}),)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '头在上，正文在下'
         正文=[]
         for 子项 in 自身.属性.get('children') or []:

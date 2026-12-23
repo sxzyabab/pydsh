@@ -1,11 +1,12 @@
 '只接纳新名字的组合包，并且补丁只添加它自己的行。包根是真实目录，补丁行是 insert 里的一条，导出入口是运行时文件'
+from __future__ import annotations
 import os,json,stat,yaml
 
 __all__=['校验生成组合包']
 
 运行时拓展名=('.js','.mjs','.cjs')
 
-def 校验生成组合包(目录,名字):
+def 校验生成组合包(目录:str,名字:str):
     '安装进配置档之前检查模型写下的文件。不执行代码'
     #清单名、版本和 dsh.bundle.patch 必须对上
     清单路径=定位包内文件(目录,'package.json')
@@ -52,11 +53,11 @@ def 校验生成组合包(目录,名字):
                 raise ValueError(f'{补丁行["name"]} 的运行时入口必须是已构建的文件。')
     校验链接(os.path.realpath(目录),目录)
 
-def 判断是常规文件(路径):
+def 判断是常规文件(路径:str)->bool:
     '不跟随链接。链接本身不是已构建的文件'
     return stat.S_ISREG(os.lstat(路径).st_mode)
 
-def 查找导出入口(清单,说明符):
+def 查找导出入口(清单:dict,说明符:str)->str|None:
     'exports 把包说明符映射到的第一个文件。没有匹配时没有入口'
     try:
         名字=清单['name']
@@ -65,7 +66,7 @@ def 查找导出入口(清单,说明符):
     except Exception:
         return None
 
-def 解开导出(节点,相对,在根):
+def 解开导出(节点:object,相对:str,在根:bool)->str|None:
     '条件导出取 import、require、default、node 里的第一个字符串'
     if isinstance(节点,str):
         return 节点 if not 在根 or 相对=='.' else None
@@ -86,7 +87,7 @@ def 解开导出(节点,相对,在根):
         return None
     return None
 
-def 校验链接(包根,目录):
+def 校验链接(包根:str,目录:str):
     '相对链接在组合包被拷出工作区之后仍然要能工作'
     for 目录项 in os.scandir(目录):
         if 目录项.is_symlink():
@@ -97,7 +98,7 @@ def 校验链接(包根,目录):
         elif 目录项.is_dir(follow_symlinks=False):
             校验链接(包根,目录项.path)
 
-def 定位包内文件(目录,文件):
+def 定位包内文件(目录:str,文件:str)->str:
     '真实路径必须留在保留目录里'
     真实根目录=os.path.realpath(目录)
     路径=os.path.realpath(os.path.join(目录,文件))

@@ -1,27 +1,28 @@
 '索引源网址的校验；设置索引与每次读取共用'
+from __future__ import annotations
 import re
 from urllib.parse import urlparse
 from ..异常 import 插件市场错误
 
 __all__=['规范化索引网址']
 
-def 拒绝(理由,说明):
+def 拒绝(理由:str,说明:str):
     'plugin-market/invalid-index-url；说明原样上报'
     raise 插件市场错误(说明+' (plugin-market/invalid-index-url: '+理由+')')
 
-def 序列化网址(解析):
+def 序列化网址(解析:object)->str:
     '对齐 URL.href：小写主机、空路径补斜杠、默认端口省略'
     主机=解析.hostname.lower() if isinstance(解析.hostname,str) else ''
     if ':' in 主机:#IPv6
         主机='['+主机+']'
     端口=解析.port
     if 端口 is not None and not ((解析.scheme=='https' and 端口==443) or (解析.scheme=='http' and 端口==80)):
-        主机=主机+':'+str(端口)
+        主机=f'{主机}:{端口}'
     路径=解析.path if 解析.path else '/'
     查询='' if 解析.query=='' else '?'+解析.query
     return 解析.scheme+'://'+主机+路径+查询
 
-def 规范化索引网址(文本):
+def 规范化索引网址(文本:str)->str:
     '校验并收成规范形式。只接受不带凭据、不带片段的 http(s)'
     修剪=文本.strip()
     解析=urlparse(修剪)

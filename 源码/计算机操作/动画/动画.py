@@ -4,11 +4,17 @@
 构建链，native/bin 下不可能出现这个可执行文件，所以本插件在当前仓库里只会走
 「文件不存在就什么都不挂」那一条：计算机操作照常可用，只是没有边框和指针。
 本包不提供占位构建脚本。'''
+from __future__ import annotations
 import os,sys,threading
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.schemastery import 整数字段
-from ...工具.线程调度 import 启动线程,线程调度错误
+from ...工具.线程调度 import 线程调度器,线程调度错误
 from .动画师 import 动画师,动画师可执行路径,原生架构
 from .异常 import 动画错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话,会话事件 as 会话事件类
 __all__=['配置','动画插件']
 
 配置={
@@ -20,7 +26,7 @@ class 动画插件:
     依赖=['subprocess']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -35,7 +41,7 @@ class 动画插件:
             return
         宽限毫秒=配置值['timeoutMs']
 
-        def 报告(错误):
+        def 报告(错误:object):
             '动画师的失败不打断计算机操作，只进宿主日志'
             上下文.日志.警告(错误)
 
@@ -46,7 +52,7 @@ class 动画插件:
         队列锁=threading.Lock()
         工作线程在跑=[False]#只在这把队列锁里读写
 
-        def 收结果(错误):
+        def 收结果(错误:object):
             '不等答复的指令只关心有没有失败'
             if 错误 is not None:
                 报告(错误)
@@ -79,7 +85,7 @@ class 动画插件:
                 except 动画错误 as 错误:
                     报告(错误)#送不到只记日志，下一条指令会自己再试一次拉起
 
-        def 入队(消息):
+        def 入队(消息:dict):
             '排一条不等答复的指令'
             with 队列锁:
                 队列.append(消息)
@@ -88,14 +94,14 @@ class 动画插件:
             if 已有:
                 return
             try:
-                启动线程('D4',工作循环,'动画师指令')
+                线程调度器.启动线程('D4',工作循环,'动画师指令')
             except 线程调度错误 as 错误:
                 with 队列锁:
                     队列.clear()
                     工作线程在跑[0]=False
                 报告(错误)
 
-        def 补发配置(下一值):
+        def 补发配置(下一值:bool):
             '减速状态变了就同步给运行中的动画师；没在跑就留到它下次启动时补'
             with 减速锁:
                 if 下一值==减速[0]:
@@ -105,7 +111,7 @@ class 动画插件:
                 return
             入队({'method':'configure','reducedMotion':下一值})
 
-        def 挂偏好(偏好上下文):
+        def 挂偏好(偏好上下文:上下文):
             'CUA 提供动效偏好时才挂本插件的开关'
             # 外部约定：cuaAnimationPreference 由 dsh-cua 按当前 profile 提供。
             # blocked 是运行中可变的布尔单元格，读当前值必须走 get；
@@ -118,17 +124,17 @@ class 动画插件:
                 '开关变了就同步给运行中的动画师'
                 补发配置(偏好.blocked.get() is True)
 
-            def 挂开关():
+            def 挂开关()->可调用:
                 '声明本插件会显示操作动画'
                 return 偏好.register()
             偏好上下文.副作用(挂开关,'cua-animations.preference')
 
-            def 挂监听():
+            def 挂监听()->可调用:
                 '偏好变化回到这里'
                 return 偏好.onChange(跟随)
             偏好上下文.副作用(挂监听,'cua-animations.preferenceChange')
 
-            def 挂收尾():
+            def 挂收尾()->可调用:
                 '偏好被撤走时恢复成播放动画'
                 def 收尾():
                     补发配置(False)
@@ -137,7 +143,7 @@ class 动画插件:
             跟随()
         上下文.依赖启动(['cuaAnimationPreference'],挂偏好)
 
-        def 挂拆除():
+        def 挂拆除()->可调用:
             '插件拆除时停掉动画师并等它退出'
             def 拆除():
                 '释放自己把失败记进日志，不往外抛，否则会挡住这条纤程其余清理'
@@ -145,7 +151,7 @@ class 动画插件:
             return 拆除
         上下文.副作用(挂拆除,'cua-animations.animator')
 
-        def 准备(派发对象,载荷):
+        def 准备(派发对象:object,载荷:dict):
             '指针输入先演一遍再放行；按键与文本不画'
             输入=载荷.get('input')
             if 输入 is None:
@@ -170,7 +176,7 @@ class 动画插件:
             return None
         上下文.监听('cua/operation-prepare',准备)
 
-        def 落定(派发对象,载荷):
+        def 落定(派发对象:object,载荷:dict):
             '操作在原生侧落定后给窗口补一次收尾'
             # 外部约定：finished 与上游 Promise 同义，在这里是 concurrent.futures.Future；
             # 这次原生请求结束时一定兑现（成功、失败、取消都算），兑现值是含 windowId 的字典或 None。
@@ -178,7 +184,7 @@ class 动画插件:
             会话标识=载荷['sessionId']
             目标=载荷.get('target')
 
-            def 跟进(完成凭证):
+            def 跟进(完成凭证:object):
                 '凭证兑现时才跑，取结果不再阻塞'
                 结局=完成凭证.result()
                 窗口=None
@@ -192,19 +198,19 @@ class 动画插件:
             载荷['finished'].add_done_callback(跟进)
         上下文.监听('cua/operation-submit',落定)
 
-        def 清掉(所有者):
+        def 清掉(所有者:object):
             '撤掉一个会话留在边框和指针上的时间'
             if not 动画师实例.运行中:
                 return#没有进程就没有可撤的东西，也不必为它拉起一个
             入队({'method':'clear','owner':所有者})
 
-        def 会话事件(派发对象,会话,事件):
+        def 会话事件(派发对象:object,会话:会话,事件:会话事件类):
             '一轮结束时清掉这个会话的覆盖层'
-            if 事件['type']=='turn/end':
+            if 事件.类型=='turn/end':
                 清掉(会话.id)
         上下文.监听('session/event',会话事件)
 
-        def 智能体已拆除(派发对象,载荷):
+        def 智能体已拆除(派发对象:object,载荷:dict):
             '智能体离开登记表时清掉它名下的覆盖层'
             清掉(载荷['agent'].id)
         上下文.监听('agent/disposed',智能体已拆除)

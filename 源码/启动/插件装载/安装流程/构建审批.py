@@ -1,7 +1,8 @@
 '批准当前配置档工作区设置里 pnpm 待决的依赖脚本'
+from __future__ import annotations
 import os,re
 import yaml
-from ....工具.原子写入 import 原子写文件
+from ....工具.原子写入 import 原子替换工具
 from ..异常 import 装载失败,注册表错误
 
 __all__=['记下待决构建','批准构建']
@@ -9,7 +10,7 @@ __all__=['记下待决构建','批准构建']
 待决占位='set this to true or false'#pnpm 11 待决标量
 忽略构建=re.compile(r'\bIgnored build scripts: (.+)')#非交互运行点名跳过的脚本
 
-def 判定含锚点或别名(节点):
+def 判定含锚点或别名(节点:object)->bool:
     'allowBuilds 子树是否含 YAML 锚点或别名'
     if 节点 is None:
         return False
@@ -27,7 +28,7 @@ def 判定含锚点或别名(节点):
                 return True
     return False
 
-def 读取策略(目录):
+def 读取策略(目录:str)->dict:
     '读出 pnpm-workspace.yaml 的文档与待决包名；锚点/别名拒绝'
     #文件不在或 ENOENT 当成空映射，其它读错误照常抛
     路径=os.path.join(目录,'pnpm-workspace.yaml')
@@ -77,7 +78,7 @@ def 读取策略(目录):
                 待决.append(构建键)
     return {'document':文档,'pending':待决,'keys':允许构建键表,'path':路径}
 
-def 读取忽略构建包名(输出):
+def 读取忽略构建包名(输出:object)->list:
     '读出一次 pnpm 运行报告为被忽略的构建脚本包名；通配排除'
     匹配=忽略构建.search(输出 or '')
     if 匹配 is None:
@@ -89,7 +90,7 @@ def 读取忽略构建包名(输出):
             留下.append(包名)
     return 留下
 
-def 记下待决构建(目录,输出):
+def 记下待决构建(目录:str,输出:object)->list:
     '把失败运行报告为忽略的构建脚本记进策略，再列出全部待决名'
     策略=读取策略(目录)
     现有包名=set(策略['keys'])
@@ -102,10 +103,10 @@ def 记下待决构建(目录,输出):
     for 包名 in 新增:
         文档['allowBuilds'][包名]=待决占位
     写出=yaml.safe_dump(文档,allow_unicode=True,sort_keys=False)
-    原子写文件(策略['path'],写出,{'mode':0o600})
+    原子替换工具.原子写文件(策略['path'],写出,{'mode':0o600})
     return list(策略['pending'])+新增
 
-def 批准构建(目录,包名列表):
+def 批准构建(目录:str,包名列表:list):
     '持久化批准且不跑脚本；调用方持有配置档清单锁。名称须仍在待决列表'
     策略=读取策略(目录)
     待决=策略['pending']
@@ -120,4 +121,4 @@ def 批准构建(目录,包名列表):
     for 包名 in 包名列表:
         文档['allowBuilds'][包名]=True
     写出=yaml.safe_dump(文档,allow_unicode=True,sort_keys=False)
-    原子写文件(策略['path'],写出,{'mode':0o600})
+    原子替换工具.原子写文件(策略['path'],写出,{'mode':0o600})

@@ -1,4 +1,6 @@
 '网关工人用的文本帧 WebSocket 客户端'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import base64
 import hashlib
 import os
@@ -13,7 +15,7 @@ __all__=[]
 
 class 网关套接字:
     '文本帧的 WebSocket 客户端。握手不是 101 时记在握手状态上'
-    def __init__(自身,网址,请求头=None):
+    def __init__(自身,网址:str,请求头:dict|None=None):
         '连上并完成升级。失败时握手状态留着，套接字关掉'
         #先记下状态，再按网址连上
         自身.readyState=0
@@ -78,15 +80,15 @@ class 网关套接字:
         自身._线程=threading.Thread(target=自身._读循环,daemon=True)
         自身._线程.start()
 
-    def on(自身,事件,监听):
+    def on(自身,事件:str,监听:可调用):
         '记下一种事件的监听'
         自身._监听.setdefault(事件,[]).append(监听)
 
-    def _发出(自身,事件,*参数):
+    def _发出(自身,事件:str,*参数:object):
         for 监听 in list(自身._监听.get(事件,[])):
             监听(*参数)
 
-    def _读到头(自身):
+    def _读到头(自身)->str:
         缓冲=b''
         while b'\r\n\r\n' not in 缓冲:
             片段=自身._原始.recv(4096)
@@ -97,7 +99,7 @@ class 网关套接字:
                 break
         return 缓冲.decode('iso-8859-1')
 
-    def send(自身,文本):
+    def send(自身,文本:str|bytes):
         '发送一帧已编码文本'
         if 自身.readyState!=打开:
             return
@@ -109,7 +111,7 @@ class 网关套接字:
         if 自身.readyState==打开:
             自身._发送(0x9,b'')
 
-    def close(自身,关闭码=1000,原因=''):
+    def close(自身,关闭码:int=1000,原因:str=''):
         '发关闭帧并关掉'
         if 自身.readyState!=打开:
             return
@@ -129,7 +131,7 @@ class 网关套接字:
         except OSError:#已经关闭
             pass
 
-    def _发送(自身,操作码,载荷):
+    def _发送(自身,操作码:int,载荷:bytes):
         掩码=os.urandom(4)
         载荷长=len(载荷)
         帧头=bytes([0x80|操作码])
@@ -143,7 +145,7 @@ class 网关套接字:
         with 自身._锁:
             自身._原始.sendall(帧头+掩码+掩后载荷)
 
-    def _读恰(自身,长度):
+    def _读恰(自身,长度:int)->bytes:
         缓冲=b''
         while len(缓冲)<长度:
             片段=自身._原始.recv(长度-len(缓冲))

@@ -1,8 +1,10 @@
+from __future__ import annotations
 from .异常 import claude子体错误
+from ..子智能体 import 子智能体启动请求
 
 默认处置宽限毫秒=3000
 
-def 启动claude运行(请求,规格):
+def 启动claude运行(请求:子智能体启动请求,规格:dict):
     '驱动官方 Claude Agent SDK。Python 侧待 anthropic SDK 绑定'
     try:
         import anthropic

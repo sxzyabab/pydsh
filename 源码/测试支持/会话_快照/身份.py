@@ -1,3 +1,4 @@
+from __future__ import annotations
 import json,re
 from dataclasses import dataclass as 数据类
 
@@ -10,7 +11,7 @@ UUID片段模式=re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0
 文中消息模式=re.compile(r'\bas message ([0-9a-f-]{36})\b',re.I)
 匿名用户模式=re.compile(r'\bAnonymous user: ([0-9a-f-]{36})\b',re.I)
 
-def 是否记录(值):
+def 是否记录(值:object)->bool:
     '值是否为非数组对象'
     return isinstance(值,dict)
 
@@ -21,12 +22,12 @@ class 日志解析:
     记录:list
     有尾换行:bool
 
-def 解析日志(日志):
+def 解析日志(日志:str)->日志解析:
     '按行解析 JSONL'
     记录列表=[json.loads(行) for 行 in 日志.splitlines() if 行.strip()!='']
     return 日志解析(记录列表,日志.endswith('\n'))
 
-def 消息标识(值):
+def 消息标识(值:object)->str|None:
     '识别消息对象形态的 id'
     if not 是否记录(值):
         return None
@@ -40,16 +41,16 @@ def 消息标识(值):
         return None
     return 值['id']
 
-def 是脱敏候选(值):
+def 是脱敏候选(值:str)->bool:
     '字符串是否为脱敏候选'
     return bool(UUID片段模式.search(值) or 旧式令牌模式.match(值) or 规范令牌模式.match(值))
 
-def 脱敏会话快照标识(日志列表):
+def 脱敏会话快照标识(日志列表:list)->list:
     '替换易变不透明 id，同时跨父与其子日志保持相等关系'
     已解析=[解析日志(日志) for 日志 in 日志列表]
     令牌表={}
     种类计数={}
-    def 认领(值,种类,始终=False):
+    def 认领(值:object,种类:str,始终:bool=False):
         '为值分配类型化令牌'
         if not isinstance(值,str) or 值=='' or 值 in 令牌表:
             return
@@ -69,7 +70,7 @@ def 脱敏会话快照标识(日志列表):
         头=日志.记录[0] if 日志.记录 else None
         if 头 is not None and 头.get('type')=='session':
             认领(头.get('id'),'session',True)
-    def 收集(值,记录类型=None):
+    def 收集(值:object,记录类型:str|None=None):
         '递归收集身份字段'
         #字符串只认领散文里的消息 id 和匿名用户
         if isinstance(值,str):
@@ -107,7 +108,7 @@ def 脱敏会话快照标识(日志列表):
         for 记录 in 日志.记录:
             收集(记录,记录.get('type'))
     替换表=sorted(令牌表.items(),key=lambda 项:len(项[0]),reverse=True)#长优先替换
-    def 替换(值):
+    def 替换(值:object)->object:
         '递归应用令牌替换'
         if isinstance(值,str):
             if 值 in 令牌表:

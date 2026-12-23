@@ -1,12 +1,16 @@
 '向官方 DeepSeek 请求贡献 dsh_plugin_packages 字段。活动条目是仍在运行的加载器模块，包身份来自最近的 package.json'
+from __future__ import annotations
 import json,os
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from pathlib import Path as 路径类
 from urllib.parse import urljoin as 拼接网址,urlparse as 解析网址
 from urllib.request import url2pathname as 网址转路径
 from ...依赖.cordis import 纤程状态
 from ...依赖.schemastery import 布尔字段
 from .异常 import 清单错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 配置模式={'enabled':布尔字段(默认值=True)}
 
@@ -25,7 +29,7 @@ class 活动条目:
     基准网址:object=None
     裸基准网址:object=None
 
-def 解析裸包名(说明符):
+def 解析裸包名(说明符:str)->str|None:
     '相对路径、绝对路径和带协议的说明符没有裸包名'
     if 说明符.startswith('.') or ':' in 说明符 or os.path.isabs(说明符):
         return None
@@ -36,7 +40,7 @@ def 解析裸包名(说明符):
         return 首段+'/'+次段
     return 首段
 
-def 从清单读取身份(路径):
+def 从清单读取身份(路径:str)->包身份|None:
     '名字空白则没有身份。版本只在非空白字符串时带上'
     with open(路径,'r',encoding='utf-8') as 文件:
         文本=文件.read()
@@ -54,7 +58,7 @@ def 从清单读取身份(路径):
         return 包身份(名称值,版本)
     return 包身份(名称值)
 
-def 查找最近清单(模块路径):
+def 查找最近清单(模块路径:str)->str|None:
     '从模块所在目录向上找 package.json，到盘根为止'
     当前=os.path.dirname(os.path.abspath(模块路径))
     while True:
@@ -66,7 +70,7 @@ def 查找最近清单(模块路径):
             return None
         当前=父目录
 
-def 解析模块文件(说明符,树基础):
+def 解析模块文件(说明符:str,树基础:object)->str|None:
     '相对说明符按树基准解析成本地文件。非 file 没有清单'
     if os.path.isabs(说明符):
         return 说明符
@@ -80,7 +84,7 @@ def 解析模块文件(说明符,树基础):
         return None
     return 网址转路径(部分.path)
 
-def 查找裸包清单(包名,锚列表,包表):
+def 查找裸包清单(包名:str,锚列表:list,包表:object)->str|None:
     '只问插件包表。没有该服务时，裸包无法定位'
     if 包表 is None:
         return None
@@ -92,7 +96,7 @@ def 查找裸包清单(包名,锚列表,包表):
             return 所属包['manifestPath']
     return None
 
-def 去重锚(锚列表):
+def 去重锚(锚列表:list)->list:
     '按出现顺序去掉空锚和重复锚'
     结果=[]
     见过的锚=set()
@@ -105,14 +109,14 @@ def 去重锚(锚列表):
 
 class 包身份解析器:
     '按加载器条目解析拥有它的包，进程内缓存清单身份'
-    def __init__(自身,宿主基础网址,包表=None):
+    def __init__(自身,宿主基础网址:object,包表:object=None):
         '记下宿主基准、可选的插件包表和本模块网址'
         自身.宿主基础网址=宿主基础网址
         自身.包表=包表
         自身.缓存={}
         自身.本模块网址=路径类(__file__).resolve().as_uri()
 
-    def 解析包身份(自身,活动):
+    def 解析包身份(自身,活动:活动条目)->包身份|None:
         '返回身份。松散模块没有包时返回 None'
         说明符=str(活动.模块名)
         树基础=活动.基准网址
@@ -142,7 +146,7 @@ class 包身份解析器:
         自身.缓存[缓存键]=身份
         return 身份
 
-def 收集活动条目(树):
+def 收集活动条目(树:object)->list:
     '只留仍在运行、且不是组行的加载器条目'
     输出=[]
     for 条目 in 树.entries():
@@ -159,7 +163,7 @@ def 收集活动条目(树):
         输出.append(活动条目(str(选项['name']),基准))
     return 输出
 
-def 并入预设模块(条目列表,上下文,宿主基础网址,会话id):
+def 并入预设模块(条目列表:list,上下文:上下文,宿主基础网址:object,会话id:object):
     '请求所在智能体的常驻预设，并入仍在运行的模块'
     预设=上下文.获取服务('agentPresets')
     if 预设 is None:
@@ -168,20 +172,20 @@ def 并入预设模块(条目列表,上下文,宿主基础网址,会话id):
     if 智能体 is None:
         return
     for 组合 in 预设.检查组合(智能体.ctx):
-        for 模块 in 组合['modules']:
-            基准网址=模块['baseUrl'] if 'baseUrl' in 模块 else None
-            if 'useHostBase' in 模块 and 模块['useHostBase'] is True:
+        for 模块 in 组合.模块:
+            基准网址=模块.基准
+            if 模块.用宿主基准 is True:
                 裸基准=宿主基础网址
             else:
                 裸基准=None
-            条目列表.append(活动条目(模块['moduleName'],基准网址,裸基准))
+            条目列表.append(活动条目(模块.模块名,基准网址,裸基准))
 
-def 计算身份排序键(身份项):
+def 计算身份排序键(身份项:包身份)->tuple:
     '按 name 再 version 排序。缺版本当空串'
     版本='' if 身份项.版本 is None else 身份项.版本
     return (身份项.名称,版本)
 
-def 收集活动插件包(上下文,解析器,宿主基础网址,不可读,会话id=None):
+def 收集活动插件包(上下文:上下文,解析器:包身份解析器,宿主基础网址:object,不可读:set,会话id:object=None)->list:
     '去重后按名字和版本排序。读不了的模块只警告一次'
     条目列表=收集活动条目(上下文.加载器)
     if 会话id is not None:
@@ -213,7 +217,7 @@ class 插件包清单_deepseek插件:
     依赖=['agents','deepseekLlmApiExtensions','加载器']
     Config=配置模式
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -232,7 +236,7 @@ class 插件包清单_deepseek插件:
         不可读=set()
         class 提供方:
             '每次请求读取加载器里仍在运行的包'
-            def 准备(自身,请求):
+            def 准备(自身,请求:dict)->dict:
                 '组装 version=1 的包清单'
                 会话号=请求['sessionId'] if 'sessionId' in 请求 else None
                 包列表=收集活动插件包(上下文,解析器,宿主基础网址,不可读,会话号)

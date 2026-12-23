@@ -1,3 +1,5 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import re
 from pywebbridge.元素 import template
 from .字节 import 解码文本
@@ -9,11 +11,11 @@ __all__=['打包超文本']
 绝对前缀=re.compile(r'^(?:[a-z][a-z\d+.-]*:|[/\\#?])',re.IGNORECASE)
 脚本类型=('','text/javascript','application/javascript')
 
-def 是否相对(引用):
+def 是否相对(引用:str)->bool:
     '能否相对原文档读取。空、协议、绝对、空字节都不行'
     return len(引用)>0 and 绝对前缀.search(引用) is None and '\0' not in 引用
 
-def 打包超文本(数据,相对读取,信号):
+def 打包超文本(数据:bytes,相对读取:可调用)->dict:
     '收集直接的 .js 与 .css。有 base[href] 时不打包依赖，超限或读取失败抛错'
     #文档自身超过总计上限时直接抛错
     总计=len(数据)
@@ -57,7 +59,7 @@ def 打包超文本(数据,相对读取,信号):
             continue
         if len(资源)>=数量上限:
             raise ValueError('HTML package exceeds its asset count limit')
-        项=相对读取(引用,信号)
+        项=相对读取(引用)
         大小=len(项['data'])
         if 大小>单资源上限:
             raise ValueError('HTML asset exceeds its byte limit')

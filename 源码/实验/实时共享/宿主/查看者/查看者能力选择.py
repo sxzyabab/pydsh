@@ -1,4 +1,5 @@
 '用插件当前提供的端点核对所有者提交的选择。没有勾任何端点时，记录上就不写这个字段'
+from __future__ import annotations
 from ..线路json import 是记录
 __all__=['读查看者能力选择','能力不合法','插件不认识','端点未提供']
 
@@ -10,17 +11,17 @@ class 能力不合法(能力拒绝):
 
 class 插件不认识(能力拒绝):
     '这个插件没有提供查看者端点'
-    def __init__(自身,插件):
+    def __init__(自身,插件:str):
         自身.插件=插件
 
 class 端点未提供(能力拒绝):
     '勾选的端点不在该插件提供的集合里'
-    def __init__(自身,插件,种类,端点):
+    def __init__(自身,插件:str,种类:str,端点:str):
         自身.插件=插件
         自身.种类=种类
         自身.端点=端点
 
-def 读取端点名(候选):
+def 读取端点名(候选:object)->list|None:
     '非空字符串数组才收下'
     if not isinstance(候选,list):
         return None
@@ -31,7 +32,7 @@ def 读取端点名(候选):
         名字.append(端点)
     return 名字
 
-def 读查看者能力选择(提供,输入):
+def 读查看者能力选择(提供:list,输入:object)->object:
     '按提供顺序分组。整份提交都不暴露时，选择是 None'
     #不是列表就整份拒绝
     if not isinstance(输入,list):

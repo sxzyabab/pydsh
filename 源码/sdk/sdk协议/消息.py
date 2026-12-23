@@ -1,27 +1,28 @@
 'JSON-RPC 2.0 的消息构造与分类。带 id 和 method 是请求，只有 id 是响应，只有 method 是通知'
+from __future__ import annotations
 __all__=[
     '构造jsonrpc请求','构造jsonrpc通知','构造jsonrpc成功响应','构造jsonrpc错误响应','分类jsonrpc消息',
 ]#公开面结束
 
-def 构造jsonrpc请求(标识,方法,参数):
+def 构造jsonrpc请求(标识:object,方法:str,参数:object)->dict:
     '出站请求。params 始终写入，即使是空对象'
     return {'jsonrpc':'2.0','id':标识,'method':方法,'params':参数}#字段顺序与上游 request 一致
 
-def 构造jsonrpc通知(方法,参数=None):
+def 构造jsonrpc通知(方法:str,参数:object=None)->dict:
     '出站通知没有 id。参数为 None 表示调用方省略了 params，线上不出现该成员'
     if 参数 is None:
         return {'jsonrpc':'2.0','method':方法}
     return {'jsonrpc':'2.0','method':方法,'params':参数}#显式参数原样写入，包括空对象
 
-def 构造jsonrpc成功响应(标识,结果):
+def 构造jsonrpc成功响应(标识:object,结果:object)->dict:
     '成功响应。结果是 None 时仍写 result，线上为 null'
     return {'jsonrpc':'2.0','id':标识,'result':结果}
 
-def 构造jsonrpc错误响应(标识,码,消息):
+def 构造jsonrpc错误响应(标识:object,码:object,消息:str)->dict:
     '错误响应。码允许为 None，ACP 会把没有 code 的线路错误原样放进来'
     return {'jsonrpc':'2.0','id':标识,'error':{'code':码,'message':消息}}#不含 data
 
-def 分类jsonrpc消息(消息):
+def 分类jsonrpc消息(消息:object)->str:
     '按上游 handleLine 的次序分类。id 只认字符串和数字，布尔不算数字'
     if type(消息) is not dict:#不用 isinstance：数组、子类和标量都不是一条消息
         return '无效'

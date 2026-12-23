@@ -1,3 +1,4 @@
+from __future__ import annotations
 import json,os,sys
 from .配置 import 应用配置
 from .模型推断 import 创建转写器

@@ -1,6 +1,7 @@
 '发现：搜索一个插件索引，打开条目，确认后安装'
+from __future__ import annotations
 from pywebbridge.元素 import div,p,span,ul
-from ...ui_基础界面组件 import 图标刷新16,图标检索16
+from ...ui_基础界面组件 import 具名图标
 from ...ui_基础界面组件 import 按钮
 from ...ui_基础界面组件 import 胶囊所有样式 as 胶囊样式表
 from ...ui_基础界面组件 import 标签所有样式 as 标签样式表
@@ -28,7 +29,7 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
     )
     __监听事件__=(发现变了,详情变了)
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:object=None,**关键字参数:object):
         '只存注入面与刷新所需的状态'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -43,7 +44,7 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
         自身.文本定时=None
         自身.刷新锚名='--dsh-market-refresh'#锚名一次算定，钮与说明写同一个字符串
 
-    def 请求确认(自身,条目,版本):
+    def 请求确认(自身,条目:object,版本:object):
         '记下要确认的安装目标并重铺'
         自身.确认={'entry':条目,'version':版本}
         自身.刷新()
@@ -53,14 +54,14 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
         自身.确认=None
         自身.刷新()
 
-    def 确认标识(自身):
+    def 确认标识(自身)->str|None:
         '确认对话框的标识。换了条目或版本就换一份实例'
         if 自身.确认 is None:
             return None
         选择=自身.确认
         return '确认|'+str(选择['entry'].get('name'))+'|'+str(选择['version'].get('version'))
 
-    def 同步列表(自身):
+    def 同步列表(自身)->dict|None:
         '换索引时清掉查询文字、开着的菜单与打开的条目'
         列表=自身.当前列表()
         网址=None if 列表 is None else 列表.get('url')
@@ -71,11 +72,11 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
             自身.已打开=None
         return 列表
 
-    def 搜索标识(自身):
+    def 搜索标识(自身)->str:
         '搜索实例的标识。换索引才换实例，打字不换，输入节点与光标都留住'
         return '搜索'+str(自身.列表网址)
 
-    def 打开条目(自身,列表):
+    def 打开条目(自身,列表:dict|None)->dict|None:
         '已打开的条目。名单里还在就用最新那一份，安装状态变了才跟上'
         已开=自身.已打开
         if 已开 is None:
@@ -86,7 +87,7 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
                 return 项
         return 已开
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '搜索、开着的工具栏菜单、条目页正文，以及两张对话框'
         # 列表页才挂搜索和菜单
         状态=读状态(自身.属性)
@@ -106,7 +107,7 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
         # 打开条目时换成详情，编辑和确认各挂一张对话框
         if 列表 is not None and 自身.已打开 is not None:
             条目=自身.打开条目(列表)
-            声明.append((自身.详情签名(条目,列表),插件详情区,{
+            声明.append((自身.详情标识(条目,列表),插件详情区,{
                 'request':自身.详情请求(条目,列表),
                 'loadDetail':自身.属性.get('loadDetail'),
                 'retryDetail':自身.属性.get('retryDetail'),
@@ -129,7 +130,7 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
             }))
         return tuple(声明)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '工具栏、分类、列表或条目页，末尾接两张对话框的坑'
         # 第一次进来向宿主要索引
         属性=自身.属性
@@ -169,7 +170,7 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
             'data-plugin-tab':'discover',
         },*块)
 
-    def 计算工具栏(自身,状态,列表):
+    def 计算工具栏(自身,状态:dict,列表:dict|None)->object:
         '索引、搜索、标签、排序与刷新'
         工具子=[自身.市场位(状态,列表)]
         if 列表 is not None:
@@ -183,7 +184,7 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
             工具子.append(自身.刷新钮(列表))
         return div({'class':'toolbar','data-dsh-css':样式模块},*工具子)
 
-    def 市场位(自身,状态,列表):
+    def 市场位(自身,状态:dict,列表:dict|None)->object:
         '菜单开着时是菜单坑，收着时是那颗索引钮'
         if 自身.菜单=='market':
             坑=自身.取坑('市场菜单')
@@ -191,7 +192,7 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
                 return 坑
         return 自身.市场按钮(状态,列表)
 
-    def 标签位(自身,查询):
+    def 标签位(自身,查询:dict)->object:
         '标签菜单开着时是菜单坑'
         if 自身.菜单=='filter':
             坑=自身.取坑('标签菜单')
@@ -199,7 +200,7 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
                 return 坑
         return 自身.标签按钮(list(查询.get('labels') or []))
 
-    def 排序位(自身,排序名):
+    def 排序位(自身,排序名:str)->object:
         '排序菜单开着时是菜单坑'
         if 自身.菜单=='sort':
             坑=自身.取坑('排序菜单')
@@ -207,17 +208,17 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
                 return 坑
         return 自身.排序按钮(排序名)
 
-    def 搜索行(自身):
+    def 搜索行(自身)->object:
         '放大镜与搜索坑'
         return div({'class':'searchRow','data-dsh-css':样式模块},
-            图标检索16({'size':14}),
+            具名图标.检索16({'size':14}),
             自身.取坑(自身.搜索标识()),
         )
 
-    def 刷新钮(自身,列表):
+    def 刷新钮(自身,列表:dict)->object:
         '刷新当前索引，读的时候换成转圈'
         忙=列表.get('status')=='loading' and 列表.get('value') is not None
-        图=状态点标记(状态='ongoing') if 忙 else 图标刷新16({'size':16})
+        图=状态点标记(状态='ongoing') if 忙 else 具名图标.刷新16({'size':16})
         return span({'class':'tipHost','data-dsh-css':样式模块},
             按钮(图标=图,变体='ghost',尺寸='sm',禁用=列表.get('status')=='loading',
                 无障碍名='刷新',按下=自身.属性.get('refresh'),
@@ -226,7 +227,7 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
             样式={'anchor-name':自身.刷新锚名},
         )
 
-    def 计算列表(自身,列表):
+    def 计算列表(自身,列表:dict)->list:
         '分类行、失败行、列表或空句，以及更多'
         # 有分类就先放分类行
         块=[]
@@ -264,7 +265,7 @@ class 发现区(发现浏览部分,发现筛选部分,发现详情部分,组件)
                     禁用=列表.get('status')!='ready',按下=自身.属性.get('more')))
         return 块
 
-    def 点击_返回(自身,事件=None):
+    def 点击_返回(自身,事件:object=None):
         '回到列表，查询保持不变'
         自身.已打开=None
         自身.刷新()

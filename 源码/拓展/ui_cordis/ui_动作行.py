@@ -1,4 +1,5 @@
 '停止或移除 Cordis 调用的一行'
+from __future__ import annotations
 from pywebbridge.元素 import button,div,pre,span
 from ...客户端.ui_基础界面组件 import 组件
 from .卡片模型 import 动作卡片
@@ -15,13 +16,13 @@ class 动作行(组件):
     __样式表__=(*所有样式,*文字闪烁所有样式)
     必需份额=('block','callId')
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只记份额，渲染要用的都从份额算'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '准备中只画前缀，其余画卡片。标题、摘要与结果都从这一轮的卡片数据算'
         属性=自身.属性
         工具名=属性.get('toolName') or ''
@@ -60,7 +61,7 @@ class 动作行(组件):
             'data-state':卡片.状态,
         },*子节点)
 
-    def 点击_查看按钮(自身,事件=None):
+    def 点击_查看按钮(自身,事件:object=None):
         '打开这一次调用的检查'
         回调=自身.属性.get('inspect')
         if 回调 is not None:

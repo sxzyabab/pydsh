@@ -1,12 +1,14 @@
 '设置根：侧栏底部的设置壳，含连接指示与引导'
+from __future__ import annotations
 import time
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import 图标勾描边常规,图标刷新14
+from ..ui_基础界面组件 import 描边图标集,具名图标
 from ..ui_基础界面组件 import 状态点标记
 from ..ui_基础界面组件 import 组件
 from ..ui_槽位 import 解析槽标签
-from ...工具.线程调度 import 排期#最短可见与恢复确认定时走进程内定时堆
+from ...工具.线程调度 import 线程调度器#最短可见与恢复确认定时走进程内定时堆
 from .桌面更新 import 桌面更新变了
 from .桌面更新指示器 import 桌面更新指示
 from .设置触发器与面板 import 设置触发器,壳变了
@@ -23,7 +25,7 @@ __all__=['设置根','所有样式']
 连接中最少可见毫秒=800
 
 
-def 现在毫秒():
+def 现在毫秒()->int:
     '页面时钟不可用，用本机毫秒'
     return int(time.time()*1000)
 
@@ -35,12 +37,12 @@ class 引导序项:
     顺序:object
 
 
-def 按序(行):
+def 按序(行:引导序项)->object:
     '引导步骤按登记顺序升序'
     return 行.顺序
 
 
-def 读引导快照(槽位):
+def 读引导快照(槽位:object)->tuple:
     '按当前账本投影引导步骤。读发生在渲染时，不缓存'
     步表=[]
     for 条目 in 槽位.读条目('settings.onboarding'):
@@ -78,7 +80,7 @@ class 设置根规格:
     引导步骤:tuple
 
 
-def 找打开(行表):
+def 找打开(行表:list)->dict|None:
     '打开设置这条命令。别的命令不管'
     for 行 in 行表:
         if 行['id']=='settings.open':
@@ -86,7 +88,7 @@ def 找打开(行表):
     return None
 
 
-def 选引导(状态):
+def 选引导(状态:dict)->bool:
     'ready 且主视图会话空白或没有主视图会话时才做引导'
     主=None
     for 会话 in 状态['byId'].values():
@@ -99,7 +101,7 @@ def 选引导(状态):
     return 状态['phase']=='ready' and 空白
 
 
-def 读快捷键(快捷):
+def 读快捷键(快捷:dict|None)->tuple:
     '命令上的按键与读法。没有命令时都是空'
     if 快捷 is None:
         return (),None
@@ -108,7 +110,7 @@ def 读快捷键(快捷):
     return 键,快捷.get('aria')
 
 
-def 读桌面阶段(状态):
+def 读桌面阶段(状态:object)->object|None:
     '桌面更新快照里的阶段。没收到呈现或没有阶段时是 None'
     呈现=状态.呈现
     if type(呈现) is not dict:
@@ -118,7 +120,7 @@ def 读桌面阶段(状态):
     return 呈现['phase']
 
 
-def 读设置根规格(属性):
+def 读设置根规格(属性:dict)->设置根规格:
     '''外部份额只在这里读一次。
     壳存储 的快照里 打开 只有 True 才算打开。
     快捷键 服务里找 settings.open；没有这条命令时快捷键为空。
@@ -155,7 +157,7 @@ class 设置根(组件):
     )
     __监听事件__=(壳变了,快捷键变了,槽位变了,桌面更新变了,会话列表变了)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '记下引导进度与连接指示的定时器'
         super().__init__(属性)
         自身.指示状态=None
@@ -173,7 +175,7 @@ class 设置根(组件):
         自身.引导槽=()
         自身.规格=None
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '桌面更新指示随行显示；启动器槽没人接时用设置触发器顶上'
         规格=读设置根规格(自身.属性)
         自身.规格=规格
@@ -214,12 +216,12 @@ class 设置根(组件):
         自身.引导槽=自身.读引导槽(规格,步骤)
         return tuple(声明)
 
-    def 读引导槽(自身,规格,步骤):
+    def 读引导槽(自身,规格:设置根规格,步骤:引导步骤|None)->tuple:
         '引导槽按当前步骤取节点；没有步骤就不取'
         if 步骤 is None:
             return ()
 
-        def 完成这一步(步骤标识=步骤.标识):
+        def 完成这一步(步骤标识:object=步骤.标识):
             '这一步结束时带上它的标识'
             自身.完成引导(步骤标识)
 
@@ -235,13 +237,13 @@ class 设置根(组件):
             return tuple(槽)
         return (槽,)
 
-    def 读本轮标识(自身,规格):
+    def 读本轮标识(自身,规格:设置根规格)->tuple:
         '这一轮两个子坑的标识。设置根不参与子组件的监听，标识按宽窄与开合取'
         阶段=读桌面阶段(规格.桌面视图)
         隐藏=自身.指示状态 is not None and 阶段!='installing'
         return '指示'+str((规格.是否宽栏,隐藏)),'触发器'+str(规格.是否宽栏)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '一行触发器与连接指示，后面接引导。桌面更新指示自己按显示态藏'
         规格=自身.规格
         if 规格 is None:
@@ -267,7 +269,7 @@ class 设置根(组件):
             div({'class':行类,'data-dsh-css':样式模块},*行子),
             *自身.引导槽)
 
-    def 定引导(自身,规格):
+    def 定引导(自身,规格:设置根规格)->tuple:
         '显式请求优先，其次第一条未完成'
         if 规格.引导活跃 is False and len(自身.已完成引导)>0:
             自身.已完成引导=set()
@@ -284,7 +286,7 @@ class 设置根(组件):
                     break
         return 步骤,False
 
-    def 同步连接(自身,规格):
+    def 同步连接(自身,规格:设置根规格):
         '连接变了就记下，并按最短可见与恢复确认排两个定时'
         连接=规格.连接
         if 自身.连接已记 is True and 连接==自身.上次连接:
@@ -310,16 +312,16 @@ class 设置根(组件):
                 剩余=连接中最少可见毫秒-(现在毫秒()-显示于)
                 if 剩余>0:
                     自身.保持连接中=True
-                    自身.保持定时=排期(剩余,自身.放开保持)
+                    自身.保持定时=线程调度器.排期(剩余,自身.放开保持)
                 else:
                     自身.保持连接中=False
         if 自身.显示恢复 and 自身.保持连接中 is False:
             if 自身.恢复定时 is None:
-                自身.恢复定时=排期(恢复确认毫秒,自身.收起恢复)
+                自身.恢复定时=线程调度器.排期(恢复确认毫秒,自身.收起恢复)
         else:
             自身.停恢复()
 
-    def 算指示状态(自身,规格):
+    def 算指示状态(自身,规格:设置根规格)->str|None:
         '连接中与保持中的最短显示优先，其次是断开与刚恢复'
         if 规格.连接=='connecting' or 自身.保持连接中:
             return 'connecting'
@@ -329,7 +331,7 @@ class 设置根(组件):
             return 'recovered'
         return None
 
-    def 计算连接指示(自身,状态):
+    def 计算连接指示(自身,状态:str|None)->object:
         '断开与连接中是一颗重连按钮，已恢复是一行状态。没有状态就不占位'
         if 状态 is None:
             return None
@@ -337,17 +339,17 @@ class 设置根(组件):
             return 已恢复状态行()
         return 重连按钮(状态,自身.重连)
 
-    def 重连(自身,_事件=None):
+    def 重连(自身,_事件:object=None):
         '请求立刻重连'
         自身.属性['reconnect']()
 
-    def 打开引导(自身,标识):
+    def 打开引导(自身,标识:object):
         '先点名这一步引导，再关掉设置'
         自身.请求引导=标识
         自身.属性['壳存储'].关闭()
         自身.刷新()
 
-    def 完成引导(自身,标识):
+    def 完成引导(自身,标识:object):
         '这一步结束。显式请求清掉，已完成的不重复记'
         自身.请求引导=None
         if 标识 not in 自身.已完成引导:
@@ -404,20 +406,20 @@ class 已恢复状态行(div):
     def __init__(自身):
         标签='连接成功'
         super().__init__({'role':'status','aria-label':标签},
-            span({'aria-hidden':'true'},图标勾描边常规({'size':14})),
+            span({'aria-hidden':'true'},描边图标集.勾描边({'size':14})),
             span({},标签))
 
 
 class 重连按钮(button):
     '连接异常时点击立即重连；连接中换成进行中的字'
 
-    def __init__(自身,状态,重连):
+    def __init__(自身,状态:str,重连:可调用):
         if 状态=='connecting':
             图标子=状态点标记(状态='ongoing',边长=14)
             字='重新连接中...'
             标签='连接中断，正在重试，点击立即重连'
         else:
-            图标子=图标刷新14({'size':14})
+            图标子=具名图标.刷新14({'size':14})
             字='连接异常，刷新重试'
             标签='连接异常，点击立即重连'
         super().__init__({

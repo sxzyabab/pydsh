@@ -1,11 +1,17 @@
 '打包的 ripgrep。不走系统里的 rg，也不走远程下载'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import os,sys,threading
+from ...子进程.子进程 import 启动规格
+if 仅类型检查:
+    from ...子进程.子进程 import 子进程运行时,句柄
 __all__=['解析路径','启动','读取行']
 
 路径锁=threading.Lock()
 已解析路径=None
 
-def 附属路径():
+def 附属路径()->str:
     '单文件运行时优先用可执行文件旁边的 -rg。Electron 则解开 asar'
     可执行=sys.executable
     if os.name=='nt':
@@ -18,7 +24,7 @@ def 附属路径():
         路径=路径.replace('.asar','.asar.unpacked',1)
     return 路径
 
-def 解析路径():
+def 解析路径()->str:
     '进程内只解析一次。没有附属程序就拒绝，不改用 PATH 里的 rg'
     global 已解析路径
     with 路径锁:
@@ -29,17 +35,20 @@ def 解析路径():
             已解析路径=os.path.abspath(路径)
         return 已解析路径
 
-def 启动(子进程,规格):
+def 启动(子进程:子进程运行时,规格:启动规格)->句柄:
     'argv 只含 rg 参数。这里补上可执行文件和 --no-config，避免外部环境打开预处理器'
     可执行=解析路径()
-    参数=list(规格['argv'])
-    发出=dict(规格)
-    发出['argv']=[可执行,'--no-config',*参数]
-    return 子进程.启动(发出)
+    return 子进程.启动(启动规格(
+        tuple([可执行,'--no-config',*list(规格.参数)]),
+        规格.工作目录,
+        规格.标准流,
+        规格.宽限毫秒,
+        规格.环境,
+    ))
 
-def 读取行(句柄,分隔符,每行):
+def 读取行(句柄:句柄,分隔符:str,每行:可调用)->dict:
     '按换行或 NUL 读出 UTF-8 记录。回调返回假就终止进程并不再交出剩余记录'
-    输出=句柄.stdout
+    输出=句柄.标准输出
     if 输出 is None:
         句柄.终止()
         句柄.等待退出()
@@ -85,7 +94,7 @@ def 读取行(句柄,分隔符,每行):
             读完.set()
 
     threading.Thread(target=读,daemon=True).start()
-    句柄.done.wait()
+    句柄.完成.wait()
     结局=句柄.退出事实[0]
     读完.wait()
     句柄.等待退出()

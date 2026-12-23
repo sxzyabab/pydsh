@@ -1,4 +1,5 @@
 '把 Loader 条目/补丁结构与发现的插件输入模式合成一份 JSON Schema 文档'
+from __future__ import annotations
 from .模式投影 import 创建配置投影器,装载器表达式模式
 from ....基础设施.通用工具 import 紧凑json编码
 
@@ -7,11 +8,11 @@ __all__=['构建模式文档']
 配置json模式网址='https://json-schema.org/draft/2020-12/schema'
 配置模式补丁引用='#/$defs/patchList'
 
-def 引用(名):
+def 引用(名:str)->dict:
     '$defs 引用'
     return {'$ref':'#/$defs/'+名}
 
-def 元数据():
+def 元数据()->dict:
     '条目元字段模式'
     return {
         'id':{'type':'string','description':'条目 id。条目省略时由 Loader 生成 id；补丁使用已配置的 id。'},
@@ -24,7 +25,7 @@ def 元数据():
         'isolate':{'type':['object','null'],'additionalProperties':{'anyOf':[{'const':True},{'type':'string'}]}},
     }
 
-def 补丁结构():
+def 补丁结构()->dict:
     '根树补丁对象'
     return {
         'type':'object',
@@ -33,7 +34,7 @@ def 补丁结构():
         'description':'insert 追加条目，可选地放进由 id 标识的分组。其他补丁替换给出的字段；config 被整体替换，不是深合并。为真的 name 是断言已有插件名，而不是改名。未知目标，以及没有非空 id 的非 insert 补丁，会被警告并跳过。',
     }
 
-def 构建模式文档(配置档,已收集,目标表,初始诊断):
+def 构建模式文档(配置档:str,已收集:list,目标表:dict,初始诊断:list)->dict:
     '为组合条目列表与可单独寻址的根树补丁列表建模式'
     #先投影已收集的原生模式，失败记成诊断。
     投影=创建配置投影器()
@@ -73,7 +74,7 @@ def 构建模式文档(配置档,已收集,目标表,初始诊断):
             原生=收集项['native']
             投影结果=投影表.get(id(原生))
             if 投影结果 is None:
-                定义名='config'+str(len(投影表))
+                定义名=f'config{len(投影表)}'
                 try:
                     结果=投影(原生,定义名)
                     定义[定义名]=结果['schema']
@@ -139,7 +140,7 @@ def 构建模式文档(配置档,已收集,目标表,初始诊断):
     完整=not any(诊断项['level']=='error' for 诊断项 in 诊断) and not any(条目项['status'] in ('partial','unsupported','error') for 条目项 in 条目) and not any(len(选择)>1 for 选择 in 名表.values())
     return {
         '$schema':配置json模式网址,
-        'title':'配置档 '+str(配置档)+' 的 Cordis 配置',
+        'title':f'配置档 {配置档} 的 Cordis 配置',
         'description':'描述 --dump-config 打印的已解析条目列表 YAML。配置档、主目录或 CLI 覆盖层使用 $defs.patchList。用 Cordis 条目列表 YAML 方言解析 !!js。表达式结果、服务依赖、插件启动检查，以及依赖顺序的补丁目标，仍需要运行时校验。',
         '$comment':'组合包、配置档、主目录和 CLI 层按此顺序应用。补丁的 config 会替换整个 config。JSON Schema 的默认值只是注解；除非 required 先拒绝，Schemastery 会在 null 或省略时校验回退值。Schemastery 的联合类型选用第一个成功的分支。根补丁的 id 约束描述的是当前索引，不是更早补丁引入或改掉的 id。include 局部补丁有单独的索引。相对插件插入需要其来源补丁目录；本文档不推断将来的覆盖位置。',
         'type':'array','items':引用('entry'),'$defs':定义,

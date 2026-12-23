@@ -1,4 +1,5 @@
 '当前表面投影与按字节封顶的渲染。保留是字节预算内容得下的对话，固定数据仍装不下时返回空'
+from __future__ import annotations
 import math
 from dataclasses import dataclass as 数据类,replace as 替换
 from ...基础设施.通用工具 import utf8字节数
@@ -30,13 +31,13 @@ class 引用保留:
     统计:dict
     捕获格式版本:object=None
 
-def 投影会话对话(快照):
+def 投影会话对话(快照:dict)->list:
     '投影当前用户/助手对话，排除工具、推理与注入上下文'
     对话=[]
     for 事件 in 快照['events']:
-        种类=事件['type']
+        种类=事件.类型
         if 种类=='user/message':
-            数据=事件['data']
+            数据=事件.数据
             出处=数据['source'] if 'source' in 数据 else None
             #检查点来源就是压缩自己写下的来源，形状是 {'kind':'compact-checkpoint'}
             检查点=isinstance(出处,dict) and 出处.get('kind')=='compact-checkpoint'
@@ -46,7 +47,7 @@ def 投影会话对话(快照):
             if 文本!='':
                 对话.append(对话项('user',文本,检查点,文本,0))
         elif 种类=='assistant/message':
-            文本=抽出文本(事件['data']['message']['content'])
+            文本=抽出文本(事件.数据['message']['content'])
             if 文本!='':
                 对话.append(对话项('assistant',文本,False,文本,0))
         elif 种类=='system/message' or 种类=='developer/message' or 种类=='tool/result':
@@ -55,13 +56,13 @@ def 投影会话对话(快照):
             raise ValueError('会话引用表面事件类型不认识：'+repr(事件))
     return 对话
 
-def 保留引用会话(快照,标签,最大字节):
+def 保留引用会话(快照:dict,标签:str,最大字节:int)->引用保留|None:
     '把一份投影快照装进精确的已渲染 JSON 对象字节上限。装得下则返回数据与统计；固定数据仍装不下时为 None'
     原始=投影会话对话(快照)
     保留=list(原始)
     省略消息=0
     丢掉省略字节=0
-    def 组装引用数据():
+    def 组装引用数据()->dict:
         '组装面向模型的引用会话数据'
         会话=快照['session']
         return {
@@ -71,7 +72,7 @@ def 保留引用会话(快照,标签,最大字节):
             'capturedThroughSeq':快照['capturedThroughSeq'],
             'conversation':[{'role':对话项.角色,'text':对话项.文本} for 对话项 in 保留],
         }
-    def 计算序列化尺寸():
+    def 计算序列化尺寸()->int:
         '当前序列化对象的 UTF-8 字节'
         return utf8字节数(序列化标签安全JSON(组装引用数据()))
     完整数据=组装引用数据()
@@ -126,7 +127,7 @@ def 保留引用会话(快照,标签,最大字节):
         },
     )
 
-def 抽出文本(内容):
+def 抽出文本(内容:object)->str:
     '抽出文本块并换行拼接；非文本块丢掉'
     if 内容 is None:
         return ''
@@ -136,7 +137,7 @@ def 抽出文本(内容):
             段列表.append(内容块['text'])
     return '\n'.join(段列表)
 
-def 附着通知截断(文本,最大输出字节):
+def 附着通知截断(文本:str,最大输出字节:int)->截断文本:
     '头尾截断并附省略通知'
     if utf8字节数(文本)<=最大输出字节:
         return 截断文本(文本,0)
@@ -148,14 +149,14 @@ def 附着通知截断(文本,最大输出字节):
         保留字节=(下界+上界)//2
         头字节=math.ceil(保留字节/2)
         尾字节=保留字节//2
-        保留器=文本保留器({'kind':'headTail','headBytes':头字节,'tailBytes':尾字节})
-        保留器.推入(文本)
+        保留器=文本保留器(前缀字节=头字节,后缀字节=尾字节)
+        保留器 << 文本
         结果=保留器.收尾()
-        省略量=结果['omittedBytes']
-        if 省略量['kind']!='exact':
+        省略量=结果.省略
+        if 省略量.种类!='exact':
             raise 会话引用读取失败('session-reference 保留逻辑没有报告精确的省略字节数')
-        省略=省略量['count']
-        候选=结果['text']+'\n[… omitted '+str(省略)+' UTF-8 bytes …]'
+        省略=省略量.计数
+        候选=结果.文本+'\n[… omitted '+str(省略)+' UTF-8 bytes …]'
         if utf8字节数(候选)<=最大输出字节:
             最佳=截断文本(候选,省略)
             下界=保留字节+1

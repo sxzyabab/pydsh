@@ -1,4 +1,5 @@
 '设备识别：由来源与私有键推出稳定的公开目录标识'
+from __future__ import annotations
 import hashlib
 import json
 import re
@@ -10,12 +11,12 @@ __all__=['浏览器配置来源','是浏览器配置键','识别设备标识']
 配置键格式=re.compile(r'^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$')
 
 
-def 是浏览器配置键(证据):
+def 是浏览器配置键(证据:object)->bool:
     '证据是不是浏览器按来源保存的小写 UUIDv4'
     return isinstance(证据,str) and 配置键格式.fullmatch(证据) is not None
 
 
-def 识别设备标识(来源,键):
+def 识别设备标识(来源:str,键:str)->str:
     '由来源与键推出不暴露键本身的公开标识'
     if 来源==浏览器配置来源:
         #浏览器配置来源用固定前缀，与别的来源不共域

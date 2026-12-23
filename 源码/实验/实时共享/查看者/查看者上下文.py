@@ -1,4 +1,6 @@
 '查看页自己读这份分享：谁在分享，以及读者还能做什么'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json
 import threading
 import urllib.error
@@ -13,7 +15,7 @@ __all__=['读查看者上下文','取模型目录读取器','后台读目录']
 代锁=threading.Lock()
 
 
-def 读文本(来源,字段名):
+def 读文本(来源:object,字段名:str)->str|None:
     '非空字符串才算数'
     if not isinstance(来源,dict):
         return None
@@ -23,14 +25,14 @@ def 读文本(来源,字段名):
     return None
 
 
-def 记下事实(查看者页,事实):
+def 记下事实(查看者页:object,事实:object):
     '没提到的字段保持原样'
     if not isinstance(事实,dict) or len(事实)==0:
         return
     查看者页.记下上下文事实(事实)
 
 
-def 绝对地址(窗口,网址):
+def 绝对地址(窗口:object,网址:str)->str:
     '相对地址补上这一页的来源'
     if 网址.startswith('http://') or 网址.startswith('https://'):
         return 网址
@@ -47,7 +49,7 @@ def 绝对地址(窗口,网址):
     return 来源+'/'+网址
 
 
-def 收体(状态,原始):
+def 收体(状态:int,原始:object)->dict:
     'HTTP 拒绝、读不懂、或一个对象'
     if 状态<200 or 状态>=300:
         return {'kind':'refused','status':状态}
@@ -63,7 +65,7 @@ def 收体(状态,原始):
     return {'kind':'unreadable'}
 
 
-def 读库(窗口,网址):
+def 读库(窗口:object,网址:str)->dict:
     '用截止时间读这一页自己的地址'
     要求=urllib.request.Request(绝对地址(窗口,网址),headers={'accept':'application/json'},method='GET')
     try:
@@ -78,7 +80,7 @@ def 读库(窗口,网址):
     return 收体(状态,原始)
 
 
-def 收应答(应答):
+def 收应答(应答:object)->dict|None:
     '同步 fetch 的结果。协程不在这里等'
     if hasattr(应答,'__await__'):
         return None
@@ -108,7 +110,7 @@ def 收应答(应答):
     return {'kind':'unreadable'}
 
 
-def 读json(窗口,网址,信号=None):
+def 读json(窗口:object,网址:str,信号:object=None)->dict:
     '截止时间内读 JSON。失败不发布页面状态'
     if 信号 is not None and getattr(信号,'aborted',False) is True:
         return {'kind':'unreadable'}
@@ -127,14 +129,14 @@ def 读json(窗口,网址,信号=None):
         return {'kind':'unreadable'}
 
 
-def 读查看者上下文(窗口,基路径,分享标识,查看者页,信号=None):
+def 读查看者上下文(窗口:object,基路径:str,分享标识:str,查看者页:object,信号:object=None):
     '只有最新而且没取消的那一次可以发布'
     global 读取代
     with 代锁:
         读取代=读取代+1
         当前代=读取代
 
-    def 仍是():
+    def 仍是()->bool:
         '后来的读或取消都会把这一次作废'
         if 当前代!=读取代:
             return False
@@ -218,10 +220,10 @@ def 读查看者上下文(窗口,基路径,分享标识,查看者页,信号=None
     构建线.join()
 
 
-def 取模型目录读取器(范围):
+def 取模型目录读取器(范围:object)->可调用:
     '按这一份服务读宿主目录。不成功就没有'
-    def 读():
-        响应=范围.sessionController.modelCatalog()
+    def 读()->dict|None:
+        响应=范围.sessionController.模型名录()
         成功,数据,_=读远程(响应)
         if 成功 is not True:
             return None
@@ -229,7 +231,7 @@ def 取模型目录读取器(范围):
     return 读
 
 
-def 后台读目录(读取函数,收下):
+def 后台读目录(读取函数:可调用,收下:可调用):
     '目录读不到就继续用模型标识。读取和线程都在业务文件里'
     def 读取目录():
         '不挡住这一席'

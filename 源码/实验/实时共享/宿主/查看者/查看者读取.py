@@ -1,4 +1,5 @@
 '查看者请求的所有者这一侧。寿命、分叉和分派各管一块'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from .查看者分叉 import 创建查看者分叉
 from .查看者派发 import 创建查看者派发
@@ -15,14 +16,14 @@ class 查看者读取面:
     关闭查看者流:object
     关闭:object
 
-def 创建查看者读取(依赖):
+def 创建查看者读取(依赖:dict)->查看者读取面:
     '组装读者。分叉和分派互相调用，只在回答时才问对方'
     寿命=创建查看者生命周期(依赖)
     盒={}
-    def 获取分派():
+    def 获取分派()->object:
         return 盒['派发']
     盒['分叉']=创建查看者分叉({'deps':依赖,'lifecycle':寿命,'dispatch':获取分派})
-    def 获取分叉():
+    def 获取分叉()->object:
         return 盒['分叉']
     盒['派发']=创建查看者派发({'deps':依赖,'lifecycle':寿命,'fork':获取分叉})
     return 查看者读取面(

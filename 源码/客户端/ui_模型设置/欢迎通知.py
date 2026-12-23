@@ -1,14 +1,20 @@
 '欢迎内容还没确认时显示预览说明'
+from __future__ import annotations
 from dataclasses import dataclass
+from typing import TYPE_CHECKING as 仅类型检查
+if 仅类型检查:
+    from .欢迎存储 import 欢迎通知状态,欢迎通知存储
 from pywebbridge.元素 import div,p,span
 from ..ui_基础界面组件 import 组件
 from ..ui_基础界面组件 import 按钮
 from ..ui_基础界面组件 import 模态样式表
 from .引导模态 import 引导模态,所有样式 as 引导样式
-from .欢迎存储 import 欢迎通知变了
+from .欢迎存储 import (
+    欢迎通知变了,欢迎通知阶段,失败阶段,已确认阶段,就绪阶段,保存中阶段,等待阶段,
+)
 from .样式_欢迎通知 import 样式模块,所有样式 as 欢迎样式
 
-__all__=['欢迎通知','欢迎规格','读欢迎规格','说明段落','说明动作行']
+__all__=['欢迎通知','欢迎规格','说明段落','说明动作行']
 
 所有样式=(*欢迎样式,*引导样式,*模态样式表)#引导模态是纯描述，模态与引导那两层的样式要在这里一并交出去
 
@@ -20,38 +26,44 @@ __all__=['欢迎通知','欢迎规格','读欢迎规格','说明段落','说明�
 
 class 说明段落(p):
     '欢迎说明里的一段'
-    def __init__(自身,文本):
+
+    def __init__(自身,文本:str):
         super().__init__({'data-dsh-css':样式模块},文本)
 
 
 class 说明动作行(div):
     '页面底部那一行动作'
-    def __init__(自身,*子节点):
+
+    def __init__(自身,*子节点:object):
         super().__init__({'class':'actions','data-dsh-css':样式模块},*子节点)
 
 
 @dataclass(frozen=True)
 class 欢迎规格:
     '''欢迎快照的只读形状。
-    status 缺席时按 idle；
-    acknowledged 缺席时为假；
-    error 缺席时为 None，只用于决定是否显示保存失败；
+    阶段决定是否显示对话框、是否允许点继续；
     说明段固定为两段。'''
-    状态:str='idle'
-    已确认:bool=False
-    错误:object=None
+    阶段:欢迎通知阶段=等待阶段()
     说明段:tuple=说明段
 
+    @classmethod
+    def 从快照(类,快照:欢迎通知状态|None)->欢迎规格:
+        '外部快照只在这里读一次，缺席语义见本类说明'
+        if 快照 is None:
+            return 类()
+        return 类(阶段=快照.阶段)
 
-def 读欢迎规格(快照):
-    '外部快照只在这里读一次，缺席语义见 欢迎规格'
-    if 快照 is None:
-        return 欢迎规格()
-    return 欢迎规格(
-        状态=快照.状态,
-        已确认=快照.已确认 is True,
-        错误=快照.错误,
-    )
+    def 该显示(自身)->bool:
+        '设置域读到了、这一版还没确认，才显示。保存中与失败都要留在屏上'
+        if isinstance(自身.阶段,失败阶段):
+            return True
+        if isinstance(自身.阶段,保存中阶段):
+            return True
+        return isinstance(自身.阶段,就绪阶段)
+
+    def 保存中(自身)->bool:
+        '确认正在写回宿主'
+        return isinstance(自身.阶段,保存中阶段)
 
 
 class 欢迎通知(组件):
@@ -59,25 +71,25 @@ class 欢迎通知(组件):
     __样式表__=所有样式
     __监听事件__=(欢迎通知变了,)
 
-    def __init__(自身,属性=None):
+    def __init__(自身,属性:dict|None=None):
         '只存参数与本地完成状态'
         合并=dict(属性 if 属性 is not None else {})
         super().__init__(合并)
         自身.已结束=False
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '未确认且就绪时交出对话框，其余时候交一个不占布局的空壳'
         规格=自身.重读规格()
-        if 规格.已确认 is True:
+        if isinstance(规格.阶段,已确认阶段):
             自身.结束()
-        if 规格.状态 in ('idle','loading') or 规格.已确认 is True:
+        if 规格.该显示() is not True:
             return span({'style':'display:contents'})
         #正文：说明段落，保存失败时再加一句错误
         段落=[]
         for 段 in 规格.说明段:
             段落.append(说明段落(段))
         内容=[div({'class':'copy','data-dsh-css':样式模块},*段落)]
-        if 规格.错误 != None:
+        if isinstance(规格.阶段,失败阶段):
             内容.append(p(
                 {'class':'error','data-dsh-css':样式模块,'role':'alert'},
                 '暂时无法保存确认状态，请重试。',
@@ -86,7 +98,7 @@ class 欢迎通知(组件):
             子节点='继续',
             变体='primary',
             附加类='primary',
-            禁用=规格.状态=='saving',
+            禁用=规格.保存中(),
             按下=自身.确认,
             额外属性={'data-dsh-css':样式模块},
         )))
@@ -96,32 +108,29 @@ class 欢迎通知(组件):
             'children':内容,
         })
 
-    def 重读规格(自身):
-        '快照还是空闲就先让存储加载一次，再重读'
+    def 重读规格(自身)->欢迎规格:
+        '快照还没读过就先让存储加载一次，再重读'
         快照=自身.快照()
         控制器=自身.控制器()
         if 快照 is None:
             return 欢迎规格()
-        if 快照.状态=='idle':
+        if 控制器 is not None and isinstance(快照.阶段,等待阶段):
             控制器.加载()
             快照=自身.快照()
-        return 读欢迎规格(快照)
+        return 欢迎规格.从快照(快照)
 
-    def 快照(自身):
+    def 快照(自身)->欢迎通知状态|None:
         '这一轮的欢迎快照'
         控制器=自身.控制器()
         if 控制器 is None:
             return None
         return 控制器.存储.读快照()
 
-    def 控制器(自身):
+    def 控制器(自身)->欢迎通知存储|None:
         '欢迎确认的存储'
         if '控制器' not in 自身.属性:
             return None
-        控制器=自身.属性['控制器']
-        if 控制器 is None:
-            return None
-        return 控制器
+        return 自身.属性['控制器']
 
     def 确认(自身):
         '写上确认。宿主收下了才完成'

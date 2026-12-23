@@ -1,9 +1,11 @@
 '安装规格在安装前的检查与拒绝'
+from __future__ import annotations
 import os,re,json
 from dataclasses import dataclass as 数据类
 from dataclasses import replace as 换字段
+from ....基础设施.通用工具 import 重载运算符
 from ...app启动 import 读取配置清单
-from ..安装流程.安装规格 import 解析安装规格
+from ..安装流程.安装规格 import 安装规格
 from ..安装流程.安装失败 import 分类安装失败
 from ..注册表与操作.注册表 import 注册表计划,归因失败
 from ..注册表与操作.操作 import 查看配置档包,读取字符串字段
@@ -34,7 +36,7 @@ class 规格检查结果:
     问过注册表:object=None
     带问过注册表:bool=False
 
-    def 组字典(自身):
+    def 组字典(自身)->dict:
         '交给别的包前按原键组回。缺席的栏不写'
         if 自身.状态=='refused':
             结果={'status':'refused','problem':自身.问题,'reason':自身.理由}
@@ -52,7 +54,17 @@ class 规格检查结果:
             结果['host']=自身.主机
         return 结果
 
-def 从清单构造检查结果(种类,清单,注册表):
+    @重载运算符('|')
+    def 补(自身,补丁:dict)->规格检查结果:
+        '按字典改字段并返回新结果；值栏出现时自动补上对应的带字栏'
+        更新=dict(补丁)
+        for 栏 in ('名称','版本','描述','主机','问过注册表'):
+            标记='带'+栏
+            if 栏 in 更新 and 标记 not in 更新:
+                更新[标记]=True
+        return 换字段(自身,**更新)
+
+def 从清单构造检查结果(种类:str,清单:object,注册表:object)->规格检查结果:
     '包清单所说：身份、一句话、是否组合包'
     声明=None
     if isinstance(清单,dict) and isinstance(清单.get('dsh'),dict):
@@ -68,7 +80,7 @@ def 从清单构造检查结果(种类,清单,注册表):
         描述,描述 is not None and 描述!='',
     )
 
-def 合成印刷错误(印刷):
+def 合成印刷错误(印刷:object)->str:
     'pnpm 印在 stdout 的 {error:{code,message}} 合成一行'
     try:
         解析=json.loads(印刷 or 'null')
@@ -80,20 +92,20 @@ def 合成印刷错误(印刷):
     错误片段=[片段 for 片段 in (错误.get('code'),错误.get('message')) if isinstance(片段,str)]
     return '  '.join(错误片段)
 
-def 构造拒绝检查(问题,理由):
+def 构造拒绝检查(问题:str,理由:str)->规格检查结果:
     '拼出一次拒绝检查'
     return 规格检查结果('refused',问题=问题,理由=理由)
 
 class _规格检查:
     '装载服务的安装前规格检查'
 
-    def 检查规格(自身,规格,选项=None,信号=None):
+    def 检查规格(自身,规格:str,选项:dict|None=None,信号:object=None)->dict:
         '安装前读出规格指向什么'
         #非法规格直接拒绝，并收集配置档、依赖和安装供给里已有的包名
         if 选项 is None:
             选项={}
         try:
-            解析=解析安装规格(规格)
+            解析=规格 >> 安装规格
         except 非法安装规格错误 as 错误:
             return 构造拒绝检查('invalid-spec',错误.reason).组字典()
         清单=读取配置清单('dsh',自身.配置档['dir'])
@@ -144,13 +156,10 @@ class _规格检查:
             if 解析.名称 in 现有包名:
                 return 构造拒绝检查('already-installed',解析.名称+' 已安装').组字典()
             问过的注册表=[]
-            def 带表拒绝(问题,理由):
+            def 带表拒绝(问题:str,理由:str)->dict:
                 '拒绝并带上问过的注册表'
-                return 换字段(
-                    构造拒绝检查(问题,理由),
-                    问过注册表=list(问过的注册表),
-                    带问过注册表=True,
-                ).组字典()
+                拒绝=构造拒绝检查(问题,理由) | {'问过注册表':list(问过的注册表)}
+                return 拒绝.组字典()
             for 当前 in 计划:
                 问过的注册表.append(当前)
                 包管理=自身.配置档.get('packageManager') or {'command':自身.包管理命令}
@@ -169,7 +178,7 @@ class _规格检查:
                     失败种=分类安装失败(事实)
                     if len(问过的注册表)<len(计划) and 归因失败(失败种,日志,解析)=='registry':
                         continue
-                    理由=('pnpm view 超时，毫秒 '+str(自身.检查超时毫秒)) if 查看.get('timedOut') else (日志 or 印刷 or ('pnpm view 退出码 '+str(查看.get('exitCode'))))
+                    理由=(f'pnpm view 超时，毫秒 {自身.检查超时毫秒}') if 查看.get('timedOut') else (日志 or 印刷 or (f'pnpm view 退出码 {查看.get("exitCode")}'))
                     if 失败种 in ('not-found','no-matching-version'):
                         return 带表拒绝('not-found',理由)
                     if 失败种 in ('network','timeout'):
@@ -185,7 +194,7 @@ class _规格检查:
                     return 带表拒绝('unknown','pnpm view 没有返回包')
                 检查=从清单构造检查结果('registry',最新,当前)
                 if not 检查.带名称:
-                    命名=换字段(检查,名称=解析.名称,带名称=True)
+                    命名=检查 | {'名称':解析.名称}
                 else:
                     命名=检查
                 if not 命名.组合包:

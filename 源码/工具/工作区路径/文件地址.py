@@ -1,37 +1,38 @@
 '文件地址使用 dsh-resource://file/。session 段带会话标识，absolute 段带绝对路径。通用命名路径指以双斜杠开头的 UNC'
+from __future__ import annotations
 from urllib.parse import quote,unquote
 
 __all__=['会话文件地址','绝对文件地址','解析文件地址']
 
 文件地址前缀='dsh-resource://file/'
 
-def 编码段(路径段):
+def 编码段(路径段:str)->str:
     '组件编码一个 id 或路径段，保留 `:` 字面以便盘符'
     return quote(路径段,safe=':')
 
-def 编码路径(路径):
+def 编码路径(路径:str)->str:
     '按段编码 `/` 分隔路径'
     return '/'.join(编码段(路径段) for 路径段 in 路径.split('/'))
 
-def 是否盘符段(路径段):
+def 是否盘符段(路径段:str|None)->bool:
     '解码后的首路径段是否为视窗盘符（`C:`）'
     return 路径段 is not None and len(路径段)==2 and 路径段[0].isalpha() and 路径段[1]==':'
 
-def 会话文件地址(会话标识,路径):
+def 会话文件地址(会话标识:str,路径:str)->str:
     '构建经一个会话读取的文件地址'
     规范=路径.replace('\\','/')
     while 规范.startswith('./'):
         规范=规范[2:]
     return 文件地址前缀+'session/'+编码段(会话标识)+'/'+编码路径(规范)
 
-def 绝对文件地址(路径):
+def 绝对文件地址(路径:str)->str:
     '按绝对路径构建文件地址'
     规范=路径.replace('\\','/')
     是通用命名路径=规范.startswith('//')
     绝对=规范.lstrip('/')
     return 文件地址前缀+'absolute/'+('/' if 是通用命名路径 else '')+编码路径(绝对)
 
-def 解析文件地址(地址):
+def 解析文件地址(地址:str)->dict|None:
     '把文件地址读回各部分，不解析 `.` 或 `..`'
     try:
         if not 地址.startswith(文件地址前缀):

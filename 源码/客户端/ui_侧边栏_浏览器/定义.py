@@ -1,3 +1,4 @@
+from __future__ import annotations
 from pywebbridge.元素.SVG import svg
 from ..ui_基础界面组件 import path
 
@@ -11,7 +12,7 @@ __all__=['浏览器种类','浏览器标识','浏览器向导图','导航变了'
 蓝='#539CFA'
 
 
-def 浏览器向导图(尺寸=36,类名=None):
+def 浏览器向导图(尺寸:int=36,类名:str|None=None)->object:
     '固定配色的浏览器向导图。向导按尺寸、类名调用'
     属性={
         'width':str(尺寸),

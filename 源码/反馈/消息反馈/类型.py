@@ -1,4 +1,5 @@
 '一条消息反馈。评注和类别可以缺席'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 __all__=['消息反馈评价','消息反馈项']
 
@@ -15,7 +16,7 @@ class 消息反馈项:
     评注:str=None
     类别:str=None
 
-    def 成字典(自身):
+    def 成字典(自身)->dict:
         '线上条目。缺席的评注和类别不写键'
         载荷={
             'messageId':自身.消息标识,

@@ -1,5 +1,6 @@
 '跨边界 JSON 克隆与普通容器判定'
-from ...基础设施.通用工具 import 是否有限json数字
+from __future__ import annotations
+from ...基础设施.通用工具 import 是否有限数
 from ...基础设施.通用工具 import 紧凑json编码
 from ...基础设施.通用工具 import 截断utf8字节,utf8字节数
 from .异常 import 宿主运行器错误
@@ -15,11 +16,11 @@ __all__=[
 注解键=('description','title','default','examples')
 返回预览上限=120
 
-def 是否普通记录(记录):
+def 是否普通记录(记录:object)->bool:
     '普通字典，拒绝子类与数组'
     return type(记录) is dict
 
-def 是否稠密普通数组(数组):
+def 是否稠密普通数组(数组:object)->bool:
     '普通列表且无额外自有属性'
     if type(数组) is not list:
         return False
@@ -28,17 +29,17 @@ def 是否稠密普通数组(数组):
         return False
     return True
 
-def 断言模式容器键(模式记录,路径):
+def 断言模式容器键(模式记录:dict,路径:str):
     '模式记录只能有字符串键'
     for 字段名 in 模式记录:
         if not isinstance(字段名,str):
             raise 宿主运行器错误(f'harness.defineTool {路径} 只能包含自有可枚举的字符串键')
 
-def 克隆json(原json,路径):
+def 克隆json(原json:object,路径:str)->object:
     '跨边界无损 JSON 克隆；path 带调用方错误前缀'
     祖先=set()
     分离根=None
-    def 写入(去向,装入项):
+    def 写入(去向:dict,装入项:object):
         '把一项装到根、数组下标或对象键'
         nonlocal 分离根
         种=去向['kind']
@@ -49,7 +50,7 @@ def 克隆json(原json,路径):
             去向['target'][去向['index']]=装入项
             return
         去向['target'][去向['key']]=装入项
-    def 拒绝(处):
+    def 拒绝(处:str):
         '教学拒绝非 JSON'
         raise 宿主运行器错误(
             f'{处} 必须是无损 JSON 数据（对象、数组、字符串、数字、布尔、null）——'
@@ -84,7 +85,7 @@ def 克隆json(原json,路径):
             任务=任务列表.pop() if 任务列表 else None
             continue
         if isinstance(当前,(int,float)) and not isinstance(当前,bool):
-            if not 是否有限json数字(当前):
+            if not 是否有限数(当前):
                 拒绝(任务['path'])
             写入(任务['destination'],当前)
             任务=任务列表.pop() if 任务列表 else None
@@ -136,7 +137,7 @@ def 克隆json(原json,路径):
         任务=任务列表.pop() if 任务列表 else None
     return 分离根
 
-def 复制注解(模式记录,输出,路径):
+def 复制注解(模式记录:dict,输出:dict,路径:str):
     '复制共享注解词'
     if 'description' in 模式记录:
         输出['description']=模式记录['description']
@@ -147,14 +148,14 @@ def 复制注解(模式记录,输出,路径):
     if 'examples' in 模式记录:
         输出['examples']=克隆json(模式记录['examples'],f'harness.defineTool {路径}.examples')
 
-def 断言模式键(模式记录,路径,允许):
+def 断言模式键(模式记录:dict,路径:str,允许:tuple):
     '拒绝统一 DSL 会忽略的键'
     断言模式容器键(模式记录,路径)
     for 字段名 in 模式记录:
         if 字段名 not in 允许:
             raise 宿主运行器错误(f'harness.defineTool {路径}.{字段名} 不被统一 schema DSL 支持')
 
-def 描述返回(返回值):
+def 描述返回(返回值:object)->str:
     '非法 execute 返回的紧凑 JSON 预览'
     文本=紧凑json编码(返回值)
     if utf8字节数(文本)<=返回预览上限:

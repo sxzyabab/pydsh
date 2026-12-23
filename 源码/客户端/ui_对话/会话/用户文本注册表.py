@@ -1,19 +1,25 @@
 '效果拥有的用户文本规则和修订号'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ..异常 import 对话错误
 from .定义注册表 import 会话定义注册表
 from .用户文本文档 import 用户文本文档
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 __all__=['用户文本注册表']
 
+
 class 用户文本注册表(会话定义注册表):
     '规则按顺序和标识排序。文档缓存只属于求值器'
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '修订从 0 开始'
         super().__init__(上下文)
         自身.规则=[]
         自身.修订=0
 
-    def register(自身,规则):
+    def register(自身,规则:dict)->可调用:
         '空标识、保留的 text、非有限顺序都在发布前失败'
         if len(规则['id'])==0:
             raise 对话错误('user-text rule ID must not be empty')
@@ -29,15 +35,15 @@ class 用户文本注册表(会话定义注册表):
             'uiConversation.userText.register('+repr(规则['id'])+')',
         )
 
-    def createEvaluator(自身):
+    def createEvaluator(自身)->可调用:
         '每次调用读当前规则，不订阅'
         文档=用户文本文档()
-        def 求值(输入):
+        def 求值(输入:dict)->list:
             '用这份文档求值'
             return 文档.求值(输入,自身.规则)
         return 求值
 
-    def 读修订(自身):
+    def 读修订(自身)->int:
         '规则修订。登记或拆除成功才增加'
         return 自身.修订
 

@@ -1,10 +1,12 @@
 '设置里的账号页。只显示宿主给出的安全状态'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from decimal import Decimal
 from urllib.parse import urljoin as 拼接地址
-from pywebbridge.元素 import a,div,section,span
+from pywebbridge.元素 import a,div,section,span,元素
 from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 图标右上16
+from ..ui_基础界面组件 import 具名图标
 from ..ui_基础界面组件 import 组件
 from .登记环境 import 账号变了,主题变了
 from .账号头像 import 账号头像
@@ -22,7 +24,7 @@ __all__=['账号分区','账号分区规格','读账号分区规格','所有样�
 
 class 余额行(div):
     '余额卡里的一行：标签加值。赠金行与更多链接行同形'
-    def __init__(自身,*子):
+    def __init__(自身,*子:object):
         super().__init__({'data-dsh-css':样式模块,'class':'row'},*子)
 
 
@@ -66,7 +68,7 @@ class 账号分区规格:
     头像失败:object=None
 
 
-def 读账号分区规格(属性,忙,失败了):
+def 读账号分区规格(属性:dict,忙:bool,失败了:bool)->账号分区规格:
     '外部份额只在这里读一次，渲染只读字段'
     操作=属性['账号操作']
     账号={}
@@ -223,14 +225,14 @@ class 账号分区(组件):
     __样式表__=所有样式
     __监听事件__=(账号变了,主题变了)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '记下忙、失败和平台页的放开器'
         super().__init__(属性)
         自身.忙=False
         自身.失败了=False
         自身.放开页面=None
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '未登录且没有进行中的尝试时显示登录入口，否则显示分区'
         规格=读账号分区规格(自身.属性,自身.忙,自身.失败了)
         if not 规格.已登录 and 自身.放开页面 is not None:
@@ -247,7 +249,7 @@ class 账号分区(组件):
             'aria-label':'账号与余额',
         },*子)
 
-    def 未登录描述(自身,规格):
+    def 未登录描述(自身,规格:账号分区规格)->list:
         '标题、说明与登录按钮'
         return [div({'data-dsh-css':样式模块,'class':'signedOutContent'},
             div({'data-dsh-css':样式模块,'class':'signedOutCopy'},
@@ -271,7 +273,7 @@ class 账号分区(组件):
             ),
         )]
 
-    def 已登录描述(自身,规格):
+    def 已登录描述(自身,规格:账号分区规格)->list:
         '身份卡、可选的账号信息链接、进行中的授权与余额卡'
         卡子=[div({'data-dsh-css':样式模块,'class':'identity'},
             span(自身.头像属性(规格),账号头像({
@@ -295,7 +297,7 @@ class 账号分区(组件):
                 'href':拼接地址('/',规格.链接用量),
                 'target':'_blank',
                 'rel':'noopener noreferrer',
-            },'更多账号信息',图标右上16({'size':12})))
+            },'更多账号信息',具名图标.右上16({'size':12})))
         区子=[div({'data-dsh-css':样式模块,'class':'card'},*卡子)]
         if 规格.活动 and 规格.授权:
             区子.append(div({'data-dsh-css':样式模块,'class':'actions'},a({
@@ -308,14 +310,14 @@ class 账号分区(组件):
         区子.append(自身.余额卡描述(规格))
         return 区子
 
-    def 头像属性(自身,规格):
+    def 头像属性(自身,规格:账号分区规格)->dict:
         '头像外框的类名与状态标记'
         属性={'data-dsh-css':样式模块,'class':'avatar'}
         if 规格.头像状态 is not None:
             属性['data-avatar-status']=规格.头像状态
         return 属性
 
-    def 余额卡描述(自身,规格):
+    def 余额卡描述(自身,规格:账号分区规格)->元素:
         '余额、赠金与更多链接'
         行=[余额行(
             span({},'充值余额'),
@@ -338,7 +340,7 @@ class 账号分区(组件):
         ))
         return div({'data-dsh-css':样式模块,'class':'balanceCard'},*行)
 
-    def 余额值描述(自身,规格):
+    def 余额值描述(自身,规格:账号分区规格)->元素:
         '按登录、加载和货币列给一行'
         if 规格.已登录 and len(规格.余额列)>0:
             return span({'data-dsh-css':样式模块,'class':'amount'},*规格.余额列)
@@ -348,7 +350,7 @@ class 账号分区(组件):
             return span({'data-dsh-css':样式模块,'class':'unavailable'},'加载中…')
         return 自身.平台链接描述(规格,'前往开放平台查看','unavailableLink')
 
-    def 赠金值描述(自身,规格):
+    def 赠金值描述(自身,规格:账号分区规格)->元素:
         '按货币列与加载状态给一行'
         if len(规格.赠金列)>0:
             return span({'data-dsh-css':样式模块,'class':'amount'},*规格.赠金列)
@@ -356,7 +358,7 @@ class 账号分区(组件):
             return span({'data-dsh-css':样式模块,'class':'unavailable'},'加载中…')
         return 自身.平台链接描述(规格,'前往开放平台查看','unavailableLink')
 
-    def 平台链接描述(自身,规格,文字,类名):
+    def 平台链接描述(自身,规格:账号分区规格,文字:str,类名:str)->元素:
         '桌面打开内嵌页，浏览器开新标签'
         属性={
             'data-dsh-css':样式模块,
@@ -370,7 +372,7 @@ class 账号分区(组件):
             属性['aria-disabled']='true'
         return a(属性,文字)
 
-    def 充值描述(自身,规格):
+    def 充值描述(自身,规格:账号分区规格)->元素:
         '余额卡底部的充值链接'
         属性={
             'data-dsh-css':样式模块,
@@ -384,26 +386,26 @@ class 账号分区(组件):
             属性['aria-disabled']='true'
         return a(属性,'充值')
 
-    def 点击_用量按钮(自身,事件):
+    def 点击_用量按钮(自身,事件:object):
         '已登录的桌面改走内嵌用量页'
         规格=读账号分区规格(自身.属性,自身.忙,自身.失败了)
         if 规格.打开平台页 is not None and 规格.已登录:
             事件.preventDefault()
             自身.显示页(规格.打开平台页,'usage')
 
-    def 点击_充值按钮(自身,事件):
+    def 点击_充值按钮(自身,事件:object):
         '已登录的桌面改走内嵌充值页'
         规格=读账号分区规格(自身.属性,自身.忙,自身.失败了)
         if 规格.打开平台页 is not None and 规格.已登录:
             事件.preventDefault()
             自身.显示页(规格.打开平台页,'top-up')
 
-    def 显示页(自身,打开,页):
+    def 显示页(自身,打开:可调用,页:str):
         '只保留自己仍是最新业主的那次请求'
         if 自身.放开页面 is not None:
             自身.放开页面()
 
-        def 结束(_原因=None):
+        def 结束(_原因:object=None):
             '这一次不再占有页面'
             自身.放开页面=None
 
@@ -415,7 +417,7 @@ class 账号分区(组件):
         if 规格.开始 is not None:
             自身.执行(规格.开始)
 
-    def 执行(自身,动作):
+    def 执行(自身,动作:可调用):
         '失败留在状态行上'
         自身.忙=True
         自身.失败了=False

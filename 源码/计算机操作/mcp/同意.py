@@ -1,11 +1,16 @@
 '本连接智能体的同意应答：无人值守直接批准，或向 MCP 客户端征询'
+from __future__ import annotations
 import json
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ...交互.用户提问 import 用户取消提问
 from .异常 import 计算机操作协议错误
+if 仅类型检查:
+    from .服务器 import 协议服务器
 
 __all__=['全部批准','征询答案','创建同意应答']
 
-def 全部批准(问题列表):
+def 全部批准(问题列表:list)->dict|None:
     '不经人，把每道批准题答成它的批准标签。有一道不是批准题就整单不认'
     答案=[]
     for 题目 in 问题列表:
@@ -15,7 +20,7 @@ def 全部批准(问题列表):
         答案.append({'id':题目['id'],'selected':[意图['approve']]})
     return {'answers':答案}
 
-def 征询答案(客户端,题目,取消):
+def 征询答案(客户端:协议服务器,题目:dict,取消:object)->dict:
     '把一道题做成表单征询。拒绝在批准题上选拒绝标签，取消则中止这次提问'
     # 客户端不支持征询时不能无人批准，除非启动时允许
     if not 客户端.支持征询():
@@ -52,9 +57,9 @@ def 征询答案(客户端,题目,取消):
         raise 用户取消提问('MCP 客户端取消了这次请求')
     raise 计算机操作协议错误('未知的征询动作 '+str(动作))
 
-def 创建同意应答(模式,属于,客户端):
+def 创建同意应答(模式:str,属于:可调用,客户端:协议服务器)->可调用:
     '只回答本连接智能体的提问。别的智能体，以及 allow 下不是批准题的请求，交给下一应答器'
-    def 应答(拥有方,请求,下一):
+    def 应答(拥有方:object,请求:dict,下一:可调用)->object:
         '作用域瀑布把派发主体绑在第一个参数上。是否本连接只看请求里的智能体'
         智能体=请求['agent'] if 'agent' in 请求 else None
         if not 属于(智能体):

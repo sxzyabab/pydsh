@@ -1,4 +1,5 @@
 '同源 iframe 实现的脚本环境。页面由 pywebbridge 画，帧内文档与窗口直接取自那个 iframe 元素'
+from __future__ import annotations
 from pywebbridge.元素 import iframe as iframe元素
 from ..脚本域 import 脚本域错误
 
@@ -9,7 +10,7 @@ __all__=['保留绑定名','iframe脚本域','创建iframe工厂']
 
 class iframe脚本域:
     '一个与页面共享普通对象引用的隔离全局环境'
-    def __init__(自身,帧,窗口,文档,页面文档,选项):
+    def __init__(自身,帧:object,窗口:object,文档:object,页面文档:object,选项:dict):
         '记下帧与它自己的窗口文档。窗口是 iframe 自己的窗口，不是应用页的'
         自身.标识=选项['id']
         自身.帧=帧
@@ -18,7 +19,7 @@ class iframe脚本域:
         自身.页面文档=页面文档
         自身.已关闭=False
 
-    def 暴露(自身,绑定表):
+    def 暴露(自身,绑定表:dict):
         '把命名值装到帧内全局。名字已存在或对象不可扩展时抛错'
         自身._断言存活('expose')
         try:
@@ -38,7 +39,7 @@ class iframe脚本域:
                 'expose',自身.标识,f'脚本域 {自身.标识!r} 里无法装入绑定',原因=原因,
             ) from 原因
 
-    def 执行(自身,脚本):
+    def 执行(自身,脚本:dict):
         '把一个经典脚本装进帧内文档。加载失败或域已关闭时抛出'
         自身._断言存活('execute',脚本['url'])
         try:
@@ -67,18 +68,18 @@ class iframe脚本域:
         自身.已关闭=True
         自身.帧.remove()
 
-    def _断言存活(自身,阶段,网址=None):
+    def _断言存活(自身,阶段:str,网址:object=None):
         '已关闭时按阶段抛错'
         if not 自身.已关闭:
             return
         raise 脚本域错误(阶段,自身.标识,f'脚本域 {自身.标识!r} 已经释放',网址=网址)
 
 
-def 创建iframe工厂(选项):
+def 创建iframe工厂(选项:dict)->dict:
     '捕获页面文档，直到被要求时才建 iframe'
     页面文档=选项['document']
 
-    def 创建(创建选项):
+    def 创建(创建选项:dict)->iframe脚本域:
         '建一个隐藏同源 iframe，并返回它的脚本域'
         帧=None
         try:

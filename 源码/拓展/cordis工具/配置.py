@@ -1,9 +1,13 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import json
 from dataclasses import dataclass as 数据类
 from ...基础设施.通用工具 import 紧凑json编码
 from ...启动.app启动 import 创建配置投影器,装载器表达式模式
 from ...启动.app启动 import 是否原生模式
 from .异常 import 巡检错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['查询现场配置']
 
@@ -28,7 +32,7 @@ class 配置查询:
     偏移:int
     限额:int
 
-def 是否整数(整数):
+def 是否整数(整数:object)->bool:
     '排除布尔的整数判定'
     if isinstance(整数,bool):
         return False
@@ -36,7 +40,7 @@ def 是否整数(整数):
         return True
     return isinstance(整数,float) and 整数.is_integer()
 
-def 现场配置(条目):
+def 现场配置(条目:object)->现场行:
     '从一条加载器插件配置投影目录行'
     编号=条目.编号
     补丁编号=条目.选项['id']
@@ -58,14 +62,14 @@ def 现场配置(条目):
     #原生模式附上 schema 状态和 native
     return 现场行(编号,补丁编号,名称,'schema',配置模式)
 
-def 目录行(现场):
+def 目录行(现场:现场行)->dict:
     '去掉原生图，只留目录字段'
     return {'id':现场.编号,'patchId':现场.补丁编号,'name':现场.名称,'status':现场.状态}
 
-def 解析查询(输入):
+def 解析查询(输入:object)->配置查询:
     '读取模型给出的查询字段'
     字段=输入 if isinstance(输入,dict) else {}
-    def 文本(键):
+    def 文本(键:str)->str|None:
         '非空字符串或省略'
         if 键 not in 字段:
             return None
@@ -83,7 +87,7 @@ def 解析查询(输入):
     限额=int(限额)
     return 配置查询(文本('entry'),文本('name'),偏移,限额)
 
-def 包目录(上下文,条目):
+def 包目录(上下文:上下文,条目:object)->dict:
     '经配置档包查找解析插件名对应的包目录'
     基准网址=条目.父组.所属树.所属上下文.基准网址
     目录=None
@@ -97,11 +101,11 @@ def 包目录(上下文,条目):
         return {}
     return {'packageDir':目录}
 
-def 转json(值):
+def 转json(值:object)->object:
     '投影输出按 JSON 构造'
     return json.loads(紧凑json编码(值))
 
-def 查询现场配置(上下文,输入=None):
+def 查询现场配置(上下文:上下文,输入:object=None)->dict:
     '回答 Config.listConfigs：一页目录，或一条目的投影模式'
     加载器=上下文.获取服务('加载器',False)
     if 加载器 is None:

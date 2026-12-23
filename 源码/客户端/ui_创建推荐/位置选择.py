@@ -1,8 +1,10 @@
 '个性化页面卡片的位置选择菜单'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import div,span
 from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 摆位规格,摆位样式
-from ..ui_基础界面组件 import 图标下箭头描边常规
+from ..ui_基础界面组件 import 摆位规格
+from ..ui_基础界面组件 import 描边图标集
 from .样式_卡片 import 样式模块,所有样式
 
 __all__=['位置表','位置选择','样式模块','所有样式']
@@ -16,7 +18,7 @@ __all__=['位置表','位置选择','样式模块','所有样式']
 )
 
 
-def 当前名称(值):
+def 当前名称(值:object)->str:
     '当前位置的显示名'
     for 标识,名称,提示 in 位置表:
         if 标识==值:
@@ -27,10 +29,10 @@ def 当前名称(值):
 class 位置选择(span):
     '锚与打开时的菜单列。展开状态归父级，这里只按这一轮的值造一棵描述'
 
-    def __init__(自身,位置标识,禁用,展开,锚名,切换,选中):
+    def __init__(自身,位置标识:object,禁用:bool,展开:bool,锚名:str,切换:可调用,选中:可调用):
         # 锚显示当前名称，展开且未禁用时才列菜单
         锚文=当前名称(位置标识)
-        箭头=图标下箭头描边常规({'size':14})
+        箭头=描边图标集.下箭头({'size':14})
         箭头.属性['data-dsh-css']=样式模块
         锚=按钮(
             子节点=[span({'data-dsh-css':样式模块},锚文),箭头],
@@ -66,13 +68,13 @@ class 位置选择(span):
                 'data-dsh-css':样式模块,
                 'role':'menu',
                 'aria-label':'添加到',
-            },*行,样式=摆位样式(摆位规格(间隙=4,边距=12),锚名)))
+            },*行,样式=摆位规格(间隙=4,边距=12).定位样式(锚名)))
         super().__init__({'class':'locationPicker','data-dsh-css':样式模块},*块)
 
 
-def 计算选项回调(选中,标识):
+def 计算选项回调(选中:可调用,标识:str)->可调用:
     '选这一项的点击回调'
-    def 点击_选项(事件=None):
+    def 点击_选项(事件:object=None):
         '选这一项'
         选中(标识)
     return 点击_选项

@@ -1,37 +1,43 @@
+'把侧栏列与窗框左上控件登记进这一棵树'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from ..ui_槽位 import 解析槽标签
 from . import 约定,侧栏根,头部前置控件
-from .侧栏规格 import 面板登记
+from .侧栏规格 import 面板登记,侧栏变了
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
-__all__=['侧边栏界面插件','约定','侧栏根','头部前置控件']
+__all__=['侧边栏界面插件']
 
 
 class 面板源:
     '侧栏面板清单。状态在源上，变化走 context 广播'
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '起初没有面板'
         自身.上下文=上下文
-        自身.清单=[]
+        自身.清单=()
 
-    def 读快照(自身):
+    def 读快照(自身)->tuple:
         '当前面板清单。两次变化之间是同一个对象'
         return 自身.清单
 
-    def 设(自身,下一批):
+    def 设(自身,下一批:tuple):
         '换整份清单'
         自身.清单=下一批
-        自身.上下文.广播('sidebar/changed')
+        自身.上下文.广播(侧栏变了)
 
 
 class 侧边栏界面插件:
     '同步全局面板，并注入侧栏列和窗框左上控件'
     依赖=['slots','layout','uiWorkspace','shortcuts']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
+        '同步全局面板，再注入侧栏列和窗框左上控件'
         上下文=自身.上下文
         面板=面板源(上下文)
 
@@ -50,7 +56,7 @@ class 侧边栏界面插件:
                     标签=身份
                 下一批.append(面板登记(标识=身份,顺序=序,标签=标签))
 
-            def 行序(行):
+            def 行序(行:面板登记)->object:
                 '按登记顺序升序，平局保持登记顺序'
                 return 行.顺序
             下一批.sort(key=行序)
@@ -67,17 +73,17 @@ class 侧边栏界面插件:
                     下标=下标+1
                 if 相同:
                     return
-            面板.设(下一批)
+            面板.设(tuple(下一批))
 
-        def 订面板条目():
+        def 订面板条目()->object:
             '面板登记变化时重算'
             return 上下文.slots.subscribe('sidebar.panellist',同步面板)
         上下文.副作用(订面板条目,'ui-sidebar: panel entries')
 
-        def 注入面(*位置参数):
+        def 注入面(*位置参数:object)->dict:
             '开新会话、切换侧栏、选面板，以及面板清单、快捷键与布局服务'
 
-            def 开新会话(工作区标识=None):
+            def 开新会话(工作区标识:object=None):
                 '交给工作区 UI。不传工作区时沿用当前会话，再退到最近的'
                 上下文.uiWorkspace.startSession(工作区标识)
 
@@ -85,7 +91,7 @@ class 侧边栏界面插件:
                 '交给布局服务折叠或展开'
                 上下文.layout.切换侧栏()
 
-            def 选面板(身份):
+            def 选面板(身份:object):
                 '交给布局选中主面板'
                 上下文.layout.选择主面板(身份)
             return {
@@ -97,7 +103,7 @@ class 侧边栏界面插件:
                 '布局':上下文.layout,
             }
 
-        def 挂槽():
+        def 挂槽()->object:
             '声明侧栏子槽并登记侧栏根'
             return 上下文.slots.register({
                 'name':'sidebar',
@@ -106,7 +112,7 @@ class 侧边栏界面插件:
             },侧栏根.侧栏根)
         上下文.slots.inject('sidebar',挂槽)
 
-        def 挂前置():
+        def 挂前置()->object:
             '侧栏完全藏起时，把打开和新建放到窗框左上'
             return 上下文.slots.register({
                 'name':'shell.leading',

@@ -1,8 +1,9 @@
 '只从这一份差异里的文件推出目录树'
+from __future__ import annotations
 __all__=['建立变更文件树','筛选文件树']
 
 
-def 收集子节点(目录):
+def 收集子节点(目录:dict)->list:
     '只有一个子目录的路径合并显示。目录在前，文件在后'
     目录节点=[]
     for 子目录 in 目录['directories'].values():
@@ -19,14 +20,14 @@ def 收集子节点(目录):
         显示名=文件['path'] if 斜杠<0 else 文件['path'][斜杠+1:]
         文件节点.append({'kind':'file','path':文件['path'],'name':显示名,'file':文件})
 
-    def 排序(节点表):
+    def 排序(节点表:list)->list:
         '按名称稳定排序'
         return sorted(节点表,key=lambda 节点:节点['name'])
 
     return 排序(目录节点)+排序(文件节点)
 
 
-def 建立变更文件树(文件表):
+def 建立变更文件树(文件表:list)->list:
     '目录优先。只有一个子目录的链合并'
     根目录={'path':'','name':'','directories':{},'files':[]}
     for 文件 in 文件表:
@@ -42,7 +43,7 @@ def 建立变更文件树(文件表):
     return 收集子节点(根目录)
 
 
-def 筛选文件树(节点表,查询):
+def 筛选文件树(节点表:list,查询:str)->list:
     '留下匹配的文件和它的祖先。空查询就是整棵树'
     筛选词=查询.strip().lower()
     if 筛选词=='':

@@ -2,6 +2,7 @@
 
 码只在工具结果出口出现：参数非法是 ToolArgsError，其余是 SearchError。
 SEARCH_* 字符串保持原样，由这里从类型映射产生'''
+from __future__ import annotations
 from ...模型后端.llm import harness错误
 
 __all__=[
@@ -26,12 +27,12 @@ class 搜索失败(搜索工具错误,RuntimeError):
 
 class 搜索工具失败(harness错误):
     '搜索失败在工具结果上的投影，保留 name 与 code'
-    def __init__(自身,消息,码,名字):
+    def __init__(自身,消息:str,码:str,名字:str):
         '码和名字来自领域类型'
         super().__init__(消息,码)
         自身.name=名字
 
-def 收成搜索失败(错误):
+def 收成搜索失败(错误:Exception):
     '''执行函数出口。未登记的类型当场 KeyError。
 
     参数非法与三种运行失败的线上身份不同，不能合成一个码'''

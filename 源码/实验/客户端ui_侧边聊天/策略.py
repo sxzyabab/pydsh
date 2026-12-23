@@ -1,4 +1,8 @@
 '侧边会话的系统提示词策略：只在侧边会话里说一次只读默认，别的会话里一个字也不占'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 __all__=['策略段名','策略段文本','登记侧边策略']
 
 策略段名='sidechat:policy'#段名是跨包身份，保持原文
@@ -10,9 +14,9 @@ __all__=['策略段名','策略段文本','登记侧边策略']
 )
 
 
-def 登记侧边策略(上下文):
+def 登记侧边策略(上下文:上下文)->object:
     '按 PLAN_POLICY 之后的位置挂一段策略。文本在装配时求值一次'
-    def 策略(装配上下文):
+    def 策略(装配上下文:object)->str:
         '只有本场是侧边会话时才交正文'
         智能体=装配上下文.get('agent') if isinstance(装配上下文,dict) else None
         if 智能体 is None:

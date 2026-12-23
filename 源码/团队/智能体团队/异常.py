@@ -3,6 +3,7 @@
 处置相同的合并成一个类，差异写在消息里。码不在这里：码是工具结果与跨进程的身份，
 由工具边界从这些类型映射产生。语义能用内置异常表达的就继承内置异常，
 调用方既能抓具体类，也能按 ValueError、LookupError 这类一口兜住'''
+from __future__ import annotations
 import reprlib
 __all__=[
     '团队错误','团队根不可达','团队身份不足','团队未启用',
@@ -40,7 +41,7 @@ class 团队写入未确认(团队错误,RuntimeError):
 class 团队依赖缺席(团队错误):
     '部署没有挂载这项能力，换组合才有'
 
-def 错误文案(错误):
+def 错误文案(错误:object)->str:
     '渲染任意抛出值，不替换原拒绝'
     if isinstance(错误,BaseException):
         return str(错误)

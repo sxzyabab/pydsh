@@ -1,8 +1,13 @@
 '新会话默认权限这一行：从设置描述与权限目录推出答案，并把默认预设写回去'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from .异常 import 权限预设错误
 from .目录 import 目录变了 as 权限目录变了
 from .呈现 import 展示档位标签
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from .目录 import 权限预设目录
 
 __all__=[
     '权限设置命名空间','权限设置变了','权限默认选项','权限设置状态','权限预设设置控制器',
@@ -29,11 +34,11 @@ class 权限设置状态:
     选项:tuple=()
     修订:int=0
 
-    def 可用(自身):
+    def 可用(自身)->bool:
         '宿主没有这项设置时整行不占画面'
         return 自身.状态!='unavailable'
 
-    def 选中项(自身):
+    def 选中项(自身)->权限默认选项|None:
         '当前值对应的那一档，没有就返回 None'
         for 项 in 自身.选项:
             if 项.标识==自身.当前值:
@@ -43,7 +48,7 @@ class 权限设置状态:
 
 class 权限预设设置控制器:
     '这一行快照的唯一所有者。跟随设置描述与权限目录，并把默认写回去'
-    def __init__(自身,上下文,目录):
+    def __init__(自身,上下文:上下文,目录:权限预设目录):
         '记下上下文与进程目录。第一次加载才开始跟随'
         自身.上下文=上下文
         自身.目录=目录
@@ -53,7 +58,7 @@ class 权限预设设置控制器:
         自身.停跟随=None
         自身.停目录=None
 
-    def 读快照(自身):
+    def 读快照(自身)->权限设置状态:
         '当前快照。两次变化之间是同一个对象'
         return 自身.快照
 
@@ -62,11 +67,11 @@ class 权限预设设置控制器:
         if 自身.已拆除 is True or 自身.停跟随 is not None:
             return
 
-        def 设置变了(*位置参数):
+        def 设置变了(*位置参数:object):
             '设置提交或登记后重算这一行'
             自身.推导()
 
-        def 权限目录已变(*位置参数):
+        def 权限目录已变(*位置参数:object):
             '可选档与默认都跟着目录走'
             自身.推导()
 
@@ -80,7 +85,7 @@ class 权限预设设置控制器:
             return
         自身.推导()
 
-    def 选定(自身,预设):
+    def 选定(自身,预设:str):
         '把一个公布的档写成以后新建会话的默认。保存途中的再次提交丢掉'
         快照=自身.快照
         if 自身.已拆除 is True or 自身.保存中 is True or 快照.状态!='ready':
@@ -95,7 +100,7 @@ class 权限预设设置控制器:
             设置=自身.上下文.获取服务('settings',False)
             if 设置 is None:
                 raise 权限预设错误('设置还没上线：默认权限暂时不能保存')
-            设置.mutate(
+            设置.按路径改写(
                 权限设置命名空间,
                 [{'op':'set','path':['defaultPreset'],'value':预设}],
                 快照.修订,
@@ -129,8 +134,8 @@ class 权限预设设置控制器:
             自身.设(权限设置状态(状态='unavailable'))
             return
         视图=None
-        for 描述行 in 设置.describe({'redactSecrets':True}):
-            if 描述行['ns']==权限设置命名空间:
+        for 描述行 in 设置.描述命名空间(True):
+            if 描述行.命名空间==权限设置命名空间:
                 视图=描述行
                 break
         if 视图 is None:
@@ -140,7 +145,7 @@ class 权限预设设置控制器:
         目录值=自身.目录.读快照()
         if 目录值 is None:
             return#目录还没读到，停在加载态等目录广播
-        值体=视图.get('value')
+        值体=视图.当前值
         声明=None
         if isinstance(值体,dict):
             声明=值体.get('defaultPreset')
@@ -159,20 +164,20 @@ class 权限预设设置控制器:
             return
         自身.设(权限设置状态(
             状态='ready',
-            可写=设置.writable is True,
+            可写=设置.可写 is True,
             当前值=当前值,
             选项=选项,
-            修订=视图['revision'],
+            修订=视图.修订,
         ))
 
-    def 设(自身,快照):
+    def 设(自身,快照:权限设置状态):
         '换一份快照并通知。相等就不换也不广播'
         if 自身.快照==快照:
             return
         自身.快照=快照
         自身.上下文.广播(权限设置变了)
 
-    def 失败(自身,错误):
+    def 失败(自身,错误:object):
         '把失败写进行快照，并保留还能显示的当前值与选项'
         旧=自身.快照
         消息=错误.get('message') if isinstance(错误,dict) else None

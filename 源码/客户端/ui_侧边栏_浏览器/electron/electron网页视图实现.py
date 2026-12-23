@@ -1,11 +1,17 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ..浏览器.帧 import 空浏览器帧
 from ..浏览器.浏览器持久化 import 当前浏览器目标
 from ..浏览器.地址 import 解析浏览器地址
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
+    from .electron网页视图呈现形式 import electron网页视图呈现形式
 
 __all__=['electron网页视图实现']
 
 
-def 记录失败(上下文,说明,错误):
+def 记录失败(上下文:上下文,说明:str,错误:object):
     '桌面浏览器操作失败写到日志'
     上下文.日志.错误(说明,错误)
 
@@ -14,7 +20,7 @@ class electron网页视图实现:
     '持有 Chromium 历史，并把 Electron 观察到的情况收成共同的帧状态'
     变化事件='sidebar-browser/webview-changed'
 
-    def __init__(自身,选项,桥,工作区,呈现,上下文):
+    def __init__(自身,选项:dict,桥:object,工作区:可调用,呈现:electron网页视图呈现形式,上下文:上下文):
         '记下检查点、桥和呈现，先发布空状态'
         自身.上下文=上下文
         自身.选项=选项
@@ -36,7 +42,7 @@ class electron网页视图实现:
         自身.已拆除=False
         自身.附着=None
 
-    def 读快照(自身):
+    def 读快照(自身)->dict:
         '当前与载体无关的导航状态。两次变化之间是同一个对象'
         return 自身.快照
 
@@ -64,7 +70,7 @@ class electron网页视图实现:
         自身.待发=自身.读快照().get('target')
         自身.丢宾客()
 
-    def 加载地址(自身,目标):
+    def 加载地址(自身,目标:dict):
         '加载校验过的地址，不换掉宾客。已观察到同一地址则刷新'
         当前=自身.读快照()
         if 自身.就绪 and 当前['address']=='observed' and 当前.get('target') is not None and 当前['target']['url']==目标['url']:
@@ -117,7 +123,7 @@ class electron网页视图实现:
             自身.丢宾客()
         自身.呈现.拆除()
 
-    def 导航(自身,命令):
+    def 导航(自身,命令:str):
         '对已就绪的宾客执行后退、前进或刷新'
         if not 自身.就绪 or 自身.元素 is None:
             return
@@ -159,47 +165,47 @@ class electron网页视图实现:
         元素=自身.呈现.计算元素(预约)
         自身.元素=元素
 
-        def 请求打开(地址,帧=元素):
+        def 请求打开(地址:object,帧:object=元素):
             '还是这个宾客时才把打开请求交出去'
             自身.收到打开(帧,地址)
 
         自身.退订打开=自身.桥.onOpenRequested(预约['lease'],请求打开)
 
-        def 文档就绪(事件):
+        def 文档就绪(事件:object):
             '宾客能导航之后装上待发地址'
             自身.就绪=True
             自身.观察(自身.读快照()['address']!='requested')
             自身.装待发()
 
-        def 已导航(事件):
+        def 已导航(事件:object):
             '主框架导航提交后读地址'
             自身.观察(True)
 
-        def 页内导航(事件):
+        def 页内导航(事件:object):
             '主框架的页内跳转也读地址'
             if 自身.是主帧(事件):
                 自身.观察(True)
 
-        def 开始导航(事件):
+        def 开始导航(事件:object):
             '主框架开始导航时标成加载中'
             if 自身.是主帧(事件):
                 当前=自身.读快照()
                 自身.快照={**当前,'loading':True,'error':None}
                 自身.上下文.广播('sidebar-browser/webview-changed')
 
-        def 开始加载(事件):
+        def 开始加载(事件:object):
             '加载开始时刷新观察到的状态'
             自身.观察(False)
 
-        def 停止加载(事件):
+        def 停止加载(事件:object):
             '加载停止时刷新观察到的状态'
             自身.观察(False)
 
-        def 标题更新(事件):
+        def 标题更新(事件:object):
             '已经观察到地址时，标题更新也写回'
             自身.观察(自身.读快照()['address']=='observed')
 
-        def 加载失败(事件):
+        def 加载失败(事件:object):
             '主框架失败写上码和说明。取消加载的 -3 不算失败'
             if not 自身.是主帧(事件):
                 return
@@ -211,7 +217,7 @@ class electron网页视图实现:
                 'description':自身.取字段(事件,'errorDescription'),
             })
 
-        def 宾客没了(事件):
+        def 宾客没了(事件:object):
             '渲染进程没了或元素被销毁'
             自身.丢宾客()
             自身.失败()
@@ -228,21 +234,21 @@ class electron网页视图实现:
         自身.听到(元素,'destroyed',宾客没了)
         自身.呈现.呈现(元素)
 
-    def 收到打开(自身,元素,地址):
+    def 收到打开(自身,元素:object,地址:object):
         '还是这个宾客时，把打开请求交出去'
         if 自身.元素 is 元素:
             自身.选项['openRequested'](地址)
 
-    def 听到(自身,元素,名称,回调):
+    def 听到(自身,元素:object,名称:str,回调:可调用):
         '登记监听。丢掉宾客时用 removeEventListener 摘掉'
         元素.addEventListener(名称,回调)
         自身.监听.append((元素,名称,回调))
 
-    def 是主帧(自身,事件):
+    def 是主帧(自身,事件:object)->bool:
         '只处理主框架事件'
         return 自身.取字段(事件,'isMainFrame') is True
 
-    def 取字段(自身,事件,名称):
+    def 取字段(自身,事件:object,名称:str)->object:
         '事件可能是对象，也可能是字典'
         if isinstance(事件,dict):
             return 事件.get(名称)
@@ -266,7 +272,7 @@ class electron网页视图实现:
             if 自身.读快照().get('error') is None:
                 自身.命令失败(错误)
 
-    def 观察(自身,已提交):
+    def 观察(自身,已提交:bool):
         '读宾客现在的地址、标题和历史按钮'
         if not 自身.就绪 or 自身.元素 is None:
             return
@@ -275,7 +281,7 @@ class electron网页视图实现:
         except Exception as 错误:
             自身.命令失败(错误)
 
-    def 观察就绪(自身,元素,已提交):
+    def 观察就绪(自身,元素:object,已提交:bool):
         '把读到的地址收成已观察状态。引导文档清掉历史'
         #已提交的地址先解析，第一份引导文档清掉历史
         当前=自身.读快照()
@@ -316,7 +322,7 @@ class electron网页视图实现:
         if 解析 is not None and 解析['ok'] and 目标 is not None:
             自身.持久化(目标)
 
-    def 持久化(自身,目标):
+    def 持久化(自身,目标:dict):
         '地址和标题都没变就不写。只存这一条地址检查点'
         if 自身.检查点 is not None and 目标['url']==自身.检查点.get('url') and 目标['title']==自身.检查点.get('title'):
             return
@@ -329,7 +335,7 @@ class electron网页视图实现:
             'failure':None,
         })
 
-    def 失败(自身,错误=None):
+    def 失败(自身,错误:dict|None=None):
         '停下加载并留下失败。还能用的历史按钮保留'
         if 错误 is None:
             错误={'code':None,'description':None}
@@ -343,7 +349,7 @@ class electron网页视图实现:
         }
         自身.上下文.广播('sidebar-browser/webview-changed')
 
-    def 命令失败(自身,错误):
+    def 命令失败(自身,错误:object):
         '操作失败写日志，并发布不带诊断的加载失败'
         记录失败(自身.上下文,'Desktop browser operation failed',错误)
         自身.失败()
@@ -366,7 +372,7 @@ class electron网页视图实现:
         if 租约 is not None:
             自身.释放(租约)
 
-    def 释放(自身,租约):
+    def 释放(自身,租约:object):
         '释放失败只记日志'
         try:
             自身.桥.release(租约)

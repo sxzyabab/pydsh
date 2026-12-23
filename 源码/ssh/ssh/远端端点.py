@@ -1,4 +1,5 @@
 '流端点、清理盒与进程记录的数据形态，以及端点的建立与关闭'
+from __future__ import annotations
 import os,socket,secrets,stat,threading
 from dataclasses import dataclass as 数据类
 from .异常 import ssh错误
@@ -42,13 +43,13 @@ class 进程记录:
 
 通道名=('stdin','stdout','stderr','control','terminal')
 
-def 空模式(待验):
+def 空模式(待验:object)->object:
     '须为空'
     if 待验 is not None:
         raise ssh错误('需要 null')
     return 待验
 
-def 关闭端点(端点):
+def 关闭端点(端点:流端点):
     '先关连接再关监听。调用线程等到每个套接字的 close 已到；删目录前要等它'
     去重=[]
     for 套接字项 in ([端点.套接字] if 端点.套接字 is not None else [])+list(端点.待连接):
@@ -60,7 +61,7 @@ def 关闭端点(端点):
     except OSError:#监听可能已经关过，再关没有副作用
         pass
 
-def 建立端点(路径,准备毫秒):
+def 建立端点(路径:str,准备毫秒:int)->流端点:
     '套接字 0600。认下的连接立即做 PSK 握手，身份不符则握手失败'
     连接门=threading.Event()
     能力=secrets.token_hex(32)#256 位，经管理通道发下去
@@ -85,7 +86,7 @@ def 建立端点(路径,准备毫秒):
                     break
                 包装流=套接字流(连接)
                 端点.待连接.add(包装流)
-                def 已关(套接字=包装流):
+                def 已关(套接字:套接字流=包装流):
                     '从未决摘掉'
                     端点.待连接.discard(套接字)
                 包装流.监听一次('close',已关)

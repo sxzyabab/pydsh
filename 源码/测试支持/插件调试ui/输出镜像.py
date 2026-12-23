@@ -1,4 +1,5 @@
 '''开发时把标准输出和标准错误再写一份到调用方指定的文件。本模块只把控制台调成 UTF-8 行缓冲，并复制每段打印。'''
+from __future__ import annotations
 import os,sys
 
 __all__=['装上','双向输出','归一控制台编码']
@@ -8,12 +9,12 @@ __all__=['装上','双向输出','归一控制台编码']
 
 class 双向输出:
     '同一段文本既给控制台也给文件。进程被终止时文件随进程回收'
-    def __init__(自身,控制台,镜像):
+    def __init__(自身,控制台:object,镜像:object):
         '记下两路目标'
         自身.控制台=控制台
         自身.镜像=镜像
 
-    def write(自身,文本):
+    def write(自身,文本:str)->int:
         '两路都写。带换行就刷，否则控制台被块缓冲时整段日志会迟到'
         自身.控制台.write(文本)
         自身.镜像.write(文本)
@@ -26,25 +27,25 @@ class 双向输出:
         自身.控制台.flush()
         自身.镜像.flush()
 
-    def isatty(自身):
+    def isatty(自身)->bool:
         '不是终端，让着色库自己决定不加控制序列'
         return False
 
-    def fileno(自身):
+    def fileno(自身)->int:
         '转交控制台的描述符，少数库会拿它直接写字节'
         return 自身.控制台.fileno()
 
     @property
-    def buffer(自身):
+    def buffer(自身)->object:
         '转发底层字节流。werkzeug 之类的库会直接写 buffer'
         return 自身.控制台.buffer
 
     @property
-    def encoding(自身):
+    def encoding(自身)->str:
         '报控制台的编码，读这一项的人按它决定怎么写'
         return 自身.控制台.encoding
 
-    def reconfigure(自身,**选项):
+    def reconfigure(自身,**选项:object)->object:
         '转发重配。有人拿 sys.stdout.reconfigure 改编码时落到控制台上'
         return 自身.控制台.reconfigure(**选项)
 
@@ -59,7 +60,7 @@ def 归一控制台编码():
             重配(encoding='utf-8',errors='backslashreplace',line_buffering=True)
 
 
-def 装上(路径,续写=False):
+def 装上(路径:str,续写:bool=False):
     '装上镜像。续写为假时清空这一轮的文件，每次新起一次运行就该是一份新文件'
     global 文件
     归一控制台编码()#先让控制台与文件同用 UTF-8

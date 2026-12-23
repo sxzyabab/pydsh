@@ -1,14 +1,11 @@
 '新会话默认权限行与撰写器上的权限切换按钮。两者共用选择面，差别只在档从哪来、当前值从哪来、选中后做什么。'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import button,div,span
 from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 图标下箭头描边常规
-from ..ui_基础界面组件 import (
-    权限只读常规,
-    权限工作区写常规,
-    权限完全访问常规,
-    权限自动审阅常规,
-)
+from ..ui_基础界面组件 import 描边图标集
+from ..ui_基础界面组件 import 权限画稿
 from ..ui_基础界面组件 import 菜单
 from ..ui_基础界面组件 import 风险确认
 from .呈现 import 完全权限预设,自动审查预设,展示档位标签
@@ -16,6 +13,8 @@ from .目录 import 目录变了,目录失效了
 from .默认权限设置 import 权限设置变了
 from .样式_默认权限行 import 样式模块 as 行样式模块,所有样式 as 默认权限行样式表
 from .样式_权限切换按钮 import 样式模块 as 按钮样式模块,所有样式 as 权限切换按钮样式表
+if 仅类型检查:
+    from .目录 import 权限预设条目
 
 
 @数据类(frozen=True)
@@ -29,26 +28,26 @@ __all__=[
     '预设选择面','默认权限行','默认权限行份额','读默认权限行份额',
     '权限切换按钮','权限切换按钮份额','读权限切换按钮份额',
     '读会话权限当前值','新建档位图标','读悬浮说明','会话投影变了',
-    '默认权限触发钮','权限切换触发钮',
+    '默认权限触发按钮','权限切换触发按钮',
 ]
 
 会话投影变了='session/projections-invalidated'#内核投影面作废时广播，界面按名字订阅
 
 档位图标表={#设计集内的四个档各有图标，集外的宿主预设没有
-    'read-only':权限只读常规,
-    'workspace-write':权限工作区写常规,
-    完全权限预设:权限完全访问常规,
-    自动审查预设:权限自动审阅常规,
+    'read-only':权限画稿.只读,
+    'workspace-write':权限画稿.工作区写,
+    完全权限预设:权限画稿.完全访问,
+    自动审查预设:权限画稿.自动审阅,
 }
 
 
-def 新建档位图标(标识):
+def 新建档位图标(标识:str|None)->object:
     '该档的图标。设计集外的宿主预设没有图标'
     工厂=档位图标表.get(标识)
     return None if 工厂 is None else 工厂({})
 
 
-def 读会话权限当前值(会话面,会话标识):
+def 读会话权限当前值(会话面:object,会话标识:object)->str|None:
     '这场会话的权限投影当前值。会话没物化、没有这份投影或值不是非空字符串时返回 None'
     绑定=会话面.binding(会话标识)
     if 绑定 is None:
@@ -64,7 +63,7 @@ class 预设选择面(组件):
     '触发钮、菜单与风险确认。子类只供档和提交'
     必需份额=()
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只记开合、确认、挑选中的档，以及渲染按名取的菜单坑和确认坑'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -76,43 +75,43 @@ class 预设选择面(组件):
         自身.菜单坑名=None
         自身.确认坑名=None
 
-    def 可用(自身):
+    def 可用(自身)->bool:
         '这一轮能不能画出选择面。不能时整颗不占画面'
         raise NotImplementedError(type(自身).__name__+' 没有实现 可用')
 
-    def 计算档条目(自身):
+    def 计算档条目(自身)->list:
         '菜单里的一档一项，每项是 id 与 label，可选 icon。顺序就是显示顺序'
         raise NotImplementedError(type(自身).__name__+' 没有实现 计算档条目')
 
-    def 读当前值(自身):
+    def 读当前值(自身)->str|None:
         '当前生效的那一档标识。None 表示这一轮不画'
         raise NotImplementedError(type(自身).__name__+' 没有实现 读当前值')
 
-    def 处于禁用(自身):
+    def 处于禁用(自身)->bool:
         '除了忙碌之外的禁用条件。忙碌由共用体自己算'
         raise NotImplementedError(type(自身).__name__+' 没有实现 处于禁用')
 
-    def 提交选定(自身,标识):
+    def 提交选定(自身,标识:str):
         '把这一档交出去。行写设置，按钮走命令，成功与否各自收敛'
         raise NotImplementedError(type(自身).__name__+' 没有实现 提交选定')
 
-    def 需要确认(自身,标识):
+    def 需要确认(自身,标识:str)->bool:
         '这一档要不要先过风险确认'
         raise NotImplementedError(type(自身).__name__+' 没有实现 需要确认')
 
-    def 读确认说明(自身):
+    def 读确认说明(自身)->str:
         '风险确认正文。两个面说的是两种生效范围，所以文案不同'
         raise NotImplementedError(type(自身).__name__+' 没有实现 读确认说明')
 
-    def 处于确认禁用(自身):
+    def 处于确认禁用(自身)->bool:
         '确认框里勾选与启用是否不可按'
         raise NotImplementedError(type(自身).__name__+' 没有实现 处于确认禁用')
 
-    def 菜单摆放(自身):
+    def 菜单摆放(自身)->菜单方位:
         '菜单相对锚的侧与对齐'
         raise NotImplementedError(type(自身).__name__+' 没有实现 菜单摆放')
 
-    def 新建触发钮(自身):
+    def 新建触发钮(自身)->object:
         '触发钮这一轮的整棵描述。子类交回自己那颗元素实例'
         raise NotImplementedError(type(自身).__name__+' 没有实现 新建触发钮')
 
@@ -120,18 +119,18 @@ class 预设选择面(组件):
         '每轮提交前刷新一次。子类在这里读自己的快照'
         raise NotImplementedError(type(自身).__name__+' 没有实现 重读状态')
 
-    def 读显示值(自身):
+    def 读显示值(自身)->str|None:
         '挑选中的那一档先顶上，提交完成之后由真实值接管'
         挑选=自身.挑选
         if 挑选 is not None:
             return 挑选
         return 自身.读当前值()
 
-    def 处于忙碌(自身):
+    def 处于忙碌(自身)->bool:
         '挑选中或正在确认时触发钮不可按'
         return 自身.挑选 is not None or 自身.确认预设 is not None
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '开着才建菜单，确认中才建风险确认。两者内容全由本层派生，标识带上这一轮的签名'
         自身.重读状态()
         if 自身.可用() is not True:
@@ -146,7 +145,7 @@ class 预设选择面(组件):
             return ((自身.菜单坑名,菜单,自身.计算菜单份额()),)
         return ()
 
-    def 计算菜单份额(自身):
+    def 计算菜单份额(自身)->dict:
         '一档一项。锚是这一轮触发钮的描述，菜单把它收进自己的根'
         摆放=自身.菜单摆放()
         return {
@@ -160,7 +159,7 @@ class 预设选择面(组件):
             'anchor':自身.新建触发钮(),
         }
 
-    def 计算确认份额(自身):
+    def 计算确认份额(自身)->dict:
         '风险确认的份额。文案随档与作用域变，其余固定'
         if 自身.确认预设==自动审查预设:
             标题='确认启用自动审查（实验）？'
@@ -187,7 +186,7 @@ class 预设选择面(组件):
             'onConfirm':自身.执行确认,
         }
 
-    def 触发布(自身):
+    def 触发布(自身)->object:
         '菜单开着时交出菜单坑，否则交出触发钮'
         if 自身.菜单坑名 is None:
             return 自身.新建触发钮()
@@ -196,7 +195,7 @@ class 预设选择面(组件):
             return 坑
         return 自身.新建触发钮()
 
-    def 装层(自身):
+    def 装层(自身)->list:
         '触发钮或菜单在前，确认框按需接在后面'
         列=[自身.触发布()]
         if 自身.确认坑名 is not None:
@@ -205,7 +204,7 @@ class 预设选择面(组件):
                 列.append(确认坑)
         return 列
 
-    def 选定(自身,标识):
+    def 选定(自身,标识:str):
         '点一档。还是当前值就只关上；要确认的先拦一道'
         自身.打开=False
         if 标识==自身.读显示值():
@@ -218,7 +217,7 @@ class 预设选择面(组件):
             return
         自身.执行提交(标识)
 
-    def 执行提交(自身,标识):
+    def 执行提交(自身,标识:str):
         '记下正在提交的档，交出去之后清掉。失败由桥的调用通道报出'
         自身.挑选=标识
         自身.刷新()
@@ -228,7 +227,7 @@ class 预设选择面(组件):
             自身.挑选=None
             自身.刷新()
 
-    def 点击_触发按钮(自身,_事件=None):
+    def 点击_触发按钮(自身,_事件:object=None):
         '打开或关上菜单'
         自身.打开=自身.打开 is not True
         自身.刷新()
@@ -238,7 +237,7 @@ class 预设选择面(组件):
         自身.打开=False
         自身.刷新()
 
-    def 改认(自身,新值):
+    def 改认(自身,新值:object):
         '勾选风险确认'
         自身.已认=新值 is True
         自身.刷新()
@@ -267,7 +266,7 @@ class 默认权限行份额:
     选定:object|None=None
 
 
-def 读默认权限行份额(属性):
+def 读默认权限行份额(属性:object)->默认权限行份额:
     '份额只在这里读一次。控制器缺席时抛 KeyError'
     if type(属性) is not dict:
         raise TypeError('默认权限行份额必须是 dict')
@@ -278,9 +277,9 @@ def 读默认权限行份额(属性):
     )
 
 
-class 默认权限触发钮(button):
+class 默认权限触发按钮(button):
     '新会话默认权限那一行的触发钮：当前标签与下折箭头'
-    def __init__(自身,页面):
+    def __init__(自身,页面:默认权限行):
         属性={
             'type':'button',
             'class':'selector',
@@ -295,7 +294,7 @@ class 默认权限触发钮(button):
             span({'class':'selectorLabel','data-dsh-css':行样式模块},
                 页面.读当前标签()),
             span({'class':'chevron','data-dsh-css':行样式模块},
-                图标下箭头描边常规({})),
+                描边图标集.下箭头({})),
         )
 
 
@@ -306,7 +305,7 @@ class 默认权限行(预设选择面):
     __监听事件__=(权限设置变了,)
     说明文字='选择新会话的默认权限模式'
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '第一次构造就请宿主读一次目录。此时事件登记还没挂，广播不会回到自己'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -327,58 +326,58 @@ class 默认权限行(预设选择面):
             自身.已认=False
             自身.确认预设=None
 
-    def 可用(自身):
+    def 可用(自身)->bool:
         '宿主没有这项设置时整行不占画面'
         return 自身.本轮状态 is not None and 自身.本轮状态.可用() is True
 
-    def 读当前值(自身):
+    def 读当前值(自身)->str|None:
         '这一行的当前默认档'
         return None if 自身.本轮状态 is None else 自身.本轮状态.当前值
 
-    def 计算档条目(自身):
+    def 计算档条目(自身)->list:
         '行里的档来自控制器的默认选项，没有图标也没有实验徽标'
         状态=自身.本轮状态
         if 状态 is None:
             return []
         return [{'id':项.标识,'label':项.标签} for 项 in 状态.选项]
 
-    def 处于禁用(自身):
+    def 处于禁用(自身)->bool:
         '不可写或没有可选档时不可按'
         状态=自身.本轮状态
         if 状态 is None:
             return True
         return 状态.可写 is not True or len(状态.选项)==0
 
-    def 需要确认(自身,标识):
+    def 需要确认(自身,标识:str)->bool:
         '只有完全权限要过风险确认'
         return 标识==完全权限预设
 
-    def 读确认说明(自身):
+    def 读确认说明(自身)->str:
         '这一行说的是新会话的默认，不是当前会话'
         return '启用完全权限后，新会话将减少确认步骤，并且可以直接执行更多操作，包括敏感操作、文件修改或外部命令。仅建议在你信任后续任务时使用。'
 
-    def 处于确认禁用(自身):
+    def 处于确认禁用(自身)->bool:
         '不可写或正在保存时不能确认'
         状态=自身.本轮状态
         if 状态 is None:
             return True
         return 状态.可写 is not True or 状态.状态=='saving'
 
-    def 菜单摆放(自身):
+    def 菜单摆放(自身)->菜单方位:
         '贴在行右侧，右对齐'
         return 菜单方位(弹出侧='bottom',对齐='end')
 
-    def 提交选定(自身,标识):
+    def 提交选定(自身,标识:str):
         '把默认档写回设置。写入结果由控制器自己的快照收敛'
         选定=自身.份额.选定
         if 选定 is not None:
             选定(标识)
 
-    def 新建触发钮(自身):
+    def 新建触发钮(自身)->object:
         '触发钮：一段当前标签与下折箭头'
-        return 默认权限触发钮(自身)
+        return 默认权限触发按钮(自身)
 
-    def 读当前标签(自身):
+    def 读当前标签(自身)->str:
         '有当前档用产品标签。没有时按忙碌与否给加载中或不可用'
         状态=自身.本轮状态
         选中项=None if 状态 is None else 状态.选中项()
@@ -388,7 +387,7 @@ class 默认权限行(预设选择面):
             return '加载中'
         return '不可用'
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '标题、说明与触发钮。开着时交出菜单'
         自身.重读状态()
         if 自身.可用() is not True:
@@ -418,7 +417,7 @@ class 权限切换按钮份额:
     锁定:bool=False
 
 
-def 读权限切换按钮份额(属性):
+def 读权限切换按钮份额(属性:object)->权限切换按钮份额:
     '份额只在这里读一次。目录、会话面与会话标识缺席时抛 KeyError'
     if type(属性) is not dict:
         raise TypeError('权限切换按钮份额必须是 dict')
@@ -431,16 +430,16 @@ def 读权限切换按钮份额(属性):
     )
 
 
-def 读悬浮说明(条目,当前值):
+def 读悬浮说明(条目:权限预设条目|None,当前值:str|None)->str|None:
     '按钮的悬浮说明。自动审查用固定说明，其余取目录里的说明'
     if 当前值==自动审查预设:
         return '无沙箱运行；每次原生工具调用和 PTC 内层调用前由同一模型进行实验性审查。'
     return None if 条目 is None else 条目.说明
 
 
-class 权限切换触发钮(button):
+class 权限切换触发按钮(button):
     '撰写器上的权限触发钮：图标、当前档标签与下折箭头'
-    def __init__(自身,页面):
+    def __init__(自身,页面:权限切换按钮):
         当前值=页面.读显示值()
         条目=None
         if 页面.本轮目录 is not None:
@@ -468,7 +467,7 @@ class 权限切换触发钮(button):
             span({'class':'triggerLabel','data-dsh-css':按钮样式模块},标签),
             span({'class':'chevron chevronOpen' if 页面.打开 else 'chevron',
                 'data-dsh-css':按钮样式模块,'aria-hidden':'true'},
-                图标下箭头描边常规({})),
+                描边图标集.下箭头({})),
         )
 
 
@@ -478,7 +477,7 @@ class 权限切换按钮(预设选择面):
     必需份额=('目录','会话面','会话标识')
     __监听事件__=(目录变了,目录失效了,会话投影变了)
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '多记本轮目录与投影'
         super().__init__(属性,**关键字参数)
         自身.份额=读权限切换按钮份额(自身.属性)
@@ -499,15 +498,15 @@ class 权限切换按钮(预设选择面):
             自身.已认=False
             自身.确认预设=None
 
-    def 可用(自身):
+    def 可用(自身)->bool:
         '没有目录或没有投影时整颗不占画面'
         return 自身.本轮目录 is not None and 自身.本轮当前值 is not None
 
-    def 读当前值(自身):
+    def 读当前值(自身)->str|None:
         '这场会话的权限投影当前值'
         return 自身.本轮当前值
 
-    def 计算档条目(自身):
+    def 计算档条目(自身)->list:
         '目录里的每一档。自动审查在标签后缀实验徽标，行前缀是各自的图标'
         条目表=[]
         for 项 in 自身.本轮目录.选项:
@@ -521,43 +520,43 @@ class 权限切换按钮(预设选择面):
             条目表.append(条目)
         return 条目表
 
-    def 处于禁用(自身):
+    def 处于禁用(自身)->bool:
         '份额说锁定时不可按'
         return 自身.份额.锁定 is True
 
-    def 需要确认(自身,标识):
+    def 需要确认(自身,标识:str)->bool:
         '完全权限与自动审查都要过风险确认'
         return 标识==完全权限预设 or 标识==自动审查预设
 
-    def 读确认说明(自身):
+    def 读确认说明(自身)->str:
         '当前会话的档，影响的是正在跑的这场'
         return '启用完全权限后，智能体将减少确认步骤，并且可以直接执行更多操作，包括敏感操作、文件修改或外部命令。仅建议在你信任当前任务时使用。'
 
-    def 处于确认禁用(自身):
+    def 处于确认禁用(自身)->bool:
         '锁定时连确认也不能按'
         return 自身.份额.锁定 is True
 
-    def 菜单摆放(自身):
+    def 菜单摆放(自身)->菜单方位:
         '贴在撰写器上方，左对齐'
         return 菜单方位(弹出侧='top',对齐='start')
 
-    def 提交选定(自身,标识):
+    def 提交选定(自身,标识:str):
         '经 /permission 命令切换当前会话。结果由会话投影收敛'
         选定=自身.份额.选择
         if 选定 is not None:
             选定(标识)
 
-    def 读当前标签(自身):
+    def 读当前标签(自身)->str:
         '当前档的产品标签'
         当前值=自身.读显示值()
         条目=自身.本轮目录.查找(当前值) if 自身.本轮目录 is not None else None
         return 展示档位标签(当前值,当前值 if 条目 is None else 条目.名称)
 
-    def 新建触发钮(自身):
+    def 新建触发钮(自身)->object:
         '触发钮：图标、当前档标签与下折箭头'
-        return 权限切换触发钮(自身)
+        return 权限切换触发按钮(自身)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '只有触发钮或菜单，确认框按需接在后面'
         自身.重读状态()
         if 自身.可用() is not True:

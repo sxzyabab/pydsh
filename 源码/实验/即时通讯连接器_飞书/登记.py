@@ -1,4 +1,5 @@
 '飞书与 Lark 应用登记：人类扫码创建新应用时跑的设备流，与官方 SDK 和 CLI 一致'
+from __future__ import annotations
 import threading
 from urllib.parse import urlencode,urlsplit
 from ...基础设施.通用工具 import 当前毫秒
@@ -22,7 +23,7 @@ __all__=['登记来源','登记页','登记应用','登记选项','提交者','�
 class 提交者:
     '一条登记请求的表单 POST。不论 HTTP 状态都交回解码后的 JSON 体'
 
-    def 提交(自身,地址,表单,超时毫秒):
+    def 提交(自身,地址:str,表单:dict,超时毫秒:int|float)->object:
         '发一份表单'
         raise NotImplementedError('提交者.提交')
 
@@ -30,11 +31,11 @@ class 提交者:
 class 等待者:
     '轮询之间的等待'
 
-    def 现在(自身):
+    def 现在(自身)->int|float:
         '当前纪元毫秒'
         raise NotImplementedError('等待者.现在')
 
-    def 等待(自身,毫秒):
+    def 等待(自身,毫秒:int|float):
         '等一段时间'
         raise NotImplementedError('等待者.等待')
 
@@ -42,21 +43,21 @@ class 等待者:
 class 系统等待(等待者):
     '系统时钟与定时器'
 
-    def 现在(自身):
+    def 现在(自身)->int|float:
         '当前纪元毫秒'
         return 当前毫秒()
 
-    def 等待(自身,毫秒):
+    def 等待(自身,毫秒:int|float):
         '在调用线程上睡一段。等的是人扫码，不需要别的线程在等待期间干活'
         threading.Event().wait(毫秒/1000.0)
 
 
-def 登记页(地址,用户码,过期时刻):
+def 登记页(地址:str,用户码:str,过期时刻:int|float)->dict:
     '人类要打开或扫描的那个页面'
     return {'url':地址,'userCode':用户码,'expiresAt':过期时刻}
 
 
-def 登记选项(平台,名称,项,提交,等待,通告页):
+def 登记选项(平台:str,名称:str,项:dict,提交:object,等待:object,通告页:object)->dict:
     '一次登记需要的全部输入'
     return {
         'platform':平台,
@@ -68,7 +69,7 @@ def 登记选项(平台,名称,项,提交,等待,通告页):
     }
 
 
-def 登记应用(选项):
+def 登记应用(选项:dict)->dict:
     '让人类扫一次码创建一个应用，交回它的凭据'
     #先 begin，拿到设备码、用户码和过期时间
     平台=选项['platform']
@@ -159,12 +160,12 @@ def 登记应用(选项):
         raise 即时通讯连接器飞书协议错误(f'飞书应用登记失败：{原因}')
 
 
-def 端点(平台):
+def 端点(平台:str)->str:
     '某个产品账号主机下的登记端点'
     return 平台主机表[平台]['accounts']+登记路径
 
 
-def 开始原因之(开始):
+def 开始原因之(开始:object)->str:
     '开始回答里给出的原因，没给就说明响应不符合预期'
     if not isinstance(开始,dict):
         return '响应不符合预期'
@@ -176,14 +177,14 @@ def 开始原因之(开始):
     return str(原因)
 
 
-def 品牌之(值):
+def 品牌之(值:object)->str|None:
     '租户品牌只认这两个'
     if 值 in ('feishu','lark'):
         return 值
     return None
 
 
-def 正数之(值,缺省):
+def 正数之(值:object,缺省:int|float)->int|float:
     '协议给出的正数，否则用缺省'
     if isinstance(值,(int,float)) and not isinstance(值,bool) and 值>0:
         return 值

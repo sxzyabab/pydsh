@@ -1,4 +1,5 @@
 '查看页载体。Python 没有浏览器函数源，安装写在页面全局上'
+from __future__ import annotations
 import json,re,secrets
 from urllib.parse import quote,urlsplit
 
@@ -13,16 +14,16 @@ __all__=['查看者全局名','安装查看者载体','查看者载体脚本','�
 
 class 载体错误(Exception):
     '线路失败。dshRemoteStreamFailure 是页面消费的标记'
-    def __init__(自身,消息,失败):
+    def __init__(自身,消息:str,失败:dict):
         '记下标记'
         super().__init__(消息)
         自身.dshRemoteStreamFailure=失败
 
-def 是记录(候选):
+def 是记录(候选:object)->bool:
     '普通对象'
     return isinstance(候选,dict)
 
-def 段偏移(路径名,路由):
+def 段偏移(路径名:str,路由:str)->int|None:
     '路由从路径段开始的偏移。只出现在更长段里则没有'
     起点=0
     while True:
@@ -34,7 +35,7 @@ def 段偏移(路径名,路由):
             return 位置
         起点=位置+1
 
-def 转发路径(路径名,方法):
+def 转发路径(路径名:str,方法:str)->str|None:
     '只转发列出的只读所有者路由'
     if 方法!='GET':
         return None
@@ -44,14 +45,14 @@ def 转发路径(路径名,方法):
             return 路径名[位置:]
     return None
 
-def 安装查看者载体(选项):
+def 安装查看者载体(选项:dict):
     '在当前页面全局上安装查看者标记和传输。取回由页面全局的 fetch 提供'
     下一流=[(secrets.randbits(32)%0x7fffff00)+1]
     目标=选项['basePath']+'/__share/rpc' if 选项['shareId']=='' else 选项['basePath']+'/__share/rpc?shareId='+quote(选项['shareId'],safe="-_.!~*'()")
-    def 载体(消息):
+    def 载体(消息:str)->载体错误:
         '可重试的载体丢失'
         return 载体错误(消息,{'kind':'carrier'})
-    def 拒绝说明(应答):
+    def 拒绝说明(应答:dict)->dict:
         '从应答里取出码和消息'
         if not 是记录(应答.get('body')):
             return {}
@@ -65,7 +66,7 @@ def 安装查看者载体(选项):
         if isinstance(消息,str):
             结果['message']=消息
         return 结果
-    def 远程(应答,主题):
+    def 远程(应答:dict,主题:str)->载体错误:
         '终态拒绝'
         说明=拒绝说明(应答)
         错误码=说明.get('code','liveshare/read-refused')
@@ -73,7 +74,7 @@ def 安装查看者载体(选项):
         错误=载体错误(消息,{'kind':'remote','code':错误码,'details':{'status':应答['status']}})
         错误.name=错误码
         return 错误
-    def 投递(请求,主题,信号=None):
+    def 投递(请求:dict,主题:str,信号:object=None)->dict:
         '向中继发一帧。页面自己的取消不是丢失'
         取回=页面全局.get('原fetch') or 页面全局.get('fetch')
         if not callable(取回):
@@ -85,7 +86,7 @@ def 安装查看者载体(选项):
         if not 是记录(应答) or 'status' not in 应答:
             raise 载体(主题+': Relay answered without a body')
         return {'status':应答['status'],'body':应答.get('body')}
-    def 可读(应答,主题):
+    def 可读(应答:dict,主题:str)->dict:
         '200 且有对象体才可读，否则按状态决定重试或拒绝'
         if 应答['status']==200:
             if 是记录(应答.get('body')):
@@ -95,7 +96,7 @@ def 安装查看者载体(选项):
         if 应答['status'] not in (401,403) and (应答['status'] in 载体状态 or (错误码 is not None and 错误码 in 载体码)):
             raise 载体(主题+': '+(错误码 if 错误码 is not None else 'HTTP '+str(应答['status'])))
         raise 远程(应答,主题)
-    def 失败帧(帧,主题):
+    def 失败帧(帧:dict,主题:str)->载体错误|None:
         '帧里的 failure。没有则不是失败'
         失败体=帧.get('failure')
         if not 是记录(失败体):
@@ -108,7 +109,7 @@ def 安装查看者载体(选项):
         错误=载体错误(消息,{'kind':'remote','code':错误码,'details':细节})
         错误.name=错误码
         return 错误
-    def 转发(路径,初始):
+    def 转发(路径:str,初始:object)->dict:
         '读一条转发的所有者路由，按普通 HTTP 应答交回'
         体={}
         if isinstance(初始,dict) and isinstance(初始.get('body'),str):
@@ -118,7 +119,7 @@ def 安装查看者载体(选项):
         return {'status':应答['status'],'body':应答.get('body'),'headers':{'content-type':'application/json'}}
     原取回=页面全局.get('fetch')
     页面全局['原fetch']=原取回
-    def 载体取回(输入,初始=None):
+    def 载体取回(输入:object,初始:object=None)->object:
         '转发集合里的同源 GET 走所有者，其余交给原来的 fetch'
         路径名=None
         方法='GET'
@@ -141,7 +142,7 @@ def 安装查看者载体(选项):
                 raise 载体('fetch: Relay unreachable')
             return 原取回(输入,初始)
         return 转发(路径,初始)
-    def 取调用(输入,初始):
+    def 取调用(输入:object,初始:object)->dict:
         '连接调用。拒绝按所有者给出的码交回'
         基准=None if not isinstance(页面全局.get('document'),dict) else 页面全局['document'].get('baseURI')
         网址=输入['url'] if isinstance(输入,dict) and 'url' in 输入 else str(输入)
@@ -166,7 +167,7 @@ def 安装查看者载体(选项):
             'rpcId':关联,
             'result':{'ok':False,'error':{'code':错误码,'message':消息,'details':{'status':应答['status']}}},
         }}
-    def 打开流(端点,载荷,信号):
+    def 打开流(端点:object,载荷:object,信号:object):
         '轮询一条逻辑流。拒绝打开时不把丢失流当成可重试'
         标识=下一流[0]
         下一流[0]+=1
@@ -196,7 +197,7 @@ def 安装查看者载体(选项):
     页面全局['__DSH_TRANSPORT__']={'fetch':取调用,'openStream':打开流}
     页面全局['fetch']=载体取回
 
-def 查看者载体脚本(选项):
+def 查看者载体脚本(选项:object)->str:
     '转义选项里的小于号，避免它关掉外面的 script 标签。Python 没有浏览器函数源，返回值不能放进页面'
     参数=json.dumps(选项,ensure_ascii=True,separators=(',',':')).replace('<','\\u003c')
     return '(安装查看者载体)('+参数+');'

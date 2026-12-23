@@ -1,10 +1,12 @@
 '从本机 Windows 或 WSL 控制 Windows 桌面'
+from __future__ import annotations
 import hashlib,json,os
 from ...工具.原生命令 import 是否视窗子系统
 from ..cua import 原生错误
+from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
 __all__=['视窗宿主','准备视窗子系统','留存视窗辅助']
 
-def 视窗宿主(平台=None):
+def 视窗宿主(平台:str|None=None)->str:
     '普通 Linux 没有 Windows 桌面，直接拒绝'
     实际=os.name if 平台 is None else 平台
     if 实际=='nt' or 平台=='win32':
@@ -13,35 +15,31 @@ def 视窗宿主(平台=None):
         return 'wsl'
     raise 原生错误('Windows 计算机操作需要原生 Windows 或 WSL；普通 Linux 不支持')
 
-def 跑命令(规格,参数):
+def 跑命令(规格:dict,参数:list)->str:
     '有界地跑一条 Windows 互操作命令，非零退出即失败'
-    句柄=规格['subprocess'].启动({
-        'argv':参数,
-        'cwd':os.getcwd(),
-        'graceMs':规格['graceMs'],
-        'stdio':{'stdin':'ignore','stdout':{'maxBytes':8192},'stderr':{'maxBytes':8192}},
-    })
+    句柄=规格['subprocess'].启动(启动规格(
+        tuple(参数),
+        os.getcwd(),
+        三路输入输出('ignore',收集模式(8192),收集模式(8192)),
+        规格['graceMs'],
+    ))
     try:
-        句柄.done.wait()
+        句柄.完成.wait()
         结局=句柄.退出事实[0]
-        if 结局['exitCode']!=0 or 结局['signal'] is not None:
-            收集=句柄.collected if isinstance(句柄.collected,dict) else {}
-            标准误=收集.get('stderr')
+        if 结局.退出码!=0 or 结局.信号 is not None:
             文本=''
-            if 标准误 is not None:
-                文本=标准误.自偏移读取(0).get('text') or ''
-            raise 原生错误('Windows 互操作失败：'+(文本 or str(结局['exitCode'])))
-        收集=句柄.collected if isinstance(句柄.collected,dict) else {}
-        标准出=收集.get('stdout')
-        if 标准出 is None:
+            if 句柄.收集 is not None and 句柄.收集.标准错误 is not None:
+                文本=句柄.收集.标准错误.自偏移读取(0).文本 or ''
+            raise 原生错误('Windows 互操作失败：'+(文本 or str(结局.退出码)))
+        if 句柄.收集 is None or 句柄.收集.标准输出 is None:
             return ''
-        return (标准出.自偏移读取(0).get('text') or '').strip()
+        return (句柄.收集.标准输出.自偏移读取(0).文本 or '').strip()
     finally:
         句柄.终止()
         if 句柄.等待退出() is False:
             raise 原生错误('Windows 准备进程没有退出')
 
-def 准备视窗子系统(规格):
+def 准备视窗子系统(规格:dict)->dict:
     '确认 WSL 能启动 Windows 程序，并解析 Windows 架构和缓存目录'
     脚本="[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); @{ architecture = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant(); cache = [IO.Path]::Combine([Environment]::GetFolderPath('LocalApplicationData'), 'DeepSeekHarness', 'cua') } | ConvertTo-Json -Compress"
     try:
@@ -58,7 +56,7 @@ def 准备视窗子系统(规格):
     except Exception as 错误:
         raise 原生错误('WSL 无法准备 Windows 计算机操作；请检查 Windows 互操作和 windowsPowerShellPath',错误)
 
-def 原子写字节(文件名,内容):
+def 原子写字节(文件名:str,内容:bytes):
     '原子写文件只接受文本。这里写辅助程序的字节'
     父目录=os.path.dirname(文件名) or '.'
     os.makedirs(父目录,exist_ok=True)
@@ -88,7 +86,7 @@ def 原子写字节(文件名,内容):
             except OSError:
                 pass
 
-def 留存视窗辅助(辅助路径,缓存目录):
+def 留存视窗辅助(辅助路径:str,缓存目录:str)->str:
     '把辅助程序按内容摘要留在 Windows 文件系统上，资源管理器才能拉起共享服务'
     文件=open(辅助路径,'rb')
     try:

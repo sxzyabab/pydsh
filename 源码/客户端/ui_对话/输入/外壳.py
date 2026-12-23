@@ -1,15 +1,47 @@
 '一个会话的输入壳：草稿、提交机、通知和持久化'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from dataclasses import dataclass as 数据类
 from types import SimpleNamespace as 简易命名空间
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import text
 from ..异常 import 对话错误
-from ..草稿 import 快照草稿,解析草稿输入
+from ..草稿 import 草稿 as 草稿值,草稿工具
 from .输入机 import 提交机
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
-__all__=['会话输入壳']
+__all__=['会话输入壳','输入投影']
+
+
+@数据类(frozen=True)
+class 输入投影:
+    '''发布给界面的输入状态。
+    认领只有认领中才有，所以缺省是 None；
+    排队恒为空表，投递窗口的队列归宿主，这里不复制一份。'''
+    阶段:str
+    草稿:str
+    修订:int
+    附件标识:tuple
+    认领:object=None
+
+    def 转字典(自身)->dict:
+        '界面与输入触发器按这几个键读'
+        出={
+            'phase':自身.阶段,
+            'draft':自身.草稿,
+            'draftRev':自身.修订,
+            'attachmentIds':list(自身.附件标识),
+            'queue':[],
+        }
+        if 自身.认领 is not None:
+            出['claim']=自身.认领
+        return 出
+
 
 class 会话输入壳:
     '编辑器真相和提交平面之间的编排'
-    def __init__(自身,上下文,会话,读触发,读弹层,发送=None):
+    def __init__(自身,上下文:上下文,会话:object,读触发:可调用,读弹层:可调用,发送:可调用|None=None):
         '空草稿，普通阶段。通知、词表和输入状态由 context 广播'
         自身.上下文=上下文
         自身.会话=会话
@@ -41,13 +73,13 @@ class 会话输入壳:
             insertQuote=自身.insertQuote,
         )
 
-    def 读通知(自身):
+    def 读通知(自身)->object|None:
         '当前通知'
         return 自身.通知值
 
-    def 订通知(自身,监听):
+    def 订通知(自身,监听:可调用)->可调用:
         '通知变了就叫醒监听'
-        def 变化(*_忽略):
+        def 变化(*_忽略:object):
             '广播不带载荷，转成无参回调'
             监听()
         return 自身.上下文.监听('conversation/notice-changed',变化)
@@ -56,13 +88,13 @@ class 会话输入壳:
         '一次写入广播一次'
         自身.上下文.广播('conversation/notice-changed')
 
-    def 读词表(自身):
+    def 读词表(自身)->dict:
         '当前词表'
         return 自身.词表值
 
-    def 订词表(自身,监听):
+    def 订词表(自身,监听:可调用)->可调用:
         '词表变了就叫醒监听'
-        def 变化(*_忽略):
+        def 变化(*_忽略:object):
             '广播不带载荷，转成无参回调'
             监听()
         return 自身.上下文.监听('conversation/lexicon-changed',变化)
@@ -71,13 +103,13 @@ class 会话输入壳:
         '一次写入广播一次'
         自身.上下文.广播('conversation/lexicon-changed')
 
-    def 读输入(自身):
-        '当前输入状态'
-        return 自身.状态
+    def 读输入(自身)->dict:
+        '当前输入状态。份额是跨包槽位载荷，按线上键交出'
+        return 自身.状态.转字典()
 
-    def 订输入(自身,监听):
+    def 订输入(自身,监听:可调用)->可调用:
         '输入状态变了就叫醒监听'
-        def 变化(*_忽略):
+        def 变化(*_忽略:object):
             '广播不带载荷，转成无参回调'
             监听()
         return 自身.上下文.监听('conversation/input-changed',变化)
@@ -86,19 +118,16 @@ class 会话输入壳:
         '一次写入广播一次'
         自身.上下文.广播('conversation/input-changed')
 
-    def 投影(自身):
+    def 投影(自身)->输入投影:
         '发布给界面的输入状态'
         提交=自身.机.状态()
-        出={
-            'phase':提交['phase'],
-            'draft':自身.文本,
-            'draftRev':自身.修订,
-            'attachmentIds':list(自身.附件),
-            'queue':[],
-        }
-        if 'claim' in 提交:
-            出['claim']=提交['claim']
-        return 出
+        return 输入投影(
+            阶段=提交['phase'],
+            草稿=自身.文本,
+            修订=自身.修订,
+            附件标识=tuple(自身.附件),
+            认领=提交.get('claim'),
+        )
 
     def 发布(自身):
         '状态变了就换一份输入快照，镜像草稿并广播'
@@ -108,55 +137,56 @@ class 会话输入壳:
             自身.写出(自身.draftSnapshot)
 
     @property
-    def snapshot(自身):
+    def snapshot(自身)->输入投影:
         '当前输入快照'
         return 自身.状态
 
     @property
-    def draftSnapshot(自身):
+    def draftSnapshot(自身)->草稿值:
         '语义草稿'
-        return 快照草稿(自身.文本,自身.引用,None if 自身.命令 is None else 自身.命令.get('token'))
+        return 草稿值(
+            文本=自身.文本,
+            引用=tuple(自身.引用),
+            命令令牌=None if 自身.命令 is None else 自身.命令.get('token'),
+        )
 
     @property
-    def actions(自身):
+    def actions(自身)->object:
         '界面可调用的输入动作。和 JavaScript 一样用点号调用'
         return 自身.动作面
 
     @property
-    def editor(自身):
+    def editor(自身)->object|None:
         '栏绑定的编辑器。没有时为 None'
         return 自身.编辑器
 
-    def 绑定编辑器(自身,编辑器):
+    def 绑定编辑器(自身,编辑器:object):
         '输入栏挂上内容可编辑区'
         自身.编辑器=编辑器
 
-    def caretSpan(自身):
+    def caretSpan(自身)->dict:
         '当前光标。没有编辑器时落在文末'
         if 自身.编辑器 is not None and hasattr(自身.编辑器,'caretSpan'):
             return 自身.编辑器.caretSpan()
         return {'start':len(自身.文本),'end':len(自身.文本)}
 
-    def setDraft(自身,输入):
-        '换成这份草稿'
-        快照=解析草稿输入(输入 if not isinstance(输入,str) else 输入)
-        if isinstance(输入,str):
-            快照={'text':输入,'references':[]}
-        elif isinstance(输入,dict) and 'text' in 输入 and 'references' not in 输入:
-            快照={'text':输入['text'],'references':[]}
+    def setDraft(自身,输入:object):
+        '换成这份草稿。纯文本与只给文本的结构都按没有引用算'
+        if isinstance(输入,dict) and 'references' not in 输入:
+            快照=草稿值(文本=输入['text'])
         else:
-            快照=解析草稿输入(输入)
-        自身.文本=快照['text']
-        自身.引用=快照['references']
-        自身.命令=快照.get('command')
+            快照=草稿工具.从原始(输入)
+        自身.文本=快照.文本
+        自身.引用=list(快照.引用)
+        自身.命令=None if 快照.命令令牌 is None else {'token':快照.命令令牌}
         自身.修订+=1
         自身.机.派发({'type':'draft-changed','command':自身.命令})
         自身.发布()
 
-    def insertQuote(自身,文本):
+    def insertQuote(自身,文本:str)->bool:
         '在光标处插入一段引用文字，没有光标则落在文末。插入后光标落到文末'
         #不是普通输入或引用是空白时拒绝
-        if 自身.投影()['phase']!='plain':
+        if 自身.投影().阶段!='plain':
             return False
         干净=文本.replace('\r\n','\n').replace('\r','\n')
         if 干净.strip()=='':
@@ -194,9 +224,9 @@ class 会话输入壳:
             选区.addRange(范围)
         return True
 
-    def addAttachments(自身,标识列):
+    def addAttachments(自身,标识列:object)->bool:
         '收下附件标识。裁决或提交中拒绝'
-        if 自身.snapshot['phase'] in ('adjudicating','submitting'):
+        if 自身.snapshot.阶段 in ('adjudicating','submitting'):
             return False
         for 标识 in 标识列:
             if 标识 not in 自身.附件:
@@ -204,13 +234,13 @@ class 会话输入壳:
         自身.发布()
         return True
 
-    def addFiles(自身,引用列,标识列):
+    def addFiles(自身,引用列:list,标识列:list)->bool:
         '引用和附件一起收下'
         if not 自身.addAttachments(标识列):
             return False
         return True
 
-    def removeAttachment(自身,标识):
+    def removeAttachment(自身,标识:str)->bool:
         '从壳里拿掉一个附件'
         if 标识 not in 自身.附件:
             return False
@@ -224,7 +254,7 @@ class 会话输入壳:
         if 弹层 is not None and hasattr(弹层,'dismiss'):
             弹层.dismiss()
 
-    def bindDraftPersistence(自身,写出):
+    def bindDraftPersistence(自身,写出:可调用)->可调用:
         '草稿一改就写到存储。返回拆除'
         自身.写出=写出
         def 拆():
@@ -233,7 +263,7 @@ class 会话输入壳:
                 自身.写出=None
         return 拆
 
-    def bindMirror(自身,写出):
+    def bindMirror(自身,写出:可调用)->可调用:
         '旧名。仍把草稿镜像到写出'
         return 自身.bindDraftPersistence(写出)
 
@@ -242,28 +272,28 @@ class 会话输入壳:
         if 自身.写出 is not None:
             自身.写出(自身.draftSnapshot)
 
-    def pruneAttachments(自身,仍在):
+    def pruneAttachments(自身,仍在:object):
         '拿掉界面已经不认的附件'
         留=set(仍在)
         自身.附件=[项 for 项 in 自身.附件 if 项 in 留]
         自身.发布()
 
-    def notify(自身,级别,文本):
+    def notify(自身,级别:str,文本:str):
         '发布一条通知'
         自身.通知值={'level':级别,'text':文本}
         自身.变了通知()
 
-    def setLexicon(自身,词表):
+    def setLexicon(自身,词表:dict):
         '替换斜杠和提及词表'
         自身.词表值=词表
         自身.变了词表()
 
-    def submit(自身,方式,来源):
+    def submit(自身,方式:str,来源:object):
         '从按钮或键盘提交'
         效果=自身.机.派发({'type':'enter','mode':方式,'draft':自身.文本})
         自身.执行(效果)
 
-    def 执行(自身,效果列):
+    def 执行(自身,效果列:list):
         '按顺序执行提交机给出的效果'
         for 效果 in 效果列:
             类型=效果['type']
@@ -283,7 +313,7 @@ class 会话输入壳:
                 自身.开始提交(效果)
         自身.发布()
 
-    def 默认汇(自身,效果):
+    def 默认汇(自身,效果:dict):
         '把普通消息交给会话发送'
         try:
             if 自身.发送 is None:
@@ -298,7 +328,7 @@ class 会话输入壳:
         except Exception as 错误:
             自身.机.派发({'type':'sink-settled','attempt':效果['attempt'],'ok':False,'message':str(错误)})
 
-    def 裁决(自身,效果):
+    def 裁决(自身,效果:dict):
         '问输入触发器这条斜杠怎么处理'
         触发=自身.读触发()
         if 触发 is None or not hasattr(触发,'adjudicate'):
@@ -310,7 +340,7 @@ class 会话输入壳:
         except Exception as 错误:
             自身.执行(自身.机.派发({'type':'adjudication-failed','attempt':效果['attempt'],'message':str(错误)}))
 
-    def 开始提交(自身,效果):
+    def 开始提交(自身,效果:dict):
         '已认领命令交给 claim.submit'
         认领=效果['claim']
         try:

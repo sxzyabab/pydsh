@@ -1,7 +1,7 @@
 '宿主启动一次运行时交给引擎的请求'
 from dataclasses import dataclass as 数据类
 
-@数据类
+@数据类(frozen=True)
 class 工作流启动请求:
     '脚本、模型交来的元数据，以及这次运行所代表的父智能体'
     脚本:str

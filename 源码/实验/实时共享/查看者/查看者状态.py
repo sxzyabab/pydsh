@@ -1,5 +1,10 @@
 '查看页的唯一状态主人：上下文事实、状态事实、推出来的状态与授予档'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import threading
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 from dataclasses import dataclass as 数据类,field as 字段
 from ..查看者能力 import 查看者能力,读查看者能力
 __all__=['查看者页面状态','查看者页面存储','读查看者状态','查看者变了']
@@ -19,19 +24,19 @@ class 查看者页面状态:
 
 class 查看者页面存储:
     '这一页状态只从这里写'
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '状态就长在存储上'
         自身.上下文=上下文
         自身.状态=查看者页面状态()
         自身.事实锁=threading.Lock()#两条读取线都会补上下文事实
 
-    def 读快照(自身):
+    def 读快照(自身)->查看者页面状态:
         '当前状态。两次变化之间是同一个对象'
         return 自身.状态
 
-    def 订(自身,监听):
+    def 订(自身,监听:可调用)->object:
         '把 liveshare/viewer-changed 转成无参回调，交回退订'
-        def 变化(*_忽略):
+        def 变化(*_忽略:object):
             监听()
         return 自身.上下文.监听(查看者变了,变化)
 
@@ -39,12 +44,12 @@ class 查看者页面存储:
         '一次写入广播一次'
         自身.上下文.广播(查看者变了)
 
-    def 发布能力(自身,回答):
+    def 发布能力(自身,回答:object):
         '把这一次 context 回答授予的档写进状态'
         自身.状态.能力=读查看者能力(回答)
         自身.变了()
 
-    def 记下上下文事实(自身,事实):
+    def 记下上下文事实(自身,事实:object):
         '没提到的字段保持原样'
         if not isinstance(事实,dict) or len(事实)==0:
             return
@@ -54,7 +59,7 @@ class 查看者页面存储:
             自身.状态.上下文事实=下一
         自身.变了()
 
-    def 记下状态事实(自身,事实):
+    def 记下状态事实(自身,事实:object)->str:
         '只盖住这一次读到的事实，其余保持原样，并发布推出来的状态'
         if not isinstance(事实,dict):
             return 自身.状态.状态
@@ -66,7 +71,7 @@ class 查看者页面存储:
         return 自身.状态.状态
 
 
-def 读查看者状态(事实):
+def 读查看者状态(事实:object)->str:
     '分享自己结束优先。没登录是读者的事。断线和读失败都是 offline'
     if not isinstance(事实,dict):
         return 'connecting'

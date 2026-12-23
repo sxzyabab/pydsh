@@ -1,13 +1,18 @@
 '随包 dsh-badge 技能：列出一条候选，获取时再读正文。徽章候选是这条随包技能'
+from __future__ import annotations
 import os
 from dataclasses import replace as 替换
+from typing import TYPE_CHECKING as 仅类型检查
 from ...技能.技能 import (
     捆绑技能排名,
     技能,
     技能调用策略,
     目录基址,
     技能提供方,
+    技能提供方观察,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['技能徽章插件','提供方名']
 
@@ -28,15 +33,15 @@ __all__=['技能徽章插件','提供方名']
 
 class 徽章提供方(技能提供方):
     '随包只有 dsh-badge 这一条'
-    def __init__(自身,控制):
+    def __init__(自身,控制:object):
         '注册表会传入提供方控制。这条技能没有拆除订阅'
         super().__init__(提供方名)
 
-    def 列出(自身,选项):
+    def 列出(自身,选项:object)->技能提供方观察:
         '目录里固定这一条'
-        return [徽章候选]
+        return 技能提供方观察([徽章候选],True)
 
-    def 获取(自身,候选,选项):
+    def 获取(自身,候选:object,选项:object)->技能:
         '传入候选不参与拼装。排名和定位器只属于候选，定义里清掉'
         with open(技能正文路径,'r',encoding='utf-8') as 文件:
             正文=文件.read()
@@ -46,7 +51,7 @@ class 技能徽章插件:
     '没有配置项。加载器仍会把配置作为第二个参数传入'
     依赖=['skills']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值

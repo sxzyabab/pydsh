@@ -1,13 +1,14 @@
 'Office 工具结果交给模型时的文本和图像块'
+from __future__ import annotations
 __all__=['渲染图片内容','渲染文件内容']
 
-def 字体行(缺失字体):
+def 字体行(缺失字体:list)->str:
     '没有缺失字体就不加这一句'
     if len(缺失字体)==0:
         return ''
     return '\n未安装并已替换的字体：'+', '.join(缺失字体)+'。'
 
-def 位置(图像):
+def 位置(图像:dict)->str:
     '页、工作表或区域'
     if 'page' in 图像 and 图像['page'] is not None:
         return '第 '+str(图像['page'])+' 页'
@@ -17,7 +18,7 @@ def 位置(图像):
         return '工作表 "'+图像['sheet']+'"'
     return '工作表 "'+图像['sheet']+'" '+图像['range']
 
-def 渲染图片内容(值):
+def 渲染图片内容(值:dict)->list:
     '先总述，再每张图一个说明和一个图像块'
     数量=len(值['images'])
     块=[{
@@ -38,7 +39,7 @@ def 渲染图片内容(值):
         块.append({'type':'image','attachment':附件})
     return 块
 
-def 渲染文件内容(值):
+def 渲染文件内容(值:dict)->list:
     '告诉模型临时文件在哪，并要求马上复制走'
     动词='已转换' if 值['operation']=='convert' else '已重算'
     if 'pageCount' not in 值 or 值['pageCount'] is None:

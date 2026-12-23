@@ -1,4 +1,6 @@
 '登记与目标无关的会话装配、外壳、输入和停靠'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from .提交设置 import 会话设置命名空间
 from .异常 import 对话错误
 from .服务 import 会话控制器
@@ -12,20 +14,28 @@ from .用户文本.空白字符规则 import 合并空白规则,修剪空白规�
 from .撰写器.队列条目 import 队列停靠条目
 from .撰写器.回车行为行 import 回车行为行
 from .撰写器.待办面板 import 待办停靠条目
-from .装配状态 import 装配状态, 视图页签状态, 视图页签存储, 停止快捷键状态, 停止快捷键存储
+from .装配状态 import 装配状态
 from .槽登记 import 槽登记面
 from .快捷键装配 import 快捷键面
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['配置','对话界面插件']
 
-def 配置(原始=None):
-    '并发文件上传数，缺省 2，至少 1'
-    值=2
-    if isinstance(原始,dict) and 原始.get('maxConcurrentFileUploads') is not None:
-        值=原始['maxConcurrentFileUploads']
-    if not isinstance(值,int) or isinstance(值,bool) or 值<1:
-        raise 对话错误('ui-conversation: maxConcurrentFileUploads must be a natural number')
-    return {'maxConcurrentFileUploads':值}
+
+class 对话配置工具:
+    '插件配置的校验与收窄'
+
+    @staticmethod
+    def 解析(原始:object=None)->dict:
+        '并发文件上传数，缺省 2，至少 1'
+        值=2
+        if isinstance(原始,dict) and 原始.get('maxConcurrentFileUploads') is not None:
+            值=原始['maxConcurrentFileUploads']
+        if not isinstance(值,int) or isinstance(值,bool) or 值<1:
+            raise 对话错误('ui-conversation: maxConcurrentFileUploads must be a natural number')
+        return {'maxConcurrentFileUploads':值}
+
 
 class 对话界面插件(装配状态, 槽登记面, 快捷键面):
     '挂上会话核心和与目标无关的呈现'
@@ -33,7 +43,7 @@ class 对话界面插件(装配状态, 槽登记面, 快捷键面):
         'slots','sessions','fileUpload','uiSession','uiWorkspace','configForms',
     ]
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -43,9 +53,9 @@ class 对话界面插件(装配状态, 槽登记面, 快捷键面):
         上下文=自身.上下文
         配置值=自身.配置值
         if 配置值 is None:
-            配置值=配置({})
+            配置值=对话配置工具.解析({})
         elif not isinstance(配置值,dict) or 'maxConcurrentFileUploads' not in 配置值:
-            配置值=配置(配置值)
+            配置值=对话配置工具.解析(配置值)
         并发=配置值['maxConcurrentFileUploads']
         会话面=上下文.sessions
         槽=上下文.slots
@@ -60,9 +70,9 @@ class 对话界面插件(装配状态, 槽登记面, 快捷键面):
         界面.userText.register(会话引用规则)
         界面.userText.register(合并空白规则)
         界面.userText.register(修剪空白规则)
-        def 用户文本注入(*位置参数):
+        def 用户文本注入(*位置参数:object)->dict:
             '规则修订和求值器。修订落在注册表上，变化用定义表广播'
-            def 上报(错误):
+            def 上报(错误:object):
                 '变换失败记到日志，原文仍整段保留'
                 上下文.日志.警告('ui-conversation: 用户文本变换失败',错误)
             return {
@@ -91,12 +101,12 @@ class 对话界面插件(装配状态, 槽登记面, 快捷键面):
                 提交.释放()
             return 拆
         上下文.effect(拆提交)
-        def 回车注入(*位置参数):
+        def 回车注入(*位置参数:object)->dict:
             '忙碌回车偏好和写入'
             return {
                 '提交':提交,
             }
-        def 登记回车行():
+        def 登记回车行()->object:
             '通用设置里的忙碌回车行'
             return 槽.register({
                 'name':'settings.general.item',
@@ -121,4 +131,5 @@ class 对话界面插件(装配状态, 槽登记面, 快捷键面):
         上下文.plugin(待办停靠条目)
         上下文.plugin(队列停靠条目)
 
+配置=对话配置工具.解析
 default=对话界面插件

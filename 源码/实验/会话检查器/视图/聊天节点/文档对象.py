@@ -1,6 +1,7 @@
 '检查器自己的文档查找。只用已有的槽位和对话属性'
+from __future__ import annotations
 
-def 已显示(元素):
+def 已显示(元素:object)->bool:
     '元素还在文档里，并且祖先没有被隐藏'
     if 元素 is None or not 元素.isConnected:
         return False
@@ -15,7 +16,7 @@ def 已显示(元素):
         祖先节点=祖先节点.parentElement
     return True
 
-def 主聊天根(窗口):
+def 主聊天根(窗口:object)->object:
     '主对话的外层流列。侧栏和嵌套视图里的列不算'
     文档=窗口.document
     选择='[data-slot="main.conversation"] [data-slot="conversation.view"] [data-chat-flow]'
@@ -26,7 +27,7 @@ def 主聊天根(窗口):
             return 元素
     return None
 
-def 在聊天内(元素,对话列):
+def 在聊天内(元素:object,对话列:object)->bool:
     '候选必须在这根列里，且属于同一块对话视图'
     if 元素 is None or 对话列 is None:
         return False
@@ -36,7 +37,7 @@ def 在聊天内(元素,对话列):
         return False
     return 元素.closest('[data-slot="conversation.view"]') is 对话列.closest('[data-slot="conversation.view"]')
 
-def 查找聊天目标(对话列,目标列表,锚表):
+def 查找聊天目标(对话列:object,目标列表:list,锚表:object)->list:
     '按调用、节点、分组、回合收集候选，不改它们的显示状态'
     索引={
         'chatCallId':{},
@@ -86,7 +87,7 @@ def 查找聊天目标(对话列,目标列表,锚表):
     找到=[]
     见过=set()
 
-    def 加入(身份名,属性值,部位=None):
+    def 加入(身份名:str,属性值:object,部位:object=None):
         '把这种身份下、部位相符的元素加进结果'
         if 属性值 is None:
             return

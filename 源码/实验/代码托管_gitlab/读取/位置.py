@@ -1,11 +1,12 @@
 '差异注释在文件补丁上的行位'
+from __future__ import annotations
 import hashlib,re
 
 __all__=['文本位置']
 
 块头=re.compile(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@')
 
-def 解析块(差异):
+def 解析块(差异:str)->list:
     '从统一差异拆出 hunk 列表；解析失败返回 None'
     行表=差异.splitlines()
     块表=[]
@@ -27,7 +28,7 @@ def 解析块(差异):
         块表.append({'oldStart':旧起,'oldLines':旧数,'newStart':新起,'newLines':新数,'lines':块行})
     return 块表
 
-def 找行(差异,侧,行号,摘要):
+def 找行(差异:str,侧:str,行号:int,摘要:str)->dict|None:
     '在补丁一侧找到行号对应的两边行号'
     #行号非法或拆不出 hunk 就没有位置
     if 行号<1:
@@ -35,7 +36,7 @@ def 找行(差异,侧,行号,摘要):
     块表=解析块(差异)
     if 块表 is None:
         return None
-    def 做成(种类,旧位,新位):
+    def 做成(种类:str|None,旧位:int,新位:int)->dict:
         return {
             'type':种类,
             'old_line':None if 种类=='new' else 旧位,
@@ -70,7 +71,7 @@ def 找行(差异,侧,行号,摘要):
         return 做成(None,行号-偏移,行号)
     return 做成(None,行号,行号+偏移)
 
-def 文本位置(版本,文件,评论):
+def 文本位置(版本:dict,文件:dict,评论:dict)->dict|None:
     '评论行位收成 GitLab position；对不上返回 None'
     摘要=hashlib.sha1(文件['newPath'].encode('utf-8')).hexdigest()
     终点=找行(文件['diff'],评论['side'],评论['endLine'],摘要)

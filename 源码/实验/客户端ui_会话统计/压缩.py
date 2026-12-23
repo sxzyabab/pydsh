@@ -1,10 +1,43 @@
 '压缩事务的状态，以及它在表上的合成行'
+from __future__ import annotations
+from dataclasses import dataclass as 数据类
 from .用量 import 上下文词数,输出词数,缓存命中率,缓存写词数,缓存读词数,是数
+from .合计 import 统计度量
 
-__all__=['压缩事件标识','新压缩状态','折叠压缩','压缩指标']
+__all__=['压缩事件标识','新压缩状态','折叠压缩','压缩指标','统计压缩']
 
 
-def 压缩事件标识(事件):
+@数据类(frozen=True)
+class 统计压缩:
+    '一行压缩的展示值'
+    压缩标识: object
+    回合: object
+    开始时刻: object
+    结束时刻: object
+    墙钟: object
+    进行中: bool
+    上下文: object
+    输出: object
+    缓存命中: object
+    缓存读: object
+    缓存写: object
+    提供方: object
+    模型: object
+    遮蔽词数: object
+    摘要字符: object
+    错误: object
+
+    def 成度量(自身)->统计度量:
+        '压缩行交给度量格和时间条'
+        return 统计度量(
+            自身.进行中,自身.开始时刻,自身.墙钟,None,None,None,None,
+            None,None,None,
+            自身.上下文,自身.输出,自身.缓存命中,自身.缓存读,自身.缓存写,None,
+            None,0,False,False,
+        )
+
+
+def 压缩事件标识(事件:object)->str|None:
     '压缩事务的非空标识。事务外的事件没有'
     if not isinstance(事件,dict):
         return None
@@ -17,7 +50,7 @@ def 压缩事件标识(事件):
     return None
 
 
-def 正文字数(块列):
+def 正文字数(块列:object)->int:
     '文本块的字符数，给摘要大小用'
     字数=0
     for 块 in 块列 or []:
@@ -26,7 +59,7 @@ def 正文字数(块列):
     return 字数
 
 
-def 新压缩状态(事件):
+def 新压缩状态(事件:dict)->dict:
     '一次 compaction/start 的起点'
     if 事件.get('type')!='compaction/start':
         raise RuntimeError('stats-compaction start requires compaction/start')
@@ -49,7 +82,7 @@ def 新压缩状态(事件):
     }
 
 
-def 折叠压缩(状态,事件):
+def 折叠压缩(状态:dict,事件:dict)->dict:
     '把摘要或结束折进已打开的压缩状态'
     种类=事件.get('type')
     数据=事件.get('data') or {}
@@ -73,26 +106,26 @@ def 折叠压缩(状态,事件):
     return 状态
 
 
-def 压缩指标(状态):
+def 压缩指标(状态:dict)->统计压缩:
     '一行压缩的展示值。量不到的留空'
     用量=状态.get('usage')
     结束=状态.get('endTime')
     开始=状态.get('startTime')
-    return {
-        'compactionId':状态.get('compactionId'),
-        'turn':状态.get('turn'),
-        'startTime':开始,
-        'endTime':结束,
-        'wall':max(0,结束-开始) if 是数(结束) and 是数(开始) else None,
-        'running':状态.get('endSeq') is None,
-        'context':上下文词数(用量),
-        'output':输出词数(用量),
-        'cacheHit':缓存命中率(用量),
-        'cacheRead':缓存读词数(用量),
-        'cacheWrite':缓存写词数(用量),
-        'provider':状态.get('provider'),
-        'model':状态.get('model'),
-        'shadowedTokens':状态.get('shadowedTokens'),
-        'summaryChars':状态.get('summaryChars'),
-        'error':状态.get('error'),
-    }
+    return 统计压缩(
+        状态.get('compactionId'),
+        状态.get('turn'),
+        开始,
+        结束,
+        max(0,结束-开始) if 是数(结束) and 是数(开始) else None,
+        状态.get('endSeq') is None,
+        上下文词数(用量),
+        输出词数(用量),
+        缓存命中率(用量),
+        缓存读词数(用量),
+        缓存写词数(用量),
+        状态.get('provider'),
+        状态.get('model'),
+        状态.get('shadowedTokens'),
+        状态.get('summaryChars'),
+        状态.get('error'),
+    )

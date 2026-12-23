@@ -1,6 +1,7 @@
 'shell.overlay 上的共享原生平台页'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import span
+from pywebbridge.元素 import span,元素
 from ..ui_基础界面组件 import 组件
 from .平台页 import 平台页变了
 from .平台覆盖层 import 平台覆盖层,所有样式 as 平台覆盖层样式
@@ -21,7 +22,7 @@ class 账号平台宿主规格:
     关闭回调:object=None
 
 
-def 读账号平台宿主规格(属性):
+def 读账号平台宿主规格(属性:dict)->账号平台宿主规格:
     '外部份额只在这里读一次，渲染只读字段'
     请求=None
     读=属性['账号操作'].读平台页
@@ -41,7 +42,7 @@ class 账号平台宿主(组件):
     __样式表__=所有样式
     __监听事件__=(平台页变了,)
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '请求在就画出整窗容器，否则交一个不占布局的空壳'
         规格=读账号平台宿主规格(自身.属性)
         if 规格.请求 is None:

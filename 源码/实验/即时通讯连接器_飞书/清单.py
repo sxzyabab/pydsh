@@ -1,4 +1,5 @@
 '飞书与 Lark 应用要跑一个连接器机器人需要的权限项，以及发放这些项的平台链接'
+from __future__ import annotations
 import base64,gzip,json
 from urllib.parse import quote,urlencode
 from ...依赖.schemastery import 字典字段,布尔字段,枚举字段,数据校验错误
@@ -33,7 +34,7 @@ __all__=[
 卡片回调='card.action.trigger'
 
 
-def 解析选项(选项):
+def 解析选项(选项:object)->dict:
     '补上默认值并校验机器人选项；平台只写 feishu 或 lark'
     if 选项 is None:
         选项={}
@@ -54,7 +55,7 @@ def 解析选项(选项):
     return 完整
 
 
-def 必需项(选项):
+def 必需项(选项:dict)->dict:
     '一个机器人离了就跑不起来的权限、事件与回调；就绪检查报的就是这些'
     return {
         'scopes':list(必需权限),
@@ -63,7 +64,7 @@ def 必需项(选项):
     }
 
 
-def 请求项(选项):
+def 请求项(选项:dict)->dict:
     '新应用按这套选项创建时要带上的全部项：必需项与可选项'
     必需=必需项(选项)
     return {
@@ -73,7 +74,7 @@ def 请求项(选项):
     }
 
 
-def 编码附加项(项):
+def 编码附加项(项:dict)->str:
     '把权限项编码成创建页与启动页的 addons 查询参数：JSON、gzip，再取不带填充的 base64url'
     附加={
         'scopes':{'tenant':项['scopes'],'user':[]},
@@ -84,7 +85,7 @@ def 编码附加项(项):
     return base64.urlsafe_b64encode(gzip.compress(文本.encode('utf-8'))).decode('ascii').rstrip('=')
 
 
-def 启动页地址(平台,应用标识,项):
+def 启动页地址(平台:str,应用标识:str,项:dict)->str:
     '人类在已有应用上补权限项并确认的那个页面'
     主机=平台主机表[平台]['open']
     return 主机+'/page/launcher?'+urlencode({
@@ -93,11 +94,11 @@ def 启动页地址(平台,应用标识,项):
     })
 
 
-def 控制台地址(平台,应用标识):
+def 控制台地址(平台:str,应用标识:str)->str:
     '一个应用的开发者后台页面，版本在那里发布'
     return 平台主机表[平台]['open']+'/app/'+quote(应用标识,safe='')
 
 
-def 权限页地址(平台,应用标识):
+def 权限页地址(平台:str,应用标识:str)->str:
     '一个应用的权限页面，权限项与它们的审批都列在这里'
     return 平台主机表[平台]['open']+'/app/'+quote(应用标识,safe='')+'/auth'

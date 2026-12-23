@@ -1,4 +1,5 @@
 '一个 QQ 连接器机器人的平台选项。适配器配置的其余项保留默认值'
+from __future__ import annotations
 from ...依赖.schemastery import 字典字段,布尔字段,数据校验错误
 from .异常 import 即时通讯连接器qq错误
 
@@ -14,7 +15,7 @@ __all__=['机器人选项模式','解析选项']
 默认选项={'sandbox':False,'markdown':False,'keyboard':False,'stream':False}
 
 
-def 解析选项(选项):
+def 解析选项(选项:object)->dict:
     '补上默认值并校验；四项都是布尔'
     if 选项 is None:
         选项={}

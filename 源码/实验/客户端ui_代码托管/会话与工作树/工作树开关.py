@@ -1,4 +1,5 @@
 '新会话那一行右端的新建工作树选项'
+from __future__ import annotations
 from pywebbridge.元素 import div,input,label,span
 from ....客户端.ui_基础界面组件 import 组件
 from ..会话与工作树.来源 import 面板变了
@@ -13,7 +14,7 @@ class 工作树开关(组件):
     必需份额=('面板',)
     __监听事件__=(面板变了,)#任一会话面板变化后刷新，读自己这一份
 
-    def 取状态(自身):
+    def 取状态(自身)->dict|None:
         '检出已就绪才返回状态，否则 None'
         快照=自身.属性['面板'].读快照()
         状态=None if not isinstance(快照,dict) else 快照.get('state')
@@ -23,7 +24,7 @@ class 工作树开关(组件):
             return None
         return 状态
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '一行开关，后面跟着当前或基准分支。不在检出里就整行藏起'
         状态=自身.取状态()
         表={'data-dsh-css':样式模块,'class':'root'}
@@ -43,7 +44,7 @@ class 工作树开关(组件):
         显示=基准 if 勾选 and 基准 is not None else 当前
         禁用=阻挡 is not None or (not 可编辑 and not 勾选)
 
-        def 改(事件=None):
+        def 改(事件:object|None=None):
             '勾上就请求，取消勾选就撤回。勾选状态以页面为准'
             if 事件 is not None and 事件.target.checked:
                 请求=自身.属性.get('request')

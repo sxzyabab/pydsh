@@ -1,4 +1,6 @@
 '模式投影用的注解复制、常量模式、可空与表达式化'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json,math,re
 from ..异常 import 启动错误
 from .模式识别 import 是否原生模式
@@ -11,9 +13,9 @@ __all__=[
 
 继承名=tuple(object.__dict__.keys())
 
-def json值(值,空化未定义=False):
+def json值(值:object,空化未定义:bool=False)->object:
     '复制 JSON 兼容注解，不把非 JSON 默认值悄悄转换'
-    def 访问(项,活动):
+    def 访问(项:object,活动:set):
         '拒绝环与非 JSON'
         if 空化未定义 and 项 is None:
             return
@@ -38,11 +40,11 @@ def json值(值,空化未定义=False):
     文本=json.dumps(值,ensure_ascii=False,allow_nan=False,default=_json默认)
     return json.loads(文本)
 
-def _json默认(项):
+def _json默认(项:object):
     '禁止非 JSON'
     raise 启动错误('模式注解含有非 JSON 对象')
 
-def 常量(值,对象比较):
+def 常量(值:object,对象比较:可调用)->dict:
     '原生常量相等把省略与空成员同等对待'
     if isinstance(值,list):
         结果={'type':'array','minItems':len(值),'maxItems':len(值),'items':False}
@@ -63,11 +65,11 @@ def 常量(值,对象比较):
         return 结果
     return {'const':值}
 
-def re_escape(文本):
+def re_escape(文本:str)->str:
     '正则转义'
     return re.escape(文本)
 
-def 可空(核心,接受):
+def 可空(核心:object,接受:bool)->object:
     '加减 null 接受'
     if isinstance(核心,bool):
         if 接受:
@@ -95,7 +97,7 @@ def 可空(核心,接受):
     拷贝['type']=类型列[0] if len(类型列)==1 else 类型列
     return 拷贝
 
-def 表达式化(模式,值位置=True,启用=True):
+def 表达式化(模式:dict,值位置:bool=True,启用:bool=True)->dict:
     '只在配置值位置加表达式备选'
     结果=dict(模式)
     if 模式.get('properties') is not None:
@@ -120,7 +122,7 @@ def 表达式化(模式,值位置=True,启用=True):
             del 结果[键]
     return dict(注解,anyOf=[结果,{'$ref':'#/$defs/loaderExpression'}])
 
-def 校验易变放置(节点,路径,阻塞=False,见过的节点=None):
+def 校验易变放置(节点:object,路径:str,阻塞:bool=False,见过的节点:dict|None=None):
     '不求值、不调用未解析惰性构建器'
     if 见过的节点 is None:
         见过的节点={}
@@ -150,15 +152,15 @@ def 校验易变放置(节点,路径,阻塞=False,见过的节点=None):
     列表=节点.list if hasattr(节点,'list') else 节点.get('list')
     if 列表:
         for 下标,子 in enumerate(列表):
-            校验易变放置(子,路径+'/'+str(下标),True,见过的节点)
+            校验易变放置(子,f'{路径}/{下标}',True,见过的节点)
 
-def 取值(节点,名,缺省=None):
+def 取值(节点:object,名:str,缺省:object=None)->object:
     '对象或 dict 取值'
     if isinstance(节点,dict):
         return 节点.get(名,缺省)
     return getattr(节点,名,缺省)
 
-def 带元(节点,元):
+def 带元(节点:object,元:dict)->object:
     '浅拷贝并换元'
     if isinstance(节点,dict):
         拷贝=dict(节点)

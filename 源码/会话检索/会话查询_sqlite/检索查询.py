@@ -1,8 +1,11 @@
 '查询语句与游标：文档 CTE、绑定参数、分页包装与游标编解码'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 import json
 from ...基础设施.通用工具 import 紧凑json编码,字节转base64url,base64url转字节,utf8字节数
 from ..会话查询 import (
-    会话查询游标非法,会话查询游标过期,会话搜索游标,
+    会话查询游标非法,会话查询游标过期,检索游标,
 )
 from .查询 import (
     FTS高亮开始,FTS高亮结束,
@@ -10,25 +13,28 @@ from .查询 import (
     引用Fts数据,构建会话Where,构建事件Where,
 )
 from .检索数据 import 检索页,非法游标,索引已关闭
+if 仅类型检查:
+    from .查询 import 会话检索请求,事件检索请求
+    from .观察 import 持久化绑定
 
 __all__=[
     '分页','编码游标','解码游标','选中文档sql','选中文档参数','查询会话','查询事件',
 ]
 
-def 分页(行列表,限制,转换,下一游标,偏移):
+def 分页(行列表:list,限制:int,转换:可调用,下一游标:可调用,偏移:int)->检索页:
     '分页包装'
     还有更多=len(行列表)>限制
     条目=[转换(行) for 行 in 行列表[:限制]]
     if 还有更多:
-        return 检索页(条目,会话搜索游标(下一游标(偏移+限制)),True)
+        return 检索页(条目,检索游标.标记(下一游标(偏移+限制)),True)
     return 检索页(条目)
 
-def 编码游标(载荷):
+def 编码游标(载荷:dict)->str:
     '编码不透明游标'
     文本=紧凑json编码(载荷,排序键=True)
-    return 会话搜索游标(字节转base64url(文本.encode('utf-8')))
+    return 检索游标.标记(字节转base64url(文本.encode('utf-8')))
 
-def 解码游标(游标,实例,范围,指纹,世代,偏移期望=None):
+def 解码游标(游标:str,实例:str,范围:str,指纹:str,世代:str,偏移期望:int|None=None)->int:
     '解码并校验游标'
     try:
         载荷=json.loads(base64url转字节(游标).decode('utf-8'))
@@ -48,7 +54,7 @@ def 解码游标(游标,实例,范围,指纹,世代,偏移期望=None):
         raise 会话查询游标过期('session-search 游标已过期，因为相关语料已变化')
     return 载荷['offset']
 
-def 选中文档sql():
+def 选中文档sql()->str:
     '选中文档 SQL CTE'
     # 持久文档和活文档各查一遍，再用高亮标记的字节数当匹配次数
     return '''WITH candidates AS (
@@ -104,7 +110,7 @@ def 选中文档sql():
       FROM candidates
     )'''
 
-def 选中文档参数(查询,持久可见):
+def 选中文档参数(查询:str,持久可见:bool)->list:
     '选中文档绑定参数'
     表达式=引用Fts数据(查询)
     可见=1 if 持久可见 else 0
@@ -116,7 +122,7 @@ def 选中文档参数(查询,持久可见):
         FTS高亮开始,标记字节,
     ]
 
-def 查询会话(引擎,请求,偏移,持久化绑定):
+def 查询会话(引擎:object,请求:会话检索请求,偏移:int,持久化绑定:持久化绑定)->list:
     '查会话命中行'
     选中=选中文档sql()
     会话where=构建会话Where(请求.会话过滤器)
@@ -150,7 +156,7 @@ def 查询会话(引擎,请求,偏移,持久化绑定):
     '''
     return 引擎._库.execute(语句,绑定).fetchall()
 
-def 查询事件(引擎,请求,偏移,持久化绑定):
+def 查询事件(引擎:object,请求:事件检索请求,偏移:int,持久化绑定:持久化绑定)->list:
     '查事件命中行'
     选中=选中文档sql()
     事件where=构建事件Where(请求.过滤器)

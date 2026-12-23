@@ -1,5 +1,7 @@
 '钉住的 dws 发行：可执行文件与上游技能'
+from __future__ import annotations
 import hashlib,io,os,re,sys,tarfile,uuid,zipfile
+from collections.abc import Callable as 可调用
 from urllib.request import urlopen
 from ...工具.主目录路径 import 缓存路径
 
@@ -10,7 +12,7 @@ __all__=['程序名','可执行文件名','钉住发行','dws发行']
 已发布=re.compile(r'^(?:dws|skill)-')
 入口路径=os.path.join(os.path.dirname(__file__),'技能','dingtalk','SKILL.md')
 
-def 可执行文件名(平台=None):
+def 可执行文件名(平台:str|None=None)->str:
     if 平台 is None:
         平台=sys.platform
     return 程序名+('.exe' if 平台=='win32' else '')
@@ -31,7 +33,7 @@ def 可执行文件名(平台=None):
 
 class dws发行:
     '定位或安装 dws 与入口技能根'
-    def __init__(自身,选项,日志=None,发行=None):
+    def __init__(自身,选项:dict,日志:object=None,发行:dict|None=None):
         '没给目录时按平台钉住发行，指南在则组装技能根'
         #选项和钉住清单先记下
         if 发行 is None:
@@ -75,10 +77,10 @@ class dws发行:
         if os.path.exists(自身.指南):
             自身._组装()
 
-    def installed(自身):
+    def 已安装(自身)->bool:
         return 自身._可执行() and os.path.exists(自身.指南) and 自身._已发布()
 
-    def install(自身):
+    def 安装(自身):
         '同步下载缺失的可执行与技能，再发布技能根'
         try:
             自身._准备()
@@ -89,10 +91,10 @@ class dws发行:
                 except Exception:
                     pass#日志只是诊断出口；安装失败马上原样抛给调用方
             raise
-        自身.prune()
+        自身.修剪()
 
-    def prune(自身):
-        if 自身.自有 is None or 自身.已剪 or not 自身.installed():
+    def 修剪(自身):
+        if 自身.自有 is None or 自身.已剪 or not 自身.已安装():
             return
         自身.已剪=True
         使用={os.path.abspath(自身.目录),自身.指南,自身.技能根}
@@ -114,7 +116,7 @@ class dws发行:
             if 自身.归档 is None:
                 raise RuntimeError('dingtalk: '+os.path.join(自身.目录,文件)+' is not executable')
             数据=自身._下载(自身.归档)
-            def 填充(暂存,目标):
+            def 填充(暂存:str,目标:str):
                 if 自身.归档['name'].endswith('.zip'):
                     _解压可执行(数据,目标)
                 else:
@@ -132,13 +134,13 @@ class dws发行:
             自身._发布(自身.指南,lambda:os.path.exists(自身.指南),lambda _暂,目标:_解压技能(数据,目标))
         自身._组装()
 
-    def _可执行(自身):
+    def _可执行(自身)->bool:
         return os.path.isfile(os.path.join(自身.目录,文件))
 
-    def _已发布(自身):
+    def _已发布(自身)->bool:
         return os.path.isfile(os.path.join(自身.技能根,'dingtalk','SKILL.md'))
 
-    def _发布(自身,目录,已有,填充):
+    def _发布(自身,目录:str,已有:可调用,填充:可调用):
         暂存=os.path.join(os.path.dirname(目录),'.'+os.path.basename(目录)+'-'+str(uuid.uuid4()))
         目标=os.path.join(暂存,'out')
         os.makedirs(目标,exist_ok=True)
@@ -176,7 +178,7 @@ class dws发行:
         finally:
             _删树(暂存)
 
-    def _下载(自身,归档):
+    def _下载(自身,归档:dict)->bytes:
         失败=None
         for 基 in 自身.选项['releaseUrls']:
             网址=基.rstrip('/')+'/v'+自身.发行['version']+'/'+归档['name']
@@ -191,7 +193,7 @@ class dws发行:
                         pass#日志只是诊断出口；下载失败会继续试下一个来源
         raise RuntimeError('dingtalk：无法从任一发行 URL 下载 dws '+自身.发行['version']+' 的 '+归档['name']) from 失败
 
-    def _取归档(自身,网址,归档):
+    def _取归档(自身,网址:str,归档:dict)->bytes:
         'HTTP 200，且长度和 sha256 与钉住发行一致才收下'
         超时=自身.选项['releaseTimeoutMs']/1000
         with urlopen(网址,timeout=超时) as 响应:
@@ -204,7 +206,7 @@ class dws发行:
             raise RuntimeError(网址+' 与钉住的 dws '+自身.发行['version']+' 的 '+归档['name']+' 不一致')
         return 数据
 
-def _架构():
+def _架构()->str:
     机=os.environ.get('PROCESSOR_ARCHITECTURE') or ''
     if sys.platform=='win32':
         return 'x64' if 机.upper() in ('AMD64','X86_64') or sys.maxsize>2**32 else 'x86'
@@ -216,7 +218,7 @@ def _架构():
         return 'arm64'
     return 机
 
-def _删树(路径):
+def _删树(路径:str):
     if not os.path.exists(路径):
         return
     if os.path.isfile(路径) or os.path.islink(路径):
@@ -233,12 +235,12 @@ def _删树(路径):
                 os.rmdir(子)
     os.rmdir(路径)
 
-def _解压可执行(数据,目标):
+def _解压可执行(数据:bytes,目标:str):
     with zipfile.ZipFile(io.BytesIO(数据)) as 档:
         if 文件 in 档.namelist():
             open(os.path.join(目标,文件),'wb').write(档.read(文件))
 
-def _解压技能(数据,目标):
+def _解压技能(数据:bytes,目标:str):
     with zipfile.ZipFile(io.BytesIO(数据)) as 档:
         for 名 in 档.namelist():
             if not 技能文件.match(名) or 名.endswith('/'):

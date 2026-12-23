@@ -1,4 +1,5 @@
 '按退出方式与输出尾部分类一次失败的 pnpm 运行'
+from __future__ import annotations
 import re
 
 __all__=['分类安装失败']
@@ -14,7 +15,7 @@ __all__=['分类安装失败']
     ('network',re.compile(r'\bENOTFOUND\b|\bECONNRESET\b|\bETIMEDOUT\b|\bECONNREFUSED\b|\bEAI_AGAIN\b|ERR_PNPM_META_FETCH_FAIL|ERR_PNPM_FETCH_5\d\d|ERR_PNPM_FETCH_TIMEOUT|socket hang up|Could not resolve host|unable to access',re.ASCII)),
 ]
 
-def 分类安装失败(事实):
+def 分类安装失败(事实:dict)->str:
     '分类一次失败运行；事实是 dict，含 log 与可选 cause、timedOut'
     if 事实.get('timedOut') is True:
         return 'timeout'

@@ -1,12 +1,13 @@
 '跳过充值或跳过设置前的确认'
+from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,h2,p
+from pywebbridge.元素 import button,div,h2,p,元素
 from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
 from ..ui_基础界面组件 import (
-    模态规格,拼对话框,模态样式模块 as 模态模块,模态样式表,
+    模态规格,模态样式模块 as 模态模块,模态样式表,
 )
-from ..ui_基础界面组件 import 图标关闭描边常规
+from ..ui_基础界面组件 import 描边图标集
 from ..ui_基础界面组件 import 组件
 from .上手引导状态 import 引导变了
 from .样式_桌面上手引导 import 样式模块,所有样式 as 桌面样式
@@ -16,7 +17,7 @@ __all__=['上手引导确认','确认规格','读确认规格','所有样式']
 所有样式=(*桌面样式,*按钮样式,*模态样式表)
 
 
-def 次动作文(种类):
+def 次动作文(种类:str)->tuple:
     '次按钮的回调名和按钮文字。额度两类都是「知道了」'
     if 种类=='credit-skip':
         return 'onSkip','我知道了'
@@ -44,7 +45,7 @@ class 确认规格:
     跳过:可调用|None=None
 
 
-def 读确认规格(属性):
+def 读确认规格(属性:dict)->确认规格:
     '外部份额只在这里读一次，渲染只读字段'
     if type(属性) is not dict:
         raise TypeError('上手引导确认份额必须是 dict')
@@ -66,7 +67,7 @@ class 上手引导确认(组件):
     __样式表__=所有样式
     __监听事件__=(引导变了,)#父级只换份额，画由这一层自己刷
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '遮罩与对话框。正文是确认内容，页脚没有：动作按钮由确认内容自己给'
         规格=读确认规格(自身.属性)
         框规格=模态规格.从份额({
@@ -77,9 +78,9 @@ class 上手引导确认(组件):
             'onClose':自身.点击_关闭按钮,
         })
         return div({'class':'root','data-dsh-css':模态模块},
-            *拼对话框(框规格,自身.点击_关闭按钮,自身.确认内容(规格)))
+            *框规格.拼对话框(自身.点击_关闭按钮,自身.确认内容(规格)))
 
-    def 确认内容(自身,规格):
+    def 确认内容(自身,规格:确认规格)->元素:
         '标题、说明、关闭钮和两个动作按钮'
         额度=规格.种类!='skip'
         if 额度:
@@ -101,7 +102,7 @@ class 上手引导确认(组件):
             'type':'button',
             'aria-label':'关闭',
             '被点击时':自身.点击_关闭按钮,
-        },图标关闭描边常规({'size':14}))
+        },描边图标集.关闭描边({'size':14}))
         return div({'data-dsh-css':样式模块,'class':'confirmation'},
             div({'data-dsh-css':样式模块,'class':'confirmationHeading'},
                 h2({},标题),关钮),
@@ -110,7 +111,7 @@ class 上手引导确认(组件):
                 自身.次按钮(规格,次文),自身.主按钮(规格,额度)),
         )
 
-    def 次按钮(自身,规格,文字):
+    def 次按钮(自身,规格:确认规格,文字:str)->元素:
         '按种类走次动作'
         return 按钮(
             子节点=文字,
@@ -121,7 +122,7 @@ class 上手引导确认(组件):
             额外属性={'data-dsh-css':样式模块},
         )
 
-    def 主按钮(自身,规格,额度):
+    def 主按钮(自身,规格:确认规格,额度:bool)->元素:
         '额度去充值，跳过则进入应用'
         if 额度:
             文字='前往充值'
@@ -136,13 +137,13 @@ class 上手引导确认(组件):
             额外属性={'data-dsh-css':样式模块},
         )
 
-    def 点击_关闭按钮(自身,_事件=None):
+    def 点击_关闭按钮(自身,_事件:object=None):
         '关闭确认'
         规格=读确认规格(自身.属性)
         if 规格.关闭 is not None:
             规格.关闭()
 
-    def 点击_次要按钮(自身,_事件=None):
+    def 点击_次要按钮(自身,_事件:object=None):
         '按种类走次动作'
         规格=读确认规格(自身.属性)
         键,_文=次动作文(规格.种类)
@@ -155,7 +156,7 @@ class 上手引导确认(组件):
         if 回调 is not None:
             回调()
 
-    def 点击_主要按钮(自身,_事件=None):
+    def 点击_主要按钮(自身,_事件:object=None):
         '额度去充值，跳过则进入应用'
         规格=读确认规格(自身.属性)
         if 规格.种类!='skip':

@@ -1,30 +1,57 @@
 '浏览器里的审批：固定快捷键，并消费作用域里的审批瀑布'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import threading
 from .异常 import 审批委托#委托标记
-from . import 审批面板
-from . import 约定
+from .审批面板 import 审批面板,详情槽
+from .约定 import 待决审批,审批呈现
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
-__all__=['审批界面插件','审批面板','约定']
+__all__=['审批界面插件']
+
+撰写链槽='conversation.composer'#审批面板占撰写链
 
 
 class 审批界面插件:
     '安装审批的固定快捷键，以及作用域里的审批瀑布'
     依赖=['sessions','uiSession','slots']#所需服务
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
+        '快捷键、撰写链与瀑布三处一起装上'
         上下文=自身.上下文
+        自身.装快捷键(上下文)
+        登记待处理=上下文.uiSession.登记待处理交互(自身.读优先级)
+        自身.登记撰写链(上下文)
+        上下文.监听('approval/request',自身.造监听(登记待处理))
 
-        def 装快捷键(范围):
-            '快捷键服务起来之后，登记允许和拒绝的固定参考'
-            def 允许标签():
-                '快捷键上显示允许一次'
-                return '允许一次'#中文表原文
-            def 登记允许():
+    @staticmethod
+    def 读优先级(_交互:object)->int:
+        '和其它待处理交互同一级'
+        return 0
+
+    @staticmethod
+    def 装快捷键(上下文:上下文):
+        '快捷键服务起来之后，登记允许和拒绝的固定参考'
+
+        def 允许标签()->str:
+            '快捷键上显示允许一次'
+            return '允许一次'#中文表原文
+
+        def 拒绝标签()->str:
+            '快捷键上显示拒绝'
+            return '拒绝'#中文表原文
+
+        def 装(范围:上下文):
+            '两个固定键都挂在这个依赖作用域的副作用上'
+
+            def 登记允许()->object:
                 '登记允许一次的固定快捷键'
                 return 范围.shortcuts.registerFixed({
                     'id':'approval.allow',
@@ -33,11 +60,9 @@ class 审批界面插件:
                     'bindings':[{'code':'Enter','modifiers':[]}],#物理键，和显示键分开
                     'group':'approval',
                 })
-            范围.副作用(登记允许,'ui-approval: fixed allow reference')#登记的寿命跟这个副作用走
-            def 拒绝标签():
-                '快捷键上显示拒绝'
-                return '拒绝'#中文表原文
-            def 登记拒绝():
+            范围.副作用(登记允许,'ui-approval: fixed allow reference')
+
+            def 登记拒绝()->object:
                 '登记拒绝的固定快捷键'
                 return 范围.shortcuts.registerFixed({
                     'id':'approval.reject',
@@ -47,57 +72,55 @@ class 审批界面插件:
                     'group':'approval',
                 })
             范围.副作用(登记拒绝,'ui-approval: fixed reject reference')
-        上下文.依赖启动(['shortcuts'],装快捷键)
 
-        def 优先级(_交互):
-            '和其它待处理交互同一级'
-            return 0
-        登记待处理=上下文.uiSession.登记待处理交互(优先级)
+        上下文.依赖启动(['shortcuts'],装)
 
-        def 选择(属性):
+    @staticmethod
+    def 登记撰写链(上下文:上下文):
+        '撰写链声明之后，把审批面板登记进去'
+
+        def 选择(属性:dict)->待决审批|None:
             '只选中待决审批'
             待=属性.get('pendingInteraction')
-            if isinstance(待,约定.槽.待决审批):
+            if isinstance(待,待决审批):
                 return 待
             return None
 
-        def 注入(*位置参数):
-            '槽位可能传入会话键和动作'
+        def 注入(*_位置参数:object)->dict:
+            '审批面板不要额外份额'
             return {}
 
-        def 登记撰写():
+        def 登记()->object:
             '撰写链声明之后，把审批面板登记进去'
             return 上下文.slots.register({
-                'name':'conversation.composer',
+                'name':撰写链槽,
                 'priority':1,#高于输入栏
                 'select':选择,
                 'inject':注入,
                 'children':{
-                    'conversation.approval.detail':{'kind':'single','scope':'session'},
+                    详情槽:{'kind':'single','scope':'session'},
                 },
-            },审批面板.审批面板)
-        上下文.slots.inject('conversation.composer',登记撰写)
+            },审批面板)
 
-        def 监听(派发对象,拥有方,请求,下一):
-            '有会话就挂上待决审批，作答、委托或取消后再把结果交回瀑布'
+        上下文.slots.inject(撰写链槽,登记)
+
+    def 造监听(自身,登记待处理:可调用)->可调用:
+        '把一条转发来的审批接到会话待处理交互上'
+        上下文=自身.上下文
+
+        def 监听(拥有方:object,请求:dict,下一:可调用)->object:
+            '有会话就挂上待决审批，作答或委托后再把结果交回瀑布'
             会话标识=上下文.sessions.scopeOf(拥有方)
             if 会话标识 is None:
                 return 下一()
-            呈现={'toolName':请求['toolName']}
-            if 'callId' in 请求 and 请求['callId'] is not None:
-                呈现['callId']=请求['callId']
-            if 'reason' in 请求 and 请求['reason'] is not None:
-                呈现['reason']=请求['reason']
-            if 'displayReason' in 请求 and 请求['displayReason'] is not None:
-                呈现['displayReason']=请求['displayReason']
-            if 'signal' in 请求 and 请求['signal'] is not None:
-                呈现['signal']=请求['signal']
-            待=约定.槽.待决审批(会话标识,呈现)
+            待=待决审批(会话标识,审批呈现.从请求(请求))
             完成=threading.Event()#域卸下要等本轮 finally
+
             def 委托清理():
                 '域卸下时把未作答的请求交给下一环，并等本轮收尾'
                 待.委托()
                 完成.wait()
+
             撤销=登记待处理(待,委托清理)
             try:
                 try:
@@ -109,6 +132,8 @@ class 审批界面插件:
             finally:
                 撤销()
                 完成.set()
-        上下文.监听('approval/request',监听)
+
+        return 监听
+
 
 default=审批界面插件

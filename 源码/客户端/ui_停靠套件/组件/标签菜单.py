@@ -1,12 +1,17 @@
 '标签的上下文菜单与它底下那层收起点'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,div
-from ...ui_基础界面组件 import 摆位样式,摆位规格
+from ...ui_基础界面组件 import 摆位规格
 from .渲染 import 样式模块
+if 仅类型检查:
+    from pywebbridge import JavaScript对象
 
 __all__=['收条目','菜单遮罩','标签菜单']
 
 
-def 收条目(附加):
+def 收条目(附加:object|None)->list:
     '嵌入方附加项收成描述表。缺席、空串与假值都不算条目'
     if 附加 is None or 附加=='' or 附加 is False:
         return []
@@ -17,8 +22,8 @@ def 收条目(附加):
 
 class 菜单遮罩(div):
     '菜单下面那层透明收起点。点在它上面就算点在菜单外面'
-    def __init__(自身,解散):
-        def 点击(_事件):
+    def __init__(自身,解散:可调用):
+        def 点击(_事件:JavaScript对象):
             解散()
 
         super().__init__({'class':'menuVeil','data-dsh-css':样式模块,'指针按下时':点击})
@@ -27,12 +32,12 @@ class 菜单遮罩(div):
 class 标签菜单(div):
     '''贴在标签下面的菜单列。
     位置交给标签的 CSS 锚点，放不下时浏览器把列翻到另一侧。'''
-    def __init__(自身,锚名,标签表,可关,附加,关闭):
-        def 停(事件):
+    def __init__(自身,锚名:str,标签表:dict,可关:bool,附加:object|None,关闭:可调用):
+        def 停(事件:JavaScript对象):
             '菜单上的按下与点击都不再交给条带'
             事件.stopPropagation()
 
-        def 点击_关闭按钮(事件):
+        def 点击_关闭按钮(事件:JavaScript对象):
             '关掉这张签'
             事件.stopPropagation()
             关闭()
@@ -48,7 +53,7 @@ class 标签菜单(div):
                 '被点击时':点击_关闭按钮,
             },标签表['closeTab']))
         项列.extend(收条目(附加))
-        列样式=摆位样式(摆位规格(锚点侧='bottom',间隙=4,边距=12),锚名)
+        列样式=摆位规格(锚点侧='bottom',间隙=4,边距=12).定位样式(锚名)
         列样式['overflow-y']='auto'
         列样式['max-height']='calc(100dvh - 24px)'
         super().__init__({

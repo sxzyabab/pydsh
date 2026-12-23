@@ -1,4 +1,6 @@
 '从拥有该路径的桌面查询原生文件关联'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json,os,re
 from . import 运行原生命令
 from .文件应用_linux import 发行版文件应用程序
@@ -45,11 +47,11 @@ MAC应用程序脚本=(
 "}"
 )
 
-def 原生文件应用程序(路径,信号,内部=None):
+def 原生文件应用程序(路径:str,信号:object,内部:dict|None=None)->list:
     '按操作系统偏好顺序列出已注册处理程序'
     return 查询文件应用程序(路径,信号,内部 or {},True)
 
-def 查询文件应用程序(路径,信号,内部,展示):
+def 查询文件应用程序(路径:str,信号:object,内部:dict,展示:bool)->list:
     '查询处理程序元数据'
     目标=桌面目标(路径,信号,内部)
     运行=内部['run'] if 'run' in 内部 else 运行原生命令
@@ -64,7 +66,7 @@ def 查询文件应用程序(路径,信号,内部,展示):
     标准输出=视窗文件应用程序(目标['path'],None,信号,运行)
     return 解析原生文件应用程序(json.loads(标准输出))
 
-def mac字段(字段值):
+def mac字段(字段值:object)->str|None:
     '校验可选字符串字段；缺席、None 与空串读作 None'
     if 字段值 is None:
         return None
@@ -72,7 +74,7 @@ def mac字段(字段值):
         raise ValueError('Invalid native application entry')
     return None if len(字段值)==0 else 字段值
 
-def 解析苹果应用程序(查询结果):
+def 解析苹果应用程序(查询结果:object)->list:
     '校验 macOS 查询输出的每一条'
     if not isinstance(查询结果,list):
         raise ValueError('Invalid native application list')
@@ -88,7 +90,7 @@ def 解析苹果应用程序(查询结果):
         结果.append(应用记录)
     return 结果
 
-def 比较版本(左侧版本,右侧版本):
+def 比较版本(左侧版本:str|None,右侧版本:str|None)->int:
     '按点分数字比较版本；非数字段作 0，缺席版本最低'
     if 左侧版本 is None or 右侧版本 is None:
         return 0 if 左侧版本 is 右侧版本 else (-1 if 左侧版本 is None else 1)
@@ -105,7 +107,7 @@ def 比较版本(左侧版本,右侧版本):
         下标+=1
     return 0
 
-def 去重苹果应用程序(应用程序表):
+def 去重苹果应用程序(应用程序表:list)->list:
     '展示查询时合并同包同名副本'
     顺序=[]
     分组={}
@@ -126,7 +128,7 @@ def 去重苹果应用程序(应用程序表):
             顺序[下标]=应用
     return [{'id':应用项['id'],'name':应用项['name'],'default':应用项['default'],'icon':应用项['icon']} for 应用项 in 顺序]
 
-def 打开原生文件应用程序(路径,应用程序,信号,内部=None):
+def 打开原生文件应用程序(路径:str,应用程序:str,信号:object,内部:dict|None=None):
     '在当前已注册处理程序中打开文件'
     if 内部 is None:
         内部={}
@@ -143,7 +145,7 @@ def 打开原生文件应用程序(路径,应用程序,信号,内部=None):
     else:
         运行('open',['-a',应用程序,路径],信号)
 
-def 桌面目标(路径,信号,内部):
+def 桌面目标(路径:str,信号:object,内部:dict)->dict:
     '解析拥有该文件的桌面，含从 WSL 到达的 Windows 应用'
     系统=内部['platform'] if 'platform' in 内部 else ('win32' if os.name=='nt' else __import__('platform').system().lower())
     if 系统=='windows':

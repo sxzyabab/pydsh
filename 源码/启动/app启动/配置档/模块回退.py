@@ -1,4 +1,5 @@
 '配置档的模块回退：node_modules 链接、依赖闭包与解析世代'
+from __future__ import annotations
 import os,json,shutil
 from ....工具.主目录路径 import 解析主目录
 from ..异常 import 启动错误
@@ -9,7 +10,7 @@ __all__=[#仅中文公开名
     '读取落地包名','链接配置根','原生包目录',
 ]
 
-def 原生包目录(父路径,包名):
+def 原生包目录(父路径:str,包名:str)->str|None:
     '按 Node 风格从父路径向上找 node_modules/包名'
     当前=os.path.dirname(父路径)
     while True:
@@ -21,7 +22,7 @@ def 原生包目录(父路径,包名):
             return None
         当前=上一
 
-def 愈合模块回退(安装锚点,主目录=None,物化=True):
+def 愈合模块回退(安装锚点:str,主目录:str|None=None,物化:bool=True)->dict:
     '维护扁平模块回退 $PYDSH_HOME/配置/node_modules。物化为 False 时只计算世代'
     if 主目录 is None:
         主目录=解析主目录()
@@ -79,7 +80,7 @@ def 愈合模块回退(安装锚点,主目录=None,物化=True):
         'entries':条目,
     }
 
-def 确保符号链接(链接,目标):
+def 确保符号链接(链接:str,目标:str):
     '确保 link 是指向 target 的符号链接'
     if os.path.lexists(链接):
         if not os.path.islink(链接):
@@ -93,7 +94,7 @@ def 确保符号链接(链接,目标):
         if not (os.path.islink(链接) and os.readlink(链接)==目标):
             raise
 
-def 读取落地包名(配置):
+def 读取落地包名(配置:dict)->list:
     '配置清单里已在 node_modules 落地的直接依赖名'
     清单路径=os.path.join(配置['dir'],'package.json')
     if not os.path.exists(清单路径):
@@ -102,7 +103,7 @@ def 读取落地包名(配置):
     依赖包名=list((清单.get('dependencies') or {}).keys())+list((清单.get('peerDependencies') or {}).keys())
     return [包名 for 包名 in 依赖包名 if os.path.exists(os.path.join(配置['dir'],'node_modules',包名,'package.json'))]
 
-def 依赖闭包(锚点列表,保留):
+def 依赖闭包(锚点列表:list,保留:set)->tuple:
     '从锚点做依赖与 peer 闭包；保留集里的名字不再展开'
     #先收下锚点自己；保留集里的名字不再展开。
     链接={}
@@ -139,7 +140,7 @@ def 依赖闭包(锚点列表,保留):
                 队列.append({'anchor':清单路径,'manifest':依赖清单})
     return 链接,声明者,版本表
 
-def 链接配置根(配置,配置根):
+def 链接配置根(配置:dict,配置根:str)->list:
     '活动配置 node_modules 里指向配置树与活动配置之外的目录链接'
     模块目录=os.path.join(配置['dir'],'node_modules')
     链接=模块符号链接(模块目录)
@@ -167,7 +168,7 @@ def 链接配置根(配置,配置根):
     根表.sort(key=lambda 项:项['name'])
     return 根表
 
-def 创建配置解析世代(选项):
+def 创建配置解析世代(选项:dict)->dict:
     '不写模块解析文件，计算一代配置解析表。选项为 dict'
     #先算安装级条目，这一步不写盘。
     主目录=选项['home'] if 'home' in 选项 else None
@@ -204,7 +205,7 @@ def 创建配置解析世代(选项):
     安装['_source']={'installAnchor':选项['installAnchor'],'home':主目录,'profileDir':安装['profileDir']}
     return 安装
 
-def 愈合隔离配置模块回退(选项):
+def 愈合隔离配置模块回退(选项:dict):
     '应用自有配置：从安装与所选组合包供给文件系统包，不写共享主目录。选项为 dict'
     安装世代=愈合模块回退(选项['installAnchor'],None,False)
     安装链接={条['name']:条['packageDir'] for 条 in 安装世代['entries']}
@@ -229,7 +230,7 @@ def 愈合隔离配置模块回退(选项):
         if not os.path.lexists(投影):#不替换已经在的 pnpm 链接
             确保符号链接(投影,拥有链接)
 
-def 模块符号链接(模块目录):
+def 模块符号链接(模块目录:str)->list:
     'node_modules 顶层与作用域下的符号链接'
     链接=[]
     if not os.path.exists(模块目录):
@@ -245,7 +246,7 @@ def 模块符号链接(模块目录):
                     链接.append(子路径)
     return 链接
 
-def 指向内部(链接,根):
+def 指向内部(链接:str,根:str)->bool:
     '符号链接目标目录是否为根或落在根下'
     try:
         目标=os.path.normpath(os.path.join(os.path.dirname(链接),os.readlink(链接)))
@@ -257,7 +258,7 @@ def 指向内部(链接,根):
             return False
         raise
 
-def 拆开配置模块回退(配置目录):
+def 拆开配置模块回退(配置目录:str):
     '拆掉配置 node_modules 里指向 .pydsh-module-fallback 的投影，再删掉该目录'
     拥有=os.path.join(配置目录,'.pydsh-module-fallback')
     if not os.path.exists(拥有):

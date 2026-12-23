@@ -1,4 +1,5 @@
 '测试和回环演示用的固定本地身份。不是认证边界'
+from __future__ import annotations
 from urllib.parse import parse_qsl,urlsplit,urlencode,urlunsplit
 from .密钥 import 规范化身份
 
@@ -6,7 +7,7 @@ __all__=['模拟身份提供方']
 
 class 模拟身份提供方:
     '按固定人设解析回调码'
-    def __init__(自身,标识,人设):
+    def __init__(自身,标识:str,人设:list):
         '标识不能空，至少要有一条人设'
         if 标识=='':
             raise ValueError('mock identity provider id must not be empty')
@@ -16,7 +17,7 @@ class 模拟身份提供方:
         自身.人设=list(人设)
         自身.scopes=()
 
-    def 授权网址(自身,请求):
+    def 授权网址(自身,请求:dict)->str:
         '重定向回中继回调，查询里带上选定的固定人设码'
         选定=请求['loginHint'] if 'loginHint' in 请求 and 请求['loginHint'] is not None else (自身.人设[0]['id'] if len(自身.人设)>0 else None)
         if 选定 is None:
@@ -27,7 +28,7 @@ class 模拟身份提供方:
         查询['state']=请求['state']
         return urlunsplit((部件.scheme,部件.netloc,部件.path,urlencode(查询),部件.fragment))
 
-    def 交换(自身,请求):
+    def 交换(自身,请求:dict)->dict:
         '把固定人设码解成与提供方无关的行动者'
         人设=None
         for 候选 in 自身.人设:

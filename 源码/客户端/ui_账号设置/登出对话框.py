@@ -1,11 +1,12 @@
 '退出登录前按当前任务影响确认'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,h2,p
+from pywebbridge.元素 import button,div,h2,p,元素
 from ..ui_基础界面组件 import 按钮
 from ..ui_基础界面组件 import (
-    模态规格,拼对话框,模态样式模块 as 模态模块,模态样式表,
+    模态规格,模态样式模块 as 模态模块,模态样式表,
 )
-from ..ui_基础界面组件 import 图标关闭描边常规
+from ..ui_基础界面组件 import 描边图标集
 from ..ui_基础界面组件 import 组件
 from .样式_登录对话框 import 样式模块,所有样式 as 登出款式
 
@@ -27,7 +28,7 @@ class 登出对话框规格:
     关闭:object=None
 
 
-def 读登出对话框规格(属性):
+def 读登出对话框规格(属性:dict)->登出对话框规格:
     '外部份额只在这里读一次，渲染只读字段'
     退出=属性['signOut'] if 'signOut' in 属性 else None
     if 退出 == None or not callable(退出):
@@ -46,13 +47,13 @@ class 登出对话框(组件):
     '按查不到、正在跑或空闲显示不同说明'
     __样式表__=所有样式
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '忙与失败留在实例上'
         super().__init__(属性)
         自身.忙=False
         自身.失败了=False
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '遮罩与对话框。忙与失败只影响按钮与提示，整棵每轮重建'
         规格=读登出对话框规格(自身.属性)
         框规格=模态规格.从份额({
@@ -63,10 +64,10 @@ class 登出对话框(组件):
             'onClose':自身.点击_关闭按钮,
         })
         return div({'class':'root','data-dsh-css':模态模块},
-            *拼对话框(框规格,自身.点击_关闭按钮,
+            *框规格.拼对话框(自身.点击_关闭按钮,
                 自身.内容描述(规格),自身.动作描述()))
 
-    def 说明文(自身,规格):
+    def 说明文(自身,规格:登出对话框规格)->str:
         '按任务影响选说明'
         影响=规格.影响
         if 影响=='unknown':
@@ -75,7 +76,7 @@ class 登出对话框(组件):
             return '当前有进程正在执行中，点击“退出登录”，将会打断进程，是否即刻退出登录？'
         return '退出登录不会丢失任何数据，你仍可以登录此账号。'
 
-    def 内容描述(自身,规格):
+    def 内容描述(自身,规格:登出对话框规格)->元素:
         '标题、关闭钮与说明。失败时多一行提示'
         子=[
             div({'data-dsh-css':样式模块,'class':'header'},
@@ -87,7 +88,7 @@ class 登出对话框(组件):
                     'aria-label':'关闭',
                     'disabled':自身.忙,
                     '被点击时':自身.点击_关闭按钮,
-                },图标关闭描边常规({'size':14})),
+                },描边图标集.关闭描边({'size':14})),
             ),
             p({'data-dsh-css':样式模块,'class':'description'},自身.说明文(规格)),
         ]
@@ -99,7 +100,7 @@ class 登出对话框(组件):
             },'操作未完成，请重试。'))
         return div({'data-dsh-css':样式模块,'class':'content'},*子)
 
-    def 动作描述(自身):
+    def 动作描述(自身)->元素:
         '取消与退出登录。忙时两颗都禁用'
         return div({'data-dsh-css':样式模块,'class':'actions'},
             按钮(
@@ -120,7 +121,7 @@ class 登出对话框(组件):
             ),
         )
 
-    def 点击_关闭按钮(自身,_事件=None):
+    def 点击_关闭按钮(自身,_事件:object=None):
         '忙的时候不能关'
         if 自身.忙:
             return
@@ -128,7 +129,7 @@ class 登出对话框(组件):
         if 规格.关闭 is not None:
             规格.关闭()
 
-    def 确认(自身,_事件=None):
+    def 确认(自身,_事件:object=None):
         '退出成功后关闭。失败留在框里'
         自身.忙=True
         自身.失败了=False

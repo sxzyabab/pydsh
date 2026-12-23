@@ -1,29 +1,39 @@
 '`lsp` 工具的纯格式化与坐标转换'
+from __future__ import annotations
 import ntpath
 import posixpath
 import re
 from urllib.parse import unquote,urlparse
 from ...内核.工具 import 工具参数错误
-from ..语言服务器 import 语言服务器操作
+from dataclasses import dataclass as 数据类
+from ..语言服务器 import 语言服务器操作,语言服务器位置
 
 默认最大位置数=100
 默认最大结果字符数=16000
 
 __all__=[
-    '语言服务器操作列表','默认最大位置数','默认最大结果字符数',
+    '语言服务器操作列表','默认最大位置数','默认最大结果字符数','工具查询输入',
     '解析语言服务器参数','格式化位置列表','格式化悬停','呈现语言服务器调用','渲染uri',
 ]
 
 语言服务器操作列表=list(语言服务器操作)
 盘符路径=re.compile(r'^/[a-z](?::|%3A)',re.IGNORECASE)#file URI 路径里的视窗盘符
 
-def 校验一基坐标(坐标值,名称):
+
+@数据类(frozen=True)
+class 工具查询输入:
+    '工具参数校验后的查询输入。工作区根由执行时补上'
+    操作:str
+    文件路径:str
+    位置:语言服务器位置
+
+def 校验一基坐标(坐标值:object,名称:str)->int:
     '模型坐标从 1 开始。排除布尔'
     if isinstance(坐标值,bool) or isinstance(坐标值,int) is False or 坐标值<1:
         raise 工具参数错误([名称+' 必须是正整数（从 1 起算）'])
     return 坐标值
 
-def 解析语言服务器参数(参数):
+def 解析语言服务器参数(参数:dict)->工具查询输入:
     'operation 必须是四种之一；line/character 为正整数。参数是工具入参 dict'
     if 'operation' not in 参数:
         raise 工具参数错误(['operation 必须是 '+', '.join(语言服务器操作列表)+' 之一'])
@@ -37,9 +47,9 @@ def 解析语言服务器参数(参数):
         raise 工具参数错误(['file_path 必须是非空字符串'])
     行=校验一基坐标(参数['line'] if 'line' in 参数 else None,'line')
     列=校验一基坐标(参数['character'] if 'character' in 参数 else None,'character')
-    return {'operation':操作,'filePath':路径,'position':{'line':行-1,'character':列-1}}#一基改成缝的零基
+    return 工具查询输入(操作,路径,语言服务器位置(行-1,列-1))#一基改成缝的零基
 
-def 限制结果(文本,最大字符,种类):
+def 限制结果(文本:str,最大字符:int,种类:str)->str:
     '完整结果含截断说明本身，按字符计'
     if len(文本)<=最大字符:
         return 文本
@@ -48,7 +58,7 @@ def 限制结果(文本,最大字符,种类):
         return 标记[:最大字符]
     return 文本[:最大字符-len(标记)]+标记
 
-def 含编码分隔(路径名,含反斜杠):
+def 含编码分隔(路径名:str,含反斜杠:bool)->bool:
     '编码后的路径分隔符按文件 URL 规则拒绝'
     小写=路径名.lower()
     位置=0
@@ -62,14 +72,14 @@ def 含编码分隔(路径名,含反斜杠):
         位置+=1
     return False
 
-def 解码国际域名(主机名):
+def 解码国际域名(主机名:str)->str:
     '把 punycode 主机名转回 Unicode'
     try:
         return 主机名.encode('ascii').decode('idna')
     except Exception:#不是 punycode 就保持原文
         return 主机名
 
-def 解析视窗文件路径(地址):
+def 解析视窗文件路径(地址:object)->str:
     '视窗世界的 file URL 转绝对路径'
     路径名=地址.path or ''
     if 含编码分隔(路径名,True):
@@ -82,7 +92,7 @@ def 解析视窗文件路径(地址):
         raise ValueError('not absolute')
     return 解码[1:].replace('/','\\')#file URL 的路径带前导斜杠
 
-def 解析正斜杠文件路径(地址):
+def 解析正斜杠文件路径(地址:object)->str:
     'POSIX 世界的 file URL 转绝对路径'
     if (地址.hostname or '')!='':
         raise ValueError('host')
@@ -91,7 +101,7 @@ def 解析正斜杠文件路径(地址):
         raise ValueError('encoded separator')
     return unquote(路径名)
 
-def 解析文件路径(地址,视窗):
+def 解析文件路径(地址:object,视窗:bool)->str|None:
     '按执行世界解码 file URL，畸形则没有路径'
     try:
         路径=解析视窗文件路径(地址) if 视窗 else 解析正斜杠文件路径(地址)
@@ -101,7 +111,7 @@ def 解析文件路径(地址,视窗):
         return None
     return 路径
 
-def 解析网址(文本):
+def 解析网址(文本:str)->object:
     '非法 URL 没有地址'
     try:
         地址=urlparse(文本)
@@ -111,7 +121,7 @@ def 解析网址(文本):
         return None
     return 地址
 
-def 计算相对路径(基,目标,视窗):
+def 计算相对路径(基:str,目标:str,视窗:bool)->str:
     '同一位置为空串；不同盘返回目标绝对路径'
     if 视窗:
         基规范=ntpath.normpath(基)
@@ -135,7 +145,7 @@ def 计算相对路径(基,目标,视窗):
         return ''
     return posixpath.relpath(规范目,规范基)
 
-def 渲染uri(uri,工作区uri):
+def 渲染uri(uri:object,工作区uri:object)->str:
     '工作区内的 file URI 变成相对路径，其余保留 URI 或绝对路径'
     文本=str(uri)
     if 文本.startswith('file:') is False:
@@ -171,8 +181,8 @@ def 渲染uri(uri,工作区uri):
         return 渲染.replace('\\','/')
     return 渲染
 
-def 格式化位置列表(位置列表,工作区uri,最大位置数,最大结果字符数):
-    '按文件分组并转回一基 path:line:character。位置是 dict'
+def 格式化位置列表(位置列表:list,工作区uri:object,最大位置数:int,最大结果字符数:int)->str:
+    '按文件分组并转回一基 path:line:character。位置是工具输出字典'
     if len(位置列表)==0:
         return 限制结果('No results.',最大结果字符数,'locations')
     展示=位置列表[:最大位置数]
@@ -191,12 +201,12 @@ def 格式化位置列表(位置列表,工作区uri,最大位置数,最大结果
         输出行列表.append('… '+str(省略)+' more location'+('' if 省略==1 else 's')+' omitted (limit '+str(最大位置数)+').')
     return 限制结果('\n'.join(输出行列表),最大结果字符数,'locations')
 
-def 格式化悬停(悬停,最大结果字符数):
+def 格式化悬停(悬停:object,最大结果字符数:int)->str:
     'null 悬停给出固定文案。悬停是 dict'
     文本='没有悬停信息。' if 悬停 is None else str(悬停['contents'])
     return 限制结果(文本,最大结果字符数,'hover')
 
-def 呈现语言服务器调用(参数):
+def 呈现语言服务器调用(参数:dict)->dict:
     '只依赖原始参数，不校验、不触 I/O。参数是工具入参 dict'
     return {
         'card':'generic',

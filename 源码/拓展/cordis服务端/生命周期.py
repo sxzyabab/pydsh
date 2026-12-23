@@ -1,10 +1,15 @@
 '宿主半纤程生命周期：把沙箱产出的插件落成子纤程，并报告仍缺的服务'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from .门面规则 import 受护插件
 from .异常 import 动态cordis错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['启动宿主半','缺席服务列表']
 
-def 启动宿主半(组,插件,报告守卫失败):
+def 启动宿主半(组:object,插件:object,报告守卫失败:可调用)->object:
     '等待组就绪，启动并落定一个受守卫的子纤程；启动失败则先拆除再重抛'
     组.等待()
     纤程=组.所属上下文.启动插件(受护插件(插件,报告守卫失败))
@@ -20,6 +25,6 @@ def 启动宿主半(组,插件,报告守卫失败):
         raise
     return 纤程
 
-def 缺席服务列表(上下文,纤程):
+def 缺席服务列表(上下文:上下文,纤程:object)->list:
     '声明了但此刻还不存在的服务名，按声明顺序'
     return [服务名 for 服务名 in 纤程.依赖表 if 上下文.获取服务(服务名,False) is None]

@@ -1,4 +1,5 @@
 '较宽的变更面板旁边的同一棵目录树'
+from __future__ import annotations
 from pywebbridge.元素 import aside
 from ....客户端.ui_基础界面组件 import 组件
 from .变更文件 import 变更文件
@@ -11,11 +12,11 @@ class 文件树面板(组件):
     '左侧、右侧或隐藏。宽度由份额给出'
     __样式表__=所有样式
 
-    def 取位置(自身):
+    def 取位置(自身)->str:
         '位置缺省在左'
         return 自身.属性.get('position') or 'left'
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '目录树只有一棵，行由它自己排'
         return (('树',变更文件,{
             'files':自身.属性.get('files') or [],
@@ -23,7 +24,7 @@ class 文件树面板(组件):
             'onSelect':自身.属性.get('onSelect'),
         }),)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '整栏就一棵目录树。位置定在根上，隐藏时不写宽度'
         位置=自身.取位置()
         宽度=自身.属性.get('width') or 240

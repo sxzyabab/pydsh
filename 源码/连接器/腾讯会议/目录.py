@@ -1,11 +1,12 @@
 '定位托管的 tmeet'
+from __future__ import annotations
 import os,sys
 
 __all__=['程序名','解析可执行']
 
 程序名='tmeet'
 
-def 解析可执行(bin目录=None):
+def 解析可执行(bin目录:str|None=None)->str:
     '绝对路径；未给 binDir 时要求调用方配置'
     文件=程序名+('.exe' if sys.platform=='win32' else '')
     if bin目录 is None or bin目录=='':

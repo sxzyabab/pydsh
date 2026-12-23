@@ -1,3 +1,4 @@
+from __future__ import annotations
 import re
 from ..异常 import 团队参数非法
 
@@ -5,7 +6,7 @@ __all__=['必填文本','写入范围']
 
 盘符前缀=re.compile(r'^[a-z]:',re.I|re.ASCII)
 
-def 必填文本(值,字段,最大长度):
+def 必填文本(值:str,字段:str,最大长度:int)->str:
     '规范化一条必填的人工撰写字符串'
     文本=值.strip()
     if len(文本)==0:
@@ -14,7 +15,7 @@ def 必填文本(值,字段,最大长度):
         raise 团队参数非法(f'{字段} 超过了 {最大长度} 个字符')
     return 文本
 
-def 写入范围(值):
+def 写入范围(值:str)->str:
     '规范化一个工作区相对路径前缀，不把它当锁'
     规范化=值.replace('\\','/')
     while 规范化.startswith('./'):

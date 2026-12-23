@@ -1,8 +1,9 @@
 '配置档装载的变更事务：启停、安装、取消与移除'
+from __future__ import annotations
 import threading
 from ...app启动 import 读取配置清单,解析组合包目录,加载覆盖补丁
 from ...app启动 import 组合包补丁路径
-from ..安装流程.安装规格 import 安装规格,解析安装规格
+from ..安装流程.安装规格 import 安装规格
 from ..安装流程.构建审批 import 批准构建,记下待决构建
 from ..安装流程.补丁 import 写入插件启用
 from ..注册表与操作.注册表 import 注册表计划,归因失败
@@ -11,21 +12,21 @@ from ..异常 import 装载失败,非法安装规格错误,注册表错误
 
 __all__=['准备注册表规格']
 
-def 准备注册表规格(规格):
+def 准备注册表规格(规格:str)->安装规格:
     '解析失败的规格按注册表名交给归因'
     try:
-        return 解析安装规格(规格)
+        return 规格 >> 安装规格
     except 非法安装规格错误:
         return 安装规格('registry',规格,名称=规格,带名称=True)
 
 class _变更事务:
     '装载服务的配置档变更事务：启停、安装、取消与移除'
 
-    def 设置插件启用(自身,标识,启用):
+    def 设置插件启用(自身,标识:object,启用:bool)->dict:
         '持久化插件条目启停并在现场配置档上应用'
-        def 作业(结果):
+        def 作业(结果:dict)->object:
             '变更体'
-            def 操作():
+            def 操作()->str|None:
                 '执行配置事务体'
                 插件行=None
                 for 插件项 in 自身.列出插件():
@@ -49,9 +50,9 @@ class _变更事务:
             return 自身.执行配置事务(操作)#经 HMR 串行
         return 自身.执行装载变更(作业,{'stage':'enable','target':标识,'enabled':启用},'plugin')
 
-    def 设置组合包启用(自身,名称,启用):
+    def 设置组合包启用(自身,名称:str,启用:bool)->dict:
         '选择或去掉组合包层，保留已装依赖'
-        def 作业(结果):
+        def 作业(结果:dict)->object:
             '变更体'
             def 操作():
                 '执行配置事务体'
@@ -64,7 +65,7 @@ class _变更事务:
             return 自身.执行配置事务(操作)#经 HMR 串行
         return 自身.执行装载变更(作业,{'stage':'enable','target':名称,'enabled':启用},'bundle')
 
-    def 安装组合包(自身,规格,选项=None):
+    def 安装组合包(自身,规格:str,选项:dict|None=None)->dict:
         '用与 dsh plugin 相同的 pnpm 路径安装包；失败或取消恢复 package.json 与 pnpm-lock.yaml'
         if 选项 is None:
             选项={}
@@ -72,14 +73,14 @@ class _变更事务:
         控制={'phase':'installing','settled':threading.Event()}
         if 请求标识 is not None:
             自身.安装控制表[请求标识]=控制
-        def 通告(阶段,尝试=None):
+        def 通告(阶段:str,尝试:dict|None=None):
             '通告安装阶段'
             if 请求标识 is not None:
                 事件={'requestId':请求标识,'phase':阶段}
                 if 尝试 is not None:
                     事件['attempt']=尝试
                 自身.拥有上下文.广播('plugin-manager/install-state',事件)
-        def 作业(结果):
+        def 作业(结果:dict)->object:
             '安装变更体'
             #空规格或横线开头直接拒绝；带了批准构建就先落盘
             if 规格.strip()=='' or 规格.startswith('-'):
@@ -163,7 +164,7 @@ class _变更事务:
             if 版本 is not None:
                 结果['version']=版本
             结果['target']=名称
-            def 启用操作():
+            def 启用操作()->str|None:
                 '选入并重载'
                 if 选项.get('enabled') is not False:#默认启用
                     自身.选择组合包(名称,True)
@@ -181,7 +182,7 @@ class _变更事务:
             if 请求标识 is not None:
                 自身.安装控制表.pop(请求标识,None)
 
-    def 取消安装(自身,请求标识):
+    def 取消安装(自身,请求标识:object)->dict:
         '停止本服务拥有的安装并等到文件恢复'
         if 请求标识 not in 自身.安装控制表:
             return {'status':'not-running'}
@@ -192,11 +193,11 @@ class _变更事务:
         控制['settled'].wait()
         return {'status':'cancelled'}
 
-    def 移除组合包(自身,名称):
+    def 移除组合包(自身,名称:str)->dict:
         '经 dsh plugin 的 pnpm 路径卸载并移除配置档拥有的组合包依赖'
-        def 作业(结果):
+        def 作业(结果:dict)->object:
             '移除变更体'
-            def 操作():
+            def 操作()->bool:
                 '执行配置事务体'
                 组合=None
                 for 组合项 in 自身.列出组合包():

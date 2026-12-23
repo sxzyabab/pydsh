@@ -1,14 +1,19 @@
 '聊天视图侧栏里的会话面板：分区标题与体、停靠探针、覆盖关闭与拖排'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import aside,div,h2,span,text
 from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 观察合成
-from ..ui_基础界面组件 import 是否在模态后
+from ..ui_基础界面组件 import 合成观察
+from ..ui_基础界面组件 import 模态层
 from .元素标识 import 面板元素标识,开关元素标识
 from .图标 import 图标拖柄
 from .槽位 import 环境分区标识,槽名分区,槽名分区动作
 from .可见性 import 呈现于
 from .样式_会话面板 import 样式模块,所有样式
+if 仅类型检查:
+    from .分区 import 分区条目
 
 __all__=['会话面板','会话面板规格','动效状态','样式模块','所有样式']
 
@@ -23,7 +28,7 @@ __all__=['会话面板','会话面板规格','动效状态','样式模块','所�
 探针计数=[0]
 
 
-def 下一个探针键():
+def 下一个探针键()->str:
     '每个面板一份探针标识，用来在同一页的探针表里区分多份面板'
     探针计数[0]=探针计数[0]+1
     return 'p'+str(探针计数[0])
@@ -73,7 +78,7 @@ class 会话面板规格:
     移动分区:object
 
 
-def 读会话面板份额(属性,探针键):
+def 读会话面板份额(属性:dict,探针键:str)->会话面板份额:
     '''外部份额只在这里读一次。
     必需 sessionId、状态与分区。
     状态 交出探针宽表与可见性；表里没有本探针按不够宽。
@@ -98,7 +103,7 @@ def 读会话面板份额(属性,探针键):
         关覆盖回调=关覆盖回调,移动分区=移动分区,渲染槽=渲染槽)
 
 
-def 推进动效(动效,呈现,够宽,减动):
+def 推进动效(动效:动效状态,呈现:str,够宽:bool,减动:bool)->动效状态:
     '读者按开关显隐才播进出；够宽变化、换会话或减动立刻切'
     之前=动效.呈现
     if (之前==隐藏)==(呈现==隐藏):
@@ -111,7 +116,7 @@ def 推进动效(动效,呈现,够宽,减动):
     return 动效状态(呈现=呈现,够宽=够宽,阶段='exit',退场=之前)
 
 
-def 可重排(分区列):
+def 可重排(分区列:tuple)->bool:
     '至少两块带拖柄的分区才可拖。带拖柄的是环境以外的分区'
     带柄=0
     for 分区 in 分区列:
@@ -127,7 +132,7 @@ class 会话面板(组件):
     必需份额=('状态','分区')
     __监听事件__=(会话面板变了,槽位变了,分区顺序变了)#可见性、分区名册与探针表任一变了就换自己
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '动效、拖排与合成守卫都从空开始'
         super().__init__(属性)
         if 'sessionId' not in 属性:
@@ -141,7 +146,7 @@ class 会话面板(组件):
         自身.动作盒={}
         自身.体盒={}
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '探针常在；面板按渲染呈现画。整棵是外层不占布局的一层壳'
         规格=自身.对齐()
         探针属性={
@@ -157,7 +162,7 @@ class 会话面板(组件):
             子.append(面板)
         return div({'style':'display:contents'},*子)
 
-    def 对齐(自身):
+    def 对齐(自身)->会话面板规格:
         '份额、动效与槽位出口都在这里对齐一次'
         份额=读会话面板份额(自身.属性,自身.探针键)
         动效=自身.动效
@@ -178,7 +183,7 @@ class 会话面板(组件):
         自身.取出口(份额)
         return 自身.规格
 
-    def 取出口(自身,份额):
+    def 取出口(自身,份额:会话面板份额):
         '每一分区的标题动作与体各取一次槽位出口。面板不画时不取'
         规格=自身.规格
         自身.动作盒={}
@@ -199,7 +204,7 @@ class 会话面板(组件):
                 槽名分区,属主,{'only':分区.标识})
         return None
 
-    def 计算面板(自身,规格):
+    def 计算面板(自身,规格:会话面板规格)->object|None:
         'aside 与各分区。隐藏时不画'
         if 规格.渲染呈现==隐藏:
             return None
@@ -218,7 +223,7 @@ class 会话面板(组件):
             面板属性['data-session-panel-motion']=规格.阶段
         return aside(面板属性,*分区节点)
 
-    def 计算分区(自身,分区):
+    def 计算分区(自身,分区:分区条目)->object:
         '一个分区：标题行与体。环境分区没有拖柄，也不能被拖动'
         规格=自身.规格
         #标题和槽位动作先放进标题行，可拖的分区再把拖柄接到同一行
@@ -270,37 +275,37 @@ class 会话面板(组件):
             区属性['data-drop-target']=自身.落点.落位
         return div(区属性,div(头属性,*头子),体)
 
-    def 计算开始拖回调(自身,标识):
+    def 计算开始拖回调(自身,标识:str)->可调用:
         '分区标题行的拖动开始'
-        def 开始(事件=None):
+        def 开始(事件:object|None=None):
             自身.开始拖动(标识,事件)
         return 开始
 
-    def 计算结束拖回调(自身):
+    def 计算结束拖回调(自身)->可调用:
         '分区标题行的拖动结束'
-        def 结束(事件=None):
+        def 结束(事件:object|None=None):
             自身.结束拖动(事件)
         return 结束
 
-    def 计算经过回调(自身,标识):
+    def 计算经过回调(自身,标识:str)->可调用:
         '指针拖过一个分区'
-        def 经过(事件=None):
+        def 经过(事件:object|None=None):
             自身.拖过(标识,事件)
         return 经过
 
-    def 计算拖离回调(自身,标识):
+    def 计算拖离回调(自身,标识:str)->可调用:
         '指针离开一个分区'
-        def 拖离(事件=None):
+        def 拖离(事件:object|None=None):
             自身.离开分区(标识,事件)
         return 拖离
 
-    def 计算放下回调(自身,标识):
+    def 计算放下回调(自身,标识:str)->可调用:
         '指针在一个分区上放下'
-        def 放下(事件=None):
+        def 放下(事件:object|None=None):
             自身.落在分区(标识,事件)
         return 放下
 
-    def 开始拖动(自身,标识,事件):
+    def 开始拖动(自身,标识:str,事件:object|None):
         '不够两块可动就取消这次拖动'
         if 事件 == None:
             return None
@@ -316,14 +321,14 @@ class 会话面板(组件):
         自身.刷新()
         return None
 
-    def 结束拖动(自身,事件=None):
+    def 结束拖动(自身,事件:object|None=None):
         '清拖态'
         自身.拖中=None
         自身.落点=None
         自身.刷新()
         return None
 
-    def 分区半边(自身,标识,事件):
+    def 分区半边(自身,标识:str,事件:object)->str:
         '指针在分区上半是 before，否则 after；环境永远 after'
         if 标识==环境分区标识:
             return 'after'
@@ -332,7 +337,7 @@ class 会话面板(组件):
             return 'before'
         return 'after'
 
-    def 拖过(自身,标识,事件):
+    def 拖过(自身,标识:str,事件:object|None):
         '显示落点线。落点没变就不重画'
         if 事件 == None:
             return None
@@ -350,7 +355,7 @@ class 会话面板(组件):
             自身.刷新()
         return None
 
-    def 离开分区(自身,标识,事件):
+    def 离开分区(自身,标识:str,事件:object|None):
         '指针真的离开分区才清落点。移到子节点也会报离开'
         if 事件 == None:
             return None
@@ -365,7 +370,7 @@ class 会话面板(组件):
         自身.刷新()
         return None
 
-    def 落在分区(自身,标识,事件):
+    def 落在分区(自身,标识:str,事件:object|None):
         '拖着分区放到另一个分区上，交给 moveSection'
         if 事件 == None:
             return None
@@ -381,7 +386,7 @@ class 会话面板(组件):
         自身.刷新()
         return None
 
-    def 动效完(自身,事件=None):
+    def 动效完(自身,事件:object|None=None):
         '只认面板自身的动画结束，行上的动画不算'
         if 事件 == None:
             return None
@@ -394,17 +399,17 @@ class 会话面板(组件):
         自身.刷新()
         return None
 
-    def 覆盖开着(自身):
+    def 覆盖开着(自身)->bool:
         '覆盖层正在展示。退场期间不再响应点外与 Escape'
         if 自身.规格 == None:
             return False
         return 自身.规格.呈现=='overlay'
 
-    def 取面板节点(自身):
+    def 取面板节点(自身)->object|None:
         '面板根。文档监听要看它在不在文档里'
         return 自身.属性['页面能力'].按ID查询元素(面板元素标识(自身.规格.会话标识))
 
-    def 文档按下(自身,事件=None):
+    def 文档按下(自身,事件:object|None=None):
         '点外关掉覆盖。面板、页眉开关与打开着的菜单都算里面'
         if 事件 == None:
             return None
@@ -420,7 +425,7 @@ class 会话面板(组件):
             关()
         return None
 
-    def 在内部(自身,面板,目标):
+    def 在内部(自身,面板:object,目标:object|None)->bool:
         '面板、页眉开关与 role=menu 的浮层都算覆盖层里面'
         if 目标 == None:
             return False
@@ -435,7 +440,7 @@ class 会话面板(组件):
                 return True
         return False
 
-    def 文档按键(自身,事件=None):
+    def 文档按键(自身,事件:object|None=None):
         'Escape 关覆盖；焦点在面板里就把焦点还给页眉开关'
         if 事件 == None:
             return None
@@ -451,7 +456,7 @@ class 会话面板(组件):
             return None
         if 事件.defaultPrevented is True:
             return None
-        if 是否在模态后(面板) is True:
+        if 模态层.是否在模态后(面板) is True:
             return None
         事件.preventDefault()
         能力=自身.属性['页面能力']
@@ -465,11 +470,11 @@ class 会话面板(组件):
                 开关.focus()
         return None
 
-    def 确保合成(自身,面板):
+    def 确保合成(自身,面板:object)->dict:
         '键盘合成守卫只在第一次用到时接上，生命周期内一直留着'
         if 自身.合成 != None:
             return 自身.合成
-        自身.合成=观察合成(面板.ownerDocument)
+        自身.合成=合成观察.观察(面板.ownerDocument)
         return 自身.合成
 
     def 关覆盖(自身):

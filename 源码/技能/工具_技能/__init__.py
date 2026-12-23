@@ -1,9 +1,12 @@
+from __future__ import annotations
 from ...基础设施.通用工具 import 紧凑json编码,摘要十六进制
 import re
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.schemastery import 数字字段
-from ...内核.工具 import 定义工具
-from ...模型后端.llm import 创建用户消息
+from ...内核.工具 import 工具定义工具
+from ...模型后端.llm import 消息工具
 from ..技能 import (
     技能,
     目录基址,
@@ -14,8 +17,13 @@ from ..技能 import (
     查找选项,
     技能目录快照,
 )
+from . import 异常
 from .异常 import 工具技能错误,收成技能失败
 from ..技能 import 技能错误,技能未找到,技能不可调用
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话事件
+    from ...内核.工具 import 工具执行
 
 __all__=[#仅中文公开名；Cordis 英文槽不入表
     '工具_技能插件','目录描述默认最大长度','技能手势','配置','工具技能错误',
@@ -27,22 +35,45 @@ __all__=[#仅中文公开名；Cordis 英文槽不入表
     'catalogDescriptionMaxLength':数字字段(默认值=目录描述默认最大长度),
 }
 
-def 本次查找(上下文,智能体):
+def 本次查找(上下文:上下文,智能体:object)->查找选项:
     '当前工作目录和观察作用域'
     if 智能体 is None:
         工作目录=None
     else:
-        工作目录=上下文.workingDirectory.ensure(智能体)
+        工作目录=上下文.workingDirectory.确保目录(智能体)
     return 查找选项(工作目录,智能体)
 
-def 目录源条目(技能列表,描述最大长度):
+@数据类(frozen=True)
+class 目录条目:
+    '写进会话的一条目录。名字和描述是这条消息自己的字段'
+    技能名:str
+    描述:str
+
+    def 转字典(自身)->dict:
+        '会话落盘用的线路字典'
+        return {'name':自身.技能名,'description':自身.描述}
+
+    @classmethod
+    def 从原始(类,数据:object)->目录条目|None:
+        '从会话来源字典读出一条'
+        if type(数据) is not dict:
+            return None
+        if 'name' not in 数据 or 'description' not in 数据:
+            return None
+        名=数据['name']
+        描述=数据['description']
+        if isinstance(名,str) is False or 名=='' or isinstance(描述,str) is False:
+            return None
+        return 类(名,描述)
+
+def 目录源条目(技能列表:list,描述最大长度:int)->list:
     '写进会话的目录条目。名字和描述是这条消息自己的字段'
     结果=[]
     for 一份 in 技能列表:
-        结果.append({'name':一份.技能名,'description':目录描述(一份.描述,描述最大长度)})
+        结果.append(目录条目(一份.技能名,目录描述(一份.描述,描述最大长度)))
     return 结果
 
-def 校验正整数(名,整数,下限=1):
+def 校验正整数(名:str,整数:object,下限:int=1):
     '配置入口正整数断言，排除布尔，非法则在加载时大声失败'
     if isinstance(整数,bool):#布尔是 int 的子类，不能当成配置数字
         raise 工具技能错误('tool-skill: '+名+' 必须是大于等于 '+str(下限)+' 的整数')
@@ -51,29 +82,29 @@ def 校验正整数(名,整数,下限=1):
     if not isinstance(整数,int) or 整数<下限:
         raise 工具技能错误('tool-skill: '+名+' 必须是大于等于 '+str(下限)+' 的整数')
 
-def 目录描述(描述,最大长度):
+def 目录描述(描述:str,最大长度:int)->str:
     '规范化、长度受限的描述，恰好是目录发布它的样子（未转义）。按字符数截断'
     规范化=re.sub(r'\s+',' ',描述,count=0,flags=re.ASCII).strip()
     if len(规范化)<=最大长度:
         return 规范化
     return 规范化[0:最大长度-3]+'...'#省略号占三个字符
 
-def 渲染目录条目(条目列表):
+def 渲染目录条目(条目列表:list)->list:
     '面向模型的目录行，从源所记录的同一批条目投影。伪 XML 转义属于此框架，不属于已发布事实，因此在此施加且永不存储。名称已经技能名文法校验，不含可转义字符。条目是 dict'
     行列表=[]
     for 条目 in 条目列表:
-        行列表.append('- `'+条目['name']+'`: '+转义文本(条目['description']))
+        行列表.append('- `'+条目.技能名+'`: '+转义文本(条目.描述))
     return 行列表
 
-def 摘要目录条目(条目列表):
+def 摘要目录条目(条目列表:list)->str:
     '目录身份基于持久条目列表，而不是渲染出的散文。变的是条目；周围的 system-reminder 框架是写给模型的，不得决定是否需要重新发布。条目是 dict'
     片段列表=[]
     for 条目 in 条目列表:#逐条编码，避免靠分隔符拼边界
-        片段列表.append(紧凑json编码([条目['name'],条目['description']]))
+        片段列表.append(紧凑json编码([条目.技能名,条目.描述]))
     规范='\n'.join(片段列表)
     return 摘要十六进制(规范)
 
-def 读取目录条目(来源):
+def 读取目录条目(来源:object)->list|None:
     '一条持久目录消息的条目，记录不可用则 None。会话事件可能是恢复、分叉或外部写入的种子，种子校验只保证来源对象带非空 kind；不可读记录被当作不是本插件的目录，而不是在步进监听器里抛错。来源是 dict'
     if 来源 is None or 'entries' not in 来源:
         return None
@@ -82,24 +113,15 @@ def 读取目录条目(来源):
         return None
     可读=[]
     for 条目 in 条目列表:
-        if 条目 is None:
+        一条=目录条目.从原始(条目)
+        if 一条 is None:
             return None
-        if isinstance(条目,(str,bytes,int,float,bool)):
-            return None
-        if 'name' not in 条目 or 'description' not in 条目:
-            return None
-        名=条目['name']
-        描述=条目['description']
-        if isinstance(名,str) is False or 名=='' or isinstance(描述,str) is False:
-            return None
-        可读.append({'name':名,'description':描述})
+        可读.append(一条)
     return 可读
 
-def 事件来源种类(事件):
-    '读会话事件 data.source.kind。事件是跨包 dict'
-    if 'data' not in 事件:
-        return None
-    数据=事件['data']
+def 事件来源种类(事件:会话事件)->str|None:
+    '读会话事件 数据.source.kind。事件是会话事件对象，载荷仍是 dict'
+    数据=事件.数据
     if 数据 is None or 'source' not in 数据:
         return None
     来源=数据['source']
@@ -107,7 +129,7 @@ def 事件来源种类(事件):
         return None
     return 来源['kind']
 
-def 消息来源种类(消息):
+def 消息来源种类(消息:dict)->str|None:
     '读消息 source.kind。消息是跨包 dict'
     if 'source' not in 消息:
         return None
@@ -128,7 +150,7 @@ class 本步目录:
     消息:object
     条目:list
 
-def 目录历史(智能体):
+def 目录历史(智能体:object)->目录记忆:
     '从近到远扫描会话事件，返回最近可见目录摘要以及是否曾发布过可读目录'
     会话=智能体.session
     节点=会话.surface.nodes
@@ -141,21 +163,21 @@ def 目录历史(智能体):
     while 下标>=0:
         事件=事件列表[下标]
         下标-=1
-        if 'type' not in 事件 or 事件['type']!='user/message':
+        if 事件.类型!='user/message':
             continue
         if 事件来源种类(事件)!='skill-catalog':
             continue
-        数据=事件['data']
+        数据=事件.数据
         条目列表=读取目录条目(数据['source'])
         if 条目列表 is None:
             continue
         摘要=摘要目录条目(条目列表)
         曾发布=True
-        if 'seq' in 事件 and 事件['seq'] in 可见:
+        if 事件.序号 in 可见:
             return 目录记忆(曾发布,摘要)
     return 目录记忆(曾发布)
 
-def 目录消息(消息列表):
+def 目录消息(消息列表:list|None)->本步目录|None:
     '扫描本步消息，返回第一份可读技能目录及其条目。消息是 dict'
     if 消息列表 is None:
         return None
@@ -167,7 +189,7 @@ def 目录消息(消息列表):
             return 本步目录(消息,条目列表)
     return None
 
-def 已调用技能名(消息列表):
+def 已调用技能名(消息列表:list|None)->list:
     '从声称用户消息中取出 /name 手势词元，按首次出现去重。扫描直接用户输入的每一个文本块；其它来源不能伪造手势。消息是 dict'
     名称列表=[]
     if 消息列表 is None:
@@ -194,7 +216,7 @@ def 已调用技能名(消息列表):
                     名称列表.append(名)
     return 名称列表
 
-def 渲染目录消息(条目列表):
+def 渲染目录消息(条目列表:list)->dict:
     '构造首次发布的 catalog 形态用户消息'
     #标签是目录结构；描述转义留在渲染目录条目
     行列表=[
@@ -211,7 +233,7 @@ def 渲染目录消息(条目列表):
         '用户也可以直接调用某项技能；届时其 <skill_content> 块会出现在这次对话里。遵循它，并且不要为该技能再次调用 `skill` 工具。',
         '</system-reminder>',
     ])
-    return 创建用户消息({
+    return 消息工具.创建用户消息({
         'content':[{
             'type':'text',
             'text':'\n'.join(行列表),
@@ -219,11 +241,11 @@ def 渲染目录消息(条目列表):
         'source':{
             'kind':'skill-catalog',
             'form':'catalog',
-            'entries':条目列表,
+            'entries':[一条.转字典() for 一条 in 条目列表],
         },
     })
 
-def 渲染目录更新(条目列表):
+def 渲染目录更新(条目列表:list)->dict:
     '构造带 update 标记的替换目录用户消息'
     #空目录与非空目录文案不同
     if len(条目列表)==0:
@@ -244,7 +266,7 @@ def 渲染目录更新(条目列表):
     ]
     行列表.extend(渲染目录条目(条目列表))
     行列表.extend(['</available_skills>','']+可用性+['</system-reminder>'])
-    return 创建用户消息({
+    return 消息工具.创建用户消息({
         'content':[{
             'type':'text',
             'text':'\n'.join(行列表),
@@ -253,11 +275,11 @@ def 渲染目录更新(条目列表):
             'kind':'skill-catalog',
             'form':'catalog',
             'update':True,
-            'entries':条目列表,
+            'entries':[一条.转字典() for 一条 in 条目列表],
         },
     })
 
-def 获取决策消息(决策):
+def 获取决策消息(决策:dict)->list:
     '取出步进决策上的消息列表。决策是跨包 dict。缺键或 None 当空列表'
     if 'messages' not in 决策:
         return []
@@ -271,7 +293,7 @@ class 工具_技能插件:
     依赖=['agents','tools','skills','workingDirectory']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -284,7 +306,7 @@ class 工具_技能插件:
             配置值={}
         目录描述最大长度=配置值['catalogDescriptionMaxLength'] if 'catalogDescriptionMaxLength' in 配置值 else 目录描述默认最大长度
         校验正整数('catalogDescriptionMaxLength',目录描述最大长度,3)#下限 3，给省略号留三个字符
-        def 渲染(参数,结果值):
+        def 渲染(参数:dict,结果值:dict)->list:
             '把结构化技能结果渲染成规范 skill_content 文本块'
             资源基址=None
             if 'resourceBase' in 结果值 and 结果值['resourceBase'] is not None:
@@ -303,7 +325,7 @@ class 工具_技能插件:
                 资源基址=资源基址,
             )
             return [{'type':'text','text':一份.渲染()}]
-        def 执行(参数,执行上下文):
+        def 执行(参数:dict,执行上下文:工具执行)->dict:
             '按精确技能名加载模型可调用技能正文'
             try:
                 技能名=参数['name'] if 'name' in 参数 else None
@@ -328,7 +350,7 @@ class 工具_技能插件:
                 return 一份.工具结果()
             except (工具技能错误,技能错误) as 错误:
                 收成技能失败(错误)
-        def 呈现调用(参数):
+        def 呈现调用(参数:dict)->dict:
             '调用时通用读卡片。参数是工具入参 dict'
             return {
                 'card':'generic',
@@ -337,7 +359,7 @@ class 工具_技能插件:
                 'rawInput':参数['name'],
             }
         #输出先是结构化结果，渲染回调再把它变成 skill_content
-        技能工具=定义工具({
+        技能工具=工具定义工具.定义工具({
             'name':'skill',
             'description':'加载一个可用技能的完整指令。在处理点名该技能或明显符合该技能的任务之前，用会话技能目录里的准确技能名调用它。',
             'parameters':{
@@ -387,7 +409,7 @@ class 工具_技能插件:
             'presentCall':呈现调用,
         })
         上下文.tools.登记(技能工具)
-        def 用户调用监听(派发对象,载荷,下一步):
+        def 用户调用监听(派发对象:object,载荷:dict,下一步:可调用)->dict:
             '用户显式技能调用：声称用户消息里以空白为界的 /name 若是用户可调用技能，则把渲染后的正文作为指令上下文追加在本步其余注入之后。载荷是跨包 dict'
             #瀑布先让后面的目录监听跑完，正文排在目录之后
             决策=下一步()
@@ -403,7 +425,7 @@ class 工具_技能插件:
                 一份=上下文.skills.获取(手势名,查找)
                 if 一份 is None or 一份.可给用户() is False:#认不出或用户不可调用，仍当普通散文
                     continue
-                注入列表.append(创建用户消息({
+                注入列表.append(消息工具.创建用户消息({
                     'content':[{'type':'text','text':一份.渲染()}],
                     'source':{'kind':'skill-invocation','name':手势名,'form':'instructions'},
                 }))
@@ -411,7 +433,7 @@ class 工具_技能插件:
                 return 决策
             return {'kind':'enter','messages':获取决策消息(决策)+注入列表}
         上下文.监听('agent/pre-step',用户调用监听)
-        def 目录监听(派发对象,载荷,下一步):
+        def 目录监听(派发对象:object,载荷:dict,下一步:可调用)->dict:
             '在工具之后注册，使反向拆除先去掉指引。恰好这次定义身份防止仅同名 skill 的作用域遮蔽继承本目录。载荷是跨包 dict'
             #先走完后面的监听器；拒绝则目录不动
             决策=下一步()

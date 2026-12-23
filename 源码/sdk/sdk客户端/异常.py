@@ -1,3 +1,4 @@
+from __future__ import annotations
 __all__=(#仅中文公开名
     'SDK客户端错误','SDK启动错误','传输已关闭错误','请求超时错误','SDK协议错误','SDK拆除错误',
 )#公开面结束

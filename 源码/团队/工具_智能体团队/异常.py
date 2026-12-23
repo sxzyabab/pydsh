@@ -2,6 +2,7 @@
 
 码只在这里出现：工具结果、回放与界面按 name 与 code 路由，领域层不带码。
 码从领域类型映射产生，一个类型一个码'''
+from __future__ import annotations
 from ...模型后端.llm import harness错误
 from ..智能体团队 import (
     团队根不可达,团队身份不足,团队未启用,团队目标不存在,
@@ -25,13 +26,13 @@ _失败码表=(
 
 class 工具团队错误(harness错误):
     '团队失败在工具边界的投影，保留 name 与 code 供工具结果落盘'
-    def __init__(自身,消息,码):
+    def __init__(自身,消息:str,码:str):
         '码来自领域类型映射，或本层判定调用方上下文缺失'
         super().__init__(消息,码)
         自身.name='TeamToolError'
 
 
-def 取团队失败码(错误):
+def 取团队失败码(错误:object)->str:
     '''把团队失败映射成工具结果里的稳定码。
 
     未登记的类型当场 KeyError，新增失败种类必须同时决定它的线上身份'''

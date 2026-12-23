@@ -1,11 +1,17 @@
 '面向 provider 中立 webhook 运行时的已签名 GitHub HTTP 适配器'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.schemastery import 字符串字段,整数字段
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 from ...凭据.凭据 import 凭证引用
 from .事件分派 import 创建GitHub网络钩子事件分派
 from .异常 import GitHub网络钩子配置错误#路由与来源配置非法
 from . import (
+    事件分派,
     正文,
     类型,
+    异常,
 )
 
 包名='@deepseek-ai/dsh-webhook-github'
@@ -19,7 +25,7 @@ from . import (
 
 __all__=['包名','web钩子_github插件','配置']
 
-def 断言配置(配置值):
+def 断言配置(配置值:dict):
     """校验 Schemastery 表达不了的路由与来源事实。
     配置为 dict
     """
@@ -35,7 +41,7 @@ class web钩子_github插件:
     依赖=['webServer','webhookRuntime','credentials']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -55,7 +61,7 @@ class web钩子_github插件:
         }
         def 挂路由():
             '登记精确路径'
-            return 上下文.webServer.register(路由)
+            return 上下文.webServer.登记路由(路由)
         上下文.副作用(挂路由,f"webhook-github: {配置值['path']}")
 
 default=web钩子_github插件

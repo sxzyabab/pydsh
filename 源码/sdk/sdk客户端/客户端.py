@@ -1,43 +1,44 @@
 '本文件对应上游 client.ts：拥有运行时子进程，在标准输入输出上讲 SDK 协议的 JSON-RPC，把服务端通知扇出给订阅，并按拆除阶梯收尾'
-import os,subprocess,threading#环境、子进程与订阅互斥
-from collections import deque as 双端队列#订阅队列与等待者队列
-from concurrent.futures import Future as 未来#等待者与关闭门
-from ...工具.线程调度 import 启动线程#D2 读输出与等退出线程走唯一入口
-from ..sdk协议 import 换行JSONRPC传输,JSONRPC传输错误,JSONRPC响应错误,JSONRPC请求超时#线协议包
-from .启动 import 解析运行时启动#启动选项解析成运行时规格
-from .拆除 import 拆除运行时进程#关标准输入到强制终止的阶梯
-from .异常 import (
-    传输已关闭错误,
-    请求超时错误,
-    SDK协议错误,
-    SDK拆除错误,
-)
+from __future__ import annotations
+import os,subprocess
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
+from collections import deque as 双端队列
+from concurrent.futures import Future as 未来
+from threading import Lock as 互斥锁
+from ...工具.线程调度 import 线程调度器
+from ..sdk协议 import 换行JSONRPC传输,远程调用传输错误,远程调用响应错误,远程调用请求超时
+from .启动 import 解析运行时启动
+from .拆除 import 拆除运行时进程
+from .异常 import 传输已关闭错误,请求超时错误,SDK协议错误,SDK拆除错误
+from .类型 import 服务器身份,拆除宽限,提示回执,命令回执,装备通知
+if 仅类型检查:
+    from .启动 import 运行时启动
 
-__all__=[#仅中文公开名
-    '标准错误尾上限','子进程线程编号','是否普通对象',
+__all__=[
+    '标准错误尾上限','子进程线程编号','是线路对象',
     '通知订阅','Harness客户端','归一化输入','查询输入',
-]#公开面结束
+]
 
 标准错误尾上限=400#够定位一次运行时猝死，又不让长跑进程攒住
 子进程线程编号='D2'#读输出与等退出，全库同一套线程分配
-互斥锁类=threading.Lock#订阅表、队列、未决表与关闭门共用同一种锁
 
-def 是否普通对象(待判定值):
-    '值是否为字典。线协议报文都是字典；本包只读字典，不收别的映射'
-    return isinstance(待判定值,dict)
+def 是线路对象(待判定值:object)->bool:
+    '线协议报文是普通字典，数组与标量都不是'
+    return type(待判定值) is dict
 
 class 通知订阅:
     '一条客户端通知流。有存货立刻交出，没有就挂起一个等待者'
-    def __init__(自身,过滤,卸订阅):
+    def __init__(自身,过滤:可调用|None,卸订阅:可调用):
         '记下过滤谓词与从客户端表里摘掉自己的闭包'
         自身.队列=双端队列()#已投递、尚未取走的通知
         自身.等待者=双端队列()#按到达顺序排队的等待者
         自身.过滤=过滤#None 表示全部通过
         自身.失败原因=None#终结原因，首次胜出
-        自身.锁=互斥锁类()#队列、等待者与失败原因互斥
+        自身.锁=互斥锁()
         自身.卸订阅=卸订阅
 
-    def 下一条(自身):
+    def 下一条(自身)->装备通知:
         '阻塞到下一条通知。失败之后已入队的仍可排空，排空后每次调用都抛同一个原因'
         with 自身.锁:
             if len(自身.队列)>0:
@@ -51,7 +52,7 @@ class 通知订阅:
             raise 失败原因
         return 等待.result()
 
-    def 试取下一条(自身):
+    def 试取下一条(自身)->装备通知|None:
         '不等待地取走一条已投递的通知；没有则 None'
         with 自身.锁:
             if len(自身.队列)>0:
@@ -65,7 +66,7 @@ class 通知订阅:
             自身.队列.clear()
         自身.失败于(传输已关闭错误('通知订阅已关闭'))#失败于自己会取锁，不能在上面的 with 里调
 
-    def 失败于(自身,错误):
+    def 失败于(自身,错误:object):
         '首次原因胜出；已入队通知仍可排空。正在等的调用立刻抛出'
         with 自身.锁:
             if 自身.失败原因 is None:
@@ -76,7 +77,7 @@ class 通知订阅:
         for 等待 in 等待者表:
             等待.set_exception(原因)
 
-    def 推入(自身,通知):
+    def 推入(自身,通知:装备通知):
         '分派一条通知。过滤器由调用方提供，这里必须把它与本订阅隔离，否则一次谓词抛错会打断整条读循环'
         过滤=自身.过滤
         if 过滤 is not None:
@@ -97,7 +98,7 @@ class 通知订阅:
 
 class Harness客户端:
     '经子进程标准输入输出讲 SDK 协议。惰性拉起，关闭即终态'
-    def __init__(自身,选项,启动规格=None):
+    def __init__(自身,选项:dict,启动规格:运行时启动|None=None):
         '按启动选项解析一次运行时规格；已解析的规格可直接传入。选项是 dict，字段名沿用上游'
         自身.规格=启动规格 if 启动规格 is not None else 解析运行时启动(选项,os.getcwd())
         自身.子进程=None
@@ -109,7 +110,7 @@ class Harness客户端:
         自身.已退出=False
         自身.退出码=None#未退出时为 None
         自身.拉起错误=None#拉起失败的描述，不含本机路径
-        自身.锁=互斥锁类()#订阅表、子进程状态与关闭门互斥
+        自身.锁=互斥锁()
         自身.关闭门=None#首次关闭的结果门，后来的调用等它
 
     def 启动(自身):
@@ -125,10 +126,10 @@ class Harness客户端:
             自身.传输=传输#先记下，退出监视一启动就可能用到它
         传输.安装通知处理函数(自身._派发通知)
         传输.启动()
-        启动线程(子进程线程编号,自身._读标准错误,'sdk标准错误读取')
-        启动线程(子进程线程编号,自身._监视退出,'sdk退出监视')
+        线程调度器.启动线程(子进程线程编号,自身._读标准错误,'sdk标准错误读取')
+        线程调度器.启动线程(子进程线程编号,自身._监视退出,'sdk退出监视')
 
-    def _拉起(自身):
+    def _拉起(自身)->object:
         '按已解析规格建子进程。环境缺席时读父进程环境，解析出的强制项总是盖上去'
         子进程环境=自身.规格.环境
         子进程环境=os.environ.copy() if 子进程环境 is None else dict(子进程环境)
@@ -163,7 +164,7 @@ class Harness客户端:
                 自身._收标准错误行(每行)
         自身._收标准错误行(未成行字节)
 
-    def _收标准错误行(自身,原始行):
+    def _收标准错误行(自身,原始行:bytes):
         '空行不进尾部'
         文本=原始行.decode('utf-8',errors='replace').strip()
         if 文本!='':
@@ -181,51 +182,51 @@ class Harness客户端:
             传输.关闭()
         自身._令订阅失败(自身._关闭错误('DeepSeek Harness 运行时已退出'))
 
-    def 初始化(自身,参数):
+    def 初始化(自身,参数:dict)->服务器身份:
         '做一次进程级握手并交出线稳定身份。缺身份即协议破坏'
         结果=自身.发送请求('initialize',dict(参数),自身.规格.初始化超时毫秒)
-        信息=结果['serverInfo'] if 是否普通对象(结果) and 'serverInfo' in 结果 else None
-        if (not 是否普通对象(信息)
+        信息=结果['serverInfo'] if 是线路对象(结果) and 'serverInfo' in 结果 else None
+        if (not 是线路对象(信息)
             or 'name' not in 信息 or 'version' not in 信息
             or not isinstance(信息['name'],str) or not isinstance(信息['version'],str)):
             raise SDK协议错误(f'initialize 未返回服务器身份：{结果}')
-        return {'serverInfo':{'name':信息['name'],'version':信息['version']}}
+        return 服务器身份(信息['name'],信息['version'])
 
-    def 排队提示(自身,会话号,内容块列表,时区=None):
+    def 排队提示(自身,会话号:str,内容块列表:list,时区:str|None=None)->str:
         '把一条用户消息排进持久收件箱。返回的是准入回执，不是回合结果'
         请求参数={'sessionId':会话号,'contentBlocks':内容块列表}
         if 时区 is not None:
             请求参数['timeZone']=时区
         结果=自身.发送请求('session/prompt',请求参数)
-        消息标识=结果['messageId'] if 是否普通对象(结果) and 'messageId' in 结果 else None
+        消息标识=结果['messageId'] if 是线路对象(结果) and 'messageId' in 结果 else None
         if not isinstance(消息标识,str):
             raise SDK协议错误(f'session/prompt 未返回消息 id：{结果}')
         return 消息标识
 
-    def 恢复会话(自身,会话号,权限模式=None):
+    def 恢复会话(自身,会话号:str,权限模式:object=None):
         '恢复已持久化历史，不排任何提示。缺会话或已被占用由运行时拒绝'
         请求参数={'sessionId':会话号}
         if 权限模式 is not None:
             请求参数['permissionMode']=权限模式
         自身.发送请求('session/resume',请求参数)
 
-    def 取工作目录(自身,会话号):
+    def 取工作目录(自身,会话号:str)->str:
         '读一个会话的有效工作目录，缺失时由运行时恢复'
         return 自身._工作目录请求('session/working-directory/get',{'sessionId':会话号})
 
-    def 设工作目录(自身,会话号,路径):
+    def 设工作目录(自身,会话号:str,路径:str)->str:
         '换一个会话的有效工作目录，不改变它的来处'
         return 自身._工作目录请求('session/working-directory/set',{'sessionId':会话号,'path':路径})
 
-    def _工作目录请求(自身,方法,请求参数):
+    def _工作目录请求(自身,方法:str,请求参数:dict)->str:
         '两个工作目录方法共用的回包校验'
         结果=自身.发送请求(方法,请求参数)
-        工作目录=结果['cwd'] if 是否普通对象(结果) and 'cwd' in 结果 else None
+        工作目录=结果['cwd'] if 是线路对象(结果) and 'cwd' in 结果 else None
         if not isinstance(工作目录,str):
             raise SDK协议错误(f'{方法} 未返回工作目录：{结果}')
         return 工作目录
 
-    def 发送请求(自身,方法,参数=None,超时毫秒=None):
+    def 发送请求(自身,方法:str,参数:object=None,超时毫秒:int|float|None=None)->object:
         '发送一条 JSON-RPC 请求并阻塞到结果。对端错误原样抛，超时与传输失败各有本包异常'
         自身.启动()
         with 自身.锁:
@@ -239,20 +240,20 @@ class Harness客户端:
         超时=超时毫秒 if 超时毫秒 is not None else 自身.规格.请求超时毫秒
         return 自身._在传输上请求(传输,方法,参数 if 参数 is not None else {},超时)
 
-    def _在传输上请求(自身,传输,方法,载荷,超时毫秒):
+    def _在传输上请求(自身,传输:换行JSONRPC传输,方法:str,载荷:object,超时毫秒:int|float|None)->object:
         '把传输层异常翻成本包面。关闭路径也走这里，那时不再经过启动检查'
         try:
             if 超时毫秒 is None:
                 return 传输.发送请求(方法,载荷)
             return 传输.发送请求(方法,载荷,超时毫秒/1000.0)
-        except JSONRPC请求超时 as 错误:
+        except 远程调用请求超时 as 错误:
             raise 请求超时错误(f'{方法} 等待 {自身.规格.描述} 超时，已过 {round(超时毫秒)}ms') from 错误
-        except JSONRPC响应错误:
+        except 远程调用响应错误:
             raise
-        except JSONRPC传输错误 as 错误:
+        except 远程调用传输错误 as 错误:
             raise 自身._关闭错误(str(错误)) from 错误
 
-    def 订阅通知(自身,过滤=None):
+    def 订阅通知(自身,过滤:可调用|None=None)->通知订阅:
         '订阅服务端通知。客户端已关闭或进程已死时，返回的订阅生来就是失败的'
         with 自身.锁:
             订阅标识=自身.订阅序号
@@ -265,7 +266,7 @@ class Harness客户端:
             订阅.失败于(自身._关闭错误('DeepSeek Harness 运行时已关闭'))#在客户端锁外做，避免与卸订阅互等
         return 订阅
 
-    def _摘订阅闭包(自身,订阅标识):
+    def _摘订阅闭包(自身,订阅标识:int)->可调用:
         '订阅关闭时把登记表里的这一条摘掉'
         def 摘订阅():
             '按构造时记下的标识摘登记'
@@ -273,13 +274,13 @@ class Harness客户端:
                 自身.订阅表.pop(订阅标识,None)
         return 摘订阅
 
-    def 订阅会话树(自身,会话号):
+    def 订阅会话树(自身,会话号:str)->通知订阅:
         '订阅本会话及其后代。系谱只来自 subagent.started'
-        def 树内(通知):
+        def 树内(通知:装备通知)->bool:
             '本会话或其后代发出的通知'
-            方法=通知['method']
-            原始参数=通知['params'] if 'params' in 通知 else None
-            请求参数=原始参数 if 是否普通对象(原始参数) else {}
+            方法=通知.方法
+            原始参数=通知.参数
+            请求参数=原始参数 if 是线路对象(原始参数) else {}
             if 方法=='subagent.started' or 方法=='subagent.finished':
                 父会话号=请求参数['parentSessionId'] if 'parentSessionId' in 请求参数 else None
                 子会话号=请求参数['childSessionId'] if 'childSessionId' in 请求参数 else None
@@ -290,20 +291,20 @@ class Harness客户端:
             return isinstance(相关会话号,str) and 自身._是后代(相关会话号,会话号)
         return 自身.订阅通知(树内)
 
-    def _派发通知(自身,方法,参数):
+    def _派发通知(自身,方法:str,参数:object):
         '先记下系谱边，再让每个订阅按自己的过滤器决定收不收'
-        通知={'method':方法,'params':参数}
+        通知=装备通知(方法,参数)
         自身._记录会话关系(通知)
         with 自身.锁:
             订阅列表=list(自身.订阅表.values())
         for 订阅 in 订阅列表:
             订阅.推入(通知)
 
-    def _记录会话关系(自身,通知):
+    def _记录会话关系(自身,通知:装备通知):
         '只有 subagent.started 提供父子边'
-        if 通知['method']!='subagent.started':
+        if 通知.方法!='subagent.started':
             return
-        请求参数=通知['params']
+        请求参数=通知.参数
         父会话号=请求参数['parentSessionId'] if 'parentSessionId' in 请求参数 else None
         子会话号=请求参数['childSessionId'] if 'childSessionId' in 请求参数 else None
         是有效边=isinstance(父会话号,str) and 父会话号!='' and isinstance(子会话号,str) and 子会话号!='' and 父会话号!=子会话号
@@ -311,7 +312,7 @@ class Harness客户端:
             with 自身.锁:
                 自身.会话父表[子会话号]=父会话号
 
-    def _是后代(自身,会话号,根会话号):
+    def _是后代(自身,会话号:str,根会话号:str)->bool:
         '沿父链上走。父表只向上延伸，遇到重复点说明对端给了畸形边，就此停下'
         with 自身.锁:
             已走过=set()
@@ -326,7 +327,7 @@ class Harness客户端:
                 当前会话号=父会话号
         return False
 
-    def _令订阅失败(自身,错误):
+    def _令订阅失败(自身,错误:object):
         '给全部活动订阅同一个终结原因'
         with 自身.锁:
             订阅列表=list(自身.订阅表.values())
@@ -347,7 +348,7 @@ class Harness客户端:
             return
         try:
             自身._执行关闭()
-        except (SDK拆除错误,传输已关闭错误,请求超时错误,JSONRPC响应错误) as 错误:
+        except (SDK拆除错误,传输已关闭错误,请求超时错误,远程调用响应错误) as 错误:
             结果门.set_exception(错误)
             raise
         结果门.set_result(None)
@@ -362,18 +363,15 @@ class Harness客户端:
         if 传输 is not None:
             try:
                 自身._在传输上请求(传输,'shutdown',{},自身.规格.关闭超时毫秒)
-            except (请求超时错误,传输已关闭错误,JSONRPC响应错误) as 错误:#只作诊断，不下发给调用方
+            except (请求超时错误,传输已关闭错误,远程调用响应错误) as 错误:
                 自身.标准错误尾.append(f'shutdown 请求失败：{错误}')
-        拆除运行时进程(子进程,{
-            'disposeEofGraceMs':自身.规格.流结束宽限毫秒,
-            'disposeGraceMs':自身.规格.终止确认宽限毫秒,
-        })
+        拆除运行时进程(子进程,拆除宽限(自身.规格.流结束宽限毫秒,自身.规格.终止确认宽限毫秒))
         if 传输 is not None:
             传输.关闭()
         自身._令订阅失败(自身._关闭错误('DeepSeek Harness 运行时客户端已关闭'))
         return None
 
-    def _关闭错误(自身,原因):
+    def _关闭错误(自身,原因:str)->传输已关闭错误:
         '把原因、退出码与标准错误尾部拼成一条诊断。不含任何本机路径'
         段列表=[f'{自身.规格.描述}: {原因}']
         if 自身.拉起错误 is not None:
@@ -384,26 +382,26 @@ class Harness客户端:
             段列表.append('标准错误尾部：\n'+'\n'.join(自身.标准错误尾))
         return 传输已关闭错误('\n'.join(段列表))
 
-def 归一化输入(输入):
+def 归一化输入(输入:object)->list:
     '字符串收成一块文本；内容块列表原样通过'
     if isinstance(输入,str):
         return [{'type':'text','text':输入}]
     return 输入
 
-def 查询输入(客户端,会话号,输入,时区=None):
+def 查询输入(客户端:Harness客户端,会话号:str,输入:object,时区:str|None=None)->提示回执|命令回执:
     '按原生输入路由排一条消息，返回提示回执或已结算的原生命令'
     请求参数={'sessionId':会话号,'contentBlocks':归一化输入(输入)}
     if 时区 is not None:
         请求参数['timeZone']=时区
     结果=客户端.发送请求('session/query',请求参数)
-    if 是否普通对象(结果):
+    if 是线路对象(结果):
         结果种类=结果['kind'] if 'kind' in 结果 else None
         消息标识=结果['messageId'] if 'messageId' in 结果 else None
         命令执行=结果['execution'] if 'execution' in 结果 else None
         if 结果种类=='prompt' and isinstance(消息标识,str) and 消息标识!='':
-            return {'kind':'prompt','messageId':消息标识}
-        if 结果种类=='command' and 是否普通对象(命令执行):
+            return 提示回执(消息标识)
+        if 结果种类=='command' and 是线路对象(命令执行):
             命令号=命令执行['commandId'] if 'commandId' in 命令执行 else None
             if isinstance(命令号,str) and 命令号!='':
-                return {'kind':'command','execution':命令执行}
+                return 命令回执(命令号,命令执行)
     raise SDK协议错误(f'session/query 返回了无法路由的结果：{结果}')

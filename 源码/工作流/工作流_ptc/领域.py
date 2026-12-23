@@ -1,7 +1,8 @@
 '把抛出值收成失败文本'
+from __future__ import annotations
 __all__=['渲染抛出']
 
-def 渲染抛出(错误):
+def 渲染抛出(错误:object)->str:
     """永不抛：优先 stack，其次 message，再 String()。
     读这些属性可能跑脚本代码；若那代码自己抛，返回固定标签
     """

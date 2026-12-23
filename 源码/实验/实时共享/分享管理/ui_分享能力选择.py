@@ -1,4 +1,6 @@
 '插件端点收成 none、read、write 三档'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import div,p,span
 from ....客户端.ui_基础界面组件 import 分段控件
 from ....客户端.ui_基础界面组件 import 组件
@@ -10,7 +12,7 @@ __all__=['层级选择','选择键','相同键','读已存层级','分享能力�
 分隔='\u0000'
 
 
-def 层级选择(提供,层级):
+def 层级选择(提供:list,层级:object)->list:
     'read 带上全部可读端点。write 再带上可写端点。空组不写入'
     结果=[]
     for 能力组 in 提供:
@@ -22,7 +24,7 @@ def 层级选择(提供,层级):
     return 结果
 
 
-def 选择键(组列):
+def 选择键(组列:list)->list:
     '插件名和读写种类都算进键里，再排序'
     键列=[]
     for 能力组 in 组列:
@@ -35,7 +37,7 @@ def 选择键(组列):
     return 键列
 
 
-def 相同键(左列,右列):
+def 相同键(左列:list,右列:list)->bool:
     '两列键完全一样'
     if len(左列)!=len(右列):
         return False
@@ -47,7 +49,7 @@ def 相同键(左列,右列):
     return True
 
 
-def 读已存层级(提供,已存):
+def 读已存层级(提供:list,已存:list)->dict:
     '对不上任何一档就标 stale，控件回到 none'
     键列=选择键(已存)
     if len(键列)==0:
@@ -68,7 +70,7 @@ class 分享能力选择(组件):
     __样式表__=所有样式
     需要页面能力=True
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '有提供端点时才挂档位控件'
         #没有提供端点就不挂
         属性=自身.属性
@@ -108,7 +110,7 @@ class 分享能力选择(组件):
             'onChange':属性.get('onPick'),
         }),)
 
-    def 摘要(自身,译函数,层级,过期,可读数,可写数):
+    def 摘要(自身,译函数:可调用|object,层级:str,过期:bool,可读数:int,可写数:int)->str:
         '一行说明现在暴露了什么'
         if 过期:
             return 获取文案(译函数,'dialog.capabilities.stale')
@@ -118,7 +120,7 @@ class 分享能力选择(组件):
             return 获取文案(译函数,'dialog.capabilities.summary.write',{'readable':可读数,'writable':可写数})
         return 获取文案(译函数,'dialog.capabilities.none')
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '说明、档位控件、三条限制与摘要'
         #没有提供端点就空着
         属性=自身.属性

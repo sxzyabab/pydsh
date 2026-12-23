@@ -1,4 +1,5 @@
 '会话命令的应答文案：每条应答都走这一张表，运营方用 locale 切语言'
+from __future__ import annotations
 __all__=['文案表','取文案','填数量','描述时长','内置命令顺序']
 
 内置命令顺序=('stop','clear','new','status','help')
@@ -66,17 +67,17 @@ __all__=['文案表','取文案','填数量','描述时长','内置命令顺序'
 文案表={'zh':中文,'en':英文}
 
 
-def 取文案(locale):
+def 取文案(locale:str)->dict:
     '某一种语言的应答文案表'
     return 文案表[locale]
 
 
-def 填数量(模板,数量):
+def 填数量(模板:str,数量:int)->str:
     '把模板里的 {count} 换成数字'
     return 模板.replace('{count}',str(数量))
 
 
-def 描述时长(毫秒,文案):
+def 描述时长(毫秒:int|float,文案:dict)->str:
     '一次会话上次活动距今多久：秒、分或小时，取读起来最顺的单位'
     秒=max(0,int(毫秒//1000))
     if 秒<60:

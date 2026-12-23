@@ -1,3 +1,4 @@
+from __future__ import annotations
 import argparse
 from dataclasses import dataclass as 数据类
 from .服务器 import (
@@ -41,7 +42,7 @@ __all__=[#仅中文公开名
 其他：
   --help
 """
-def 数值(选项,值):
+def 数值(选项:str,值:object)->float:
     '解析有限数'
     try:
         解析=float(值)
@@ -51,7 +52,7 @@ def 数值(选项,值):
         raise 模拟服务器错误(f'dsh-llm-mock-server：{选项} 必须是有限数')
     return 解析
 
-def 有界整数(选项,值,最小,最大):
+def 有界整数(选项:str,值:object,最小:int,最大:int)->int:
     '解析有界整数'
     解析=数值(选项,值)
     if 解析!=int(解析) or 解析<最小 or 解析>最大:
@@ -75,7 +76,7 @@ class 命令运行:
     监听延迟毫秒:object
     先不可用:bool
 
-def 解析序列(原始):
+def 解析序列(原始:str)->行为序列:
     '解析行为序列，允许首项 connection_refused'
     条目=[项.strip() for 项 in 原始.split(',')]
     if any(项=='' for 项 in 条目):
@@ -91,7 +92,7 @@ def 解析序列(原始):
             raise 模拟服务器错误(f'dsh-llm-mock-server：未知行为 {项!r}')
     return 行为序列(先不可用,请求条目)
 
-def 解析随机权重(原始):
+def 解析随机权重(原始:str)->dict:
     '解析 behavior=weight 逗号表'
     权重={}
     for 项 in 原始.split(','):
@@ -106,7 +107,7 @@ def 解析随机权重(原始):
         权重[行为]=数值('--random-weights',原始权重)
     return 权重
 
-def 解析模拟LLM命令参数(参数向量):
+def 解析模拟LLM命令参数(参数向量:list)->命令帮助|命令运行:
     '解析独立服务器参数，不启动进程或监听器'
     #--help 直接返回，其余旗标交给关闭自带帮助的解析器
     if '--help' in 参数向量:

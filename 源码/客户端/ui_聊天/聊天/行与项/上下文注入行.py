@@ -1,41 +1,17 @@
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div,span,text
-from ....ui_基础界面组件 import 图标浏览16
+from ....ui_基础界面组件 import 具名图标
 from ....ui_基础界面组件 import 组件
 from ....ui_基础界面组件 import 披露行样式模块 as 披露模块,披露行样式表 as 披露样式
 from ....ui_基础界面组件 import 文字闪烁样式模块 as 闪烁模块,文字闪烁所有样式 as 闪烁样式
-from ..视图与流程.上下文体 import 选择上下文体,所有样式 as 上下文体样式
+from ..视图与流程.上下文体 import 上下文形态选择,所有样式 as 上下文体样式
 from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
 from ..样式_上下文注入行 import 样式模块,所有样式 as 注入样式
 
 __all__=['上下文注入行','上下文消息节点视图','所有样式']
 
 所有样式=[*注入样式,*披露样式,*闪烁样式,*上下文体样式]#头、折叠与正文三张表
-
-
-def 恒等(键,参数=None):
-    '没有文字表时返回键'
-    return 键
-
-
-def 工具名单(块表):
-    '整份都是工具增减才返回名单。否则返回 None'
-    if len(块表)==0:
-        return None
-    for 块 in 块表:
-        if type(块) is not dict:
-            return None
-        种类=块['type'] if 'type' in 块 else None
-        if 种类 not in ('tool-addition','tool-removal'):
-            return None
-    增加=[]
-    移除=[]
-    for 块 in 块表:
-        if 块['type']=='tool-addition':
-            增加.append(块['toolName'] if 'toolName' in 块 else None)
-        else:
-            移除.append(块['toolName'] if 'toolName' in 块 else None)
-    return 增加,移除
 
 
 @数据类(frozen=True)
@@ -61,73 +37,101 @@ class 注入规格:
     来源:object=None
 
 
-def 读注入规格(属性):
-    '份额只在这里读一次，渲染只读字段'
-    #入口先收内容、生产者、形态和翻译
-    内容=属性['content'] if 'content' in 属性 and type(属性['content']) is list else []
-    来源=属性['source'] if 'source' in 属性 else None
-    生产者=属性['producer'] if 'producer' in 属性 and type(属性['producer']) is dict else {}
-    形态=属性['form'] if 'form' in 属性 else None
-    翻译=属性['t'] if 't' in 属性 else None
-    if not callable(翻译):
-        翻译=恒等
+class 注入规格读取:
+    '上下文注入份额的归一'
+    @staticmethod
+    def 恒等(键:str,参数:object=None)->str:
+        '没有文字表时返回键'
+        return 键
 
-    #整份都是工具增减才拆名单
-    名单=工具名单(内容)
-    增加=[]
-    移除=[]
-    工具块=None
-    if 名单 is not None:
-        增加,移除=名单
-        工具块=内容
-    单个=None
-    if 工具块 is not None and len(工具块)==1:
-        单个=工具块[0]
+    @staticmethod
+    def 工具名单(块表:list)->tuple|None:
+        '整份都是工具增减才返回名单。否则返回 None'
+        if len(块表)==0:
+            return None
+        for 块 in 块表:
+            if type(块) is not dict:
+                return None
+            种类=块['type'] if 'type' in 块 else None
+            if 种类 not in ('tool-addition','tool-removal'):
+                return None
+        增加=[]
+        移除=[]
+        for 块 in 块表:
+            if 块['type']=='tool-addition':
+                增加.append(块['toolName'] if 'toolName' in 块 else None)
+            else:
+                移除.append(块['toolName'] if 'toolName' in 块 else None)
+        return 增加,移除
 
-    #标题按单个工具、成批、召回或普通注入取
-    工具摘要=None
-    if 工具块 is not None and 单个 is None:
-        if len(增加)>0 and len(移除)>0:
-            工具摘要='新增 '+str(len(增加))+' 个，移除 '+str(len(移除))+' 个'
-        elif len(增加)>0:
-            工具摘要='新增 '+str(len(增加))+' 个'
+    @staticmethod
+    def 读注入规格(属性:dict)->注入规格:
+        '份额只在这里读一次，渲染只读字段'
+        #入口先收内容、生产者、形态和翻译
+        内容=属性['content'] if 'content' in 属性 and type(属性['content']) is list else []
+        来源=属性['source'] if 'source' in 属性 else None
+        生产者=属性['producer'] if 'producer' in 属性 and type(属性['producer']) is dict else {}
+        形态=属性['form'] if 'form' in 属性 else None
+        翻译=属性['t'] if 't' in 属性 else None
+        if not callable(翻译):
+            翻译=注入规格读取.恒等
+
+        #整份都是工具增减才拆名单
+        名单=注入规格读取.工具名单(内容)
+        增加=[]
+        移除=[]
+        工具块=None
+        if 名单 is not None:
+            增加,移除=名单
+            工具块=内容
+        单个=None
+        if 工具块 is not None and len(工具块)==1:
+            单个=工具块[0]
+
+        #标题按单个工具、成批、召回或普通注入取
+        工具摘要=None
+        if 工具块 is not None and 单个 is None:
+            if len(增加)>0 and len(移除)>0:
+                工具摘要='新增 '+str(len(增加))+' 个，移除 '+str(len(移除))+' 个'
+            elif len(增加)>0:
+                工具摘要='新增 '+str(len(增加))+' 个'
+            else:
+                工具摘要='移除 '+str(len(移除))+' 个'
+        角色=生产者['role'] if 'role' in 生产者 else None
+        if 单个 is not None:
+            名=str(单个['toolName'] if 'toolName' in 单个 else '')
+            种类=单个['type'] if 'type' in 单个 else None
+            if 种类=='tool-addition':
+                标题='已添加工具：'+名
+            else:
+                标题='已移除工具：'+名
+        elif 工具块 is not None:
+            标题='工具已更新'
+        elif 角色=='recall':
+            标题='跨会话召回'
         else:
-            工具摘要='移除 '+str(len(移除))+' 个'
-    角色=生产者['role'] if 'role' in 生产者 else None
-    if 单个 is not None:
-        名=str(单个['toolName'] if 'toolName' in 单个 else '')
-        种类=单个['type'] if 'type' in 单个 else None
-        if 种类=='tool-addition':
-            标题='已添加工具：'+名
-        else:
-            标题='已移除工具：'+名
-    elif 工具块 is not None:
-        标题='工具已更新'
-    elif 角色=='recall':
-        标题='跨会话召回'
-    else:
-        标题='上下文注入'
+            标题='上下文注入'
 
-    #召回且没有工具块才标召回，摘要或标签才折叠
-    召回=角色=='recall' and 工具块 is None
-    标签=生产者['label'] if 'label' in 生产者 else None
-    有折叠=工具摘要 is not None or (工具块 is None and 标签 is not None)
-    return 注入规格(
-        标题=标题,
-        工具摘要=工具摘要,
-        工具块=tuple(工具块) if 工具块 is not None else (),
-        增加=tuple(增加),
-        移除=tuple(移除),
-        单个=单个,
-        生产者=生产者,
-        召回=召回,
-        有折叠=有折叠,
-        形态=形态,
-        可展=单个 is None,
-        翻译=翻译,
-        内容=内容,
-        来源=来源,
-    )
+        #召回且没有工具块才标召回，摘要或标签才折叠
+        召回=角色=='recall' and 工具块 is None
+        标签=生产者['label'] if 'label' in 生产者 else None
+        有折叠=工具摘要 is not None or (工具块 is None and 标签 is not None)
+        return 注入规格(
+            标题=标题,
+            工具摘要=工具摘要,
+            工具块=tuple(工具块) if 工具块 is not None else (),
+            增加=tuple(增加),
+            移除=tuple(移除),
+            单个=单个,
+            生产者=生产者,
+            召回=召回,
+            有折叠=有折叠,
+            形态=形态,
+            可展=单个 is None,
+            翻译=翻译,
+            内容=内容,
+            来源=来源,
+        )
 
 
 class 上下文注入行(组件):
@@ -135,24 +139,24 @@ class 上下文注入行(组件):
     __样式表__=所有样式
     __监听事件__=(聊天变了,会话变了,投影变了)#注入内容从节点数据来
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '份额只归一一次，开合留到实例上'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
         自身.打开=False
 
-    def 规格源(自身):
+    def 规格源(自身)->dict:
         '交给 读注入规格 的那一份。节点视图覆盖这里'
         return 自身.属性
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '头里是标题与折叠摘要，展开后接正文'
         #没有工具块才去选上下文体
-        规格=读注入规格(自身.规格源())
+        规格=注入规格读取.读注入规格(自身.规格源())
         选择=None
         if len(规格.工具块)==0:
-            选择=选择上下文体(
+            选择=上下文形态选择.选择上下文体(
                 规格.形态,
                 None,
                 None,
@@ -182,7 +186,7 @@ class 上下文注入行(组件):
             'data-open':'true' if (规格.可展 and 自身.打开) else None,
         },*子)
 
-    def 计算工具变更(自身,规格):
+    def 计算工具变更(自身,规格:注入规格)->object:
         '整份都是工具增减时只列名单'
         行=[]
         if len(规格.增加)>0:
@@ -193,7 +197,7 @@ class 上下文注入行(组件):
             行.append(div({},text('移除：'+名)))
         return div({'class':'toolChanges','data-dsh-css':样式模块},*行)
 
-    def 计算头(自身,规格,打开,摘要):
+    def 计算头(自身,规格:注入规格,打开:bool,摘要:object)->object:
         '前导图标、标题与折叠摘要'
         前导=span({
             'class':'leading',
@@ -224,13 +228,13 @@ class 上下文注入行(组件):
             'data-disclosure-header':'',
         },行)
 
-    def 计算图标(自身,规格):
+    def 计算图标(自身,规格:注入规格)->object:
         '召回和普通注入用不同图标'
         if 规格.召回:
             return span({'data-context-recall-icon':''},text('会话'))
-        return 图标浏览16({})
+        return 具名图标.浏览16({})
 
-    def 计算折叠(自身,规格,摘要):
+    def 计算折叠(自身,规格:注入规格,摘要:object)->object:
         '折叠摘要。没有摘要就空着'
         if not 规格.有折叠:
             return span({})
@@ -264,14 +268,14 @@ class 上下文注入行(组件):
             },text(摘要)))
         return span({},*子)
 
-    def 切换(自身,事件=None):
+    def 切换(自身,事件:object=None):
         '单个工具变更不能展开'
-        if not 读注入规格(自身.规格源()).可展:
+        if not 注入规格读取.读注入规格(自身.规格源()).可展:
             return
         自身.打开=not 自身.打开
         自身.刷新()
 
-    def 键按下(自身,事件):
+    def 键按下(自身,事件:object):
         '回车和空格也切换'
         if 事件 == None:
             return
@@ -286,7 +290,7 @@ class 上下文注入行(组件):
 class 上下文消息节点视图(上下文注入行):
     '注入上下文这一键'
 
-    def 规格源(自身):
+    def 规格源(自身)->dict:
         '从节点数据里拆出内容、来源与形态'
         属性=自身.属性
         节点=属性['node'] if 'node' in 属性 and type(属性['node']) is dict else {}

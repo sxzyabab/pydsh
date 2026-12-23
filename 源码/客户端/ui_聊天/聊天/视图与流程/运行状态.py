@@ -1,12 +1,13 @@
 '运行状态。回合还在跑时，流末尾的深度求索与用时'
+from __future__ import annotations
 import time as 时间模块
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div,span,text
-from .....工具.线程调度 import 排间隔#实况用时每秒一拍
+from .....工具.线程调度 import 线程调度器#实况用时每秒一拍
 from ....ui_基础界面组件 import path,svg
 from ....ui_基础界面组件 import 闪烁文字
 from ....ui_基础界面组件 import 组件
-from ..卡片.消息铬 import 实况时钟间隔毫秒,格式化运行时长
+from ..卡片.消息铬 import 实况时钟间隔毫秒,消息时钟
 from ..样式_聊天视图 import 样式模块,所有样式 as 运行样式
 from ..样式_无障碍 import 样式模块 as 无障碍模块,所有样式 as 无障碍样式
 from ....ui_基础界面组件 import 文字闪烁所有样式 as 闪烁样式
@@ -37,19 +38,22 @@ class 运行状态规格:
     有起点:bool=False
 
 
-def 读运行状态规格(属性):
-    '份额只在这里读一次，渲染只读字段'
-    原起点=属性.get('startTime')
-    if type(原起点) not in (int,float) or type(原起点) is bool:
-        return 运行状态规格()
-    return 运行状态规格(起点=原起点,有起点=True)
+class 运行状态规格读取:
+    '运行状态份额的归一'
+    @staticmethod
+    def 读运行状态规格(属性:dict)->运行状态规格:
+        '份额只在这里读一次，渲染只读字段'
+        原起点=属性.get('startTime')
+        if type(原起点) not in (int,float) or type(原起点) is bool:
+            return 运行状态规格()
+        return 运行状态规格(起点=原起点,有起点=True)
 
 
 class 运行状态(组件):
     '回合还在跑时，流末尾的深度求索。有起点就按秒刷新用时'
     __样式表__=所有样式
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '份额只归一一次，计时留到实例上'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -57,7 +61,7 @@ class 运行状态(组件):
         自身.现在=int(时间模块.time()*1000)
         自身.定时=None
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '无障碍状态、分隔线、鲸图标与闪烁文字。有起点时先按当前时点重算用时'
         规格=读运行状态规格(自身.属性)
         #这一轮渲染顺手排钟或撤钟，标签用刚取到的现在
@@ -105,22 +109,22 @@ class 运行状态(组件):
                     鲸),
                 闪烁文字(文,True,'runningText')))
 
-    def 标签(自身,规格):
+    def 标签(自身,规格:运行状态规格)->str:
         '有起点就带上用时'
         if not 规格.有起点:
             return '深度求索中'
         经过=max(1000,自身.现在-规格.起点)
-        时长=''.join(段.文本 for 段 in 格式化运行时长(经过))
+        时长=''.join(段.文本 for 段 in 消息时钟.格式化运行时长(经过))
         return f'深度求索中，用时 {时长} ···'
 
-    def 排钟(自身,规格):
+    def 排钟(自身,规格:运行状态规格):
         '有起点才每秒走一次'
         自身.现在=int(时间模块.time()*1000)
         if 自身.定时 is not None and not 规格.有起点:
             自身.定时()
             自身.定时=None
         if 自身.定时 is None and 规格.有起点:
-            自身.定时=排间隔(实况时钟间隔毫秒,自身.走)
+            自身.定时=线程调度器.排间隔(实况时钟间隔毫秒,自身.走)
 
     def 走(自身):
         '每秒刷新用时'

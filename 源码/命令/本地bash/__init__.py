@@ -1,8 +1,13 @@
 '本地 bash：只负责 bash -c 和这份配置。规格沿用命令包：补全工作目录和超时后的执行请求'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.schemastery import 字符串字段,数字字段
 from ...工具.超时 import 定时器延迟上限毫秒
 from ..命令 import 断言正有限数,本地执行器
 from .异常 import 本地执行错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ..命令 import 后台进程句柄
 
 __all__=['环境覆盖','断言可用配置','本地Bash执行器','配置模式']
 
@@ -19,7 +24,7 @@ __all__=['环境覆盖','断言可用配置','本地Bash执行器','配置模式
 }
 配置前缀='本地 bash'
 
-def 断言可用配置(配置):
+def 断言可用配置(配置:dict):
     '拒绝跑不起来的设置。宽限还得装得进定时器'
     for 名称 in ('timeoutMs','maxTimeoutMs','maxOutputBytes','maxSpillBytes','graceMs'):
         断言正有限数(本地执行错误,配置前缀,名称,配置[名称])
@@ -36,13 +41,13 @@ class 本地Bash执行器(本地执行器):
     Config=配置模式
     认到期政策=True
 
-    def __init__(自身,上下文,配置):
+    def __init__(自身,上下文:上下文,配置:dict):
         '空的变更钩子：字段每次命令直接读配置'
         def 变更时():
             return
         super().__init__(上下文,配置,断言可用配置,变更时)
 
-    def 执行(自身,规格):
+    def 执行(自身,规格:object)->后台进程句柄:
         'bash -c 跑规格里的命令'
         return 自身.按参数表执行(规格,['bash','-c',规格.命令])
 

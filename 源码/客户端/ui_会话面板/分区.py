@@ -1,7 +1,12 @@
 '分区台账投影成面板标题行，并记住读者拖排的顺序'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from types import SimpleNamespace as 简易命名空间
+from typing import TYPE_CHECKING as 仅类型检查
 from .槽位 import 槽名分区,环境分区标识
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['分区条目','环境分区标识','投影分区','排序分区','分区源']
 
@@ -14,12 +19,12 @@ class 分区条目:
     顺序:int=0
 
 
-def 取顺序(项):
+def 取顺序(项:分区条目)->int:
     '按登记顺序升序'
     return 项.顺序
 
 
-def 解析标签(标签):
+def 解析标签(标签:object)->object:
     '字符串原样，可调用则取回'
     if 标签 == None:
         return None
@@ -28,7 +33,7 @@ def 解析标签(标签):
     return 标签
 
 
-def 投影分区(条目列,报告):
+def 投影分区(条目列:list,报告:可调用)->list:
     '''槽位台账收成标题行。
     条目缺 options 时按空表；id 缺省是空串；order 缺省是 0。
     label 缺失、为空或解析为空的行不画，并报告登记方。
@@ -52,7 +57,7 @@ def 投影分区(条目列,报告):
     return 行
 
 
-def 排序分区(分区列,偏好):
+def 排序分区(分区列:list,偏好:list)->list:
     '''环境永远第一，其余按读者偏好，未点名的插回登记相对位置。
     偏好只认字符串；不认识的标识忽略；一个都不认识时保持登记顺序。
     '''
@@ -101,25 +106,25 @@ def 排序分区(分区列,偏好):
     return [环境]+有序
 
 
-def 分区源(上下文):
+def 分区源(上下文:上下文)->object:
     '''可观察的分区名册，move 把读者顺序写进这一份。
     快照只在槽位版本或顺序值变化时重算，其余时候交回同一份列表。
     槽位台账换代时每个没有标题的登记只记一次警告。
     '''
     顺序={'标识列':[]}
 
-    def 读顺序():
+    def 读顺序()->list:
         '当前顺序。两次变化之间是同一个列表'
         return 顺序['标识列']
 
-    def 设顺序(标识列):
+    def 设顺序(标识列:list):
         '换一份顺序'
         顺序['标识列']=标识列
         上下文.广播('session-panel/order/changed')
 
     盒={'version':-1,'choice':object(),'sections':[]}
 
-    def 取快照():
+    def 取快照()->list:
         '槽版本或顺序变了才重算'
         下版本=上下文.slots.getVersion(槽名分区)
         下选择=读顺序()
@@ -133,7 +138,7 @@ def 分区源(上下文):
                     if type(项) is str:
                         偏好.append(项)
 
-            def 报告(消息):
+            def 报告(消息:object):
                 '台账换代才记一次'
                 if 报一次 is True:
                     上下文.日志.警告(str(消息))
@@ -144,7 +149,7 @@ def 分区源(上下文):
             )
         return 盒['sections']
 
-    def 移动(标识,目标,落位):
+    def 移动(标识:str,目标:str,落位:str):
         '环境不能动；目标或自身缺席不动'
         标识列=[]
         for 项 in 取快照():

@@ -1,4 +1,5 @@
 '引导步的模态外壳：挡住后面的应用根，步骤自己放正文和动作'
+from __future__ import annotations
 from dataclasses import dataclass
 from pywebbridge.元素 import div,h2
 from ..ui_基础界面组件 import 模态样式表
@@ -6,15 +7,10 @@ from ..ui_基础界面组件 import 模态样式模块
 from .样式_引导模态 import 样式模块,所有样式 as 引导样式表
 
 __all__=[
-    '引导模态规格','读引导模态规格','引导模态','忽略隐式关闭','所有样式',
+    '引导模态规格','引导模态','所有样式',
 ]
 
 所有样式=(*模态样式表,*引导样式表)#引导模态是纯描述，模态那层的样式要由用它的包注册
-
-
-def 忽略隐式关闭():
-    '引导步不接受背景点击关掉'
-    return None
 
 
 @dataclass(frozen=True)
@@ -27,31 +23,32 @@ class 引导模态规格:
     聚焦标题:bool=False
     正文:tuple=()
 
-
-def 读引导模态规格(属性):
-    '外部份额只在这里读一次，缺席语义见 引导模态规格'
-    if type(属性) is not dict:
-        raise TypeError('引导模态份额必须是 dict')
-    标题=属性.get('title')
-    if not isinstance(标题,str):
-        标题=''
-    正文=()
-    子=属性.get('children')
-    if isinstance(子,(list,tuple)):
-        正文=tuple(子)
-    elif 子 != None:
-        正文=(子,)
-    return 引导模态规格(
-        标题=标题,
-        聚焦标题=属性.get('focusTitle') is True,
-        正文=正文,
-    )
+    @classmethod
+    def 从原始(类,属性:object)->引导模态规格:
+        '外部份额只在这里读一次，缺席语义见本类说明'
+        if type(属性) is not dict:
+            raise TypeError('引导模态份额必须是 dict')
+        标题=属性.get('title')
+        if type(标题) is not str:
+            标题=''
+        正文=()
+        子=属性.get('children')
+        if type(子) is list or type(子) is tuple:
+            正文=tuple(子)
+        elif 子 != None:
+            正文=(子,)
+        return 类(
+            标题=标题,
+            聚焦标题=属性.get('focusTitle') is True,
+            正文=正文,
+        )
 
 
 class 引导模态(div):
     '遮罩与对话框整棵。role 与 aria-modal 让模态层认得出这一层'
-    def __init__(自身,属性):
-        规格=读引导模态规格(属性)
+
+    def __init__(自身,属性:object):
+        规格=引导模态规格.从原始(属性)
         标题属性={'class':'title','data-dsh-css':样式模块}
         if 规格.聚焦标题 is True:
             #模态层的初始焦点认这个标记，没有它焦点落在第一颗钮上

@@ -1,29 +1,17 @@
 '聊天流程。按条目画节点席和组席，后面接本地回显和运行状态'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div
 from ....ui_基础界面组件 import 组件
 
-from .渲染条目 import 读渲染条目,聊天渲染键,呈现变了,聊天变了,会话变了,投影变了
+from .渲染条目 import 渲染条目读取,呈现变了,聊天变了,会话变了,投影变了
+from .聊天视图规格 import 聊天视图字段读取
 from ..行与项.消息项 import 待插话泡,待提交泡
 from ..卡片.聊天组席组件 import 聊天组席
 from ..卡片.聊天节点席 import 聊天节点席
 from .运行状态 import 运行状态
 
 __all__=['聊天流程']
-
-
-def 取字段(记录,键):
-    '普通对象按存在键取值。缺席给 None'
-    if type(记录) is dict and 键 in 记录:
-        return 记录[键]
-    return None
-
-
-def 记录对象(值):
-    '不是记录时给空表。外部快照只在这里收窄'
-    if type(值) is dict:
-        return 值
-    return {}
 
 
 @数据类(frozen=True)
@@ -56,89 +44,92 @@ class 聊天流程规格:
     文件提及:object=None
 
 
-def 读聊天流程规格(属性):
-    '份额只在这里读一次，渲染只读字段'
-    #先收条目和待定，再从聊天目标拿节点存储和最新锚
-    原条目=属性.get('entries')
-    条目=tuple(原条目) if type(原条目) in (list,tuple) else ()
-    原待定=属性.get('pendingInputs')
-    待定=tuple(原待定) if type(原待定) in (list,tuple) else ()
-    聊天目标=属性.get('聊天目标')
-    节点存储=None
-    最新锚=None
-    if 聊天目标 is not None:
-        def 选节点(快照):
-            '节点存储'
-            return 取字段(记录对象(快照),'nodes')
+class 聊天流程规格读取:
+    '聊天流程份额的归一'
+    @staticmethod
+    def 读聊天流程规格(属性:dict)->聊天流程规格:
+        '份额只在这里读一次，渲染只读字段'
+        #先收条目和待定，再从聊天目标拿节点存储和最新锚
+        原条目=属性.get('entries')
+        条目=tuple(原条目) if type(原条目) in (list,tuple) else ()
+        原待定=属性.get('pendingInputs')
+        待定=tuple(原待定) if type(原待定) in (list,tuple) else ()
+        聊天目标=属性.get('聊天目标')
+        节点存储=None
+        最新锚=None
+        if 聊天目标 is not None:
+            def 选节点(快照:object)->object:
+                '节点存储'
+                return 聊天视图字段读取.取字段(聊天视图字段读取.记录对象(快照),'nodes')
 
-        def 选锚(快照):
-            '导航最后一项的锚'
-            导航=取字段(记录对象(快照),'navigation')
-            if 导航 is None:
-                return None
-            try:
-                项=list(导航.items())
-            except (AttributeError,TypeError):
-                return None
-            if len(项)==0:
-                return None
-            末=项[-1]
-            if type(末) is tuple and len(末)>=2:
-                return 取字段(末[1],'anchorKey')
-            return 取字段(末,'anchorKey')
+            def 选锚(快照:object)->object:
+                '导航最后一项的锚'
+                导航=聊天视图字段读取.取字段(聊天视图字段读取.记录对象(快照),'navigation')
+                if 导航 is None:
+                    return None
+                try:
+                    项=list(导航.items())
+                except (AttributeError,TypeError):
+                    return None
+                if len(项)==0:
+                    return None
+                末=项[-1]
+                if type(末) is tuple and len(末)>=2:
+                    return 聊天视图字段读取.取字段(末[1],'anchorKey')
+                return 聊天视图字段读取.取字段(末,'anchorKey')
 
-        快照=聊天目标.取快照()
-        节点存储=选节点(快照)
-        最新锚=选锚(快照)
+            快照=聊天目标.取快照()
+            节点存储=选节点(快照)
+            最新锚=选锚(快照)
 
-    #会话只取是否在跑；分组存储来自对话绑定的 chat 分组
-    会话源=属性.get('会话')
-    在跑=False
-    if 会话源 is not None:
-        会话=会话源.读快照()
-        在跑=bool(取字段(记录对象(会话),'running'))
-    分组存储=None
-    对话绑定=属性.get('对话绑定')
-    if 对话绑定 is not None:
-        对话快照=对话绑定.读快照()
-        视图=None if 对话快照 == None else 对话快照.视图面
-        if 视图 is not None and hasattr(视图,'grouped'):
-            分组存储=视图.grouped('chat')
+        #会话只取是否在跑；分组存储来自对话绑定的 chat 分组
+        会话源=属性.get('会话')
+        在跑=False
+        if 会话源 is not None:
+            会话=会话源.读快照()
+            在跑=bool(聊天视图字段读取.取字段(聊天视图字段读取.记录对象(会话),'running'))
+        分组存储=None
+        对话绑定=属性.get('对话绑定')
+        if 对话绑定 is not None:
+            对话快照=对话绑定.读快照()
+            视图=None if 对话快照 == None else 对话快照.视图面
+            if 视图 is not None and hasattr(视图,'grouped'):
+                分组存储=视图.grouped('chat')
 
-    #最新锚落在未收束回合上时，用它的起点当运行计时
-    起始=None
-    if 节点存储 is not None and 最新锚 is not None:
-        锚节点=节点存储.get(最新锚)
-        if type(锚节点) is dict:
-            位置=记录对象(取字段(锚节点,'location'))
-            种=取字段(位置,'kind')
-            if 种 in ('turn','step'):
-                回合=记录对象(取字段(位置,'turn'))
-                if 取字段(回合,'status')=='open':
-                    起点=记录对象(取字段(回合,'start'))
-                    起始=取字段(起点,'time')
-    末输入回合=属性.get('lastInputTurn')
-    return 聊天流程规格(
-        原始条目=条目,
-        待定=待定,
-        节点存储=节点存储,
-        在跑=在跑,
-        起始=起始,
-        末输入回合=末输入回合,
-        推迟折叠=bool(属性.get('deferCollapse')),
-        工作目录=属性.get('cwd'),
-        分组存储=分组存储,
-        呈现=属性.get('呈现'),
-        存储=属性.get('存储'),
-        渲染槽=属性.get('renderSlot'),
-        工厂槽=属性.get('renderFactorySlot'),
-        聊天目标=聊天目标,
-        载图=属性.get('loadImage'),
-        打开文件=属性.get('openFile'),
-        检查调用=属性.get('inspectCall'),
-        分叉=属性.get('forkAt'),
-        文件提及=属性.get('fileMentions'),
-    )
+        #最新锚落在未收束回合上时，用它的起点当运行计时
+        起始=None
+        if 节点存储 is not None and 最新锚 is not None:
+            锚节点=节点存储.get(最新锚)
+            if type(锚节点) is dict:
+                位置=聊天视图字段读取.记录对象(聊天视图字段读取.取字段(锚节点,'location'))
+                种=聊天视图字段读取.取字段(位置,'kind')
+                if 种 in ('turn','step'):
+                    回合=聊天视图字段读取.记录对象(聊天视图字段读取.取字段(位置,'turn'))
+                    if 聊天视图字段读取.取字段(回合,'status')=='open':
+                        起点=聊天视图字段读取.记录对象(聊天视图字段读取.取字段(回合,'start'))
+                        起始=聊天视图字段读取.取字段(起点,'time')
+        末输入回合=属性.get('lastInputTurn')
+        return 聊天流程规格(
+            原始条目=条目,
+            待定=待定,
+            节点存储=节点存储,
+            在跑=在跑,
+            起始=起始,
+            末输入回合=末输入回合,
+            推迟折叠=bool(属性.get('deferCollapse')),
+            工作目录=属性.get('cwd'),
+            分组存储=分组存储,
+            呈现=属性.get('呈现'),
+            存储=属性.get('存储'),
+            渲染槽=属性.get('renderSlot'),
+            工厂槽=属性.get('renderFactorySlot'),
+            聊天目标=聊天目标,
+            载图=属性.get('loadImage'),
+            打开文件=属性.get('openFile'),
+            检查调用=属性.get('inspectCall'),
+            分叉=属性.get('forkAt'),
+            文件提及=属性.get('fileMentions'),
+        )
 
 
 class 聊天流程(组件):
@@ -147,14 +138,14 @@ class 聊天流程(组件):
     必需份额=('呈现','renderSlot','renderFactorySlot')
     __监听事件__=(呈现变了,聊天变了,会话变了,投影变了)#节点与分组都从这几份快照现读
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '份额只归一一次，行序留到实例上'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
         自身.行号=()
 
-    def 席属性(自身,规格):
+    def 席属性(自身,规格:聊天流程规格)->dict:
         '节点席与组席共用的份额。两个子类自己声明需要的窄门面'
         return {
             'nodeStore':规格.节点存储,
@@ -173,7 +164,7 @@ class 聊天流程(组件):
             '聊天目标':规格.聊天目标,
         }
 
-    def 泡属性(自身,规格,待定):
+    def 泡属性(自身,规格:聊天流程规格,待定:object)->tuple:
         '一条待定输入的份额与类'
         基={
             'loadImage':规格.载图,
@@ -182,21 +173,21 @@ class 聊天流程(组件):
         if type(待定) is dict and 'requestId' in 待定:
             基['submission']=待定
             return 待提交泡,基
-        内容=取字段(待定,'content') if type(待定) is dict else None
+        内容=聊天视图字段读取.取字段(待定,'content') if type(待定) is dict else None
         基['content']=内容
         return 待插话泡,基
 
-    def 尾节点(自身,规格,末):
+    def 尾节点(自身,规格:聊天流程规格,末:object)->object:
         '最后一条条目对应的节点'
         节点存储=规格.节点存储
         if type(末) is not dict or 'kind' not in 末 or 末['kind']!='node':
             return None
-        键=取字段(末,'key')
+        键=聊天视图字段读取.取字段(末,'key')
         if 节点存储 is None or 键 is None:
             return None
         return 节点存储.get(键)
 
-    def 排席(自身,规格):
+    def 排席(自身,规格:聊天流程规格)->tuple:
         '按条目、回显和运行状态算出这一轮的行序与声明'
         #待定里带 requestId 的走提交泡，其余走插话泡
         席基=自身.席属性(规格)
@@ -211,8 +202,8 @@ class 聊天流程(组件):
         #节点和组按渲染键各占一席，不认识的种类直接抛
         条目键=[]
         for 原 in 规格.原始条目:
-            渲染=读渲染条目(原)
-            键=聊天渲染键(原)
+            渲染=渲染条目读取.读渲染条目(原)
+            键=渲染条目读取.聊天渲染键(原)
             条目键.append(键)
             if 渲染.种类=='node':
                 属性=dict(席基)
@@ -231,16 +222,16 @@ class 聊天流程(组件):
         末=规格.原始条目[-1] if len(规格.原始条目)>0 else None
         尾=自身.尾节点(规格,末)
         插话位置=None
-        if type(尾) is dict and 取字段(尾,'kind')=='turn-process':
-            位置=记录对象(取字段(尾,'location'))
-            回合=记录对象(取字段(位置,'turn'))
-            if 取字段(位置,'kind')=='turn' \
-                    and 取字段(回合,'status')=='open' \
-                    and 取字段(回合,'turn')!=规格.末输入回合:
+        if type(尾) is dict and 聊天视图字段读取.取字段(尾,'kind')=='turn-process':
+            位置=聊天视图字段读取.记录对象(聊天视图字段读取.取字段(尾,'location'))
+            回合=聊天视图字段读取.记录对象(聊天视图字段读取.取字段(位置,'turn'))
+            if 聊天视图字段读取.取字段(位置,'kind')=='turn' \
+                    and 聊天视图字段读取.取字段(回合,'status')=='open' \
+                    and 聊天视图字段读取.取字段(回合,'turn')!=规格.末输入回合:
                 下标=0
                 for 待定 in 规格.待定:
                     if type(待定) is dict and 'requestId' in 待定 \
-                            and 取字段(待定,'placement')=='transcript':
+                            and 聊天视图字段读取.取字段(待定,'placement')=='transcript':
                         if 下标<len(待定行):
                             插话位置=下标
                         break
@@ -264,14 +255,14 @@ class 聊天流程(组件):
             声明.append(('状态',运行状态,{'startTime':规格.起始}))
         return 行号,tuple(声明)
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '这一轮要画的行，按行序声明'
-        规格=读聊天流程规格(自身.属性)
+        规格=聊天流程规格读取.读聊天流程规格(自身.属性)
         行号,声明=自身.排席(规格)
         自身.行号=行号
         return 声明
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '按行序交出各行的坑。流程宿主不占布局，子节点直接参与父布局'
         坑列=[]
         for 键 in 自身.行号:

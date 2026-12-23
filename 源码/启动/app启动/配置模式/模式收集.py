@@ -1,5 +1,7 @@
 '用配置档模块解析、不启动插件地检查已声明 Config 模式'
-import os,json
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+import os
 from ....基础设施.通用工具 import 紧凑json编码
 from ....依赖.loader import 组,是组插件,模块加载器
 from ....依赖.include import 包含,应用插件补丁,读取yaml配置,读取json配置
@@ -15,15 +17,15 @@ __all__=['收集配置模式']
 
 内建={'group':组,'include':包含}
 
-def 像对象(值):
+def 像对象(值:object)->bool:
     '对象或函数；只要能有入口或配置模式就算'
     return 值 is not None and (isinstance(值,dict) or callable(值) or 读协议槽(配置模式槽,值) is not None)
 
-def 配置于(插件):
+def 配置于(插件:object)->object:
     '读配置模式槽，中文名与英文名都认'
     return 读协议槽(配置模式槽,插件) if 像对象(插件) else None
 
-def 解包(导出):
+def 解包(导出:object)->object:
     '取出默认导出。两个名字任一存在就取它，不存在才交回原导出'
     if 导出 is None:
         return None
@@ -32,7 +34,7 @@ def 解包(导出):
             return getattr(导出,名)
     return 导出
 
-def 校验元数据(行):
+def 校验元数据(行:dict):
     'id/name 必须字面字符串'
     for 键 in ('id','name'):
         值=行.get(键)
@@ -42,13 +44,13 @@ def 校验元数据(行):
     if 组值 is not None and not isinstance(组值,bool):
         raise 启动错误('group 必须是字面布尔值或 null')
 
-def 校验条目(值):
+def 校验条目(值:object):
     '条目必须带字面插件名'
     if not isinstance(值,dict) or not isinstance(值.get('name'),str):
         raise 启动错误('每个条目必须是带字面插件名的映射')
     校验元数据(值)
 
-def 条目列表(值):
+def 条目列表(值:object)->list:
     '字面条目列表'
     if 值 is None:
         raise 启动错误('缺少条目列表配置')
@@ -56,7 +58,7 @@ def 条目列表(值):
         raise 启动错误('需要字面条目列表；不求值配置表达式')
     return 值
 
-def 包含补丁(值):
+def 包含补丁(值:object)->list|None:
     '字面补丁列表'
     if 值 is None:
         return None
@@ -70,7 +72,7 @@ def 包含补丁(值):
             条目列表(补丁['insert'])
     return 值
 
-def 收集配置模式(配置档,条目,解析,诊断=None):
+def 收集配置模式(配置档:dict,条目:list,解析:dict,诊断:list|None=None)->dict:
     '从载体插件条目行与根树补丁生成 JSON Schema，不应用插件、不求值表达式'
     if 诊断 is None:
         诊断=[]
@@ -82,7 +84,7 @@ def 收集配置模式(配置档,条目,解析,诊断=None):
         if 加载器实例 is None:
             raise 启动错误('转储配置模式需要配置档解析所用的模块加载器')
         原生载体={}
-        def 载体(插件,基址):
+        def 载体(插件:object,基址:str)->str|None:
             '识别 group/include 载体'
             if 插件 is 组:
                 return 'group'
@@ -110,16 +112,16 @@ def 收集配置模式(配置档,条目,解析,诊断=None):
                 return 'include'
             raise 启动错误('无法识别的 Loader 树载体；原生子收集请使用 cordis:group 或 cordis:include')
         祖先=set()
-        def 报告(路径,错误):
+        def 报告(路径:str,错误:object):
             '记下错误诊断，不含绝对路径'
             消息=错误 if isinstance(错误,str) else str(错误)
             结果['diagnostics'].append({'level':'error','path':路径,'message':消息})
-        def 警告(路径):
+        def 警告(路径:str)->可调用:
             '带路径的警告函数'
-            def 记(消息,*参数):
+            def 记(消息:str,*参数:object):
                 '展开 %C'
                 下标=[0]
-                def 替(_):
+                def 替(_:object)->str:
                     '下一参数'
                     值=参数[下标[0]] if 下标[0]<len(参数) else None
                     下标[0]+=1
@@ -127,7 +129,7 @@ def 收集配置模式(配置档,条目,解析,诊断=None):
                 import re
                 结果['diagnostics'].append({'level':'warning','path':路径,'message':re.sub(r'%C',替,消息)})
             return 记
-        def 走包含(配置,基址,路径):
+        def 走包含(配置:object,基址:str,路径:str):
             '走 include 子树'
             #include 配置必须是字面对象，path 也必须是字面路径。
             if 配置 is None:
@@ -139,7 +141,7 @@ def 收集配置模式(配置档,条目,解析,诊断=None):
             文件名=文件url转路径(路径转文件url(os.path.join(文件url转路径(基址) if 基址.startswith('file:') else 基址,配置['path'])))
             扩展=os.path.splitext(文件名)[1]
             if 扩展 not in ('.json','.yaml','.yml'):
-                raise 启动错误('不支持的 include 扩展名 '+json.dumps(扩展,ensure_ascii=False))
+                raise 启动错误('不支持的 include 扩展名 '+紧凑json编码(扩展))
             try:
                 规范=os.path.realpath(文件名)
             except OSError as 错误:
@@ -170,7 +172,7 @@ def 收集配置模式(配置档,条目,解析,诊断=None):
                     位置=''
                     标记=getattr(错误,'problem_mark',None)
                     if 标记 is not None:
-                        位置=' at line '+str(标记.line+1)+', column '+str(标记.column+1)
+                        位置=f' 第 {标记.line+1} 行, 第 {标记.column+1} 列'
                     raise 启动错误(('JSON' if 扩展=='.json' else 'YAML')+' include 非法'+位置)
             #读到的列表套上补丁后再走子条目；环在离开时拆掉。
             补丁=包含补丁(配置.get('patches'))
@@ -184,11 +186,11 @@ def 收集配置模式(配置档,条目,解析,诊断=None):
                 走(子,路径转文件url(os.path.dirname(文件名)+os.sep),路径+'/include')
             finally:
                 祖先.discard(规范)
-        def 走(行表,基址,前缀):
+        def 走(行表:list,基址:str,前缀:str):
             '走条目行'
             #先记下每一行；校验失败只记诊断，不导入。
             for 下标,值 in enumerate(行表):
-                路径=前缀+'/'+str(下标)
+                路径=f'{前缀}/{下标}'
                 身份=值 if isinstance(值,dict) else None
                 条目项={'path':路径,'status':'error'}
                 if isinstance((身份 or {}).get('id'),str):
@@ -210,7 +212,7 @@ def 收集配置模式(配置档,条目,解析,诊断=None):
                     if 插件名.startswith('cordis:'):
                         内建名=插件名[7:]
                         if 内建名 not in 内建:
-                            raise 启动错误('未知的 Cordis 内置项 '+json.dumps(插件名,ensure_ascii=False))
+                            raise 启动错误('未知的 Cordis 内置项 '+紧凑json编码(插件名))
                         导出=内建[内建名]
                     else:
                         导出=加载器实例.import_(插件名,基址,{})
@@ -241,7 +243,7 @@ def 收集配置模式(配置档,条目,解析,诊断=None):
                     报告(路径,错误)
         走(条目,路径转文件url(配置文件路径(配置档['dir'])),'')
         目标={}
-        def 索引目标(行表):
+        def 索引目标(行表:list):
             'last-id-wins 补丁目标'
             for 配置行 in 行表:
                 if not isinstance(配置行,dict):

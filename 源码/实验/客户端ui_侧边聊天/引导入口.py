@@ -1,4 +1,6 @@
 '右栏开始页上的侧边对话入口卡片：点一下就用当前会话分一场侧边对话，并替换这张签'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,span,text
 from ...客户端.ui_基础界面组件 import 快捷键组,组件,path,svg
 from .样式_侧边聊天 import 样式模块,所有样式
@@ -8,7 +10,7 @@ __all__=['侧边对话引导入口','对话气泡字形']
 快捷标识='sidechat.new'#快捷键身份，保持原文
 
 
-def 对话气泡字形(尺寸,类名=None):
+def 对话气泡字形(尺寸:object,类名:str|None=None)->object:
     '一条带尾巴的对话气泡。颜色跟 currentColor，供卡片当图标'
     属性={'width':str(尺寸),'height':str(尺寸),'viewBox':'0 0 36 36',
         'fill':'none','aria-hidden':'true'}
@@ -30,20 +32,20 @@ class 侧边对话引导入口(组件):
     __样式表__=所有样式
     必需份额=('会话标识','页签','控制器','快捷键')
 
-    def 读快捷(自身):
+    def 读快捷(自身)->tuple:
         '新建侧边对话那一条快捷键的键帽与无障碍串'
         for 行 in 自身.属性['快捷键'].读目录():
             if isinstance(行,dict) and 行.get('id')==快捷标识:
                 return tuple(行.get('keys') or ()),行.get('aria')
         return (),None
 
-    def 选中(自身,页签标识):
+    def 选中(自身,页签标识:object)->可调用:
         '替换掉这张向导签，新开一场侧边对话'
-        def 点(_事件=None):
+        def 点(_事件:object=None):
             自身.属性['控制器'].创建(自身.属性['会话标识'],{'replaceTab':页签标识})
         return 点
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '整张卡片就是一颗按钮。快捷键只在登记过时画出键帽'
         页签=自身.属性['页签'].读()['tab']
         键,无障碍=自身.读快捷()

@@ -1,5 +1,6 @@
-from ...约定.组树 import 在该层或更外
-from ..节点工厂 import 位置坐标
+from __future__ import annotations
+from ...约定.组树 import 组树位置
+from ..节点工厂 import 聊天节点工具
 
 __all__=['组树段']
 
@@ -8,14 +9,14 @@ __all__=['组树段']
 
 class 组树段:
     '已加载回合按某个组树位置上的节点切成连续段。最新段从最后一个这样的回合开始'
-    def __init__(自身,位置):
+    def __init__(自身,位置:str):
         '记下哪一层节点会切开一段'
         自身.位置=位置
         自身.开口={}
         自身.最新开口=None
         自身.最新起点=None
 
-    def 跟踪(自身,先前,其后):
+    def 跟踪(自身,先前:object,其后:object):
         '记一笔节点变化。同一回合的开口数加减，归零就重新找最新开口'
         之前=自身.开口回合(先前)
         之后=自身.开口回合(其后)
@@ -28,11 +29,11 @@ class 组树段:
             if 自身.最新开口 is None or 之后>自身.最新开口:
                 自身.最新开口=之后
 
-    def 在最新段(自身,回合):
+    def 在最新段(自身,回合:object)->bool:
         '按上一次结算，这个回合是不是在最新段里'
         return 回合 is not None and 自身.最新起点 is not None and 回合>=自身.最新起点
 
-    def 结算(自身,回合序):
+    def 结算(自身,回合序:list)->list|tuple:
         '按当前已加载回合移动最新段起点，返回进出最新段的回合'
         先前=自身.最新起点
         起点=自身.最新开口 if 自身.最新开口 is not None else (回合序[0] if len(回合序)>0 else None)
@@ -62,13 +63,13 @@ class 组树段:
             变化.append(回合)
         return 变化
 
-    def 开口回合(自身,节点):
+    def 开口回合(自身,节点:object)->object:
         '这个节点如果站在这一层或更外，返回它的回合'
-        if 节点 is None or not isinstance(节点,dict) or not 在该层或更外(节点,自身.位置):
+        if 节点 is None or not isinstance(节点,dict) or not 组树位置.在该层或更外(节点,自身.位置):
             return None
-        return 位置坐标(节点.get('location')).get('turn')
+        return 聊天节点工具.位置坐标(节点.get('location')).get('turn')
 
-    def 最后开口回合(自身):
+    def 最后开口回合(自身)->object:
         '开口表里最大的回合'
         最后=None
         for 回合 in 自身.开口:
@@ -76,7 +77,7 @@ class 组树段:
                 最后=回合
         return 最后
 
-    def 调整(自身,回合,增量):
+    def 调整(自身,回合:object,增量:int)->int:
         '加减这一回合的开口数。归零就从表里拿掉'
         下一=自身.开口.get(回合,0)+增量
         if 下一>0:

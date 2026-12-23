@@ -1,4 +1,4 @@
-'给客户端读的 token 投影词表'
+'给客户端读的 token 投影词表。三个视图都是线路载荷，按原键保留 dict'
 
 from typing import NotRequired, TypedDict
 

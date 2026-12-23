@@ -1,9 +1,13 @@
 '''插件加载现场只跟 cordis 的日志面打交道，状态变迁写在 cordis/纤程.py。读日志发生在调试页打开或重新采集时，启动路径上不收集。'''
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from threading import Lock as 锁
 from traceback import format_exception as 格式异常
+from typing import TYPE_CHECKING as 仅类型检查
 
 from ...依赖.cordis import 日志器,框架频道名
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['调试现场','日志频道条数','日志行长上限','纯文本导出器','导出器']
 
@@ -26,7 +30,7 @@ class 日志频道:
     频道:str
     文本:str
 
-    def 组字典(自身):
+    def 组字典(自身)->dict:
         '调试页 JSON 按原键读取'
         return {'频道':自身.频道,'文本':自身.文本}
 
@@ -37,7 +41,7 @@ class 调试快照:
     备注:object
     日志:list
 
-    def 组字典(自身):
+    def 组字典(自身)->dict:
         '调试页 JSON 按原键读取'
         return {
             '失败原因':自身.失败原因,
@@ -54,22 +58,22 @@ class 调试现场:
         自身.备注=None#调试页自身的问题：样式没挂上、绘制失败
         自身.上下文=None
 
-    def 记失败(自身,错误):
+    def 记失败(自身,错误:object):
         '建树在进入插件层之前就失败了。存完整栈，只存一行消息等于把现场丢掉'
         with 自身.锁定:
             自身.失败原因=''.join(格式异常(错误))
 
-    def 记备注(自身,文本):
+    def 记备注(自身,文本:object):
         '调试通道自己的问题。写进去，页面上会单独显示一块'
         with 自身.锁定:
             自身.备注=str(文本)
 
-    def 接上上下文(自身,上下文):
+    def 接上上下文(自身,上下文:上下文):
         '树起来了才有日志可读'
         with 自身.锁定:
             自身.上下文=上下文
 
-    def 读快照(自身):
+    def 读快照(自身)->调试快照:
         '''这一页要的全部事实。只在页面请求时调用。
 
         建树失败时一律不读日志：那一棵树刚坏在半路，读日志要经过反射解析、
@@ -84,7 +88,7 @@ class 调试现场:
         return 调试快照(None,备注,_读日志(上下文))
 
 
-def _读日志(上下文):
+def _读日志(上下文:上下文)->list:
     '按频道读最近的日志。框架频道排在最前，且读全部保留的条数'
     频道表=上下文.日志.列出频道()
     if 框架频道名 in 频道表:#框架记录永远第一，它是这一页的主线

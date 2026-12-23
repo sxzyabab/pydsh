@@ -1,10 +1,11 @@
+from __future__ import annotations
 import json
 from dataclasses import dataclass as 数据类
 from ...异常 import 聊天错误
-from ...约定.助手内容 import 有助手回复内容
-from ...约定.聊天可见性 import 是可见聊天节点
-from ...约定.组树 import 在该层或更外
-from .过程活动记录 import 过程活动
+from ...约定.助手内容 import 助手内容
+from ...约定.聊天可见性 import 聊天可见性
+from ...约定.组树 import 组树位置
+from .过程活动记录 import 过程活动统计
 
 __all__=['过程组定义','过程状态']
 
@@ -16,107 +17,113 @@ class 组重建结果:
     移除:list
 
 
-def 节点回合(节点):
-    '节点落到的回合'
-    if not isinstance(节点,dict):
+class 组成员判定:
+    '一个节点算推理、算回复，以及结构是否变了'
+    @staticmethod
+    def 节点回合(节点:object)->object:
+        '节点落到的回合'
+        if not isinstance(节点,dict):
+            return None
+        位置=节点.get('location')
+        if isinstance(位置,dict) and 位置.get('kind') in ('turn','step'):
+            回合=位置.get('turn') if isinstance(位置.get('turn'),dict) else {}
+            return 回合.get('turn')
         return None
-    位置=节点.get('location')
-    if isinstance(位置,dict) and 位置.get('kind') in ('turn','step'):
-        回合=位置.get('turn') if isinstance(位置.get('turn'),dict) else {}
-        return 回合.get('turn')
-    return None
 
-
-def 是推理(节点):
-    '助手步骤里有非空推理'
-    if not isinstance(节点,dict) or 节点.get('kind')!='assistant-step':
-        return False
-    数据=节点.get('data') if isinstance(节点.get('data'),dict) else {}
-    块表=数据.get('blocks') if isinstance(数据.get('blocks'),list) else []
-    for 块 in 块表:
-        if isinstance(块,dict) and 块.get('kind')=='reasoning':
-            文=块.get('text')
-            if isinstance(文,str) and 文.strip()!='':
-                return True
-    return False
-
-
-def 是回复(节点):
-    '助手步骤里有面对用户的回复'
-    if not isinstance(节点,dict) or 节点.get('kind')!='assistant-step':
-        return False
-    数据=节点.get('data') if isinstance(节点.get('data'),dict) else {}
-    块表=数据.get('blocks') if isinstance(数据.get('blocks'),list) else []
-    return 有助手回复内容(块表)
-
-
-def 摘要相同(左,右):
-    '两组活动摘要的计数和正在跑的细节一样'
-    if not isinstance(左,dict) or not isinstance(右,dict):
-        return False
-    if 左.get('running')!=右.get('running') or 左.get('runningDetail')!=右.get('runningDetail') or 左.get('preparing')!=右.get('preparing'):
-        return False
-    左计数=左.get('counts') if isinstance(左.get('counts'),list) else []
-    右计数=右.get('counts') if isinstance(右.get('counts'),list) else []
-    if len(左计数)!=len(右计数):
-        return False
-    下标=0
-    for 项 in 左计数:
-        对=右计数[下标] if 下标<len(右计数) else None
-        if not isinstance(项,dict) or not isinstance(对,dict) or 项.get('kind')!=对.get('kind') or 项.get('count')!=对.get('count'):
+    @staticmethod
+    def 是推理(节点:object)->bool:
+        '助手步骤里有非空推理'
+        if not isinstance(节点,dict) or 节点.get('kind')!='assistant-step':
             return False
-        下标+=1
-    return True
-
-
-def 成员相同(左,右):
-    '两组成员的键和分段一样'
-    if len(左)!=len(右):
+        数据=节点.get('data') if isinstance(节点.get('data'),dict) else {}
+        块表=数据.get('blocks') if isinstance(数据.get('blocks'),list) else []
+        for 块 in 块表:
+            if isinstance(块,dict) and 块.get('kind')=='reasoning':
+                文=块.get('text')
+                if isinstance(文,str) and 文.strip()!='':
+                    return True
         return False
-    下标=0
-    for 项 in 左:
-        对=右[下标]
-        if 项.get('key')!=对.get('key') or 项.get('groupPart')!=对.get('groupPart'):
+
+    @staticmethod
+    def 是回复(节点:object)->bool:
+        '助手步骤里有面对用户的回复'
+        if not isinstance(节点,dict) or 节点.get('kind')!='assistant-step':
             return False
-        下标+=1
-    return True
+        数据=节点.get('data') if isinstance(节点.get('data'),dict) else {}
+        块表=数据.get('blocks') if isinstance(数据.get('blocks'),list) else []
+        return 助手内容.有回复(块表)
 
-
-def 结构变了(先前,当前):
-    '可见性、种类、回合、组树或推理回复变了就要重组'
-    if not 是可见聊天节点(当前) and (先前 is None or not 是可见聊天节点(先前)):
-        return False
-    if 先前 is None:
+    @staticmethod
+    def 摘要相同(左:object,右:object)->bool:
+        '两组活动摘要的计数和正在跑的细节一样'
+        if not isinstance(左,dict) or not isinstance(右,dict):
+            return False
+        if 左.get('running')!=右.get('running') or 左.get('runningDetail')!=右.get('runningDetail') or 左.get('preparing')!=右.get('preparing'):
+            return False
+        左计数=左.get('counts') if isinstance(左.get('counts'),list) else []
+        右计数=右.get('counts') if isinstance(右.get('counts'),list) else []
+        if len(左计数)!=len(右计数):
+            return False
+        下标=0
+        for 项 in 左计数:
+            对=右计数[下标] if 下标<len(右计数) else None
+            if not isinstance(项,dict) or not isinstance(对,dict) or 项.get('kind')!=对.get('kind') or 项.get('count')!=对.get('count'):
+                return False
+            下标+=1
         return True
-    return (
-        先前.get('kind')!=当前.get('kind')
-        or 节点回合(先前)!=节点回合(当前)
-        or 是可见聊天节点(先前)!=是可见聊天节点(当前)
-        or 先前.get('groupTree')!=当前.get('groupTree')
-        or 是推理(先前)!=是推理(当前)
-        or 是回复(先前)!=是回复(当前)
-    )
+
+    @staticmethod
+    def 成员相同(左:list,右:list)->bool:
+        '两组成员的键和分段一样'
+        if len(左)!=len(右):
+            return False
+        下标=0
+        for 项 in 左:
+            对=右[下标]
+            if 项.get('key')!=对.get('key') or 项.get('groupPart')!=对.get('groupPart'):
+                return False
+            下标+=1
+        return True
+
+    @staticmethod
+    def 结构变了(先前:object,当前:dict)->bool:
+        '可见性、种类、回合、组树或推理回复变了就要重组'
+        if not 聊天可见性.是可见(当前) and (先前 is None or not 聊天可见性.是可见(先前)):
+            return False
+        if 先前 is None:
+            return True
+        return (
+            先前.get('kind')!=当前.get('kind')
+            or 组成员判定.节点回合(先前)!=组成员判定.节点回合(当前)
+            or 聊天可见性.是可见(先前)!=聊天可见性.是可见(当前)
+            or 先前.get('groupTree')!=当前.get('groupTree')
+            or 组成员判定.是推理(先前)!=组成员判定.是推理(当前)
+            or 组成员判定.是回复(先前)!=组成员判定.是回复(当前)
+        )
 
 
-def 读节点(输入,键):
-    '分组输入里必须能读到这个节点'
-    节点=输入['readNode'](键)
-    if 节点 is None:
-        raise 聊天错误('Chat grouping input is missing Node '+str(键))
-    return 节点
+class 分组输入读取:
+    '分组输入里的节点与位置读取'
+    @staticmethod
+    def 读节点(输入:dict,键:object)->object:
+        '分组输入里必须能读到这个节点'
+        节点=输入['readNode'](键)
+        if 节点 is None:
+            raise 聊天错误('Chat grouping input is missing Node '+str(键))
+        return 节点
 
-
-def 读位置(输入,键):
-    '分组顺序里必须有这个节点的位置'
-    位置=输入['readPosition'](键)
-    if 位置 is None:
-        raise 聊天错误('Chat grouping order is missing position for Node '+str(键))
-    return 位置
+    @staticmethod
+    def 读位置(输入:dict,键:object)->dict:
+        '分组顺序里必须有这个节点的位置'
+        位置=输入['readPosition'](键)
+        if 位置 is None:
+            raise 聊天错误('Chat grouping order is missing position for Node '+str(键))
+        return 位置
 
 
 class 过程组:
     '一组的成员和缓存摘要。内容变了一起刷新'
-    def __init__(自身,组键,回合,成员):
+    def __init__(自身,组键:object,回合:object,成员:list):
         '先给一份空摘要'
         自身.key=组键
         自身.turn=回合
@@ -128,9 +135,9 @@ class 过程组:
             'data':{'turn':回合,'closed':False,'summary':{'counts':[],'running':None,'runningDetail':''}},
         }
 
-    def 刷新(自身,输入,已关):
+    def 刷新(自身,输入:dict,已关:bool):
         '成员没变且开关没变就留着旧摘要'
-        节点表=[读节点(输入,成员['key']) for 成员 in 自身.members]
+        节点表=[分组输入读取.读节点(输入,成员['key']) for 成员 in 自身.members]
         未变=len(节点表)==len(自身.节点)
         if 未变:
             下标=0
@@ -143,13 +150,13 @@ class 过程组:
         if 未变 and 先前.get('closed')==已关:
             活动=先前.get('summary')
         else:
-            活动=过程活动(节点表)
+            活动=过程活动统计.过程活动(节点表)
         if 已关:
             摘要={'counts':活动.get('counts'),'running':None,'runningDetail':''}
         else:
             摘要=活动
         自身.节点=节点表
-        if 先前.get('closed')!=已关 or not 摘要相同(先前.get('summary'),摘要):
+        if 先前.get('closed')!=已关 or not 组成员判定.摘要相同(先前.get('summary'),摘要):
             自身.snapshot={
                 'key':自身.key,
                 'members':自身.members,
@@ -159,22 +166,22 @@ class 过程组:
 
 class 回合组:
     '一个回合的分组结果'
-    def __init__(自身,回合):
+    def __init__(自身,回合:object):
         '这个回合还没有组'
         自身.turn=回合
         自身.组={}
         自身.归属={}
         自身.根={}
 
-    def 引用(自身,键名):
+    def 引用(自身,键名:object)->list:
         '这个根节点在渲染顺序里占的条目'
         return 自身.根.get(键名,[])
 
-    def 快照表(自身):
+    def 快照表(自身)->list:
         '各组当前快照'
         return [组.snapshot for 组 in 自身.组.values()]
 
-    def 刷新(自身,输入,变化键):
+    def 刷新(自身,输入:dict,变化键:set)->list:
         '只刷新变化成员所属的组。回合结束后未关闭的组也刷新'
         脏=set()
         for 节点键 in 变化键:
@@ -198,7 +205,7 @@ class 回合组:
                 更新.append(组.snapshot)
         return 更新
 
-    def 重建(自身,输入,新增):
+    def 重建(自身,输入:dict,新增:set)->组重建结果:
         '按回合内的节点顺序重切组'
         #这一回合的组、归属和渲染根先清空再重切
         根={}
@@ -207,13 +214,13 @@ class 回合组:
         待定=[]
         更新=[]
 
-        def 发出(键,条目):
+        def 发出(键:object,条目:dict):
             '一个根可以占多条渲染条目'
             已有=list(根.get(键,[]))
             已有.append(条目)
             根[键]=已有
 
-        def 吐出(已关):
+        def 吐出(已关:bool):
             '把积下的成员收成一组'
             nonlocal 待定
             if len(待定)==0:
@@ -227,7 +234,7 @@ class 回合组:
                 键=json.dumps(['process',首.get('key'),分段],ensure_ascii=False,separators=(',',':'))
             先前组=自身.组.get(键)
             之前=先前组.snapshot if 先前组 is not None else None
-            if 先前组 is not None and 成员相同(先前组.members,待定):
+            if 先前组 is not None and 组成员判定.成员相同(先前组.members,待定):
                 组=先前组
             else:
                 组=过程组(键,自身.turn,待定)
@@ -248,19 +255,19 @@ class 回合组:
         上一个=None
         有后继=False
         for 键 in 输入['readTurn'](自身.turn):
-            位置=读位置(输入,键)
+            位置=分组输入读取.读位置(输入,键)
             if 上一个 is not None and 位置.get('previous')!=上一个:
                 吐出(True)
             上一个=键
             有后继=位置.get('next') is not None
-            节点=读节点(输入,键)
-            if 在该层或更外(节点,'process'):
+            节点=分组输入读取.读节点(输入,键)
+            if 组树位置.在该层或更外(节点,'process'):
                 吐出(True)
                 发出(键,{'kind':'node','key':键})
             elif 节点.get('kind')=='assistant-step':
-                if 是推理(节点):
+                if 组成员判定.是推理(节点):
                     待定.append({'kind':'node','key':键,'groupPart':'reasoning'})
-                if 是回复(节点):
+                if 组成员判定.是回复(节点):
                     吐出(True)
                     发出(键,{'kind':'node','key':键,'groupPart':'response'})
             else:
@@ -274,7 +281,7 @@ class 回合组:
         自身.根=根
         return 组重建结果(更新=更新,移除=移除)
 
-    def 延伸组(自身,成员,新增):
+    def 延伸组(自身,成员:list,新增:set)->过程组|None:
         '只有整段旧组还夹在新可见成员之间时才沿用身份'
         偏移=None
         下标=0
@@ -312,7 +319,7 @@ class 过程状态:
         自身.顺序=[]
         自身.待定=None
 
-    def 接受(自身,输入):
+    def 接受(自身,输入:dict):
         '吃掉这一批同步输入，不留读者'
         #整表替换时，每个出现过的回合都重切，再交出全部快照
         if 输入.get('kind')=='replace':
@@ -320,7 +327,7 @@ class 过程状态:
             新增=set(键 for 键 in 输入.get('order',[]) if 键 not in 旧键)
             回合表={}
             for 键 in 输入.get('order',[]):
-                回合=读位置(输入,键).get('turn')
+                回合=分组输入读取.读位置(输入,键).get('turn')
                 if 回合 is None or 回合 in 回合表:
                     continue
                 组=自身.回合.get(回合)
@@ -346,11 +353,11 @@ class 过程状态:
         for 变更 in 输入.get('changes') or []:
             之前=变更.get('previous')
             之后=变更.get('current')
-            回合=节点回合(之后)
-            if 之前 is None or not 是可见聊天节点(之前):
+            回合=组成员判定.节点回合(之后)
+            if 之前 is None or not 聊天可见性.是可见(之前):
                 新增.add(之后.get('key'))
-            if 结构变了(之前,之后):
-                先前回合=节点回合(之前) if 之前 is not None else None
+            if 组成员判定.结构变了(之前,之后):
+                先前回合=组成员判定.节点回合(之前) if 之前 is not None else None
                 if 先前回合 is not None:
                     重组.add(先前回合)
                 if 回合 is not None:
@@ -392,11 +399,11 @@ class 过程状态:
         else:
             自身.待定=None
 
-    def 根条目(自身,输入):
+    def 根条目(自身,输入:dict)->list:
         '按顺序展开各组的渲染条目'
         条目=[]
         for 键 in 输入.get('order') or []:
-            回合=读位置(输入,键).get('turn')
+            回合=分组输入读取.读位置(输入,键).get('turn')
             if 回合 is None:
                 条目.append({'kind':'node','key':键})
                 continue
@@ -406,31 +413,30 @@ class 过程状态:
             条目.extend(组.引用(键))
         return 条目
 
-    def 输出(自身):
+    def 输出(自身)->dict|None:
         '上一批输入对应的更新。再读一次还是这一份'
         return 自身.待定
 
+    @staticmethod
+    def 创建()->过程状态:
+        '一份会话一份分组状态'
+        return 过程状态()
 
-def 创建过程状态():
-    '一份会话一份分组状态'
-    return 过程状态()
+    @staticmethod
+    def 更新过程状态(上下文:dict,输入:dict)->过程状态:
+        '接受输入后仍返回同一份状态'
+        上下文['state'].接受(输入)
+        return 上下文['state']
 
-
-def 更新过程状态(上下文,输入):
-    '接受输入后仍返回同一份状态'
-    上下文['state'].接受(输入)
-    return 上下文['state']
-
-
-def 构建组(上下文):
-    '读出待公布的组更新'
-    return 上下文['state'].输出()
-
+    @staticmethod
+    def 构建组(上下文:dict)->dict|None:
+        '读出待公布的组更新'
+        return 上下文['state'].输出()
 
 过程组定义={
     'kind':'process-groups',
     'target':'chat',
-    'create':创建过程状态,
-    'update':更新过程状态,
-    'buildGroups':构建组,
+    'create':过程状态.创建,
+    'update':过程状态.更新过程状态,
+    'buildGroups':过程状态.构建组,
 }

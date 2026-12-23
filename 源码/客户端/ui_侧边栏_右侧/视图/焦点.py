@@ -1,10 +1,15 @@
 '停靠窗和浮动窗现在属于哪一页。读的时候才从页面把身份取回来'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ...样式工具 import 开结构观察
+if 仅类型检查:
+    from ..状态.存储 import 右栏表面
 
 __all__=['从元素取右侧侧栏目标','可见侧栏窗格','观察侧栏焦点']
 
 
-def _数据集(元素,名):
+def _数据集(元素:object,名:str)->object:
     'dataset 上的驼峰名。没有就看同名属性'
     数据=getattr(元素,'dataset',None)
     if 数据 is not None:
@@ -20,7 +25,7 @@ def _数据集(元素,名):
     return 元素.getAttribute('data-'+属性名)
 
 
-def 从元素取右侧侧栏目标(元素,会话标识,表面,出现次):
+def 从元素取右侧侧栏目标(元素:object,会话标识:str,表面:右栏表面,出现次:可调用)->dict|None:
     '从元素往上找会话、窗格和签。陈旧、藏起或外面的元素没有目标'
     #元素必须还连着，并且落在这一会话里
     if 元素 is None or not 元素.isConnected:
@@ -72,7 +77,7 @@ def 从元素取右侧侧栏目标(元素,会话标识,表面,出现次):
     }
 
 
-def 可见侧栏窗格(文档,会话标识,窗格标识):
+def 可见侧栏窗格(文档:object,会话标识:str,窗格标识:str)->object|None:
     '先要指定的窗，再要活动窗，最后要这个会话还在的第一格'
     节点表=文档.querySelectorAll('[data-dockkit-pane], [data-dockkit-float]')
     窗表=[]
@@ -100,13 +105,13 @@ def 可见侧栏窗格(文档,会话标识,窗格标识):
     return 窗表[0]
 
 
-def 观察侧栏焦点(文档):
+def 观察侧栏焦点(文档:object)->可调用:
     '窗格节点被换掉时，把焦点放回还在的那一格'
     活动=[True]
     已聚焦=[None]
     移除观察=[None]
 
-    def 移除回调(记录=None,观察者=None):
+    def 移除回调(记录:object=None,观察者:object=None):
         '节点拆掉之后，焦点若落在 body 上，就找接替的窗。MutationObserver 会传记录和观察者'
         当前=已聚焦[0]
         if 当前 is None or 当前['element'].isConnected:
@@ -135,7 +140,7 @@ def 观察侧栏焦点(文档):
 
     移除观察[0]=开结构观察(文档.defaultView,移除回调)
 
-    def 捕获(事件=None):
+    def 捕获(事件:object=None):
         '记下当前焦点所在的窗。监听器会把事件传进来'
         移除观察[0].disconnect()
         已聚焦[0]=None
@@ -166,13 +171,13 @@ def 观察侧栏焦点(文档):
         if 拥有.parentElement is not None:
             移除观察[0].observe(拥有.parentElement,{'childList':True})
 
-    def 焦点离开(事件):
+    def 焦点离开(事件:object):
         '焦点离开文档就把记录清掉'
         if 事件.relatedTarget is None and 已聚焦[0] is not None and 已聚焦[0]['element'].isConnected:
             已聚焦[0]=None
             移除观察[0].disconnect()
 
-    def 指针(事件):
+    def 指针(事件:object):
         '点在窗格里、又不是控件上，就把焦点给窗格'
         #composedPath 里会有 undefined，读属性会抛
         路径=事件.composedPath()
@@ -193,7 +198,7 @@ def 观察侧栏焦点(文档):
         if 窗 is not None and (控件 is None or 控件 is 窗):
             窗.focus({'preventScroll':True})
 
-    def 模糊(事件=None):
+    def 模糊(事件:object=None):
         '窗口失焦后的微任务里再捕获一次。事件是页面传入的'
         def 再捕获():
             '还在观察才捕获'

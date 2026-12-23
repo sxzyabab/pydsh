@@ -1,4 +1,6 @@
 '按原始字节传递，并按平台选择保存或剪贴板'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import queue
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
@@ -6,6 +8,8 @@ from pywebbridge.元素 import a
 from pywebbridge.js import new as 新建
 from ...工具.文件拖拽 import 解析拖拽文件名
 from .异常 import 文件动作错误
+if 仅类型检查:
+    from ..ui_入口 import 页面
 
 __all__=[
     '导出文件名','文件来源','保存结果','读保存结果','浏览器文件动作',
@@ -36,7 +40,7 @@ class 保存结果:
     路径:str|None=None
 
 
-def 读保存结果(值):
+def 读保存结果(值:object)->保存结果:
     '''桌面适配器的保存结果只在这里读一次。
     值不是 dict 时抛 文件动作错误。
     status 缺失时抛 KeyError；不是那三种状态时抛 文件动作错误。
@@ -54,7 +58,7 @@ def 读保存结果(值):
     return 保存结果(状态='saved',路径=值['path'])
 
 
-def 导出文件名(名称,媒体类型):
+def 导出文件名(名称:str|None,媒体类型:str)->str:
     '保留兼容后缀，并修掉已知的 MIME 冲突。字节不变'
     if 名称 is None:
         名称='image'
@@ -65,14 +69,14 @@ class 浏览器文件动作:
     '''浏览器侧的原始字节动作。
     下载只表示已经交给浏览器，不表示知道本机路径。
     canSaveAs 表示桌面适配器能不能弹另存为；浏览器上恒为假。'''
-    def __init__(自身,桌面=None):
+    def __init__(自身,桌面:object=None):
         '桌面适配器可以没有；页面在挂载时交进来'
         自身.桌面=桌面
         自身.页面=None
         自身.下载地址=None
         自身.canSaveAs=桌面 is not None
 
-    def 接上页面(自身,页):
+    def 接上页面(自身,页:页面|None):
         '''挂载把这一页交进来，并按桌面桥决定能不能另存为。
         没有页面时抛 文件动作错误。'''
         if 页 == None:
@@ -87,13 +91,13 @@ class 浏览器文件动作:
             自身.桌面=None if 适配器 == None else 适配器
         自身.canSaveAs=自身.桌面 is not None
 
-    def 取页(自身):
+    def 取页(自身)->object:
         '这一页的窗口。还没挂上页面时抛 文件动作错误'
         if 自身.页面 == None:
             raise 文件动作错误('调用方没有传入页面')
         return 自身.页面
 
-    def 读取(自身,来源):
+    def 读取(自身,来源:文件来源)->object:
         '取原始字节。有授权读取走它，跨源的桌面剪贴板读取走适配器'
         if 来源.读取 is not None:
             return 来源.读取(None)
@@ -112,7 +116,7 @@ class 浏览器文件动作:
             raise RuntimeError('原文件不可用')
         return 响应.blob()
 
-    def 保存(自身,来源,模式):
+    def 保存(自身,来源:文件来源,模式:str)->保存结果:
         '''保存原件并返回保存结果。
         有桌面适配器时交给它；没有时只发起浏览器下载，返回 requested。
         浏览器上要另存为时抛 RuntimeError。'''
@@ -158,7 +162,7 @@ class 浏览器文件动作:
         锚.remove()
         return 保存结果(状态='requested')
 
-    def 转成png(自身,块):
+    def 转成png(自身,块:object)->object:
         '''把任意图片字节转成可粘贴的 PNG。
         用图片元素解码、离屏画布编码，不往页面上建节点。
         解码或编码失败时抛 RuntimeError。'''
@@ -168,18 +172,18 @@ class 浏览器文件动作:
         图像.src=对象地址
         结果队列=queue.Queue()
 
-        def 失败(错误=None):
+        def 失败(错误:object=None):
             '解码或编码失败。桥上的错误可能缺席'
             结果队列.put((False,错误))
 
-        def 成功(值):
+        def 成功(值:object):
             '编码完成。没有结果按失败处理'
             if 值 == None:
                 失败(RuntimeError('图像转换没有产出'))
             else:
                 结果队列.put((True,值))
 
-        def 编码(_=None):
+        def 编码(_:object=None):
             '解码完成后画到离屏画布，再导出 PNG'
             try:
                 画布=新建(
@@ -203,7 +207,7 @@ class 浏览器文件动作:
             raise RuntimeError('图像转换失败：'+str(产出))
         return 产出
 
-    def 复制图片(自身,来源):
+    def 复制图片(自身,来源:文件来源):
         '读到可粘贴的 PNG 再写入剪贴板'
         块=自身.读取(来源)
         if 块.type != 'image/png':

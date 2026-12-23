@@ -1,4 +1,7 @@
 '界面上的终端状态。直接调用本树终端调用的对象与生成器，不经远程调用'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from threading import Event as 事件#画面确认与刷新汇合
 from threading import RLock as 可重入锁#输入记账
 from threading import current_thread as 当前线程#重入与拆除
@@ -13,13 +16,15 @@ from ....api.终端控制器 import (
     取终端控制器错误,
 )
 from .命令解释器偏好 import 首选命令解释器,记住命令解释器
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 __all__=['终端视图','终端状态变了']
 
 终端状态变了='sidebar-terminal/changed'#终端视图模型广播
 
 
-def 新建结算():
+def 新建结算()->事件:
     '一次可等待的结算。失败写在结算上'
     结算=事件()
     结算.错误=None
@@ -28,7 +33,7 @@ def 新建结算():
 
 class 终端视图:
     '视图活过 DOM 卸挂。只有明确关闭才结束进程'
-    def __init__(自身,上下文,会话标识,终端调用,标识,缺失则创建=True,命令解释器路径=None,保持=None):
+    def __init__(自身,上下文:上下文,会话标识:str,终端调用:object,标识:str,缺失则创建:bool=True,命令解释器路径:str|None=None,保持:可调用|None=None):
         '记下上下文、会话、终端调用、身份，以及新标签才允许分配'
         自身._上下文=上下文
         自身._会话标识=会话标识
@@ -50,11 +55,11 @@ class 终端视图:
         自身._消费线程=None
         自身._锁=可重入锁()
 
-    def 读状态(自身):
+    def 读状态(自身)->dict:
         '当前终端状态。两次变化之间是同一个对象'
         return 自身.快照
 
-    def 挂载(自身):
+    def 挂载(自身)->可调用:
         '接上 DOM 寿命。返回的卸挂不结束进程'
         自身._已挂=True
         if 自身.读状态().get('info') is None:#还没有进程信息
@@ -63,7 +68,7 @@ class 终端视图:
         else:#已经有进程，重新附着
             自身.连接()
 
-        def 卸挂():
+        def 卸挂()->object:
             '卸挂只拆流。失败返回，不抛'
             try:
                 自身._已挂=False
@@ -138,11 +143,11 @@ class 终端视图:
             if 结算 is not None:
                 结算.set()
 
-    def _已停(自身):
+    def _已停(自身)->bool:
         '寿命尽或正在关闭时不再推进分配'
         return (not 自身._已挂) or 自身._关闭中 is not None
 
-    def _创建(自身,环境,命令解释器路径=None):
+    def _创建(自身,环境:dict,命令解释器路径:str|None=None):
         '用环境限额夹住初始尺寸。失败写进状态'
         自身._补丁({'phase':'creating','error':None,'issue':None})
         结算=新建结算()
@@ -163,7 +168,7 @@ class 终端视图:
                 自身._创建中=None
             结算.set()
 
-    def _收养(自身,信息):
+    def _收养(自身,信息:dict):
         '记下进程。有窗口保持时先等确认再连接'
         自身._补丁({'info':信息,'title':信息['title']})
         if 自身._保持 is None:
@@ -218,7 +223,7 @@ class 终端视图:
         自身._拆除附着()
         自身.连接()
 
-    def 确认(自身,修订):
+    def 确认(自身,修订:object):
         '界面解析完这一帧之后放开下一条'
         待=自身._待渲染
         if 待 is None or 待['revision']!=修订:#不是这一帧
@@ -226,13 +231,13 @@ class 终端视图:
         待['完成'].set()
         自身._待渲染=None
 
-    def 写入(自身,数据):
+    def 写入(自身,数据:str):
         '在原始 UTF-8 和缓冲预算内排队。断线后不重放'
         if len(数据)==0:
             return
         自身._送出(数据)
 
-    def _送出(自身,数据):
+    def _送出(自身,数据:str):
         '在锁里检查预算并尽量发出。输入失败在锁外拆流'
         错误=None
         with 自身._锁:
@@ -257,7 +262,7 @@ class 终端视图:
         if 错误 is not None:
             自身._输入失败(错误)
 
-    def _刷出已锁(自身,附着):
+    def _刷出已锁(自身,附着:dict)->object:
         '锁已持有。发出队首，直到不可写或发送失败'
         while 自身._附着 is 附着 and 自身.读状态().get('writable'):
             下一条=附着['排队'].popleft() if 附着['排队'] else None
@@ -274,12 +279,12 @@ class 终端视图:
                 return 错误#交给锁外
         return None
 
-    def _输入失败(自身,错误):
+    def _输入失败(自身,错误:object):
         '输入失败后拆掉附着，进程还在'
         自身._失败(错误)
         自身._拆除附着()
 
-    def 重命名(自身,标题):
+    def 重命名(自身,标题:str):
         '改宿主显示名。成功后立刻反映到视图'
         if 标题.strip()==自身.读状态().get('title') or not 自身._已挂:#没变或已拆
             return
@@ -332,7 +337,7 @@ class 终端视图:
             raise
         结算.set()
 
-    def 释放(自身):
+    def 释放(自身)->object:
         '卸下时停掉界面工作，不关宿主终端。失败返回，不抛'
         try:
             自身._已挂=False
@@ -356,7 +361,7 @@ class 终端视图:
         if 线程 is not None and 线程 is not 当前线程():
             线程.join()
 
-    def _消费(自身,流):
+    def _消费(自身,流:object):
         '第一帧必须是快照。输出序号要连续。画面要等界面确认'
         序号=0
         有快照=False
@@ -401,7 +406,7 @@ class 终端视图:
                     自身._失败(错误)
                     自身._拆除附着()#放开旧流，允许重新连接
 
-    def _确认输入(自身,帧):
+    def _确认输入(自身,帧:dict):
         '按顺序减掉已确认的输入，再继续发'
         错误=None
         with 自身._锁:
@@ -425,7 +430,7 @@ class 终端视图:
                 raise 错误#线协议失败交给消费循环
             自身._输入失败(错误)
 
-    def _等待画面(自身,帧):
+    def _等待画面(自身,帧:dict):
         '把这一帧交给界面，等它确认'
         自身._修订+=1
         修订=自身._修订
@@ -434,7 +439,7 @@ class 终端视图:
         自身._补丁({'render':{'revision':修订,'frame':帧}})
         完成.wait()
 
-    def _补丁(自身,补丁):
+    def _补丁(自身,补丁:dict):
         '寿命尽则忽略。一次替换整个快照'
         if not 自身._已挂:
             return
@@ -443,7 +448,7 @@ class 终端视图:
         自身.快照=当前
         自身._上下文.广播(终端状态变了)
 
-    def _失败(自身,错误):
+    def _失败(自身,错误:object):
         '失败标成产品键。控制器错误带终端域的码与产品键'
         拒绝=取终端控制器错误(错误)
         问题=None

@@ -1,3 +1,5 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from ..异常 import 侧边栏浏览器错误
 from pywebbridge.元素 import iframe
 from .浏览器呈现形式 import 确保浏览器样式,标浏览器
@@ -10,7 +12,7 @@ __all__=['网页沙箱令牌','内嵌帧呈现形式']
 class 内嵌帧呈现形式:
     '持有内嵌帧元素。导航和历史留在内嵌帧实现里'
 
-    def __init__(自身,事件):
+    def __init__(自身,事件:dict):
         '记下加载和重新挂载回调'
         自身.事件=事件
         自身.宿主=None
@@ -18,7 +20,7 @@ class 内嵌帧呈现形式:
         自身.文档=None
         自身.已绘=False
 
-    def 挂载(自身,视口标识,页面,语法):
+    def 挂载(自身,视口标识:str,页面:object,语法:object)->可调用:
         '把帧放进已提交的视口。返回的函数只摘掉这一次附着'
         if 页面 is None:
             raise 侧边栏浏览器错误('调用方没有传入页面')
@@ -38,7 +40,7 @@ class 内嵌帧呈现形式:
         else:
             自身.绘制()
 
-        def 摘掉(这次=宿主):
+        def 摘掉(这次:object=宿主):
             '只摘掉还挂在这次容器上的帧'
             if 自身.宿主 is not 这次:
                 return
@@ -49,7 +51,7 @@ class 内嵌帧呈现形式:
 
         return 摘掉
 
-    def 展示(自身,文档节点):
+    def 展示(自身,文档节点:dict):
         '记下准备好的文档，容器在的时候就画出来'
         自身.文档=文档节点
         自身.绘制()
@@ -72,12 +74,12 @@ class 内嵌帧呈现形式:
             自身.元素.remove()
         修订=当前['revision']
 
-        def 加载完(事件,代=修订):
+        def 加载完(事件:object,代:object=修订):
             '只认还挂着的这一代'
             if 自身.元素 is 事件.currentTarget:
                 自身.事件['loaded'](代)
 
-        def 加载失败(事件,代=修订):
+        def 加载失败(事件:object,代:object=修订):
             '只认还挂着的这一代'
             if 自身.元素 is 事件.currentTarget:
                 自身.事件['failed'](代)

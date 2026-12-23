@@ -1,10 +1,11 @@
 'GitHub 签名校验用的有界 HTTP 正文读取'
+from __future__ import annotations
 from .异常 import 网络钩子http错误#不含请求数据的 HTTP 拒绝
 
 __all__=['网络钩子http错误','读取内容长度','读取有界utf8正文']
 
-def 读取内容长度(请求):
-    """解析十进制 Content-Length；歧义头或越界值直接拒绝。
+def 读取内容长度(请求:object)->int|None:
+    """解析十进制 Content-Length；歧义头直接拒绝。
     请求为 webServer 对象
     """
     头表=请求.headers
@@ -19,11 +20,9 @@ def 读取内容长度(请求):
     if 文本=='' or not 文本.isdigit() or (文本!='0' and 文本.startswith('0')):#禁止前导零
         raise 网络钩子http错误(400,'invalid Content-Length')
     长度=int(文本)
-    if 长度<0 or 长度>9007199254740991:#外来 JSON 安全整数上限
-        raise 网络钩子http错误(413,'请求体过大')
     return 长度
 
-def 读取有界utf8正文(请求,最大字节):
+def 读取有界utf8正文(请求:object,最大字节:int)->str:
     '读取一次请求正文为精确、有界的 UTF-8 文本'
     声明长度=读取内容长度(请求)
     if 声明长度 is not None and 声明长度>最大字节:

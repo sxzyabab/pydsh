@@ -9,6 +9,6 @@ from . import (
     启动,
 )
 from .异常 import TUI应用错误
-from .启动 import 启动TUI,解析tui参数
+from .启动 import 启动器,启动参数
 
-__all__=['TUI应用错误','启动TUI','解析tui参数']
+__all__=['TUI应用错误','启动器','启动参数']

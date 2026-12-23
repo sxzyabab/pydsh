@@ -1,14 +1,19 @@
 '在收集继续时合并实时尾推送'
+from __future__ import annotations
 import base64,threading
+from typing import TYPE_CHECKING as 仅类型检查
 from .模式 import 输出快照帧上限
 from .协议 import ssh请求对等
 from .远端端点 import 空模式
+if 仅类型检查:
+    from .流安全 import 认证流
+    from ...子进程.本地子进程 import 输出收集器
 
 __all__=['收集输出转发']
 
 class 收集输出转发:
     '在收集继续时合并实时尾推送'
-    def __init__(自身,套接字对象,收集器,最大字节):
+    def __init__(自身,套接字对象:认证流,收集器:输出收集器,最大字节:int):
         '用快照帧上限开一对等'
         自身.对等=ssh请求对等(套接字对象,套接字对象,输出快照帧上限(最大字节),1)
         自身.收集器=收集器
@@ -16,7 +21,7 @@ class 收集输出转发:
         自身._已停=False
         自身._运行=None
         自身._锁=threading.Lock()
-        def 已关(错误=None):
+        def 已关(错误:object=None):
             '停止后续推送'
             自身._已停=True
         自身.对等.关闭回调.append(已关)

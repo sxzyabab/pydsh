@@ -1,4 +1,5 @@
 '所有者自己的显示名。给拿不到身份状态的座位用，不写进会话日志'
+from __future__ import annotations
 import threading
 from ..所有者分享 import 调用分享,读远程
 from .所有者身份 import 读所有者身份
@@ -7,7 +8,7 @@ __all__=['记住所有者展示','忘记所有者展示','记住所有者身份'
 当前={}
 
 
-def 记住所有者展示(身份):
+def 记住所有者展示(身份:object):
     '主体和显示名没变就不写'
     global 当前
     if not isinstance(身份,dict):
@@ -32,13 +33,9 @@ def 忘记所有者展示():
     当前={}
 
 
-def 记住所有者身份(分享):
+def 记住所有者身份(分享:object):
     '读宿主报的身份。失败或不再是 verified 就忘掉旧名字'
-    读取函数=None
-    if isinstance(分享,dict):
-        读取函数=分享.get('identity')
-    else:
-        读取函数=getattr(分享,'identity',None)
+    读取函数=getattr(分享,'identity',None)
     if not callable(读取函数):
         return
 

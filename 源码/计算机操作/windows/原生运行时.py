@@ -1,7 +1,14 @@
 '一个提供方持有共享辅助进程。每个智能体只拥有自己的管道'
+from __future__ import annotations
 import hashlib,json,os,threading,uuid
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from ..cua import 原生错误,字节流
+from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ..cua import 原生运行配置
 __all__=['视窗原生运行时']
 
 关闭帧=b'{"type":"closed"}\n'
@@ -14,7 +21,7 @@ class 视窗辅助:
     就绪:dict
     运行时键:str
 
-def 读一帧(流):
+def 读一帧(流:object)->tuple:
     '读到第一行 JSON。超限或对端先关都是协议失败'
     缓冲=b''
     while b'\n' not in 缓冲:
@@ -33,7 +40,7 @@ def 读一帧(流):
         raise 原生错误('原生就绪帧无效',错误)
     return 值,其余
 
-def 内容摘要(路径):
+def 内容摘要(路径:str)->str:
     '辅助程序文件的 sha256，握手时要和它一致'
     摘要=hashlib.sha256()
     文件=open(路径,'rb')
@@ -50,12 +57,12 @@ def 内容摘要(路径):
 class 输入端:
     '写入要等到管道就绪'
 
-    def __init__(自身,通道):
+    def __init__(自身,通道:视窗通道):
         '挂到所属通道'
         自身._通道=通道
         自身._监听={}
 
-    def 监听(自身,事件,回调):
+    def 监听(自身,事件:str,回调:可调用)->可调用:
         '登记错误'
         自身._监听.setdefault(事件,[]).append(回调)
 
@@ -66,7 +73,7 @@ class 输入端:
                 列表.remove(回调)
         return 取消
 
-    def 写入(自身,数据,回调=None):
+    def 写入(自身,数据:str|bytes,回调:可调用|None=None):
         '就绪之前阻塞。正在关闭则拒绝'
         try:
             自身._通道.写(数据)
@@ -78,14 +85,14 @@ class 输入端:
             else:
                 raise
 
-    def 销毁(自身,错误=None):
+    def 销毁(自身,错误:object=None):
         '关闭通道'
         自身._通道.关闭()
 
 class 视窗通道:
     '连上共享辅助进程后，把操作字节转给共享原生客户端'
 
-    def __init__(自身,运行时,配置):
+    def __init__(自身,运行时:视窗原生运行时,配置:原生运行配置):
         '开始连接。失败也会让等待关闭结束'
         自身._运行时=运行时
         自身._配置=配置
@@ -119,7 +126,7 @@ class 视窗通道:
         if 自身._完成错误 is not None:
             raise 自身._完成错误
 
-    def 写(自身,数据):
+    def 写(自身,数据:str|bytes):
         '就绪之前阻塞'
         自身._就绪.wait()
         if 自身._就绪错误 is not None:
@@ -140,18 +147,19 @@ class 视窗通道:
             就绪=辅助.就绪
             流=自身._运行时.接通(就绪,自身._配置)
             自身._流=流
+            线路=自身._配置.转字典()
             问候={
                 'type':'hello',
                 'protocol':1,
                 'runtimeKey':就绪['runtimeKey'],
                 'config':{
-                    'maxRequestBytes':自身._配置['maxRequestBytes'],
-                    'maxResponseBytes':自身._配置['maxResponseBytes'],
-                    'axTimeoutMs':自身._配置['axTimeoutMs'],
-                    'textEventIntervalMs':自身._配置['textEventIntervalMs'],
-                    'screenshotTimeoutMs':自身._配置['screenshotTimeoutMs'],
-                    'timeoutMs':自身._配置['timeoutMs'],
-                    'graceMs':自身._配置['graceMs'],
+                    'maxRequestBytes':线路['maxRequestBytes'],
+                    'maxResponseBytes':线路['maxResponseBytes'],
+                    'axTimeoutMs':线路['axTimeoutMs'],
+                    'textEventIntervalMs':线路['textEventIntervalMs'],
+                    'screenshotTimeoutMs':线路['screenshotTimeoutMs'],
+                    'timeoutMs':线路['timeoutMs'],
+                    'graceMs':线路['graceMs'],
                     'pollIntervalMs':自身._运行时.轮询间隔毫秒,
                     'launchWaitMs':自身._运行时.启动等待毫秒,
                 },
@@ -198,7 +206,7 @@ class 视窗通道:
 class 视窗原生运行时:
     '提供方寿命内最多一个 --serve 进程'
 
-    def __init__(自身,所有者,轮询间隔毫秒,启动等待毫秒,传输):
+    def __init__(自身,所有者:上下文,轮询间隔毫秒:int,启动等待毫秒:int,传输:str):
         '传输是 pipe 或 stdio。stdio 给 WSL 桥'
         自身._所有者=所有者
         自身.轮询间隔毫秒=轮询间隔毫秒
@@ -208,29 +216,29 @@ class 视窗原生运行时:
         自身._辅助=None
         自身._已释放=False
 
-    def 取辅助(自身,配置):
+    def 取辅助(自身,配置:原生运行配置)->视窗辅助:
         '还没有，或上一个已经退出，就再拉起一个'
         with 自身._锁:
             if 自身._已释放:
                 raise 原生错误('Windows 计算机操作已拆除')
-            if 自身._辅助 is None or 自身._辅助.句柄.done.is_set():
+            if 自身._辅助 is None or 自身._辅助.句柄.完成.is_set():
                 自身._辅助=自身._启动(配置)
             return 自身._辅助
 
-    def _启动(自身,配置):
+    def _启动(自身,配置:原生运行配置)->视窗辅助:
         '算出内容摘要再 --serve。就绪帧必须带回同一个实例号'
-        路径=os.path.realpath(配置['helperPath'])
+        路径=os.path.realpath(配置.辅助路径)
         运行时键=内容摘要(路径)
         实例=uuid.uuid4().hex
-        句柄=自身._所有者.subprocess.启动({
-            'argv':[路径,'--serve','--instance-id',实例,'--runtime-key',运行时键,'--connect-timeout-ms',str(配置['connectTimeoutMs']),'--grace-ms',str(配置['graceMs'])],
-            'cwd':配置['cwd'],
-            'graceMs':配置['graceMs'],
-            'stdio':{'stdin':'pipe','stdout':'pipe','stderr':{'maxBytes':65536}},
-        })
-        if 句柄.stdout is None:
+        句柄=自身._所有者.subprocess.启动(启动规格(
+            (路径,'--serve','--instance-id',实例,'--runtime-key',运行时键,'--connect-timeout-ms',str(配置.连接超时毫秒),'--grace-ms',str(配置.宽限毫秒)),
+            配置.工作目录,
+            三路输入输出('pipe','pipe',收集模式(65536)),
+            配置.宽限毫秒,
+        ))
+        if 句柄.标准输出 is None:
             raise 原生错误('辅助进程要求用管道传递控制和就绪流')
-        值,其余=读一帧(句柄.stdout)
+        值,其余=读一帧(句柄.标准输出)
         if 其余:
             raise 原生错误('Windows 辅助进程的就绪数据属于另一个身份，或输出不符合预期')
         if 值.get('type')!='ready' or 值.get('protocol')!=1 or 值.get('runtimeKey')!=运行时键 or 值.get('launcherId')!=实例 or not isinstance(值.get('endpoint'),str):
@@ -238,35 +246,35 @@ class 视窗原生运行时:
         值['instanceId']=值.get('instanceId') or 实例
         return 视窗辅助(句柄,值,运行时键)
 
-    def 接通(自身,就绪,配置):
+    def 接通(自身,就绪:dict,配置:原生运行配置)->object:
         '本机走命名管道。WSL 用辅助程序自己的 --bridge'
         if 自身._传输=='pipe':
             return open(就绪['endpoint'],'r+b',buffering=0)
-        句柄=自身._所有者.subprocess.启动({
-            'argv':[配置['helperPath'],'--bridge','--runtime-key',就绪['runtimeKey'],'--connect-timeout-ms',str(配置['connectTimeoutMs']),'--grace-ms',str(配置['graceMs'])],
-            'cwd':配置['cwd'],
-            'graceMs':配置['graceMs'],
-            'stdio':{'stdin':'pipe','stdout':'pipe','stderr':{'maxBytes':65536}},
-        })
-        if 句柄.stdin is None or 句柄.stdout is None:
+        句柄=自身._所有者.subprocess.启动(启动规格(
+            (配置.辅助路径,'--bridge','--runtime-key',就绪['runtimeKey'],'--connect-timeout-ms',str(配置.连接超时毫秒),'--grace-ms',str(配置.宽限毫秒)),
+            配置.工作目录,
+            三路输入输出('pipe','pipe',收集模式(65536)),
+            配置.宽限毫秒,
+        ))
+        if 句柄.标准输入 is None or 句柄.标准输出 is None:
             raise 原生错误('Windows 桥需要标准输入和标准输出')
 
         class 桥:
             '把子进程的标准输入输出收成一个流'
-            def write(自身,数据):
-                句柄.stdin.write(数据)
+            def write(自身,数据:bytes):
+                句柄.标准输入.write(数据)
             def flush(自身):
-                句柄.stdin.flush()
-            def read(自身,数量):
-                return 句柄.stdout.read(数量)
+                句柄.标准输入.flush()
+            def read(自身,数量:int)->bytes:
+                return 句柄.标准输出.read(数量)
             def close(自身):
                 try:
-                    句柄.stdin.close()
+                    句柄.标准输入.close()
                 except OSError:
                     pass
         return 桥()
 
-    def 连接(自身,所有者,配置):
+    def 连接(自身,所有者:上下文,配置:原生运行配置)->视窗通道:
         '一个智能体一条管道。进程归提供方，不随智能体退出'
         if 自身._已释放:
             raise 原生错误('Windows 计算机操作已拆除')
@@ -281,10 +289,10 @@ class 视窗原生运行时:
             return
         句柄=辅助.句柄
         try:
-            if 句柄.stdin is not None:
-                句柄.stdin.close()
+            if 句柄.标准输入 is not None:
+                句柄.标准输入.close()
         except OSError:
             pass
-        句柄.done.wait()
+        句柄.完成.wait()
         if 句柄.等待退出() is False:
             raise 原生错误('Windows 辅助进程范围没有退出')

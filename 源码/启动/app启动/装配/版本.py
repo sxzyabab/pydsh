@@ -1,4 +1,5 @@
 '语义版本与插件兼容：区间判断、运行时版本，以及 engines.dsh 与 dsh peer 要求'
+from __future__ import annotations
 import os,re
 from ..异常 import 启动错误
 
@@ -6,7 +7,7 @@ __all__=['版本段模式','解析语义版本','满足版本区间','获取dsh�
 
 版本段模式=re.compile(r'^(\d+)\.(\d+)\.(\d+)(?:[-.]?([0-9A-Za-z.]+))?(?:\+[0-9A-Za-z.-]+)?\Z')#语义版本轮廓，也认 a.b.c.devN
 
-def 解析语义版本(文本):
+def 解析语义版本(文本:object)->tuple|None:
     '把 x.y.z[-pre] 拆成 (主,次,补,预发布)。不合语法返回 None'
     if not isinstance(文本,str):
         return None
@@ -16,7 +17,7 @@ def 解析语义版本(文本):
     预发布=匹配.group(4) or ''
     return (int(匹配.group(1)),int(匹配.group(2)),int(匹配.group(3)),预发布)
 
-def 满足版本区间(版本,区间):
+def 满足版本区间(版本:object,区间:object)->bool:
     '"x.y.z" 是否落在区间内。支持 >= > <= < = 与空格并置，以及 ^ 和 ~'
     if not isinstance(区间,str) or 区间.strip()=='':
         return False
@@ -77,19 +78,19 @@ def 满足版本区间(版本,区间):
             return False#区间里混入无法识别的东西
     return True
 
-def _取版本片段(文本):
+def _取版本片段(文本:str)->tuple:
     '取开头的版本数字段，返回 (片段,余下)'
     匹配=re.match(r'[0-9][0-9A-Za-z.+-]*',文本)
     if 匹配 is None:
         return '',文本
     return 匹配.group(0),文本[匹配.end():]
 
-def _版本序(版本元组):
+def _版本序(版本元组:tuple)->tuple:
     '排序键。预发布版本排在正式版本之前'
     主,次,补,预发布=版本元组
     return (主,次,补,0 if 预发布!='' else 1,预发布)
 
-def 获取dsh运行时版本():
+def 获取dsh运行时版本()->str:
     '读本包 pyproject.toml 的 version。读不到就抛'
     根=os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))#源码 的上一级
     清单路径=os.path.join(根,'pyproject.toml')
@@ -103,14 +104,14 @@ def 获取dsh运行时版本():
             return 值
     raise 启动错误('pyproject.toml 里找不到 version')
 
-def 评估插件兼容(清单,豁免=None,运行时版本=None):
+def 评估插件兼容(清单:object,豁免:dict|None=None,运行时版本:str|None=None)->dict|None:
     """按 engines.dsh 或 dsh peer 判断插件是否满足本运行时。全部满足返回 None"""
     if 豁免 is None:
         豁免={}
     if 运行时版本 is None:
         运行时版本=获取dsh运行时版本()
     if 解析语义版本(运行时版本) is None:
-        raise 启动错误('无效的 dsh 运行时版本：'+str(运行时版本))
+        raise 启动错误(f'无效的 dsh 运行时版本：{运行时版本}')
     要求=_未满足要求(清单,运行时版本)
     if len(要求)==0:
         return None
@@ -125,7 +126,7 @@ def 评估插件兼容(清单,豁免=None,运行时版本=None):
         'requirements':要求,'exempted':运行时版本 in 免除列表,
     }
 
-def _未满足要求(清单,运行时版本):
+def _未满足要求(清单:object,运行时版本:str)->dict:
     '有 engines.dsh 就只认它，否则查 dsh 的 peer'
     if not isinstance(清单,dict):
         raise 启动错误('插件清单必须是对象')

@@ -1,7 +1,9 @@
 'GitHub GraphQL 文档，以及把响应收成与提供方无关的结果'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json,re
 from datetime import datetime,timezone
-from ..代码托管 import 变更请求键,托管不可用,托管找不到
+from ..代码托管 import 变更请求键,托管失败,托管不可用,托管找不到
 from .网址 import 核对仓库
 
 __all__=['有查询字段','检查查询','头查询','快照查询','映射快照响应','映射检查页','映射头响应']
@@ -49,35 +51,35 @@ __all__=['有查询字段','检查查询','头查询','快照查询','映射快�
     {'method':'rebase','allowed':'rebaseMergeAllowed','name':'REBASE'},
 )
 
-def 有查询字段(体):
+def 有查询字段(体:object)->bool:
     '对象带 GraphQL 的 data 或 errors 时为真。字段对不对留给后面的映射'
     return isinstance(体,dict) and ('data' in 体 or 'errors' in 体)
 
-def 要字符串(候选):
+def 要字符串(候选:object)->str:
     '必须是字符串'
     if not isinstance(候选,str):
         raise ValueError('不是字符串')
     return 候选
 
-def 要可空字符串(候选):
+def 要可空字符串(候选:object)->str|None:
     'null 或字符串'
     if 候选 is None:
         return None
     return 要字符串(候选)
 
-def 要布尔(候选):
+def 要布尔(候选:object)->bool:
     '必须是布尔。整数 0 和 1 不算'
     if not isinstance(候选,bool):
         raise ValueError('不是布尔')
     return 候选
 
-def 要非负整数(候选):
+def 要非负整数(候选:object)->int:
     '必须是非负整数。布尔不算'
     if type(候选) is not int or 候选<0:
         raise ValueError('不是非负整数')
     return 候选
 
-def 读检查套件(候选):
+def 读检查套件(候选:object)->dict:
     '校验检查套件。应用和工作流运行都可以缺席'
     if not isinstance(候选,dict):
         raise ValueError('检查套件不是对象')
@@ -99,7 +101,7 @@ def 读检查套件(候选):
         }
     return {'app':应用,'workflowRun':工作流运行}
 
-def 读检查运行(候选):
+def 读检查运行(候选:object)->dict:
     'CheckRun 字段齐全时返回规范化结果'
     if not isinstance(候选,dict) or 候选.get('__typename')!='CheckRun':
         raise ValueError('不是检查运行')
@@ -121,7 +123,7 @@ def 读检查运行(候选):
         'checkSuite':套件,
     }
 
-def 读状态上下文(候选):
+def 读状态上下文(候选:object)->dict:
     'StatusContext 的创建时间必须是 ISO 日期时间'
     if not isinstance(候选,dict) or 候选.get('__typename')!='StatusContext':
         raise ValueError('不是状态上下文')
@@ -135,7 +137,7 @@ def 读状态上下文(候选):
         'createdAt':创建,
     }
 
-def 读检查页(候选):
+def 读检查页(候选:object)->dict:
     '一页检查上下文。节点先原样留下，逐条校验放到快照里'
     if not isinstance(候选,dict):
         raise ValueError('检查页不是对象')
@@ -149,7 +151,7 @@ def 读检查页(候选):
         raise ValueError('检查页缺少字段')
     return {'pageInfo':{'hasNextPage':页信息['hasNextPage'],'endCursor':游标},'nodes':list(候选['nodes'])}
 
-def 读汇总(候选):
+def 读汇总(候选:object)->dict|None:
     '一次提交上的检查汇总。没有汇总时为 None'
     if 候选 is None:
         return None
@@ -157,14 +159,14 @@ def 读汇总(候选):
         raise ValueError('汇总不是对象')
     return {'id':要字符串(候选['id']),'state':要字符串(候选['state']),'contexts':读检查页(候选['contexts'])}
 
-def 解析拉取请求(候选):
+def 解析拉取请求(候选:object)->dict|None:
     '拉取请求字段齐全时返回规范化节点，否则 None'
     try:
         return 读拉取请求(候选)
     except (TypeError,ValueError,KeyError):
         return None
 
-def 读拉取请求(候选):
+def 读拉取请求(候选:object)->dict:
     '按快照查询选出的字段校验一个拉取请求'
     #作者、状态和讨论先校验
     if not isinstance(候选,dict):
@@ -218,7 +220,7 @@ def 读拉取请求(候选):
         'commits':{'nodes':提交节点},
     }
 
-def 读仓库设置(候选):
+def 读仓库设置(候选:object)->dict|None:
     '合并设置可读时返回它，缺字段或类型不对时返回 None'
     if not isinstance(候选,dict):
         return None
@@ -236,7 +238,7 @@ def 读仓库设置(候选):
     except (TypeError,ValueError,KeyError):
         return None
 
-def 解析路径(错误项):
+def 解析路径(错误项:dict)->list|None:
     '错误上的 path。缺席是 None，null 或类型不对则整份响应无效'
     if 'path' not in 错误项:
         return None
@@ -248,7 +250,7 @@ def 解析路径(错误项):
             raise ValueError('path 段类型不对')
     return 路径
 
-def 解析响应(体):
+def 解析响应(体:object)->dict|None:
     '带 data 或 errors 且结构能用时返回它们，否则 None'
     if not 有查询字段(体):
         return None
@@ -275,7 +277,7 @@ def 解析响应(体):
             return None
     return {'data':数据,'errors':错误}
 
-def 快照查询(引用表):
+def 快照查询(引用表:list)->dict:
     '把同一宿主上的变更请求收成一条查询。主人、名字和编号先校验再内联'
     仓库表={}
     for 引用 in 引用表:
@@ -304,7 +306,7 @@ def 快照查询(引用表):
     文档='query { '+' '.join(字段)+' }\nfragment ChangeRequestFields on PullRequest { '+拉取请求字段+' }'
     return {'document':文档,'targets':目标}
 
-def 找错误(错误表,仓库别名,拉取别名,仓库别名集):
+def 找错误(错误表:list,仓库别名:str,拉取别名:str,仓库别名集:set)->dict|None:
     '先找打在这个别名上的错误，再找没有路径或路径不属于本查询仓库的错误'
     for 错误项 in 错误表:
         路径=错误项.get('path')
@@ -316,7 +318,7 @@ def 找错误(错误表,仓库别名,拉取别名,仓库别名集):
             return 错误项
     return None
 
-def 映射快照响应(体,查询,读检查=None):
+def 映射快照响应(体:object,查询:dict,读检查:可调用|None=None)->dict:
     """每个别名一条快照或失败。
     路径上的错误只打到对应仓库或拉取请求，没有路径的错误打到还没结果的目标。
     不传读检查时只留第一页，并标出是否被截断"""
@@ -366,7 +368,7 @@ def 映射快照响应(体,查询,读检查=None):
             结果[请求键]=托管不可用('拉取请求字段不符合预期')
     return 结果
 
-def 读检查页响应(体):
+def 读检查页响应(体:object)->dict:
     '续页响应。结构不对则抛出'
     if not isinstance(体,dict):
         raise ValueError('响应不是对象')
@@ -389,7 +391,7 @@ def 读检查页响应(体):
             节点={'contexts':读检查页(数据['node']['contexts'])}
     return {'errors':错误,'node':节点}
 
-def 映射检查页(体):
+def 映射检查页(体:object)->dict:
     '续页必须完整。带错误或字段缺失时返回不可用，不收下半页'
     try:
         解析=读检查页响应(体)
@@ -401,7 +403,7 @@ def 映射检查页(体):
         return {'ok':False,'failure':托管不可用('GitHub 检查页不可用')}
     return {'ok':True,'page':解析['node']['contexts']}
 
-def 解析头(体):
+def 解析头(体:object)->dict|None:
     '头分支查询能用时返回仓库节点，否则 None'
     if not isinstance(体,dict) or not isinstance(体.get('data'),dict) or 'repository' not in 体['data']:
         return None
@@ -425,7 +427,7 @@ def 解析头(体):
         节点.append({'number':拉取项['number'],'isCrossRepository':拉取项['isCrossRepository']})
     return {'repository':{'defaultBranchRef':默认,'pullRequests':{'nodes':节点}}}
 
-def 映射头响应(体,仓库,分支):
+def 映射头响应(体:object,仓库:dict,分支:str)->list:
     '同一仓库里、头为该分支的打开拉取请求。默认分支返回空列表。仓库不可见或响应畸形则抛出'
     解析=解析头(体)
     if 解析 is None:
@@ -442,11 +444,11 @@ def 映射头响应(体,仓库,分支):
             结果.append({'repository':仓库,'number':节点['number']})
     return 结果
 
-def 转json(候选):
+def 转json(候选:object)->str:
     '紧凑 JSON，键的顺序跟插入顺序走'
     return json.dumps(候选,ensure_ascii=False,separators=(',',':'))
 
-def 解析时刻(文本):
+def 解析时刻(文本:str)->int:
     'ISO 时间换成距纪元的毫秒，用来在同名状态里留较新的一条'
     归一=文本[:-1]+'+00:00' if 文本.endswith('Z') else 文本
     时刻=datetime.fromisoformat(归一)
@@ -455,7 +457,7 @@ def 解析时刻(文本):
     差=时刻-datetime(1970,1,1,tzinfo=timezone.utc)
     return 差.days*86400000+差.seconds*1000+差.microseconds//1000
 
-def 检查运行状态(状态,结论):
+def 检查运行状态(状态:str,结论:str|None)->str:
     '没完成，以及结论缺失或认不出，都是 pending'
     if 状态!='COMPLETED':
         return 'pending'
@@ -471,7 +473,7 @@ def 检查运行状态(状态,结论):
         return 'neutral'
     return 'pending'
 
-def 状态上下文状态(状态):
+def 状态上下文状态(状态:str)->str:
     'SUCCESS 为成功，FAILURE 和 ERROR 为失败，其余为 pending'
     if 状态=='SUCCESS':
         return 'success'
@@ -479,7 +481,7 @@ def 状态上下文状态(状态):
         return 'failure'
     return 'pending'
 
-def 检查总览(状态):
+def 检查总览(状态:str|None)->str:
     '没有汇总是 none。认不出的汇总按 pending'
     if 状态 is None:
         return 'none'
@@ -489,7 +491,7 @@ def 检查总览(状态):
         return 'failure'
     return 'pending'
 
-def 可合并性(候选):
+def 可合并性(候选:str)->str:
     'MERGEABLE、CONFLICTING，其余为 unknown'
     if 候选=='MERGEABLE':
         return 'mergeable'
@@ -497,7 +499,7 @@ def 可合并性(候选):
         return 'conflicting'
     return 'unknown'
 
-def 评审结论(候选):
+def 评审结论(候选:str|None)->str:
     '没有结论时为 none'
     if 候选=='APPROVED':
         return 'approved'
@@ -507,7 +509,7 @@ def 评审结论(候选):
         return 'review-required'
     return 'none'
 
-def 变更状态(状态):
+def 变更状态(状态:str)->str:
     'OPEN、CLOSED、MERGED 收成小写'
     if 状态=='OPEN':
         return 'open'
@@ -515,14 +517,14 @@ def 变更状态(状态):
         return 'closed'
     return 'merged'
 
-def 合并方式(设置):
+def 合并方式(设置:dict)->list:
     '仓库允许的方式，查看者的默认方式排在最前'
     允许=[方式项 for 方式项 in 合并方式表 if 设置[方式项['allowed']]]
     惯用=[方式项 for 方式项 in 允许 if 方式项['name']==设置['viewerDefaultMergeMethod']]
     其余=[方式项 for 方式项 in 允许 if 方式项 not in 惯用]
     return [方式项['method'] for 方式项 in 惯用+其余]
 
-def 转快照(引用,节点,设置):
+def 转快照(引用:dict,节点:dict,设置:dict|None)->dict|托管失败:
     '把一个拉取请求节点收成快照。已知检查字段畸形时改为不可用，以免公布偏小的计数'
     #同名检查只留较新的一条；认得出的类型却字段畸形就不可用
     汇总=None
@@ -616,7 +618,7 @@ def 转快照(引用,节点,设置):
         'closedAt':节点['closedAt'],
     }
 
-def 留下(最新,检查键,顺序,检查):
+def 留下(最新:dict,检查键:str,顺序:int,检查:dict):
     '同一键只留顺序更大的一条。先出现的键保持原来的位置'
     先前=最新.get(检查键)
     if 先前 is None or 顺序>先前['order']:

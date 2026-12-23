@@ -1,7 +1,8 @@
 '欢迎页。必须明确点下开始按钮'
+from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,em,h1,p
+from pywebbridge.元素 import div,em,h1,p,元素
 from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
 from ..ui_基础界面组件 import 组件
 from .上手引导状态 import 引导变了
@@ -13,7 +14,7 @@ __all__=['上手引导欢迎步','欢迎步规格','读欢迎步规格','所有�
 所有样式=(*桌面样式,*按钮样式)
 
 
-def 图对():
+def 图对()->tuple:
     '欢迎图用中文配图'
     return 'onboarding-welcome-zh.webp','onboarding-welcome-zh-dark.webp'
 
@@ -28,7 +29,7 @@ class 欢迎步规格:
     开始:可调用|None=None
 
 
-def 读欢迎步规格(属性):
+def 读欢迎步规格(属性:dict)->欢迎步规格:
     '外部份额只在这里读一次'
     if type(属性) is not dict:
         raise TypeError('上手引导欢迎步份额必须是 dict')
@@ -43,7 +44,7 @@ class 上手引导欢迎步(组件):
     __样式表__=所有样式
     __监听事件__=(引导变了,)#父级只换份额，画由这一层自己刷
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '欢迎文字、开始按钮和插图'
         规格=读欢迎步规格(自身.属性)
         题=h1({'id':'desktop-onboarding-title','tabIndex':-1},
@@ -69,13 +70,13 @@ class 上手引导欢迎步(组件):
             'class':'welcomeIllustration','aria-hidden':'true'},图)
         return div({'data-dsh-css':样式模块,'class':'content welcome'},文,图盒)
 
-    def 点击_开始按钮(自身,_事件=None):
+    def 点击_开始按钮(自身,_事件:object=None):
         '交给当前的 onStart'
         规格=读欢迎步规格(自身.属性)
         if 规格.开始 is not None:
             规格.开始()
 
-    def 开始按钮(自身,规格):
+    def 开始按钮(自身,规格:欢迎步规格)->元素:
         '必须明确点下的开始按钮'
         return 按钮(
             子节点='开始设置',

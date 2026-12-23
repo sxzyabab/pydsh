@@ -1,3 +1,4 @@
+from __future__ import annotations
 import sys
 from .异常 import ssh错误
 from .ssh辅助 import 运行ssh辅助
@@ -8,7 +9,7 @@ __all__=['主入口']
 def 主入口():
     '辅助模块拥有请求与清理；本入口只接线'
     退出码=0#失败时改成约定的 127
-    def 运行失败(错误):
+    def 运行失败(错误:object):
         '运行失败：写诊断并改退出码'
         nonlocal 退出码
         消息=错误.args[0] if isinstance(错误,BaseException) and len(错误.args)>0 else str(错误)

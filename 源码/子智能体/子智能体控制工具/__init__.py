@@ -1,4 +1,6 @@
-from ...内核.工具 import 定义工具
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from ...内核.工具 import 工具定义工具
 from ...内核.会话 import 会话标识
 from ..子智能体 import 子智能体错误
 from ..子智能体工具 import 工具子智能体错误,作为工具失败
@@ -6,6 +8,9 @@ from ..子智能体 import 标记相邻智能体发消息工具
 from . import (
     列举智能体,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行
 
 __all__=['子智能体控制工具插件']
 
@@ -13,7 +18,7 @@ class 子智能体控制工具插件:
     '登记 `send_message` 工具'
     依赖=['tools','subagents']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -21,10 +26,10 @@ class 子智能体控制工具插件:
     def 初始化(自身):
         上下文=自身.上下文
         #投递确认和真正发送都闭包住当前上下文
-        def 渲染投递(参数,_值):
+        def 渲染投递(参数:dict,_值:object)->list:
             '渲染投递确认文本块。参数为 dict'
             return [{'type':'text','text':'消息已投递给智能体 '+参数['agent_id']}]
-        def 执行投递(参数,执行元数据):
+        def 执行投递(参数:dict,执行元数据:工具执行)->dict:
             '把 message 包成文本块并经相邻投递；返回已接受的 messageId'
             if 执行元数据.智能体 is None:
                 raise 工具子智能体错误(
@@ -46,7 +51,7 @@ class 子智能体控制工具插件:
             return {'messageId':消息标识}
 
         #登记后宿主把 send_message 认成相邻投递
-        上下文.tools.登记(标记相邻智能体发消息工具(定义工具({
+        上下文.tools.登记(标记相邻智能体发消息工具(工具定义工具.定义工具({
             'name':'send_message',
             'description':(
                 '向一个智能体发送消息。正在工作的智能体在下一步收到它；空闲的智能体用它开始新回合。'

@@ -1,7 +1,12 @@
 '连接器账号界面：CLI 应用插件与 mcp 连接器把账号登记到宿主注册表，插件页经本服务跟随'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.cordis import 服务
 from .异常 import 连接器账号错误
 from .展示 import 组装条目,展示账号
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['包名','连接器账号入口插件','连接器账号注册表','连接器账号错误','变化事件']
 
@@ -13,12 +18,12 @@ class 连接器账号注册表(服务):
     '持有已登记账号，并作为插件页的唯一入口。浏览器永远学不到账号怎么连'
     依赖=[]
 
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '以 connectorAccounts 登记服务'
         super().__init__(上下文,'connectorAccounts')
         自身._账号表={}#键 → 已登记记录
         自身._已关闭=False
-        def 登记关闭():
+        def 登记关闭()->可调用:
             '卸下时关掉跟随'
             def 清理():
                 '标记关闭，跟随者据此重读'
@@ -31,7 +36,7 @@ class 连接器账号注册表(服务):
         '一次写入广播一次，跟随者收到后自己重读'
         自身.ctx.广播(变化事件)
 
-    def 登记(自身,登记项):
+    def 登记(自身,登记项:dict)->可调用:
         '把一份账号挂到插件页，返回幂等拆除器。键或包重名时拒绝'
         键=登记项['key']
         包名值=登记项['packageName'] if 'packageName' in 登记项 else None
@@ -58,24 +63,24 @@ class 连接器账号注册表(服务):
             自身.变了()
         return 拆除
 
-    def watch(自身):
+    def watch(自身)->dict:
         '读当前全部账号。插件页每次读都拿到完整一份'
         自身._断言开着()
         for 记录 in 自身._账号表.values():
             记录['refresh']()
         return {'accounts':[记录['entry']() for 记录 in 自身._账号表.values()]}
 
-    def start(自身,条目键,操作):
+    def start(自身,条目键:object,操作:object)->object:
         '开始一次账号页面操作，返回操作标识'
         记录=自身._账号(条目键)
         return 记录['start'](操作)
 
-    def cancel(自身,条目键,操作标识):
+    def cancel(自身,条目键:object,操作标识:object)->object:
         '取消一次在途操作，等它落定'
         记录=自身._账号(条目键)
         return 记录['cancel'](操作标识)
 
-    def _账号(自身,条目键):
+    def _账号(自身,条目键:object)->dict:
         '取已登记记录，否则抛错'
         记录=自身._账号表.get(条目键)
         if 记录 is None:
@@ -92,7 +97,7 @@ class 连接器账号入口插件:
     '挂上账号注册表。页面那一半由客户端负责'
     依赖=[]
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         自身.上下文=上下文
         自身.配置值=配置值
 

@@ -1,30 +1,68 @@
 '浏览器安全的 `@file` 词法，终端与 Web 客户端共享。活动令牌是光标左侧尚未结束的 @ 路径'
+from __future__ import annotations
 import re
+from ...工具.值 import 解析数据类,字段
 
 __all__=['光标处活动令牌','格式化文件提及']
 
+################################ 词法规则 ################################
+#两条正则都只认前面是行首或空白的那一个 @，因此邮箱里的 @ 不会触发补全
 引号令牌=re.compile(r'(?:^|\s)(@"([^"]*))$',re.UNICODE)
 普通令牌=re.compile(r'(?:^|\s)(@([^\s]*))$',re.UNICODE)
+#编辑器词法无法安全表达的双引号与 C0/C1 控制字符，含这些字符的路径不出补全
+不可表示字符=re.compile(r'[\x00-\x1f\x7f-\x9f"]')
+空白字符=re.compile(r'\s')
 
-def 光标处活动令牌(文本行,光标列):
+################################ 光标处的令牌 ################################
+@解析数据类(错误=ValueError)
+class 活动令牌:
+    '''光标左侧尚未结束的 @ 令牌。引号路径的前缀带开引号，接受补全时整段替换。
+
+    前缀是接受补全时要被整段替换的文本，查询是 @ 或 @" 之后的路径片段
+    '''
+    前缀:str=字段(键名='prefix')
+    查询:str=字段(键名='query')
+    引号:bool=字段(键名='quoted')
+
+    @classmethod
+    def 从光标前(类,光标前:str)->活动令牌|None:
+        '在光标左侧文本上认令牌；引号路径先试，两个都不中返回 None'
+        引号匹配=引号令牌.search(光标前)
+        if 引号匹配 is not None:
+            return 类(引号匹配.group(1),引号匹配.group(2),True)
+        普通匹配=普通令牌.search(光标前)
+        if 普通匹配 is None:
+            return None
+        return 类(普通匹配.group(1),普通匹配.group(2),False)
+
+################################ 补全候选 ################################
+@解析数据类(错误=ValueError)
+class 文件引用候选:
+    '一条只含路径的补全候选。目录的提及带尾斜杠，引号保持未闭合以便继续下钻'
+    路径:str=字段(键名='path')
+    种类:str=字段(键名='kind')
+
+    @property
+    def 是目录(自身)->bool:
+        '目录候选保留未闭合引号，文件候选补齐引号'
+        return 自身.种类=='directory'
+
+    def 写成提及(自身,保留引号:bool)->str|None:
+        '空白路径用 @"path"；路径含不可表示字符时交回 None，调用方据此不出这一条'
+        路径=自身.路径+('/' if 自身.是目录 else '')
+        if 不可表示字符.search(路径) is not None:
+            return None
+        if not 保留引号 and 空白字符.search(路径) is None:
+            return '@'+路径
+        if 自身.是目录:
+            return '@"'+路径
+        return '@"'+路径+'"'
+
+################################ 公开入口 ################################
+def 光标处活动令牌(文本行:str,光标列:int)->活动令牌|None:
     '提取光标处的 @path 或 @"path" 令牌；邮箱里的 @ 不算'
-    光标前=文本行[:光标列]
-    引号匹配=引号令牌.search(光标前)
-    if 引号匹配 is not None:
-        return {'prefix':引号匹配.group(1),'query':引号匹配.group(2),'quoted':True}
-    普通匹配=普通令牌.search(光标前)
-    if 普通匹配 is None:
-        return None
-    return {'prefix':普通匹配.group(1),'query':普通匹配.group(2),'quoted':False}
+    return 活动令牌.从光标前(文本行[:光标列])
 
-def 格式化文件提及(候选,保留引号):
-    '空白路径用 @"path"；目录保留未闭合引号以便继续补全'
-    路径=候选['path']+('/' if 候选.get('kind')=='directory' else '')
-    if re.search(r'[\x00-\x1f\x7f-\x9f"]',路径):
-        return None
-    需要引号=保留引号 or bool(re.search(r'\s',路径))
-    if not 需要引号:
-        return '@'+路径
-    if 候选.get('kind')=='directory':
-        return '@"'+路径
-    return '@"'+路径+'"'
+def 格式化文件提及(候选:文件引用候选,保留引号:bool)->str|None:
+    '按同一份规则把候选写成提及文本'
+    return 候选.写成提及(保留引号)

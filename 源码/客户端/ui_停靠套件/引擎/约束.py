@@ -1,4 +1,5 @@
 '交互上限和停靠区位。模型本身不设限，这些是交互层在派发前用的规则'
+from __future__ import annotations
 from ..异常 import 未处理
 from .树 import 停靠窗格标识列表
 
@@ -14,15 +15,15 @@ __all__=[
 停靠边带份额=0.25
 停靠区位表=('center','top','right','bottom','left')
 
-def 停靠窗格数(状态):
+def 停靠窗格数(状态:dict)->int:
     '停靠树里有几块窗格。浮动的不算'
     return len(停靠窗格标识列表(状态))
 
-def 可分割(状态):
+def 可分割(状态:dict)->bool:
     '还能不能再开一块停靠窗格'
     return 停靠窗格数(状态)<最大停靠窗格数
 
-def 区位(横,纵,边带=None):
+def 区位(横:int|float,纵:int|float,边带:int|float|None=None)->str:
     '指针在窗格宽高份额上的停靠区位。靠哪条边最近，且进了边带，否则是 center'
     if 边带 is None:
         边带=停靠边带份额
@@ -41,7 +42,7 @@ def 区位(横,纵,边带=None):
         return 区
     return 'center'
 
-def 区位分割(区):
+def 区位分割(区:str)->dict|None:
     '这个区位会怎么切开窗格。center 不切，只是把标签移进去'
     if 区=='center':
         return None
@@ -55,7 +56,7 @@ def 区位分割(区):
         return {'axis':'column','direction':'after'}
     未处理(区,'layout: dock zone')
 
-def 钳制尺寸(份额表,下限=None):
+def 钳制尺寸(份额表:list,下限:int|float|None=None)->list:
     '把分割份额钳到不低于下限，总和仍为 1'
     if 下限 is None:
         下限=最小窗格份额

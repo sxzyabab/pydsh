@@ -1,4 +1,5 @@
 '匿名一次性凭据兑换。应用 RPC 仍走已认证路径'
+from __future__ import annotations
 import json,re
 from urllib.parse import urlsplit,parse_qs
 from ....宿主.web服务器 import 桥接响应
@@ -12,14 +13,14 @@ __all__=['是二维码登录','处理登录']
     'content-security-policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 }
 
-def 是二维码登录(网址):
+def 是二维码登录(网址:object)->bool:
     '恰好一个 login=qr，且没有 token 查询'
     拆=urlsplit(网址) if isinstance(网址,str) else 网址
     查询=parse_qs(拆.query,keep_blank_values=True)
     模式=查询.get('login') or []
     return len(模式)==1 and 模式[0]=='qr' and 'token' not in 查询
 
-def 处理登录(路由,请求):
+def 处理登录(路由:dict,请求:object)->桥接响应:
     '兑换原始 base64url 凭据，返回应答。成功才发远程浏览器 Cookie'
     if 路由.get('已停'):
         return 桥接响应(None,503,响应头)

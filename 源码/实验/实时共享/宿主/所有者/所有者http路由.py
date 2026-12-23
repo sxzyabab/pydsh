@@ -1,8 +1,10 @@
 '所有者页面还在直接调用的四条同源登录路由'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json
 import urllib.request
 from .所有者授权 import 所有者授权网址,授权失败,来源不符,中继已变,实例已变
-from .所有者凭据文件 import 保存所有者凭据,解码所有者凭据
+from .所有者凭据文件 import 保存所有者凭据,解码所有者凭据,所有者凭据
 from .....工具.时间 import 毫秒转Z结尾文本
 from ..线路json import 构造json响应,是记录,读json正文
 __all__=['登记所有者http路由']
@@ -13,7 +15,7 @@ class 凭据不符:
 class 凭据不可用:
     '凭据写不进本机文件'
 
-def 凭据失败码(失败):
+def 凭据失败码(失败:object)->str:
     '存凭据失败写成 HTTP error。码只在这里出现'
     if isinstance(失败,凭据不符):
         return 'owner-login-mismatch'
@@ -21,28 +23,33 @@ def 凭据失败码(失败):
         return 'owner-credential-unavailable'
     raise KeyError('没有登记凭据失败：'+type(失败).__name__)
 
-def 登录失败码(拒绝):
+def 登录失败码(拒绝:object)->str:
     '来源、地址或实例对不上都是 mismatch。其余过期'
     if isinstance(拒绝,(来源不符,中继已变,实例已变)):
         return 'owner-login-mismatch'
     return 'owner-login-expired'
 
-def 登记所有者http路由(依赖):
+def 登记所有者http路由(依赖:dict):
     '开始、兑换、取消，以及浏览器直接交凭据'
     网页=依赖['webServer']
     隧道=依赖['tunnel']
 
-    def 存凭据(操作,凭据):
+    def 存凭据(操作:dict,凭据:str)->object:
         if not 依赖['ownerOperationCurrent'](操作):
             return 凭据不符()
         中继=操作['relay']
         if 中继 is None:
             return 凭据不符()
         持有=依赖['storedCredential']()
-        先前=持有.get('expiresAt') if 持有 is not None and 持有.get('relay')==中继 else None
-        解出=解码所有者凭据(凭据) or {}
-        提交={'relay':中继,'credential':凭据}
-        提交.update(解出)
+        先前=持有.到期 if 持有 is not None and 持有.中继==中继 else None
+        解出=解码所有者凭据(凭据)
+        提交=所有者凭据(
+            中继,凭据,
+            None if 解出 is None else 解出.get('expiresAt'),
+            None if 解出 is None else 解出.get('displayName'),
+            None if 解出 is None else 解出.get('subjectId'),
+            None if 解出 is None else 解出.get('avatarUrl'),
+        )
         try:
             保存所有者凭据(依赖['ownerCredentialFile'],提交)
         except Exception:
@@ -53,13 +60,13 @@ def 登记所有者http路由(依赖):
         认领=隧道['认领已有分享'](中继,隧道['凭据用于中继'](中继,提交))
         隧道['重新注册离线'](中继,提交)
         之后=依赖['storedCredential']()
-        有效=之后 if 之后 is not None and 之后.get('credential')==提交['credential'] else 提交
+        有效=之后 if 之后 is not None and 之后.凭据==提交.凭据 else 提交
         if not 依赖['disposed']() and 依赖['storedCredential']()==有效:
             隧道['事实'](中继)['claim']=认领
-        续期=先前 is None or (有效.get('expiresAt') is not None and 有效['expiresAt']>先前)
+        续期=先前 is None or (有效.到期 is not None and 有效.到期>先前)
         return {'ok':True,'status':隧道['所有者身份状态'](中继,{'renewed':续期,'claim':认领},有效)}
 
-    def 交凭据(请求):
+    def 交凭据(请求:object)->object:
         操作=依赖['captureOwnerOperation']()
         输入=读json正文(请求)
         if not 是记录(输入) or not isinstance(输入.get('credential'),str) or 输入['credential']=='':
@@ -70,8 +77,8 @@ def 登记所有者http路由(依赖):
         状态=403 if isinstance(存下,凭据不符) else 500
         return 构造json响应({'error':凭据失败码(存下)},状态)
 
-    def 登记(路径,处理):
-        def 取值(请求):
+    def 登记(路径:str,处理:可调用):
+        def 取值(请求:object)->object:
             输入=读json正文(请求)
             if not 是记录(输入):
                 return 构造json响应({'error':'invalid-json'},400)
@@ -80,7 +87,7 @@ def 登记所有者http路由(依赖):
 
     网页.登记获取({'path':'/api/liveshare.ownerCredential','methods':['POST'],'requestBody':'buffered','fetch':交凭据})
 
-    def 开始(请求):
+    def 开始(请求:object)->object:
         来源=请求.headers.get('origin')
         if not isinstance(来源,str) or 来源=='':
             return 构造json响应({'error':'owner-login-unavailable','reason':'origin-required'},400)
@@ -108,7 +115,7 @@ def 登记所有者http路由(依赖):
 
     网页.登记获取({'path':'/api/liveshare.ownerLoginStart','methods':['POST'],'requestBody':'buffered','fetch':开始})
 
-    def 兑换(输入,请求):
+    def 兑换(输入:dict,请求:object)->object:
         #状态或登录码空，或这次操作已经对不上
         状态=输入['state'] if isinstance(输入.get('state'),str) else ''
         登录码=输入['code'] if isinstance(输入.get('code'),str) else ''
@@ -157,7 +164,7 @@ def 登记所有者http路由(依赖):
             return 构造json响应(存下['status'],200)
         return 构造json响应({'error':凭据失败码(存下)},500)
 
-    def 取消(输入,请求):
+    def 取消(输入:dict,请求:object)->object:
         状态=输入['state'] if isinstance(输入.get('state'),str) else ''
         if 状态=='':
             return 构造json响应({'error':'invalid-cancel'},400)

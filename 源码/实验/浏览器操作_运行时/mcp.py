@@ -1,11 +1,16 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from functools import partial as 偏函数
 from urllib.parse import urlparse
 import re,threading
 from ...依赖.schemastery import 复合类型字段,常量字段,布尔字段,字符串字段,数字字段
 from ...mcp import mcp客户端
-from ...内核.作用域 import 创建作用域
+from ...内核.作用域 import 作用域
 from .异常 import 浏览器操作运行时错误
-from . import 会话资源
+from .浏览器操作_运行时 import 会话资源,会话资源选项
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['浏览器mcp配置','校验浏览器mcp配置','挂会话mcp']
 
@@ -23,7 +28,7 @@ __all__=['浏览器mcp配置','校验浏览器mcp配置','挂会话mcp']
     },
 )
 
-def 校验浏览器mcp配置(配置):
+def 校验浏览器mcp配置(配置:dict):
     '附着模式须为合法 HTTP(S)/WS(S) URL。配置是 dict'
     if 配置['mode']!='attach':
         return
@@ -35,7 +40,7 @@ def 校验浏览器mcp配置(配置):
     if 解析.scheme not in ('http','https','ws','wss') or re.search(r'\s',端点) is not None or 解析.netloc=='':
         raise 浏览器操作运行时错误('浏览器端点必须是不含空白的合法 HTTP(S) 或 WS(S) 网址')
 
-def 挂会话mcp(上下文,选项):
+def 挂会话mcp(上下文:上下文,选项:dict):
     '等未来智能体创建时接入一台 MCP 客户端。选项是 dict'
     if 'workingDirectory' not in 上下文:
         raise 浏览器操作运行时错误(选项['name']+': browser MCP requires a working-directory provider')
@@ -59,19 +64,19 @@ def 挂会话mcp(上下文,选项):
                 if len(继承)==0:
                     continue
                 if 'mask' not in 状态:
-                    状态['mask']=创建作用域(上下文,智能体)
+                    状态['mask']=作用域.创建(上下文,智能体)
                 状态['mask'].上下文.tools.restrict({'deny':[工具['name'] for 工具 in 继承]})
         finally:
             停止与刷新标志['刷新中']=False
 
-    def 抛出原错误(错误,已拆除值=None):
+    def 抛出原错误(错误:object,已拆除值:object=None):
         '作用域拆除完成后抛出原错误'
         raise 错误
-    def 回滚失败(状态,错误):
+    def 回滚失败(状态:dict,错误:object):
         '拆除作用域后抛出原错误'
         状态['已铸'].原始拆除()
         raise 错误
-    def 执行守卫(智能体,执行,下一):
+    def 执行守卫(智能体:object,执行:object,下一:可调用)->object:
         '工具必须属于本 Session'
         if not 执行.工具名.startswith(工具前缀):
             return 下一()
@@ -80,17 +85,17 @@ def 挂会话mcp(上下文,选项):
                 return 下一()
             raise 浏览器操作运行时错误(选项['name']+': browser tool belongs to another Session')
         return 下一()
-    def 关作用域(智能体,铸成作用域):
+    def 关作用域(智能体:object,铸成作用域:object)->object:
         '摘客户表并拆除作用域'
         if 智能体 in 客户:
             del 客户[智能体]
         return 铸成作用域.原始拆除()
-    def 交出资源(状态,信号,插件值):
+    def 交出资源(状态:dict,信号:object,插件值:object)->dict:
         '交出已经挂上的客户端'
         return {'value':状态['已铸'],'close':偏函数(关作用域,状态['智能体'],状态['已铸'])}
-    def 打开(智能体,信号):
+    def 打开(智能体:object,信号:object)->dict:
         '在智能体作用域挂 MCP 客户端。返回含 value 与 close 的资源 dict；失败时已回滚'
-        铸成作用域=创建作用域(上下文,智能体)
+        铸成作用域=作用域.创建(上下文,智能体)
         状态={'已铸':铸成作用域,'智能体':智能体}
         try:
             铸成作用域.上下文.on('tools/execute',偏函数(执行守卫,智能体))
@@ -104,7 +109,7 @@ def 挂会话mcp(上下文,选项):
             }
             if 选项.get('env') is not None:
                 连接['env']=选项['env']
-            连接['cwd']=工作目录.ensure(智能体,None)
+            连接['cwd']=工作目录.确保目录(智能体)
             if 选项.get('toolCallTimeoutMs') is not None:
                 连接['toolCallTimeoutMs']=选项['toolCallTimeoutMs']
             客户插件=铸成作用域.上下文.启动插件(mcp客户端,连接)
@@ -116,40 +121,36 @@ def 挂会话mcp(上下文,选项):
             回滚失败(状态,错误)
         return 交出资源(状态,信号,插件值)
 
-    def 拆除后清理(撤销,已拆除值=None):
+    def 拆除后清理(撤销:可调用,已拆除值:object=None):
         '全部服务器关闭后清客户表并放回登记'
         客户.clear()
         撤销()
-    def 卸会话(撤销):
+    def 卸会话(撤销:可调用):
         '先关服务器，再清客户表并放回登记'
         停止与刷新标志['停止中']=True
         箱['资源'].拆除()
         拆除后清理(撤销)
-    def 会话寿命():
+    def 会话寿命()->可调用:
         '卸载先关服务器再放登记'
         撤销=上下文.browserUse.登记(选项['name'])
-        箱['资源']=会话资源(上下文,{
-            'label':选项['name'],
-            'exclusive':选项['exclusive'],
-            'open':打开,
-        })
+        箱['资源']=会话资源(上下文,会话资源选项(选项['name'],选项['exclusive'],打开))
         return 偏函数(卸会话,撤销)
     上下文.副作用(会话寿命,选项['name']+'.sessions')
 
-    def 卸激活(智能体,状态):
+    def 卸激活(智能体:object,状态:dict)->object:
         '摘客户并拆掩码'
         if 智能体 in 客户:
             del 客户[智能体]
         掩码=状态.get('mask')
         if 掩码 is not None:
             return 掩码.拆除()
-    def 激活拆除(智能体,状态):
+    def 激活拆除(智能体:object,状态:dict)->可调用:
         '返回激活期拆除器'
         return 偏函数(卸激活,智能体,状态)
-    def 登记客户(智能体,状态,句柄):
+    def 登记客户(智能体:object,状态:dict,句柄:object):
         '资源就绪后记下本智能体的客户状态'
         客户[智能体]=状态
-    def 智能体已创建(载荷):
+    def 智能体已创建(载荷:dict):
         'prepend：忙则挡，否则获取'
         智能体=载荷['agent']
         信号=载荷['signal'] if 'signal' in 载荷 else None
@@ -164,10 +165,10 @@ def 挂会话mcp(上下文,选项):
     上下文.on('agent/created',智能体已创建,{'prepend':True})
     上下文.on('tools/change',刷新阻塞掩码)
 
-    def 队列内执行(执行,下一,_作用域):
+    def 队列内执行(执行:object,下一:可调用,_作用域:object)->object:
         '轮到这条资源队列时直接调用下一环'
         return 下一()
-    def 执行包装(执行,下一):
+    def 执行包装(执行:object,下一:可调用)->object:
         '本前缀或本服务器资源工具走资源队列'
         参数=执行.参数
         本资源=执行.工具名 in 资源工具 and isinstance(参数,dict) and 参数.get('server')==选项['name']
@@ -179,7 +180,7 @@ def 挂会话mcp(上下文,选项):
         return 箱['资源'].运行(智能体,偏函数(队列内执行,执行,下一))
     上下文.on('tools/execute',执行包装)
 
-    def 过滤段(智能体,结果):
+    def 过滤段(智能体:object,结果:dict)->dict:
         '下游组装完成后，按本 Session 可见性过滤本提供方的段'
         if 智能体 is None or (智能体 in 客户 and 客户[智能体]['status']=='ready'):
             return 结果
@@ -187,7 +188,7 @@ def 挂会话mcp(上下文,选项):
         结果拷贝=dict(结果)
         结果拷贝['sections']=提示段列表
         return 结果拷贝
-    def 组装提示(_组装,选项包,下一):
+    def 组装提示(_组装:object,选项包:object,下一:可调用)->dict:
         '非 ready 去掉 mcp: 段'
         智能体=选项包.get('agent') if isinstance(选项包,dict) else None
         结果=下一()

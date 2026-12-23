@@ -1,14 +1,19 @@
 '$.ui.* 与 $.prompt.submit：日志、提示条、窗格、提问与提示投递'
-from ...模型后端.llm import 创建用户消息
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from ...模型后端.llm import 消息工具
+from ...交互.用户提问 import 提问请求
 from .值 import 记录,要求字符串
+if 仅类型检查:
+    from .宿主环境 import 宿主操作环境
 
 __all__=['创建界面操作']
 
-def 创建界面操作(环境):
+def 创建界面操作(环境:宿主操作环境)->dict:
     '界面与提示相关的一组操作。环境是宿主操作环境'
     上下文=环境.上下文
 
-    def 界面日志(输入,操作上下文):
+    def 界面日志(输入:object,操作上下文:dict):
         '$.ui.log 写到宿主日志'
         字段=记录(输入)
         日志行=操作上下文['mod']['name']+'：'+要求字符串(字段.get('text'),'$.ui.log text')
@@ -17,11 +22,11 @@ def 创建界面操作(环境):
         else:
             上下文.日志.信息(日志行)
 
-    def 提示条(输入,操作上下文):
+    def 提示条(输入:object,操作上下文:dict):
         '$.ui.toast 写到宿主日志'
         上下文.日志.信息(操作上下文['mod']['name']+'（提示）：'+要求字符串(记录(输入).get('text'),'$.ui.toast text'))
 
-    def 界面状态(输入,操作上下文):
+    def 界面状态(输入:object,操作上下文:dict):
         '$.ui.status'
         文本=记录(输入).get('text')
         if 文本 is None:
@@ -29,24 +34,24 @@ def 创建界面操作(环境):
         else:
             上下文.日志.信息(操作上下文['mod']['name']+'（状态）：'+要求字符串(文本,'$.ui.status text'))
 
-    def 作废(输入,操作上下文):
+    def 作废(输入:object,操作上下文:dict):
         '$.ui.invalidate'
         环境.重画(操作上下文['binding'].get('agent'))
 
-    def 打开窗格(输入,操作上下文):
+    def 打开窗格(输入:object,操作上下文:dict)->dict:
         '不放窗格。模组可以改画到条带'
         环境.重画(操作上下文['binding'].get('agent'))
         return {'id':要求字符串(记录(输入).get('id'),'$.ui.open id'),'isPlaced':False,'reason':'这个宿主不放窗格；请画在 AbovePrompt'}
 
-    def 关闭窗格(输入,操作上下文):
+    def 关闭窗格(输入:object,操作上下文:dict):
         '$.ui.close'
         环境.重画(操作上下文['binding'].get('agent'))
 
-    def 窗格(输入,操作上下文):
+    def 窗格(输入:object,操作上下文:dict)->list:
         '$.ui.panes'
         return []
 
-    def 询问(输入,操作上下文):
+    def 询问(输入:object,操作上下文:dict)->object:
         '$.ui.ask'
         智能体=环境.要求智能体(操作上下文,'ui.ask')
         提问=环境.获取服务('userQuestions')
@@ -67,7 +72,7 @@ def 创建界面操作(环境):
             题目['options']=选项列表
         if 字段.get('multiSelect') is True:
             题目['multiSelect']=True
-        答案=提问.ask({'questions':[题目],'agent':智能体})
+        答案=提问.提问(提问请求.从原始({'questions':[题目],'agent':智能体}))
         各项=答案.get('answers') if isinstance(答案,dict) else None
         #人关掉就失败；自定义文本优先，空字符串也算
         if not isinstance(各项,(list,tuple)) or len(各项)==0:
@@ -80,7 +85,7 @@ def 创建界面操作(环境):
             选中=[]
         return ', '.join(str(一段) for 一段 in 选中)
 
-    def 提交提示(输入,操作上下文):
+    def 提交提示(输入:object,操作上下文:dict)->dict:
         '$.prompt.submit'
         智能体=环境.要求智能体(操作上下文,'prompt.submit')
         字段=记录(输入)
@@ -89,7 +94,7 @@ def 创建界面操作(环境):
             装框=正文
         else:
             装框='来自模组 "'+操作上下文['mod']['name']+'" 的消息：\n'+正文
-        消息=创建用户消息({'content':[{'type':'text','text':装框}],'source':{'kind':'user'}})
+        消息=消息工具.创建用户消息({'content':[{'type':'text','text':装框}],'source':{'kind':'user'}})
         已提交=环境.选项.get('submitted')
         if 已提交 is not None:
             已提交(消息['id'],操作上下文['mod']['name'])#供 prompt.submit 认来源

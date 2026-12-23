@@ -1,4 +1,5 @@
 '当前版本行。版本号来自部署给出的客户端版本'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import div,span
 from ..ui_基础界面组件 import 组件
@@ -14,7 +15,7 @@ class 当前版本行规格:
     版本:str|None
 
 
-def 读当前版本行规格():
+def 读当前版本行规格()->当前版本行规格:
     '部署没给版本时不显示'
     return 当前版本行规格(版本=客户端版本())
 
@@ -23,7 +24,7 @@ class 当前版本行(组件):
     '当前版本。没有版本号就不显示'
     __样式表__=所有样式
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '版本缺席时留空，有值则写成一行'
         版本=读当前版本行规格().版本
         if 版本 is None:

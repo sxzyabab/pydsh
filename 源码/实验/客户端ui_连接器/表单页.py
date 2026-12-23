@@ -1,6 +1,9 @@
 '''一台 MCP 服务器的表单：远程的 URL 与认证，或本地命令、参数、环境变量。
 
 草稿留在实例上，宿主值只在打开时读一次；保存成功后由数据层广播，页签自己收起表单。'''
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import replace as 替换
 
 from pywebbridge.元素 import button,div,h3,input,li,option,select,span,text,textarea,ul
@@ -9,11 +12,13 @@ from ...客户端.ui_基础界面组件 import 组件,基础界面错误
 from .控制 import 连接器变了
 from .表单 import 空草稿,读草稿,问题表,校验草稿
 from .样式_连接器 import 样式模块,所有样式
+if 仅类型检查:
+    from .表单 import 服务器草稿
 
 __all__=['服务器表单']
 
 
-def _字段(标题,控件):
+def _字段(标题:str,控件:object)->object:
     '一颗字段：标题加控件'
     return div({'class':'字段','data-dsh-css':样式模块},
         span({'class':'字段名','data-dsh-css':样式模块},标题),控件)
@@ -25,7 +30,7 @@ class 服务器表单(组件):
     必需份额=('控制器','名称','关闭')
     __监听事件__=(连接器变了,)#宿主值换代就重画
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '按份额里的服务器读出初始草稿。名称是空串就是新服务器'
         super().__init__(属性)
         名称=属性['名称']
@@ -36,14 +41,14 @@ class 服务器表单(组件):
             return
         自身.草稿=自身.从表读(自身.原名)
 
-    def 从表读(自身,名称):
+    def 从表读(自身,名称:str)->服务器草稿:
         '从当前服务器表读这一台的草稿'
         for 项 in 自身.属性['控制器'].读快照()['服务器']:
             if 项.名称==名称:
                 return 读草稿(名称,项.配置)
         raise 基础界面错误('这台服务器已经不在服务器表里')
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '标题、字段、问题行与底栏'
         新=自身.原名 is None
         草稿=自身.草稿
@@ -119,36 +124,36 @@ class 服务器表单(组件):
         子.append(div({'class':'底栏','data-dsh-css':样式模块},*底))
         return div({'class':'节','data-dsh-css':样式模块,'data-服务器表单':''},*子)
 
-    def 多行(自身,值,键):
+    def 多行(自身,值:str,键:str)->object:
         '多行输入。文本走子节点，三行起步'
         return textarea({
             'class':'输入 多行','data-dsh-css':样式模块,'rows':'3',
             '输入中时':自身.改文本(键),
         },text(值))
 
-    def 改文本(自身,键):
+    def 改文本(自身,键:str)->可调用:
         '一颗输入框的输入回调'
-        def 输入中(事件):
+        def 输入中(事件:object):
             '把这一轮的文本并进草稿'
             自身.草稿=替换(自身.草稿,**{键:事件.target.value})
             自身.问题=()
             自身.刷新()
         return 输入中
 
-    def 改选择(自身,键):
+    def 改选择(自身,键:str)->可调用:
         '一颗下拉的变更回调'
-        def 已变更(事件):
+        def 已变更(事件:object):
             '换这一项并重画'
             自身.草稿=替换(自身.草稿,**{键:事件.target.value})
             自身.问题=()
             自身.刷新()
         return 已变更
 
-    def 点关闭(自身,_事件=None):
+    def 点关闭(自身,_事件:object=None):
         '丢掉草稿回列表'
         自身.属性['关闭']()
 
-    def 点保存(自身,_事件=None):
+    def 点保存(自身,_事件:object=None):
         '校验后交给数据层写。写入失败时数据层已把原因广播出来'
         控制=自身.属性['控制器']
         他人=[项.名称 for 项 in 控制.读快照()['服务器'] if 项.名称!=自身.原名]
@@ -163,7 +168,7 @@ class 服务器表单(组件):
         if 控制.保存(自身.草稿,自身.原名) is True:
             自身.属性['关闭']()
 
-    def 点删除(自身,_事件=None):
+    def 点删除(自身,_事件:object=None):
         '删掉这一台并回列表'
         if 自身.属性['控制器'].删除(自身.原名) is True:
             自身.属性['关闭']()

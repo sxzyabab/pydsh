@@ -1,5 +1,10 @@
 '计算机操作的 MCP 标准输入前端：向外部客户端提供接口说明、cua_run_code 与 cua_reset'
-import os,threading
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from os import makedirs as 递归创建目录
+from os.path import isabs as 是绝对路径
+from threading import Event as 事件,Lock as 锁,Thread as 线程
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.schemastery import 字符串字段,枚举字段,复合类型字段,未传参,数据校验错误
 from ...启动.命令行 import 命令,解析命令行,标准输入结束退出,内部流
 from . import (
@@ -7,19 +12,16 @@ from . import (
     同意,
     投影,
     服务器,
+    计算机操作_mcp,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['计算机操作_mcp插件','配置']
 
-是绝对路径=os.path.isabs
-递归创建目录=os.makedirs
-线程=threading.Thread
-事件=threading.Event
-锁=threading.Lock
-
 class 协议配置(复合类型字段):
     '同意模式和工作区。校验之后按字段默认值补齐缺席的键'
-    def 校验数据(自身,数据=未传参):
+    def 校验数据(自身,数据:object=未传参)->dict:
         'workspace 没有默认值，缺了就拒绝。consent 缺席时用字段上的 elicit'
         super().校验数据(数据)
         结构=自身.字段表[0].字典结构
@@ -38,7 +40,7 @@ class 协议配置(复合类型字段):
     'workspace':字符串字段(),
 })
 
-def 准备工作区(工作区):
+def 准备工作区(工作区:str):
     '工作区必须是绝对路径，没有就创建。失败信息里不写路径'
     if not 是绝对路径(工作区):
         raise 异常.计算机操作协议错误(
@@ -64,7 +66,7 @@ class 计算机操作_mcp插件:
     ]
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -105,7 +107,7 @@ class 计算机操作_mcp插件:
         启动完=事件()
         服务器盒={}
 
-        def 寿命():
+        def 寿命()->可调用:
             '就绪之后准备目录并提供协议。副作用拆除时停服务器'
             def 就绪后():
                 '就绪回调马上返回。创建智能体和读标准输入放到后台'

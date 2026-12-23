@@ -1,8 +1,9 @@
 '从差异的一侧读浏览器选区，不把对面那一栏带进来'
+from __future__ import annotations
 __all__=['判断代码侧','读取代码选区']
 
 
-def 查找代码元素(节点):
+def 查找代码元素(节点:object)->object|None:
     '往上找到带 data-review-code 的元素'
     当前=节点
     while 当前 is not None:
@@ -15,7 +16,7 @@ def 查找代码元素(节点):
     return None
 
 
-def 判断代码侧(根节点,节点):
+def 判断代码侧(根节点:object,节点:object)->str|None:
     '选区从哪一侧开始。单栏的上下文算新侧'
     代码=查找代码元素(节点)
     if 代码 is None or not 根节点.contains(代码):
@@ -26,7 +27,7 @@ def 判断代码侧(根节点,节点):
     return 'R'
 
 
-def 读取代码选区(根节点,代码侧):
+def 读取代码选区(根节点:object,代码侧:str)->dict|None:
     '只读这一侧的代码片段。跨文件或折叠的选区则 None'
     选区=根节点.ownerDocument.getSelection()
     if 选区 is None or 选区.isCollapsed or 选区.rangeCount==0:

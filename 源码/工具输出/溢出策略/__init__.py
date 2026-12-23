@@ -1,14 +1,22 @@
 '按 token 预算留下工具内容的头尾。文本可以切开，图像整块保留，全文可以再取回来'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import json
 from ...依赖.schemastery import 数字字段
-from ...基础设施.通用工具 import 是否非负安全整数
-from ...模型后端.token计数器 import 计价内容
-from ...模型后端.llm import 创建用户消息,解析图片附件访问
+from ...基础设施.通用工具 import 是否整值数
+from ...模型后端.token计数器 import 计价工具
+from ...模型后端.llm import 消息工具,附件引用工具
 from . import 持留,须知,异常
 from .持留 import 持留内容,持留结果
 from .须知 import 格式化溢出须知,含溢出须知
 from .异常 import 溢出策略错误
 from ..溢出 import 保存请求,溢出来源
+from ...工具.输出保留 import 省略量
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行
+    from ...内核.作用域 import 作用域载体
 
 __all__=[
     '配置模式','溢出策略插件',
@@ -29,13 +37,21 @@ def 获取提供方和模型(执行:object)->tuple:
     if 智能体 is None:
         return None,None
     头=智能体.session.请求头()
-    路由=头.get('config') if isinstance(头,dict) else None
-    提供方=None if 路由 is None else 路由.get('provider')
-    模型=None if 路由 is None else 路由.get('model')
-    if 提供方 is None:
-        提供方=智能体.options.get('provider')
-    if 模型 is None:
-        模型=智能体.options.get('model')
+    路由=None
+    if type(头) is dict and 'config' in 头:
+        路由=头['config']
+    提供方=None
+    模型=None
+    if type(路由) is dict:
+        if 'provider' in 路由:
+            提供方=路由['provider']
+        if 'model' in 路由:
+            模型=路由['model']
+    选项=智能体.options
+    if 提供方 is None and type(选项) is dict and 'provider' in 选项:
+        提供方=选项['provider']
+    if 模型 is None and type(选项) is dict and 'model' in 选项:
+        模型=选项['model']
     return 提供方,模型
 
 class 溢出策略插件:
@@ -44,7 +60,7 @@ class 溢出策略插件:
     可选依赖=['llm','attachments','fs','spillStore']#缺哪个就少哪种能力，启动照常
     Config=配置模式
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -55,11 +71,11 @@ class 溢出策略插件:
         if 'maxInlineTokens' not in 配置值:
             return
         上限值=配置值['maxInlineTokens']
-        if not 是否非负安全整数(上限值):
+        if not 是否整值数(上限值) or 上限值<0:
             raise 溢出策略错误(f'溢出策略: maxInlineTokens 必须是非负整数（得到 {上限值}）')
         最大令牌=int(上限值)
 
-        def 定价(执行:object,图像表:list):
+        def 定价(执行:object,图像表:list)->可调用:
             '给每张请求图和它的说明文字算 token。返回给单个块计价的函数'
             成本表={}
             if len(图像表)>0:
@@ -74,11 +90,11 @@ class 溢出策略插件:
                 if len(价格表)!=len(图像表):
                     raise 溢出策略错误('图像 token 计价返回的张数不一致')
                 for 图像,价格 in zip(图像表,价格表):
-                    成本表[id(图像)]=价格['visualTokens']+计价内容([{'type':'text','text':价格['text']}])
+                    成本表[id(图像)]=价格['visualTokens']+计价工具.内容([{'type':'text','text':价格['text']}])
             def 计价一块(内容块:dict)->int:
                 if 内容块['type']=='image':
                     return 成本表[id(内容块)]
-                return 计价内容([内容块])
+                return 计价工具.内容([内容块])
             return 计价一块
 
         def 全文(内容:list)->str:
@@ -92,7 +108,7 @@ class 溢出策略插件:
                 文件系统=上下文.获取服务('fs',False)
                 访问=None
                 if 附件 is not None and 文件系统 is not None:
-                    访问=解析图片附件访问(附件,文件系统.宿主路径转进程路径,内容块['attachment'])
+                    访问=附件引用工具.解析图片附件访问(附件,文件系统.宿主路径转进程路径,内容块['attachment'])
                 if 访问 is None:
                     编号=内容块['attachment']['attachmentId']
                     raise 溢出策略错误(f'图像 {编号} 没有可读的附件路径')
@@ -132,14 +148,14 @@ class 溢出策略插件:
 
                 #扣掉须知和空隙后再留头尾，相邻文本块合并
                 总字节=sum(len(内容块['text'].encode('utf-8')) for 内容块 in 内容 if 内容块['type']=='text')
-                def 须知(字节数:int,计数:int)->dict:
-                    return {'type':'text','text':格式化溢出须知({'kind':'exact','count':字节数},引用,计数)}
-                最坏=须知(总字节,len(图像表))
+                def 拼须知(字节数:int,计数:int)->dict:
+                    return {'type':'text','text':格式化溢出须知(省略量('exact',字节数),引用,计数)}
+                最坏=拼须知(总字节,len(图像表))
                 预留=计价(空隙)+计价({'type':'text','text':'\n\n'+最坏['text']})
                 if 计价(最坏)>最大令牌:
                     raise 溢出策略错误(f'{工具名} 的溢出须知超过了内联 token 上限')
                 持留产物=持留内容(内容,max(0,最大令牌-预留),计价)
-                页脚=须知(持留产物.省略字节,持留产物.省略图像)
+                页脚=拼须知(持留产物.省略字节,持留产物.省略图像)
                 if len(持留产物.开头)+len(持留产物.结尾)==0:
                     结果=[页脚]
                 else:
@@ -157,7 +173,7 @@ class 溢出策略插件:
                 上下文.日志.警告(f'溢出策略: {错误}；保留内联内容')
                 return None
 
-        def 约束工具结果(派发对象,执行,结果,下一步):
+        def 约束工具结果(派发对象:作用域载体,执行:工具执行,结果:dict,下一步:可调用)->dict:
             '先让后面的策略决定，再约束已经接受的内容'
             决策=下一步()
             if 决策['kind']!='accept' or 'value' in 决策 or 执行.工具名=='read':
@@ -171,7 +187,7 @@ class 溢出策略插件:
                 return 决策
             附加=list(决策['additionalContexts']) if 'additionalContexts' in 决策 else []
             if 执行.父令牌 is not None and not 结果.get('isError') and 有图像 and not any(内容块['type']=='image' for 内容块 in 约束后内容):
-                附加.append(创建用户消息({'content':约束后内容,'source':{'kind':'ptc-mode'}}))
+                附加.append(消息工具.创建用户消息({'content':约束后内容,'source':{'kind':'ptc-mode'}}))
             接受={'kind':'accept','content':约束后内容}
             if 附加:
                 接受['additionalContexts']=附加
@@ -179,7 +195,7 @@ class 溢出策略插件:
 
         上下文.监听('tools/post-execute',约束工具结果,{'前置':True})
 
-        def 约束派发日志(派发对象,派发,下一步):
+        def 约束派发日志(派发对象:作用域载体,派发:dict,下一步:可调用)->list:
             '约束 PTC 派发日志的副本'
             内容=下一步()
             return 约束(派发['exec'],内容,派发['name'],派发['subCallId'],'dispatch') or 内容

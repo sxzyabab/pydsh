@@ -1,8 +1,12 @@
 '会话存储门面：把生命周期一侧与界面适配一侧合成同一个服务'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from ....依赖.cordis import 服务
 from ..异常 import 会话错误
 from .生命周期 import 会话存储内核
 from .界面适配 import 会话存储界面
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 __all__=['会话存储']
 
@@ -15,18 +19,18 @@ class 会话存储(会话存储内核,会话存储界面,服务):
     有意不在这里实现持久化——插件订 session/event，并在 session/flush 时落盘
     '''
 
-    def __init__(自身,ctx):
+    def __init__(自身,ctx:上下文):
         '构造存储'
         super().__init__(ctx,'sessions')
         自身._初始化内核()
         自身._初始化界面()
 
     @property
-    def 消息投影列表(自身):
+    def 消息投影列表(自身)->list:
         '脱离回放用的借用定义；贡献存活到登记纤程卸载'
         return 自身.投影列表
 
-    def 登记消息投影(自身,投影):
+    def 登记消息投影(自身,投影:dict)->object:
         '为在线创建、恢复与分叉登记一条事件解释器。卸下后用过它的会话拒绝继续派生'
         for 投影项 in 自身.投影列表:
             if 投影项['type']==投影['type']:

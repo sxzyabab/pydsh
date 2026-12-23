@@ -1,8 +1,10 @@
 'JSON 后端的崩溃耐久发布：同目录临时文件 fsync 后改名，POSIX 再同步父目录'
+from __future__ import annotations
 import os,secrets
+from ...基础设施.通用工具 import 建私有目录
 __all__=['原子写','同步目录']
 
-def 同步目录(路径):
+def 同步目录(路径:str):
     '把目录项改动落到盘上。Windows 打不开目录做 fsync，这一步跳过'
     if os.name=='nt':
         return
@@ -12,10 +14,10 @@ def 同步目录(路径):
     finally:
         os.close(描述符)
 
-def 原子写(路径,数据):
+def 原子写(路径:str,数据:str):
     '用完整新内容替换目标文件。改名成功之后若父目录同步失败，新文件可能已经在盘上'
     父目录=os.path.dirname(路径) or '.'
-    os.makedirs(父目录,mode=0o700,exist_ok=True)
+    建私有目录(父目录)
     临时=os.path.join(父目录,'.'+secrets.token_hex(16)+'.tmp')
     标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY
     if os.name=='nt':

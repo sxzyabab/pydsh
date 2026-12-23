@@ -1,27 +1,29 @@
 '一个终端所有者的窗口保持与保守空闲回收'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from threading import Event as 事件
 import threading
 from time import perf_counter as 性能计数
 from ...工具.超时 import 定时器延迟上限毫秒
-from ...工具.线程调度 import 排期
+from ...工具.线程调度 import 线程调度器
 from .异常 import 终端不可用
 
 __all__=['终端保持']
 
 
-def 现在毫秒():
+def 现在毫秒()->float:
     '单调时钟的毫秒数，对齐 performance.now'
     return 性能计数()*1000#秒换毫秒
 
 
-def 等到结果(结果):
+def 等到结果(结果:object)->object:
     '调用方已经直接拿到结果'
     return 结果
 
 
 class 终端保持:
     '恰好一个所有者编排保持、观察和可重试的进程清理'
-    def __init__(自身,策略,检查,终止,失败时):
+    def __init__(自身,策略:dict,检查:可调用,终止:可调用,失败时:可调用):
         '记下时序、观察、终止和失败去向，并立刻排一次检查'
         自身._策略=策略
         自身._检查=检查
@@ -108,7 +110,7 @@ class 终端保持:
         if 取消 is not None:
             取消()
 
-    def _调度(自身,延迟):
+    def _调度(自身,延迟:int|float):
         '到点后观察空闲，或在关闭中重试清理'
         #已拆、已有表、有人持有，或超时为 0，都不排
         if 自身._已拆除 or 自身._定时器 is not None:
@@ -142,7 +144,7 @@ class 终端保持:
             自身._观察()
 
         自身._定时器=记号
-        取消=排期(等待毫秒,到点)
+        取消=线程调度器.排期(等待毫秒,到点)
         #排期回来时记号已换，说明中途取消了
         if 自身._定时器 is 记号:
             自身._取消=取消

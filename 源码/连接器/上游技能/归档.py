@@ -1,20 +1,25 @@
 '从 GitHub 提交归档下载并校验上游技能文件'
+from __future__ import annotations
 import hashlib,io,os,tarfile,urllib.request
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 
 __all__=['下载技能集','写入文件']
+if 仅类型检查:
+    from . import 上游技能集
 
 文件类型={'0','1','2'}#tar typeflag 0/1/2
 
-def 下载技能集(集合,地址表,超时毫秒,警告=None):
+def 下载技能集(集合:上游技能集,地址表:object,超时毫秒:int,警告:可调用|None=None)->dict:
     """按前缀顺序下载 tar.gz，校验 sha256 与体积。
     集合含 owner、repository、commit、sha256、maxBytes、selection(directory/license/exclude)"""
     #repository 写成 owner/repo
-    目录=集合['directory']
-    许可=集合['license']
-    排除=set(集合.get('exclude') or [])
-    期望=集合['sha256'].lower()
-    上限=集合['bytes']
-    路径='/'.join([集合['repository'],'tar.gz',集合['commit']])
+    目录=集合.目录
+    许可=集合.许可
+    排除=set(集合.排除)
+    期望=集合.摘要.lower()
+    上限=集合.字节数
+    路径='/'.join([集合.仓库,'tar.gz',集合.提交])
     末错=None
     #任一前缀下载、摘要、拆包成功即返回
     for 前缀 in 地址表:
@@ -42,7 +47,7 @@ def 下载技能集(集合,地址表,超时毫秒,警告=None):
             continue
     raise RuntimeError('upstream-skills：无法下载技能集') from 末错
 
-def 读归档(数据,目录,许可,排除,上限):
+def 读归档(数据:bytes,目录:str,许可:str,排除:object,上限:int)->dict:
     '解开 gzip tar，留下 selection 指定的文件'
     #拒绝逃出顶层的路径，只收许可文件和目录内普通文件
     文件={}
@@ -79,7 +84,7 @@ def 读归档(数据,目录,许可,排除,上限):
         raise RuntimeError('归档缺少许可证文件 '+许可)
     return 文件
 
-def 写入文件(文件表,目标目录):
+def 写入文件(文件表:dict,目标目录:str):
     '把路径→字节写进目标目录'
     for 路径,内容 in 文件表.items():
         完整=os.path.join(目标目录,*路径.split('/'))

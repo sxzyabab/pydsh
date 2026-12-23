@@ -1,14 +1,20 @@
 '会话拥有的用户终端，权限与执行环境的系统用户相同。拥有者是一个会话上的终端账；分配是创建失败后仍占名额的残留'
+from __future__ import annotations
 import re
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from queue import Queue as 队列
 from threading import Event as 事件
 from ...依赖.工具 import 聚合错误
 from ...依赖.cordis import 服务
 from .配置模式 import 配置模式#部署限额与可选壳剖面
 from .命令解释器 import 发现命令解释器,解析命令解释器
-from .浏览器终端 import 浏览器终端,是安全整数
+from .浏览器终端 import 浏览器终端
 from .保持 import 终端保持
 from .异常 import 终端上限错误,终端不可用
+from ...子进程.子进程 import 终端启动规格,进程环境
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['终端控制器插件','终端附着']#视图在界面包
 
@@ -17,7 +23,7 @@ __all__=['终端控制器插件','终端附着']#视图在界面包
 
 class 终端附着:
     '本进程的一次终端输入通道。命令进队列，帧由 帧() 交出'
-    def __init__(自身,终端,配置值):
+    def __init__(自身,终端:浏览器终端,配置值:dict):
         '记下终端与限额，序号从零起'
         自身._终端=终端
         自身._配置值=配置值
@@ -36,12 +42,12 @@ class 终端附着:
         '先交屏幕基线，再跟输出与状态帧'
         yield from 自身._终端.附着(自身._命令流(),自身._配置值,None)
 
-    def 写入(自身,数据):
+    def 写入(自身,数据:str):
         '排队一段键盘输入'
         自身._序号+=1#序号先加，队列里的序号就是这一条
         自身._队列.put({'type':'write','data':数据,'sequence':自身._序号})
 
-    def 改尺寸(自身,列数,行数):
+    def 改尺寸(自身,列数:int,行数:int):
         '排队一次尺寸变更'
         自身._序号+=1
         自身._队列.put({'type':'resize','cols':列数,'rows':行数,'sequence':自身._序号})
@@ -56,13 +62,13 @@ class 终端控制器插件(服务):
     依赖=['subprocess','sandboxPolicy','workingDirectory']
     Config=配置模式()#框架槽
 
-    def __init__(自身,上下文,配置值):
+    def __init__(自身,上下文:上下文,配置值:dict|None):
         '挂上进程拆除。配置已经过校验'
         super().__init__(上下文,'terminalController')
         自身.配置值=配置值
         自身.拥有者={}
 
-        def 拆除效果():
+        def 拆除效果()->可调用:
             '拆掉全部会话拥有者'
 
             def 清理():
@@ -80,7 +86,7 @@ class 终端控制器插件(服务):
 
         上下文.副作用(拆除效果,'terminal-controller.processes')
 
-    def 读环境(自身,agent,signal):
+    def 读环境(自身,agent:object,signal:object)->dict:
         '读取会话当前目录和终端限额。不访问文件系统，也不查壳'
         执行=自身._获取执行环境(agent)
         工作目录=执行['workingDirectory']
@@ -93,12 +99,12 @@ class 终端控制器插件(服务):
             'scrollback':自身.配置值['scrollback'],
         }
 
-    def 列出壳(自身,agent,signal):
+    def 列出壳(自身,agent:object,signal:object)->list:
         '在会话的执行环境里发现已安装的壳。配置或系统默认在前'
         执行=自身._获取执行环境(agent)
         return 发现命令解释器(执行['subprocess'],自身.配置值['shell'],自身.配置值['shellCandidates'],None)
 
-    def 列出终端(自身,sessionId):
+    def 列出终端(自身,sessionId:str)->list:
         '列出保留的终端。不解析、也不激活智能体'
         拥有=自身.拥有者.get(sessionId)
         if 拥有 is None:
@@ -110,7 +116,7 @@ class 终端控制器插件(服务):
             结果.append(分配['info'])
         return 结果
 
-    def 创建终端(自身,agent,request,signal):
+    def 创建终端(自身,agent:object,request:dict,signal:object)->dict:
         '按调用方给出的身份分配一次用户壳。已提交的终端在断线后仍在'
         标识=request['id']
         if 身份形态.match(标识) is None:
@@ -154,7 +160,7 @@ class 终端控制器插件(服务):
                 '成功终止后摘掉这一条'
                 拥有['terminals'].pop(标识,None)
 
-            def 失败时(错误):
+            def 失败时(错误:object):
                 '后台清理失败只记日志'
                 自身.ctx.日志.错误('浏览器终端清理失败',错误)
 
@@ -169,7 +175,7 @@ class 终端控制器插件(服务):
             完成.set()
             拥有['pending'].pop(标识,None)
 
-    def 保持终端(自身,sessionId,id,signal):
+    def 保持终端(自身,sessionId:str,id:str,signal:object):
         '为窗口保持已有终端。不激活智能体，也不拿输入控制'
         拥有=自身.拥有者.get(sessionId)#可以是未激活的已保存布局
         终端=None if 拥有 is None else 拥有['terminals'].get(id)
@@ -178,17 +184,17 @@ class 终端控制器插件(服务):
             raise 终端不可用('终端正在关闭或不可用')
         yield from 终端.保持进程()#交出 retained 后这一路结束
 
-    def 附着终端(自身,agent,id):
+    def 附着终端(自身,agent:object,id:str)->终端附着:
         '本进程的一次输入通道。输出由 帧() 交，输入走队列'
         return 终端附着(自身._获取终端(agent,id),自身.配置值)
 
-    def 改标题(自身,agent,id,title):
+    def 改标题(自身,agent:object,id:str,title:str):
         '改显示名，不改壳'
         if len(title.strip())==0 or len(title)>120:
             raise RuntimeError('终端标题必须是 1 到 120 个字符')
         自身._获取终端(agent,id).重命名(title.strip())
 
-    def 关闭终端(自身,agent,id):
+    def 关闭终端(自身,agent:object,id:str):
         '关闭身份并杀掉进程范围。重复关闭成功。清理失败则留下以便重试'
         拥有=自身._获取或建立拥有者(agent)
         拥有['closedIds'].add(id)
@@ -206,7 +212,7 @@ class 终端控制器插件(服务):
         分配['cleanup'].关闭()
         拥有['allocations'].pop(id,None)
 
-    def _获取或建立拥有者(自身,agent):
+    def _获取或建立拥有者(自身,agent:object)->dict:
         '没有则创建，并挂上智能体拆除'
         标识=agent.id
         拥有=自身.拥有者.get(标识)
@@ -221,7 +227,7 @@ class 终端控制器插件(服务):
         }
         自身.拥有者[标识]=拥有
 
-        def 拆除效果():
+        def 拆除效果()->可调用:
             '拆这一个拥有者'
 
             def 清理():
@@ -233,7 +239,7 @@ class 终端控制器插件(服务):
         agent.ctx.副作用(拆除效果,'terminal-controller.owner')#智能体拆除时拆终端
         return 拥有
 
-    def _拆除拥有者(自身,标识,拥有):
+    def _拆除拥有者(自身,标识:str,拥有:dict):
         '等进行中的创建，关终端，拆残留。失败则清掉任务以便再试'
         #已经有人在拆就加入那一次
         进行中的拆除=拥有['cleanup']
@@ -273,7 +279,7 @@ class 终端控制器插件(服务):
             raise
         完成.set()#成功时放开等的人
 
-    def _获取终端(自身,agent,id):
+    def _获取终端(自身,agent:object,id:str)->浏览器终端:
         '获取已提交的终端。不存在或已关闭则拒绝'
         拥有=自身.拥有者.get(agent.id)
         终端=None if 拥有 is None else 拥有['terminals'].get(id)
@@ -282,18 +288,18 @@ class 终端控制器插件(服务):
         自身._要求开着(拥有,id)
         return 终端
 
-    def _要求开着(自身,拥有,标识):
+    def _要求开着(自身,拥有:dict,标识:str):
         '这个身份已经关闭则拒绝'
         if 标识 in 拥有['closedIds']:
             raise 终端不可用('此会话中该终端已关闭')
 
-    def _校验尺寸(自身,列数,行数):
-        '列和行必须是限额内的安全整数'
-        if (not 是安全整数(列数) or 列数<2 or 列数>自身.配置值['maxCols']
-                or not 是安全整数(行数) or 行数<1 or 行数>自身.配置值['maxRows']):
+    def _校验尺寸(自身,列数:object,行数:object):
+        '列和行必须是限额内的正整数'
+        if (isinstance(列数,bool) or not isinstance(列数,int) or 列数<2 or 列数>自身.配置值['maxCols']
+                or isinstance(行数,bool) or not isinstance(行数,int) or 行数<1 or 行数>自身.配置值['maxRows']):
             raise RuntimeError('终端尺寸超过配置上限')
 
-    def _获取执行环境(自身,agent):
+    def _获取执行环境(自身,agent:object)->dict:
         '智能体上下文选择执行提供方，不注入消费服务'
         子进程=agent.ctx.获取服务('subprocess')
         沙箱政策=agent.ctx.获取服务('sandboxPolicy')
@@ -304,10 +310,10 @@ class 终端控制器插件(服务):
             raise RuntimeError('会话执行环境需要工作目录提供方')
         return {'subprocess':子进程,'sandboxPolicy':沙箱政策,'workingDirectory':工作目录}
 
-    def _生成(自身,agent,拥有,request,signal):
+    def _生成(自身,agent:object,拥有:dict,request:dict,signal:object)->浏览器终端:
         '拉起终端。提交前失败则用保持清理，并可能留下占名额的分配'
         执行=自身._获取执行环境(agent)
-        目录=执行['workingDirectory'].ensure(agent,None)#目录必须还在，不能只用记录值
+        目录=执行['workingDirectory'].确保目录(agent)#目录必须还在，不能只用记录值
 
         #没指定路径就用配置或环境默认。指定了必须再对一次发现结果
         if 'shellPath' not in request:
@@ -322,17 +328,16 @@ class 终端控制器插件(服务):
             raise RuntimeError('所选 shell 在此执行环境中不可用')
 
         #signal 空着，取消不进这个进程
-        句柄=执行['subprocess'].启动终端({
-            'argv':[壳['path'],*壳['args']],
-            'cwd':目录,
-            'cols':request['cols'],
-            'rows':request['rows'],
-            'terminalType':'xterm-256color',
-            'env':{'DSH_SESSION_ID':agent.id},
-            'shellActivity':True,
-            'graceMs':自身.配置值['disposeGraceMs'],
-            'signal':None,
-        })
+        句柄=执行['subprocess'].启动终端(终端启动规格(
+            tuple([壳['path'],*壳['args']]),
+            目录,
+            request['rows'],
+            request['cols'],
+            'xterm-256color',
+            自身.配置值['disposeGraceMs'],
+            进程环境((('DSH_SESSION_ID',agent.id),)),
+            True,
+        ))
         信息={
             'id':request['id'],
             'shell':壳,
@@ -351,10 +356,10 @@ class 终端控制器插件(服务):
             def 终止():
                 '关上身份、等进程自己结束并摘掉分配'
                 拥有['closedIds'].add(request['id'])
-                句柄.done.wait()
+                句柄.完成.wait()
                 拥有['allocations'].pop(request['id'],None)
 
-            def 失败时(清理错误):
+            def 失败时(清理错误:object):
                 '自动清理失败只记日志'
                 自身.ctx.日志.错误('浏览器终端分配清理失败',清理错误)
 

@@ -1,3 +1,4 @@
+from __future__ import annotations
 import re
 
 __all__=['亮度']
@@ -5,7 +6,7 @@ __all__=['亮度']
 通道模式=re.compile(r'[0-9.]+')
 
 
-def 亮度(颜色):
+def 亮度(颜色:str)->float:
     'sRGB 相对亮度。0.04045 以下走线性段，以上走伽马段'
     if 颜色.startswith('#'):
         通道=[int(颜色[1:3],16),int(颜色[3:5],16),int(颜色[5:7],16)]

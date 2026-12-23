@@ -1,8 +1,13 @@
 '模型列表编辑器的渲染块：目录行与候选对话框'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import button,div,input,label,li,p,section,span,ul
+if 仅类型检查:
+    from .模型列表编辑器组件 import 模型列表编辑
+    from .模型设置规格 import 模型列表规格
 from ..ui_基础界面组件 import 图标
 from .模型表行 import 模型行
-from .模型设置规格 import 容量提示,文本自
 from .编辑器页脚 import 样式模块
 
 __all__=['模型列表','候选对话框','候选空态','候选清单']
@@ -11,7 +16,7 @@ __all__=['模型列表','候选对话框','候选空态','候选清单']
 class 模型列表(section):
     '目录头、每一行、添加钮与失败说明'
 
-    def __init__(自身,状态,规格):
+    def __init__(自身,状态:模型列表编辑,规格:模型列表规格):
         状态.读目录(规格)
         题子=[span({'class':'modelCatalogTitle','data-dsh-css':样式模块},
             '模型目录')]
@@ -52,8 +57,8 @@ class 模型列表(section):
         子=[div({'class':'modelListHead','data-dsh-css':样式模块},*头子)]
         行节点=[]
         序号=0
-        for 模型 in 规格.模型列表:
-            行节点.append(模型行(计算行属性(状态,规格,模型,序号)))
+        for 行 in 规格.模型列表.行列:
+            行节点.append(模型行(状态.计算行属性(规格,行,序号)))
             序号=序号+1
         if len(行节点)==0:
             子.append(p({'class':'modelEmpty','data-dsh-css':样式模块},
@@ -84,47 +89,10 @@ class 模型列表(section):
         },*子)
 
 
-def 计算行属性(状态,规格,模型,序号):
-    '一行的份额。目录里的输入类型是这一行的继承值'
-    目录模型=状态.目录模型(规格)
-    输入默认=状态.输入默认表(目录模型)
-    标识=文本自(模型,'id')
-    回退=None
-    if 标识 in 输入默认:
-        回退=输入默认[标识]
-    if 回退 is None:
-        回退=规格.默认输入
-    return {
-        'model':模型,
-        'position':序号+1,
-        'inputField':'input',
-        'inputFallback':回退,
-        'inputLoading':规格.目录提供方 != None and 目录模型 is None,
-        'reasoningLevels':规格.推理档位,
-        'expanded':序号 in 状态.已展开,
-        'disabled':规格.禁用,
-        'contextWindow':{
-            'value':状态.容量文本(序号,模型,'contextWindow'),
-            'placeholder':容量提示['contextWindow'],
-            'onChange':状态.计算改容量回调(序号,'contextWindow'),
-        },
-        'maxTokens':{
-            'value':状态.容量文本(序号,模型,'maxTokens'),
-            'placeholder':容量提示['maxTokens'],
-            'onChange':状态.计算改容量回调(序号,'maxTokens'),
-        },
-        'onFieldChange':状态.计算改字段回调(序号),
-        'onInputChange':状态.计算改输入回调(序号),
-        'onReasoningChange':状态.计算改推理回调(序号),
-        'onToggle':状态.计算切换回调(序号),
-        'onRemove':状态.计算移除回调(序号),
-    }
-
-
 class 候选对话框(div):
     '候选对话框整棵。勾选与查询都在这一块里，随卡片一起换'
 
-    def __init__(自身,状态):
+    def __init__(自身,状态:模型列表编辑):
         可见=状态.可见候选()
         #主体两种形状：没有匹配给一句话，否则逐项列复选框
         体子=[候选工具条(状态,可见,状态.全选着(可见))]
@@ -134,8 +102,8 @@ class 候选对话框(div):
             体子.append(候选清单(状态,可见))
         体=div({'class':'body','data-dsh-css':'modal'},*体子)
         脚=div({'class':'footer','data-dsh-css':'modal'},
-            候选钮('取消',False,状态.关候选),
-            候选钮('添加所选',False,状态.采纳候选))
+            候选按钮('取消',False,状态.关候选),
+            候选按钮('添加所选',False,状态.采纳候选))
         头子=[div({'class':'title','data-dsh-css':'modal'},
             '选择要添加的模型')]
         头子.append(button({
@@ -168,7 +136,7 @@ class 候选对话框(div):
 class 候选工具条(div):
     '搜索框与全选钮'
 
-    def __init__(自身,状态,可见,全选):
+    def __init__(自身,状态:模型列表编辑,可见:tuple,全选:bool):
         搜属性={
             'class':'input candidateSearch',
             'data-dsh-css':样式模块,
@@ -180,13 +148,14 @@ class 候选工具条(div):
         }
         super().__init__({'class':'candidateToolbar','data-dsh-css':样式模块},
             input(搜属性),
-            候选钮('取消全选' if 全选 is True else '全选',len(可见)==0,
+            候选按钮('取消全选' if 全选 is True else '全选',len(可见)==0,
                 状态.切可见,附加类=''),
         )
 
 
 class 候选空态(p):
     '没有匹配时给一句话'
+
     def __init__(自身):
         super().__init__(
             {'class':'candidateEmpty','data-dsh-css':样式模块,
@@ -197,7 +166,8 @@ class 候选空态(p):
 
 class 候选清单(ul):
     '逐项列复选框'
-    def __init__(自身,状态,可见):
+
+    def __init__(自身,状态:模型列表编辑,可见:tuple):
         行节点=[]
         for 项 in 可见:
             标识=项['id'] if 'id' in 项 else None
@@ -208,7 +178,7 @@ class 候选清单(ul):
                 {'class':'candidate','data-dsh-css':样式模块},
                 label(
                     {'class':'candidateLabel','data-dsh-css':样式模块},
-                    input(计算勾属性(状态,标识)),
+                    input(状态.计算勾属性(标识)),
                     span(
                         {'class':'candidateId','data-dsh-css':样式模块,
                          'title':题文},
@@ -220,10 +190,10 @@ class 候选清单(ul):
             *行节点)
 
 
-class 候选钮(button):
+class 候选按钮(button):
     '候选框里的一颗次级按钮'
 
-    def __init__(自身,文本,禁用,按下,附加类=None):
+    def __init__(自身,文本:str,禁用:bool,按下:可调用,附加类:str|None=None):
         属性={
             'type':'button',
             'class':'secondaryButton',
@@ -235,11 +205,3 @@ class 候选钮(button):
         if 禁用 is True:
             属性['disabled']=True
         super().__init__(属性,文本)
-
-
-def 计算勾属性(状态,标识):
-    '一颗候选复选框。只有选中时才写 checked'
-    属性={'type':'checkbox','已变更时':状态.计算勾选回调(标识)}
-    if 标识 in 状态.已选:
-        属性['checked']=True
-    return 属性

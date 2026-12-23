@@ -1,4 +1,7 @@
 '浏览器里的用户提问：作曲卡片、迟到回复，以及转发来的提问瀑布'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import threading
 from dataclasses import dataclass as 数据类,field as 字段
 from . import (
@@ -20,6 +23,8 @@ from .问题回复视图 import 问题回复视图#气泡
 from .提问卡片 import 提问流,所有样式#逐题卡片与样式
 from .提问卡片 import 提问撰写器#作曲入口
 from .提问共用 import 解析推荐标签#推荐标记
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '异常','约定','问题回复','问题回复视图','提问卡片','提问共用','提问撰写器',
@@ -29,7 +34,7 @@ __all__=[
 ]
 
 
-def 排队回复(收件):
+def 排队回复(收件:object)->set:
     '收件箱里还没被接纳的提问回复，按调用标识收成集合'
     排队=set()
     if 收件 is None:
@@ -52,24 +57,24 @@ def 排队回复(收件):
 
 class 提问卡片表:
     '按卡片键保存已发布的提问。隐藏的卡片不在待处理表里，仍由这里决定何时结束'
-    def __init__(自身,上下文,发布):
+    def __init__(自身,上下文:上下文,发布:可调用):
         '记下上下文与待处理交互的发布函数'
         自身.上下文=上下文#卡片广播用
         自身.发布=发布#发布到会话
         自身._表={}#键到卡片
 
-    def 按调用(自身,会话标识,调用标识):
+    def 按调用(自身,会话标识:object,调用标识:object)->dict|None:
         '按会话和工具调用找卡片。没有就是没有'
         键=待答提问.键于(会话标识,调用标识)
         if 键 in 自身._表:
             return 自身._表[键]
         return None
 
-    def 全部(自身):
+    def 全部(自身)->list:
         '当前所有卡片'
         return list(自身._表.values())
 
-    def 会话键(自身,会话标识):
+    def 会话键(自身,会话标识:object)->list:
         '这一会话还登记着的草稿键'
         结果=[]
         for 卡片 in 自身.全部():
@@ -77,18 +82,18 @@ class 提问卡片表:
                 结果.append(卡片['待答'].key)
         return 结果
 
-    def 确保(自身,会话标识,问题,调用标识):
+    def 确保(自身,会话标识:object,问题:object,调用标识:object)->dict:
         '有调用标识就复用。没有则每次新建'
         if 调用标识 is not None:
             已有=自身.按调用(会话标识,调用标识)
             if 已有 is not None:
                 return 已有
-        def 同胞():
+        def 同胞()->list:
             '创建之后仍向登记表要这一会话的键'
             return 自身.会话键(会话标识)
         return 自身._创建(待答提问(自身.上下文,会话标识,问题,调用标识,同胞))
 
-    def _创建(自身,待):
+    def _创建(自身,待:待答提问)->dict:
         '发布到作曲座位，并记下这张卡片'
         请求集合=set()#还没结束的转发
         def 委托清理():
@@ -117,14 +122,14 @@ class 提问卡片表:
             if 箱['撤销'] is not None:
                 箱['撤销']()
                 箱['撤销']=None
-        def 跟踪(门闩):
+        def 跟踪(门闩:object)->可调用:
             '转发开始时记下，结束时摘掉'
             请求集合.add(门闩)
             def 结束():
                 '这一次转发已经结束'
                 请求集合.discard(门闩)
             return 结束
-        def 有请求():
+        def 有请求()->bool:
             '还有转发没结束'
             return len(请求集合)>0
         卡片['隐藏']=隐藏
@@ -139,7 +144,7 @@ class 提问卡片表:
         自身._表[待.key]=卡片
         return 卡片
 
-    def 揭示(自身,会话标识,调用标识):
+    def 揭示(自身,会话标识:object,调用标识:object)->bool:
         '把还能回答的那张放回座位'
         卡片=自身.按调用(会话标识,调用标识)
         if 卡片 is None:
@@ -147,11 +152,11 @@ class 提问卡片表:
         卡片['揭示']()
         return True
 
-    def 复核(自身,会话标识,调用标识,记录):
+    def 复核(自身,会话标识:object,调用标识:object,记录:dict)->bool:
         '没有活卡片就按记录做一张只读卡，然后放回座位'
         卡片=自身.按调用(会话标识,调用标识)
         if 卡片 is None:
-            def 同胞():
+            def 同胞()->list:
                 '这张只读卡也参与草稿修剪'
                 return 自身.会话键(会话标识)
             卡片=自身._创建(待答提问(
@@ -174,15 +179,15 @@ class 提问卡片表:
 
 class 回答面板:
     '给工具行调用的两个动作。方法名保持 reveal 和 review'
-    def __init__(自身,卡片):
+    def __init__(自身,卡片:提问卡片表):
         '记下卡片表'
         自身.卡片=卡片
 
-    def reveal(自身,会话标识,调用标识):
+    def reveal(自身,会话标识:object,调用标识:object)->bool:
         '把面板放回输入框'
         return 自身.卡片.揭示(会话标识,调用标识)
 
-    def review(自身,会话标识,调用标识,记录):
+    def review(自身,会话标识:object,调用标识:object,记录:dict)->bool:
         '打开只读记录'
         return 自身.卡片.复核(会话标识,调用标识,记录)
 
@@ -191,7 +196,7 @@ class 用户提问界面插件:
     '登记草稿、提问卡片、作曲链、迟到回复，并接上提问瀑布'
     依赖=['sessions','uiSession','slots','uiConversation']#所需服务
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -210,7 +215,7 @@ class 用户提问界面插件:
                 '空进度表'
                 自身.状态=提问草稿状态()
 
-            def 读快照(自身):
+            def 读快照(自身)->提问草稿状态:
                 '当前进度表'
                 return 自身.状态
 
@@ -218,12 +223,12 @@ class 用户提问界面插件:
                 '一次写入广播一次'
                 上下文.广播('user-questions/changed')
 
-            def 替换(自身,请求键,进度):
+            def 替换(自身,请求键:object,进度:object):
                 '按请求键写下这一条进度'
                 自身.状态.进度表[请求键]=进度
                 自身.变了()
 
-            def 清除(自身,请求键):
+            def 清除(自身,请求键:object):
                 '删掉这一条，其它请求留下'
                 留下={}
                 for 键,值 in 自身.状态.进度表.items():
@@ -232,7 +237,7 @@ class 用户提问界面插件:
                 自身.状态.进度表=留下
                 自身.变了()
 
-            def 修剪(自身,保留):
+            def 修剪(自身,保留:object):
                 '只留下还活着的请求'
                 活=set(保留)
                 留下={}
@@ -243,7 +248,7 @@ class 用户提问界面插件:
                 自身.变了()
 
         提问草稿表={}#会话标识到提问草稿存储
-        def 取提问草稿(会话标识):
+        def 取提问草稿(会话标识:object)->提问草稿存储:
             '按会话取草稿存储。没有就现造'
             已有=提问草稿表.get(会话标识)
             if 已有 is not None:
@@ -251,30 +256,30 @@ class 用户提问界面插件:
             实例=提问草稿存储()
             提问草稿表[会话标识]=实例
             return 实例
-        def 忘提问草稿(会话标识):
+        def 忘提问草稿(会话标识:object):
             '会话结束时丢掉这一份'
             提问草稿表.pop(会话标识,None)
 
-        def 撰写注入(会话标识,*位置参数):
+        def 撰写注入(会话标识:object,*位置参数:object)->dict:
             '这一会话的提问进度'
             实例=提问草稿存储() if 会话标识 is None else 取提问草稿(会话标识)
             return {
                 '存储':实例,
             }
 
-        def 会话拆除(派发对象,会话):
+        def 会话拆除(派发对象:object,会话:object):
             '丢掉这一会话的提问进度'
             忘提问草稿(会话.id)
         上下文.监听('session/disposed',会话拆除)
 
-        def 优先级(交互):
+        def 优先级(交互:object)->int:
             '计划审阅比普通提问更靠前'
             if 交互.kind=='plan-review':
                 return 2
             return 1
         登记待处理=上下文.uiSession.登记待处理交互(优先级)
         卡片=提问卡片表(上下文,登记待处理)
-        def 卡片寿命():
+        def 卡片寿命()->可调用:
             '插件卸下时交回每张瀑布'
             def 拆():
                 '释放全部卡片'
@@ -282,12 +287,12 @@ class 用户提问界面插件:
             return 拆
         上下文.副作用(卡片寿命,'ui-user-questions: cards')
 
-        def 面板寿命():
+        def 面板寿命()->object:
             '把打开面板的两个动作交给工具行'
             return 上下文.反射.提供服务('userQuestionPanels',回答面板(卡片))
         上下文.副作用(面板寿命,'ui-user-questions: answer panels')
 
-        def 继续提问():
+        def 继续提问()->可调用:
             '把投影里还能回答的调用做成卡片。收件箱里排队的回复先不显示成可编辑'
             会话服务=上下文.sessions
             停止表={}#会话到退订
@@ -313,7 +318,7 @@ class 用户提问界面插件:
                     收件面=绑定.session.projections.面('inbox')
                     停提问=提问面.订(调和)
                     停收件=收件面.订(调和)
-                    def 停止这一场(停提问=停提问,停收件=停收件):
+                    def 停止这一场(停提问:可调用=停提问,停收件:可调用=停收件):
                         '这一场的两份投影都退订'
                         停提问()
                         停收件()
@@ -338,7 +343,7 @@ class 用户提问界面插件:
                     行=项['行']
                     if 行['state']=='continued':
                         一张=卡片.确保(会话标识,行['questions'],行['callId'])
-                        def 远程作答(答案,会话标识=会话标识,调用标识=行['callId']):
+                        def 远程作答(答案:object,会话标识:object=会话标识,调用标识:object=行['callId']):
                             '本树没有作答方法'
                             raise RuntimeError('本树没有 userQuestions.answer')
                         一张['待答'].接上远程({'作答':远程作答})
@@ -365,14 +370,14 @@ class 用户提问界面插件:
             return 停止
         上下文.副作用(继续提问,'ui-user-questions: continued questions')
 
-        def 选择(属性):
+        def 选择(属性:dict)->待答提问|None:
             '只选中提问卡片'
             待=属性.get('pendingInteraction')
             if type(待) is 待答提问:
                 return 待
             return None
 
-        def 登记撰写():
+        def 登记撰写()->object:
             '等作曲链出现后登记提问入口'
             return 上下文.slots.register({
                 'name':'conversation.composer',
@@ -384,7 +389,7 @@ class 用户提问界面插件:
             },提问撰写器)
         上下文.slots.inject('conversation.composer',登记撰写)
         上下文.uiConversation.events.register(问题回复定义)
-        def 登记回复():
+        def 登记回复()->object:
             '等聊天节点出现后登记回复气泡'
             return 上下文.slots.register({
                 'name':'conversation.chat.node',
@@ -392,7 +397,7 @@ class 用户提问界面插件:
             },问题回复视图)
         上下文.slots.inject('conversation.chat.node',登记回复)
 
-        def 监听(拥有方,请求,下一):
+        def 监听(拥有方:object,请求:dict,下一:可调用)->object:
             '有会话就把这次瀑布接到卡片上，作答、委托或取消后再把结果交回'
             会话标识=上下文.sessions.scopeOf(拥有方)
             if 会话标识 is None:
@@ -412,7 +417,7 @@ class 用户提问界面插件:
             门闩=threading.Event()#有结果了
             锁=threading.Lock()#只收第一个
             已结算=False#通道只结算一次
-            def 结算(种类,答案=None,错误=None):
+            def 结算(种类:str,答案:object=None,错误:object=None)->bool:
                 '结算一次，并让卡片拆掉这条瀑布'
                 nonlocal 已结算
                 with 锁:
@@ -425,10 +430,10 @@ class 用户提问界面插件:
                 一张['待答'].拆下瀑布(通道)
                 门闩.set()
                 return True
-            def 解决(答案):
+            def 解决(答案:object):
                 '用户答完'
                 结算('答案',答案=答案)
-            def 拒绝(种类):
+            def 拒绝(种类:object):
                 '把这次拒绝映成宿主认得的线路错误'
                 结算('错误',错误=提问拒绝(种类))
             def 委托():

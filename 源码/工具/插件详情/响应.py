@@ -1,4 +1,5 @@
 '宿主路由返回详情文档旁图片的 HTTP 响应'
+from __future__ import annotations
 from typing import TypedDict
 
 __all__=[
@@ -20,7 +21,7 @@ class 详情图片数据(TypedDict):
     bytes:bytes
     mediaType:str
 
-def 详情图片响应(结果,缓存控制):
+def 详情图片响应(结果:dict|str|None,缓存控制:str)->dict:
     """图片路由的响应：有图片时带缓存控制；没有图片时 404；失败时用该失败的状态，正文是失败种类。
     每个响应都带 nosniff 和 sandbox 内容安全策略。只有图片带上缓存控制"""
     if isinstance(结果,dict):

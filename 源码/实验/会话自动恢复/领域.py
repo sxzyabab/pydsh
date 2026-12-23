@@ -1,5 +1,10 @@
 '启动恢复的耐久状态，以及判断最近一个回合是否被打断的宿主独占投影。标记还在表示回合已打开或被拆除取消；稳定标志先写成假，过了稳定时长才写回真'
-from ...存储.存储域 import 定义域, 域表
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from ...存储.存储域 import 域声明,域表,全局槽
+if 仅类型检查:
+    from ...内核.会话 import 会话事件
+from ...会话.会话投影 import 投影定义
 
 __all__=[
     '继续文本','未落盘码','校验运行标记','校验运行报告','校验稳定标志','自动恢复域',
@@ -26,14 +31,14 @@ __all__=[
 
 可报告状态=('resumed','failed')
 
-def 校验文本或空(记录,键):
+def 校验文本或空(记录:dict,键:str):
     '键缺席就不管，给出时必须是字符串'
     if 键 not in 记录:
         return
     if not isinstance(记录[键],str):
         raise ValueError(f'已存记录的 {键} 必须是字符串')
 
-def 校验运行标记(值):
+def 校验运行标记(值:object)->dict:
     '读回一条 running 记录。多余键与非法取值都算记录坏了，交给域层处理'
     if not isinstance(值,dict):
         raise ValueError('已存的运行标记必须是对象')
@@ -45,7 +50,7 @@ def 校验运行标记(值):
         raise ValueError('已存运行标记的 awaitingDecision 只能为真')
     return dict(值)
 
-def 校验报告条目(值):
+def 校验报告条目(值:object)->dict:
     '读回一条 runs 记录里的条目'
     if not isinstance(值,dict):
         raise ValueError('已存报告条目必须是对象')
@@ -61,7 +66,7 @@ def 校验报告条目(值):
     校验文本或空(值,'errorCode')
     return dict(值)
 
-def 校验运行报告(值):
+def 校验运行报告(值:object)->dict:
     '读回一条 runs 记录：开始时刻加一串已结束的条目'
     if not isinstance(值,dict):
         raise ValueError('已存运行报告必须是对象')
@@ -73,7 +78,7 @@ def 校验运行报告(值):
         raise ValueError('已存运行报告的 items 必须是列表')
     return {'startedAt':值['startedAt'],'items':[校验报告条目(项) for 项 in 值['items']]}
 
-def 校验稳定标志(值):
+def 校验稳定标志(值:object)->dict:
     '读回全局槽。缺 settled 或它不是布尔都算记录坏了'
     if not isinstance(值,dict) or set(值.keys())!={'settled'}:
         raise ValueError('已存的稳定标志必须只有 settled 一个键')
@@ -82,21 +87,21 @@ def 校验稳定标志(值):
     return {'settled':值['settled']}
 
 #域名与版本对上上游，已存数据必须能按同一份校验读回
-自动恢复域=定义域({
-    'name':'session_auto_resume',
-    'version':1,
-    'global':{'schema':校验稳定标志,'initial':{'settled':True}},
-    'tables':{
-        'running':域表(校验运行标记),
-        'runs':域表(校验运行报告),
-    },
-})
+自动恢复域=域声明(
+    名称='session_auto_resume',
+    版本=1,
+    表声明项=(
+        ('running',域表(校验运行标记)),
+        ('runs',域表(校验运行报告)),
+    ),
+    全局=全局槽(校验稳定标志,{'settled':True}),
+)
 
 #最近一个回合的四种落点。interrupted 覆盖读取方补写的 interrupted 结尾，
 #以及被智能体拆除取消的那一次；ended 覆盖其余原因
 轮次状态表=('none','open','interrupted','ended')
 
-def 校验轮次状态(状态):
+def 校验轮次状态(状态:object)->dict:
     '轮次投影只接受这四档与可空标题'
     if not isinstance(状态,dict):
         raise ValueError('轮次投影状态必须是对象')
@@ -107,22 +112,22 @@ def 校验轮次状态(状态):
         raise ValueError('轮次投影的标题必须是字符串或空')
     return 状态
 
-def 生成轮次初态(会话头,继承事件数):
+def 生成轮次初态(会话头:object,继承事件数:int)->dict:
     '投影初态：还没见过任何回合，也没有标题'
     return {'latestTurn':'none','title':None}
 
-def 应用轮次事件(状态,事件):
+def 应用轮次事件(状态:dict,事件:会话事件)->dict:
     '折叠标题与最近一个回合的落点。无关事件返回同一个对象，注册表据此判免变更'
-    类型=事件['type']
+    类型=事件.类型
     if 类型=='session/title':
-        标题=事件['data']['title']
+        标题=事件.数据['title']
         if 状态['title']==标题:
             return 状态
         return {'latestTurn':状态['latestTurn'],'title':标题}
     if 类型=='turn/start':
         落点='open'
     elif 类型=='turn/end':
-        原因=事件['data']['reason']
+        原因=事件.数据['reason']
         if 原因.get('kind')=='interrupted':
             落点='interrupted'
         elif 原因.get('kind')=='aborted' and 原因.get('reason',{}).get('kind')=='disposed':
@@ -136,15 +141,11 @@ def 应用轮次事件(状态,事件):
     return {'latestTurn':落点,'title':状态['title']}
 
 #仅宿主的投影：标题在标记写入时一并取用，因此不必折整份日志
-轮次投影定义={
-    'key':'sessionAutoResumeTurn',
-    'stateVersion':1,
-    'stateSchema':校验轮次状态,
-    'init':生成轮次初态,
-    'apply':应用轮次事件,
-}
+轮次投影定义=投影定义(
+    'sessionAutoResumeTurn',1,校验轮次状态,生成轮次初态,应用轮次事件,
+)
 
-def 是否被打断(状态):
+def 是否被打断(状态:dict|None)->bool:
     '最近一个回合从未结束、以 interrupted 结束，或被智能体拆除取消时为真'
     if 状态 is None:
         return False

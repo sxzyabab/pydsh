@@ -1,6 +1,7 @@
 '串起欢迎、额度、用途、过程和确认，以及共享的充值页'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,footer,section,span
+from pywebbridge.元素 import button,div,footer,section,span,元素
 from ..ui_基础界面组件 import 按钮
 from ..ui_基础界面组件 import 组件
 from .上手引导余额 import 有上手引导额度
@@ -45,14 +46,14 @@ class 桌面上手引导(组件):
     __样式表__=所有样式
     __监听事件__=(引导变了,账号变了)#父级刷新不带着子级走，步骤变化靠这两条自己醒
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '退出、确认框与充值占用都留在实例上'
         super().__init__(属性)
         自身.放开充值=None
         自身.对话框=None
         自身.本轮=None
 
-    def 进度(自身,属性):
+    def 进度(自身,属性:dict)->dict:
         '当前状态里的进度'
         状态=属性.get('state')
         if isinstance(状态,dict) and isinstance(状态.get('progress'),dict):
@@ -69,7 +70,7 @@ class 桌面上手引导(组件):
             自身.放开充值=None
             return
 
-        def 结束(_原因=None):
+        def 结束(_原因:object=None):
             '这次充值不再占有页面'
             自身.放开充值=None
 
@@ -86,13 +87,13 @@ class 桌面上手引导(组件):
             自身.去('purpose')
         自身.刷新()
 
-    def 去(自身,步):
+    def 去(自身,步:str):
         '写入下一步'
         更新=自身.属性.get('update')
         if 更新 is not None:
             更新({'step':步})
 
-    def 读本轮(自身):
+    def 读本轮(自身)->引导步本轮:
         '算这一轮显示哪一步、要不要确认框'
         属性=自身.属性
         状态=属性.get('state') if isinstance(属性.get('state'),dict) else {}
@@ -111,7 +112,7 @@ class 桌面上手引导(组件):
             进度=进度,
         )
 
-    def 步材料(自身,步,本轮):
+    def 步材料(自身,步:str,本轮:引导步本轮)->dict:
         '这一步要的回调与数据'
         #欢迎去额度。额度可以充值或稍后。办公直接结束，其余去过程
         属性=自身.属性
@@ -142,7 +143,7 @@ class 桌面上手引导(组件):
             份额['onLater']=稍后
             return 份额
         if 步=='purpose':
-            def 选择(值):
+            def 选择(值:object):
                 '写入用途'
                 更新=属性.get('update')
                 if 更新 is not None:
@@ -161,7 +162,7 @@ class 桌面上手引导(组件):
             份额['onContinue']=继续
             return 份额
 
-        def 选择(值):
+        def 选择(值:object):
             '写入过程'
             更新=属性.get('update')
             if 更新 is not None:
@@ -177,15 +178,15 @@ class 桌面上手引导(组件):
         份额['onComplete']=完成步
         return 份额
 
-    def 步坑名(自身,本轮):
+    def 步坑名(自身,本轮:引导步本轮)->str:
         '当前步子组件的标识。步组件自己听 引导变了，标识不必带内容签名'
         return '步:'+str(本轮.当前步)
 
-    def 确认坑名(自身,本轮):
+    def 确认坑名(自身,本轮:引导步本轮)->str:
         '确认框子组件的标识。种类来自父级本地状态，标识必须带上它'
         return '确认:'+str(自身.对话框)
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '当前步与可选的确认框'
         本轮=自身.读本轮()
         自身.本轮=本轮
@@ -197,7 +198,7 @@ class 桌面上手引导(组件):
             声明.append((自身.确认坑名(本轮),上手引导确认,自身.确认属性(本轮)))
         return tuple(声明)
 
-    def 确认属性(自身,本轮):
+    def 确认属性(自身,本轮:引导步本轮)->dict:
         '确认框这一轮的份额'
 
         def 知道():
@@ -215,7 +216,7 @@ class 桌面上手引导(组件):
             '跳过并关框'
             完成=自身.属性.get('complete')
 
-            def 已完(_值=None):
+            def 已完(_值:object=None):
                 '写完再关'
                 自身.对话框=None
                 自身.刷新()
@@ -246,7 +247,7 @@ class 桌面上手引导(组件):
             'onSkip':跳过完成,
         }
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '整页遮罩。载入中只有一句，其余是当前步与可选的确认框'
         本轮=自身.本轮
         if 本轮 is None:
@@ -280,7 +281,7 @@ class 桌面上手引导(组件):
                 根子.append(确认坑)
         return span({'style':'display:contents'},*根子)
 
-    def 计算状态与动作(自身,本轮):
+    def 计算状态与动作(自身,本轮:引导步本轮)->元素:
         '写失败的提示条与上一步、跳过'
         属性=自身.属性
         块=[]
@@ -298,7 +299,7 @@ class 桌面上手引导(组件):
         if 本轮.显示步=='welcome':
             return div({'style':'display:contents'},*块)
 
-        def 返回(_事件=None):
+        def 返回(_事件:object=None):
             '回到上一步'
             if 本轮.显示步=='credit':
                 自身.去('welcome')
@@ -307,7 +308,7 @@ class 桌面上手引导(组件):
             else:
                 自身.去('purpose')
 
-        def 跳过(_事件=None):
+        def 跳过(_事件:object=None):
             '额度页和后面的跳过分开确认'
             自身.对话框='credit-skip' if 本轮.显示步=='credit' else 'skip'
             自身.刷新()

@@ -1,6 +1,8 @@
 '外观偏好：标题和浅色、深色、跟随系统三个方块'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,div
-from ..ui_基础界面组件 import 图标浅色16,图标深色16,图标跟随系统16
+from ..ui_基础界面组件 import 具名图标
 from ..ui_基础界面组件 import 组件
 from .样式_外观行 import 样式模块,所有样式
 
@@ -9,9 +11,9 @@ __all__=['外观行','所有样式','外观偏好变了']
 外观偏好变了='ui-theme/appearance-changed'#由 装配.外观存储 同步后广播
 
 立方=(
-    ('light','浅色',图标浅色16),
-    ('dark','深色',图标深色16),
-    ('system','跟随系统',图标跟随系统16),
+    ('light','浅色',具名图标.浅色16),
+    ('dark','深色',具名图标.深色16),
+    ('system','跟随系统',具名图标.跟随系统16),
 )
 
 
@@ -21,7 +23,7 @@ class 外观行(组件):
     必需份额=('外观','setTheme')
     __监听事件__=(外观偏好变了,)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '标题与三颗方块'
         偏好=自身.属性['外观'].读快照().偏好#持久偏好，不看已经解析的活动主题
         钮列表=[]
@@ -39,9 +41,9 @@ class 外观行(组件):
             div({'class':'cubeRow','data-dsh-css':样式模块},*钮列表),
         )
 
-    def 绑外观项(自身,标识):
+    def 绑外观项(自身,标识:str)->可调用:
         '每一颗方块配一个只认自己偏好的回调'
-        def 点击_外观项(_事件=None):
+        def 点击_外观项(_事件:object=None):
             '写入该偏好'
             自身.属性['setTheme'](标识)
         return 点击_外观项

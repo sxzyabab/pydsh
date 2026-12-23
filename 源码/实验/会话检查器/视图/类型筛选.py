@@ -1,8 +1,10 @@
 '已确认的类型筛选会留下匹配嵌套行所需的祖先'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 
 class 检查器类型筛选:
     '大小写不敏感的包含匹配。查询两侧的星号与不写星号相同'
-    def __init__(自身,查询):
+    def __init__(自身,查询:str):
         '去掉两端空白和两端星号。中间的星号保留，大小写也保留'
         文本=查询.strip()
         while 文本.startswith('*'):
@@ -13,11 +15,11 @@ class 检查器类型筛选:
         自身.小写查询=自身.查询.lower()
 
     @property
-    def 生效(自身):
+    def 生效(自身)->bool:
         '空查询或只有星号时不限制表格'
         return 自身.小写查询!=''
 
-    def 匹配(自身,类型):
+    def 匹配(自身,类型:object)->bool:
         '未生效时任何类型都算匹配。类型还没有时不算'
         if not 自身.生效:
             return True
@@ -25,7 +27,7 @@ class 检查器类型筛选:
             return False
         return 自身.小写查询 in 类型.lower()
 
-    def 套用(自身,行列表,类型于):
+    def 套用(自身,行列表:list,类型于:可调用)->dict:
         '留下匹配行和它们的祖先。匹配到的后代即使父块原来合着也先打开'
         #没有限制时，原顺序全部算匹配
         if not 自身.生效:
@@ -68,7 +70,7 @@ class 检查器类型筛选:
             结果.append(纯行)
         return {'rows':结果,'matches':匹配键}
 
-    def 建议(自身,行列表,类型于):
+    def 建议(自身,行列表:list,类型于:可调用)->list:
         '从全部已加载行取不重复的匹配类型，不看已经滤掉的子集'
         类型集=set()
         for 记录行 in 行列表:

@@ -1,4 +1,5 @@
 '分叉孩子每次工具调用单独判定。上限没装上、串了会话、或不在允许名单里都拒绝'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from .分叉策略 import 分叉决定
 __all__=['上限请求','分叉工具决定']
@@ -10,7 +11,7 @@ class 上限请求:
     会话号:str
     工具名:str
 
-def 分叉工具决定(上限,请求):
+def 分叉工具决定(上限:object,请求:上限请求)->object:
     '允许，或带稳定码的拒绝'
     if 上限 is None:
         return 分叉决定(False,'fork-ceiling-uninstalled','此宿主没有安装只读执行限制')

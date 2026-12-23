@@ -1,10 +1,13 @@
 '安装规格在交给包管理器之前的形态。规格是一条包地址：注册表包名、绝对路径、仓库地址或压缩包'
+from __future__ import annotations
 import os,re
 from dataclasses import dataclass as 数据类
 from ..异常 import 非法安装规格错误
 
+from ....工具.值 import 解析元类
+
 @数据类(frozen=True)
-class 安装规格:
+class 安装规格(metaclass=解析元类):
     '一条已解析的包地址。缺席的栏不出现在种类里'
     种类:str
     规格:str
@@ -16,6 +19,11 @@ class 安装规格:
     带名称:bool=False
     范围:object=None
     带范围:bool=False
+
+    @classmethod
+    def 从原始(类,原始:str)->安装规格:
+        '把原始文本解析成安装规格'
+        return 解析安装规格(原始)
 
 __all__=['非法安装规格错误','解析安装规格','解析仓库主机','依赖规格']
 
@@ -31,11 +39,11 @@ __all__=['非法安装规格错误','解析安装规格','解析仓库主机','�
 非注册表值=re.compile(r'^(?!(?:npm|jsr|workspace|catalog):)[a-z][a-z0-9+.-]*:|^[^@/:\s]+@[^:/\s]+:',re.IGNORECASE|re.ASCII)
 HTTP用户信息=re.compile(r'^((?:git\+)?https?://)[^/]*@',re.IGNORECASE|re.ASCII)
 
-def 构造非法规格(规格,理由):
+def 构造非法规格(规格:str,理由:str)->非法安装规格错误:
     '构造拒绝'
     return 非法安装规格错误(规格,理由)
 
-def 解析仓库主机(规格):
+def 解析仓库主机(规格:str)->str:
     '仓库规格克隆自的主机：简写主机、安全复制形态或网址主机'
     from urllib.parse import urlparse
     简写=仓库简写捕获.match(规格)
@@ -48,7 +56,7 @@ def 解析仓库主机(规格):
         return 用户主机匹配.group(1).lower()
     return urlparse(re.sub(r'^git\+','',规格,count=1,flags=re.IGNORECASE|re.ASCII)).netloc
 
-def 解析安装规格(原始):
+def 解析安装规格(原始:str)->安装规格:
     '读出规格形态。路径必须绝对：浏览器工作目录对人不成立，相对路径若相对配置档会指进配置档内'
     #空规格直接拒绝；file、link 或绝对路径分成压缩包和目录
     规格=原始.strip()
@@ -84,7 +92,7 @@ def 解析安装规格(原始):
         return 安装规格('registry',规格,名称=名称,带名称=True)
     return 安装规格('registry',规格,名称=名称,带名称=True,范围=范围,带范围=True)
 
-def 依赖规格(名称,记下的规格,配置目录,包名=None):
+def 依赖规格(名称:str,记下的规格:str,配置目录:str,包名:str|None=None)->str:
     '配置清单记下的依赖值收成包管理器 add 接受的规格'
     if 包名 is None:
         包名=名称

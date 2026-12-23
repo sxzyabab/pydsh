@@ -1,15 +1,20 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ..cordis服务端 import 宿主巡检提供方登记
 from .名录 import 事件目录,查询事件目录,查询服务目录
 from .配置 import 查询现场配置
 from .异常 import 巡检错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['宿主巡检提供方']
 
-def 精确输入(字段,说明):
+def 精确输入(字段:str,说明:str)->dict:
     '构造可选精确名字段'
     return {'type':'object','properties':{字段:{'type':'string','description':说明}},'additionalProperties':False}
 
-def 读精确(输入,字段):
+def 读精确(输入:object,字段:str)->str|None:
     '读取精确名字段'
     if not isinstance(输入,dict):
         return None
@@ -35,18 +40,18 @@ def 读精确(输入,字段):
 配置输出={'description':'一页现场条目（含 patch id、Config 状态、total 与 nextOffset），或一条目投影后的 JSON Schema（含共享定义、省略接受与投影限制）。'}
 宿主事件=[事件 for 事件 in 事件目录 if not 事件['name'].startswith('cordis/')]
 
-def 宿主巡检提供方(上下文):
+def 宿主巡检提供方(上下文:上下文)->list:
     '基于生成目录、现场 Config 与按智能体可见的工具构造宿主提供方'
-    def 查服务(输入):
+    def 查服务(输入:object)->dict:
         '按精确键查询服务目录'
         return 查询服务目录(读精确(输入,'service'))
-    def 查事件(输入):
+    def 查事件(输入:object)->dict:
         '按精确名查询宿主事件目录'
         return 查询事件目录(读精确(输入,'event'),宿主事件)
-    def 查配置(输入):
+    def 查配置(输入:object)->dict:
         '查询现场插件 Config'
         return 查询现场配置(上下文,输入)
-    def 查工具(方法,_输入=None,查询上下文=None):
+    def 查工具(方法:str,_输入:object=None,查询上下文:object=None)->dict:
         '返回该智能体当前可调用的工具模式'
         if 方法!='listTools':
             raise 巡检错误('未知 Tool 巡检方法 "'+方法+'"')
@@ -92,13 +97,13 @@ def 宿主巡检提供方(上下文):
         工具登记,
     ]
 
-def 组装登记(标识,说明,方法,查询实现,输入模式=None,输出模式=None):
+def 组装登记(标识:str,说明:str,方法:str,查询实现:可调用,输入模式:dict|None=None,输出模式:dict|None=None)->宿主巡检提供方登记:
     '组装只有一个查询方法的静态目录提供方'
     if 输入模式 is None:
         输入模式=空输入
     if 输出模式 is None:
         输出模式=任意输出
-    def 查询(请求方法,输入=None,查询上下文=None):
+    def 查询(请求方法:str,输入:object=None,查询上下文:object=None)->object:
         '委托给目录查询'
         if 请求方法!=方法:
             raise 巡检错误('未知 '+标识+' 巡检方法 "'+请求方法+'"')

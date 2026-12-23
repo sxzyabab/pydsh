@@ -1,4 +1,6 @@
 'enable_official_plugin 的正文：目录文本、详情、选择和结果'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,div,footer,header,p,span,strong
 from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式表
 from ..ui_基础界面组件 import 组件
@@ -14,11 +16,11 @@ __all__=['插件卡片正文','样式模块','所有样式','目录变了']
 
 class 状态句(p):
     '卡片里的一句状态。失败与查询错误用 alert'
-    def __init__(自身,文本,角色):
+    def __init__(自身,文本:str,角色:str):
         super().__init__({'class':'status','data-dsh-css':样式模块,'role':角色},文本)
 
 
-def 下一编号():
+def 下一编号()->str:
     '描述节点的标识'
     编号['n']=编号['n']+1
     return 'plugin-card-desc-'+str(编号['n'])
@@ -29,7 +31,7 @@ class 插件卡片正文(组件):
     __样式表__=所有样式
     __监听事件__=(目录变了,)
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:object=None,**关键字参数:object):
         '只存份额与查询状态。首查在这里：本实例还没登记事件，写目录广播叫不回自己'
         合并=dict(属性) if isinstance(属性,dict) else {}
         合并.update(关键字参数)
@@ -44,7 +46,7 @@ class 插件卡片正文(组件):
         自身.描述标识=下一编号()
         自身.确保查询()
 
-    def 插件名(自身):
+    def 插件名(自身)->str|None:
         '提案详情里的包名。不合法就是 None'
         提案=自身.属性.get('proposal')
         if not isinstance(提案,dict):
@@ -95,7 +97,7 @@ class 插件卡片正文(组件):
             自身.丢失=False
             自身.查找=描述结果
 
-    def 点击_重试按钮(自身,事件=None):
+    def 点击_重试按钮(自身,事件:object=None):
         '丢掉这一次的查找，再查一次'
         自身.查找=None
         自身.丢失=False
@@ -104,14 +106,14 @@ class 插件卡片正文(组件):
         自身.确保查询()
         自身.刷新()
 
-    def 点击_详情按钮(自身,事件=None):
+    def 点击_详情按钮(自身,事件:object=None):
         '打开详情，不启用'
         插件包名=自身.插件名()
         打开=自身.属性.get('openDetails')
         if 插件包名 is not None and callable(打开):
             打开(插件包名)
 
-    def 执行动词(自身,动词):
+    def 执行动词(自身,动词:str):
         '操作可能已经写上。回复丢失仍可再试'
         自身.待定=动词
         自身.错误=None
@@ -139,16 +141,16 @@ class 插件卡片正文(组件):
         自身.确保查询()
         自身.刷新()
 
-    def 点击_动作按钮(自身,动词):
+    def 点击_动作按钮(自身,动词:str)->可调用:
         '按钮点击入口'
 
-        def 点击_动作项(事件=None):
+        def 点击_动作项(事件:object=None):
             '跑这一动词'
             自身.执行动词(动词)
 
         return 点击_动作项
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '名不合法时只留框架给的那几行。查询回来前用占位行'
         # 名不合法时只留摘要
         属性=自身.属性
@@ -193,7 +195,7 @@ class 插件卡片正文(组件):
             div(体属性,*体子),
         )
 
-    def 计算阶段句(自身,已开启,阶段,数据):
+    def 计算阶段句(自身,已开启:bool,阶段:object,数据:dict)->list:
         '这一轮阶段对应的那一两句'
         if 已开启 and 阶段 is None:
             return [状态句('已在插件页开启，可查看详情了解运行状态','status')]
@@ -215,7 +217,7 @@ class 插件卡片正文(组件):
             return [状态句('启用失败。可重试或在插件页检查。','alert')]
         return []
 
-    def 取当前(自身,插件包名):
+    def 取当前(自身,插件包名:str)->tuple:
         '这一轮的目录文本，以及是否还在等第一次查询'
         目录快照=自身.目录存储.读快照()
         缓存=目录快照.get(插件包名) if isinstance(目录快照,dict) else None
@@ -225,7 +227,7 @@ class 插件卡片正文(组件):
             当前=缓存 if 缓存 is not None else 自身.查找
         return 当前,当前 is None and not 自身.丢失
 
-    def 计算详情(自身,可用,加载中,属性):
+    def 计算详情(自身,可用:dict|None,加载中:bool,属性:dict)->object:
         '标题与描述就是打开详情页的入口。查询回来前描述位留占位条'
         提案=属性.get('proposal') if isinstance(属性.get('proposal'),dict) else {}
         原标题=提案.get('title') if 可用 is None else 可用.get('title')
@@ -253,7 +255,7 @@ class 插件卡片正文(组件):
             },描述子))
         return button(详情属性,*子)
 
-    def 计算动作区(自身,处理中,加载中,查询有问题,可启用,阶段):
+    def 计算动作区(自身,处理中:bool,加载中:bool,查询有问题:bool,可启用:bool,阶段:object)->object:
         '范围说明与重试、暂不需要、启用三颗按钮'
         动作子=[]
         if 查询有问题:

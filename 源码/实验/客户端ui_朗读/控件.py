@@ -2,8 +2,10 @@
 
 控件只交描述，事件写在描述的属性里，不自己碰节点。
 '''
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,i,span
-from ...客户端.ui_基础界面组件 import 画描边,常规描边
+from ...客户端.ui_基础界面组件 import 描边图标工具,常规描边
 from .样式_朗读 import 样式模块
 
 __all__=['描述控件','喇叭画稿','脉动条','波形条','空壳','警告路径']
@@ -21,29 +23,29 @@ __all__=['描述控件','喇叭画稿','脉动条','波形条','空壳','警告�
 ]#上游的警告圈，朗读提示与试听失败共用
 
 
-def 喇叭画稿(边长=16):
+def 喇叭画稿(边长:int=16)->object:
     '空闲态的喇叭。描边随 currentColor，尺寸由调用方给'
-    return 画描边({'size':边长},'0 0 16 16',喇叭路径,16,常规描边)
+    return 描边图标工具.画描边({'size':边长},'0 0 16 16',喇叭路径,16,常规描边)
 
 
-def 脉动条():
+def 脉动条()->object:
     '等待出声：四根脉动条，动画延迟写在样式里'
     return span({'class':'loading','data-dsh-css':样式模块,'aria-hidden':'true'},
         i({}),i({}),i({}),i({}))
 
 
-def 波形条():
+def 波形条()->object:
     '正在出声：五根移动的波形'
     return span({'class':'playing','data-dsh-css':样式模块,'aria-hidden':'true'},
         i({}),i({}),i({}),i({}),i({}))
 
 
-def 空壳():
+def 空壳()->object:
     '没有按钮时也要交一棵描述，交给一个不占布局的壳'
     return span({'style':'display:contents'})
 
 
-def 描述控件(阶段,空闲名,忙碌名,按下,禁用=False):
+def 描述控件(阶段:str|None,空闲名:str,忙碌名:str,按下:可调用,禁用:bool=False)->object:
     '按阶段画出这颗按钮；可访问名就是下一次点击会做的事'
     动作名=空闲名 if 阶段 is None else 忙碌名
     属性={

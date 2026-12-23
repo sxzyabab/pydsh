@@ -1,10 +1,11 @@
+from __future__ import annotations
 import os
 
 __all__=['空工作区标记','捕获工作区快照','捕获期望工作区快照']#仅中文公开名
 
 空工作区标记='.empty'
 
-def 文本内容(字节):
+def 文本内容(字节:bytes)->str|None:
     '往返一致的 UTF-8 才算文本'
     if b'\x00' in 字节:
         return None
@@ -14,12 +15,12 @@ def 文本内容(字节):
         return None
     return 文本 if 文本.encode('utf-8')==字节 else None
 
-def 捕获工作区快照(根,选项=None):
+def 捕获工作区快照(根:str,选项:dict|None=None)->list:
     '捕获一个工作区，不解析链接、不依赖主机路径分隔符'
     if 选项 is None:
         选项={}
     忽略=set(选项.get('ignoredRootEntries') or [])
-    def 访问(目录,段列表):
+    def 访问(目录:str,段列表:list)->list:
         '递归收集条目'
         名称列表=sorted(os.listdir(目录),key=lambda 名:名.encode('utf-8'))#按字节名排序
         捕获=[]
@@ -49,6 +50,6 @@ def 捕获工作区快照(根,选项=None):
         return 捕获
     return 访问(根,[])
 
-def 捕获期望工作区快照(根):
+def 捕获期望工作区快照(根:str)->list:
     '捕获已提交的 workspace.expected/ 树，排除仅 Git 用的空标记'
     return 捕获工作区快照(根,{'ignoredRootEntries':[空工作区标记]})

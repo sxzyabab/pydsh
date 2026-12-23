@@ -1,6 +1,10 @@
-'im_ 系列工具与其提示词段落：im_read、im_history、im_members、im_send、im_reply、im_send_file、'
-'im_read_image 与 im_read_file'
-from ...内核.工具 import 定义工具
+'im_ 系列工具与其提示词段落：im_read、im_history、im_members、im_send、im_reply、im_send_file、im_read_image 与 im_read_file'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from ...内核.工具 import 工具定义工具
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from .协议 import 即时通讯配置
 from .工具模式 import (
     错误模式,消息模式,读结果模式,历史结果模式,成员结果模式,发送结果模式,读图结果模式,读文件结果模式,
 )
@@ -22,7 +26,7 @@ __all__=['登记工具','工具名单','工具段落名','工具段落顺序','�
 class 工具宿主:
     '工具需要的那一份宿主面。全部是本包内的对象，属性名用中文'
 
-    def __init__(自身,发送,读取消息,成员,机器人,会话宿主,历史,输出,媒体):
+    def __init__(自身,发送:object,读取消息:object,成员:object,机器人:object,会话宿主:object,历史:object,输出:object,媒体:object):
         '逐项记下，不做转发包装'
         自身.发送=发送
         自身.读取消息=读取消息
@@ -33,7 +37,7 @@ class 工具宿主:
         自身.输出=输出
         自身.媒体=媒体
 
-def 登记工具(上下文,宿主,配置):
+def 登记工具(上下文:上下文,宿主:工具宿主,配置:即时通讯配置):
     '在有 tools 与 systemPrompt 的上下文上登记全部工具和提示词段落'
     #提示词：上下文有 systemPrompt 时先挂这一段
     上下文.systemPrompt.段落({
@@ -43,11 +47,11 @@ def 登记工具(上下文,宿主,配置):
         'text':提供指引(宿主,配置),
     })
 
-    def 渲染(_参数,结果值):
+    def 渲染(_参数:object,结果值:dict)->list:
         '把结果值渲染成一段有界文本'
         return [{'type':'text','text':限制文本(紧凑json(结果值),配置)}]
 
-    def 渲染图片(_参数,结果值):
+    def 渲染图片(_参数:object,结果值:dict)->list:
         '读图结果：一张图成为图片块，拒绝或跳过仍是文本'
         if 结果值.get('status')=='error' or 结果值.get('image') is None:
             return 渲染(_参数,结果值)
@@ -58,7 +62,7 @@ def 登记工具(上下文,宿主,配置):
         ]
 
     #只读：消息、历史、成员和图片，不看 readOnly
-    上下文.tools.登记(定义工具({
+    上下文.tools.登记(工具定义工具.定义工具({
         'name':'im_read',
         'description':'读一条你可以读的即时通讯消息：发送者、时间、正文、引用与媒体标识。',
         'parameters':{
@@ -71,7 +75,7 @@ def 登记工具(上下文,宿主,配置):
         'execute':执行读取之(宿主),
     }))
 
-    上下文.tools.登记(定义工具({
+    上下文.tools.登记(工具定义工具.定义工具({
         'name':'im_history',
         'description':'读一个你能读的即时通讯聊天的一页消息。before 往旧翻，after 往新翻，两个游标都是聊天内序号。',
         'parameters':{
@@ -85,7 +89,7 @@ def 登记工具(上下文,宿主,配置):
         'execute':执行历史之(宿主,配置),
     }))
 
-    上下文.tools.登记(定义工具({
+    上下文.tools.登记(工具定义工具.定义工具({
         'name':'im_members',
         'description':'列出一个你能读的聊天里的成员，每人带上能点到他的那段 markdown：提及寻址平台用户 id 并显示名字。'
             '用 query 筛选，不要手动翻页。',
@@ -98,7 +102,7 @@ def 登记工具(上下文,宿主,配置):
         'execute':执行成员之(宿主,配置),
     }))
 
-    上下文.tools.登记(定义工具({
+    上下文.tools.登记(工具定义工具.定义工具({
         'name':'im_read_image',
         'description':'读一条媒体标签（如 [图片 #12.1]）指向的图片并看到它。',
         'parameters':{
@@ -110,11 +114,11 @@ def 登记工具(上下文,宿主,配置):
         'execute':执行读图之(宿主),
     }))
 
-    if 配置['tools']['readOnly']:
+    if 配置.工具.只读:
         return
 
     #可写：readOnly 关掉之后才登记发送和回复
-    上下文.tools.登记(定义工具({
+    上下文.tools.登记(工具定义工具.定义工具({
         'name':'im_send',
         'description':'往一个你能写的即时通讯聊天发一条 markdown 消息。返回投递状态：confirmed、failed、'
             'uncertain 或 partial。',
@@ -128,7 +132,7 @@ def 登记工具(上下文,宿主,配置):
         'execute':执行发送之(宿主),
     }))
 
-    上下文.tools.登记(定义工具({
+    上下文.tools.登记(工具定义工具.定义工具({
         'name':'im_reply',
         'description':'往一个你能写的即时通讯聊天回复一条消息；回复线程或话题里的消息就留在那个线程里。',
         'parameters':{
@@ -142,9 +146,9 @@ def 登记工具(上下文,宿主,配置):
     }))
 
     #文件：文件系统那一层就绪后才登记读文件
-    def 登记文件工具(作用域):
+    def 登记文件工具(作用域:上下文):
         '文件工具需要文件系统那一层，只有那一层存在时才登记'
-        作用域.tools.登记(定义工具({
+        作用域.tools.登记(工具定义工具.定义工具({
             'name':'im_read_file',
             'description':'把一条媒体标签（如 [文件 #12.2 report.pdf]）指向的文件保存进你的工作区，'
                 '并交回用文件工具打开的路径。',

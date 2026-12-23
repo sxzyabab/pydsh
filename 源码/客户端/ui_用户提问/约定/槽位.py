@@ -1,8 +1,13 @@
 '一条可作答的提问，以及计划审阅的收窄'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import secrets,time
 from dataclasses import dataclass
-from ....工具.线程调度 import 排期
+from ....工具.线程调度 import 线程调度器
 from ..异常 import 用户提问错误,提问已取消,提问已超时
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 __all__=[
     '计划审阅','提问选项','提问问题','提问答案','卡片快照','倒计时','瀑布通道',
@@ -13,12 +18,12 @@ __all__=[
 下一提问键=0#没带调用标识的卡片序号
 
 
-def 现在():
+def 现在()->int:
     '服务端时钟的毫秒'
     return int(time.time()*1000)
 
 
-def 取无名前缀():
+def 取无名前缀()->str:
     '第一次需要时生成 16 字节，之后一直用这一份'
     global 无名提问前缀
     if 无名提问前缀 is not None:
@@ -27,7 +32,7 @@ def 取无名前缀():
     return 无名提问前缀
 
 
-def 结算撰写(结算,失败句):
+def 结算撰写(结算:可调用,失败句:str):
     '''调用结算。Exception 原样抛出，其余 BaseException 包成失败句再抛。
     包的只是非 Exception 的中止：它们没有可读的文字，宿主会当成崩溃。
     '''
@@ -106,7 +111,7 @@ class 卡片快照:
     状态='open',等待态='counting',倒计时=None,通道='none',已关=True)
 
 
-def 选项份额(选项):
+def 选项份额(选项:提问选项)->dict:
     '把一个选项还原成线协议 dict。说明缺席时不写这个键'
     份额={'label':选项.标签}
     if 选项.说明 is not None:
@@ -125,7 +130,7 @@ class 计划审阅:
     拒绝:提问选项|None=None
     调用标识:str|None=None
 
-    def 作槽份额(自身):
+    def 作槽份额(自身)->dict:
         '交给 conversation.plan-review.actions 的跨包 dict，键与线协议一致'
         份额={
             'id':自身.编号,
@@ -140,7 +145,7 @@ class 计划审阅:
         return 份额
 
 
-def 读选项(值):
+def 读选项(值:object)->提问选项:
     '''一个选项只在这里读一次。
     值不是 dict 时抛 TypeError；label 缺了就是 KeyError。
     description 缺席或为 None 时没有。'''
@@ -149,7 +154,7 @@ def 读选项(值):
     return 提问选项(标签=值['label'],说明=值.get('description'))
 
 
-def 读问题(值):
+def 读问题(值:object)->提问问题:
     '''一道提问只在这里读一次。
     值不是 dict 时抛 TypeError；id 与 question 缺了就是 KeyError。
     options 缺席或为 None 时是空元；header、detail、intent 缺席或为 None 时没有；
@@ -164,7 +169,7 @@ def 读问题(值):
         选项=选项,多选=值.get('multiSelect') is True,意图=值.get('intent'))
 
 
-def 读答案(值):
+def 读答案(值:object)->提问答案:
     '''一条作答记录只在这里读一次。
     值不是 dict 时抛 TypeError；id 与 selected 缺了就是 KeyError。
     selected 里不是字符串的项丢掉；custom 缺席或不是字符串时按空串。'''
@@ -180,7 +185,7 @@ def 读答案(值):
     return 提问答案(编号=值['id'],选择=tuple(选择),自定义=自定义)
 
 
-def 计划审阅于(问题列表):
+def 计划审阅于(问题列表:tuple)->计划审阅|None:
     '''收成一张计划审阅。不符合就返回 None，交给通用提问。
     只认单题、带细节、意图是 dict 且 kind 为 plan-review、非多选，
     且选项不超过两个、至少有一个选项的标签等于 intent.approve。'''
@@ -215,7 +220,7 @@ def 计划审阅于(问题列表):
 
 class 待答提问:
     '一张可作答的卡片。kind、key、sessionId 给会话待处理交互用'
-    def __init__(自身,上下文,会话标识,问题列表,调用标识=None,同胞=None,审阅答案=None):
+    def __init__(自身,上下文:上下文,会话标识:object,问题列表:object,调用标识:object=None,同胞:可调用|None=None,审阅答案:object=None):
         '''记下上下文、会话、问题和调用。没带调用标识就另给一个不会撞上的键。
         问题列表与审阅答案都只在这里读一次。'''
         #问题、调用和呈现先落定
@@ -252,28 +257,28 @@ class 待答提问:
         自身._快照=自身._计算快照()#第一份快照
 
     @staticmethod
-    def 键于(会话标识,调用标识):
+    def 键于(会话标识:object,调用标识:object)->str:
         '工具调用的卡片键。宿主请求和投影用同一串'
         return 'question:'+str(会话标识)+':'+str(调用标识)#渲染键
 
-    def 活键(自身):
+    def 活键(自身)->list:
         '这一会话还要留着的草稿键，包含自己'
         if 自身._同胞 is None:#没有同胞表
             return [自身.key]#只留自己
         return 自身._同胞()#登记表里的键
 
-    def 订(自身,监听):
+    def 订(自身,监听:可调用)->object:
         '快照变了就通知。卡片之间共用一条广播'
-        def 变化(*_忽略):
+        def 变化(*_忽略:object):
             '广播不带载荷，转成无参回调'
             监听()
         return 自身.上下文.监听('user-questions/card-changed',变化)
 
-    def 读快照(自身):
+    def 读快照(自身)->卡片快照:
         '当前稳定快照。没变之前是同一份'
         return 自身._快照#快照
 
-    def _计算快照(自身):
+    def _计算快照(自身)->卡片快照:
         '按现在的通道、等待和关闭状态做一份快照'
         #通道：瀑布优先，继续之后才走远程
         if 自身._瀑布 is not None:#瀑布还在
@@ -333,8 +338,8 @@ class 待答提问:
                 return
             自身._滴答()
             if 自身._截止 is not None and not 自身._已关 and 自身._定时 is None:
-                自身._定时=排期(1000,下一拍)
-        自身._定时=排期(1000,下一拍)#每秒
+                自身._定时=线程调度器.排期(1000,下一拍)
+        自身._定时=线程调度器.排期(1000,下一拍)#每秒
 
     def _滴答(自身):
         '截止时间到了就超时，否则只刷新剩余'
@@ -346,7 +351,7 @@ class 待答提问:
             return
         自身._发布()#刷新剩余
 
-    def 接上瀑布(自身,通道):
+    def 接上瀑布(自身,通道:瀑布通道):
         '接上这一次转发来的瀑布。焦点或编辑会先把倒计时按住'
         自身._瀑布=通道#通道
         自身._计时等待=通道.截止 is not None#是否计时
@@ -360,7 +365,7 @@ class 待答提问:
                 自身._截止=None#先不走
         自身._发布()#通知
 
-    def 拆下瀑布(自身,通道):
+    def 拆下瀑布(自身,通道:瀑布通道):
         '这条瀑布已经结算或取消。卡片还留着'
         if 自身._瀑布 is not 通道:#不是这一条
             return#不动
@@ -369,20 +374,20 @@ class 待答提问:
         自身._截止=None#清掉截止
         自身._发布()#通知
 
-    def 有瀑布(自身):
+    def 有瀑布(自身)->bool:
         '宿主这次请求还接在卡片上'
         return 自身._瀑布 is not None#还在
 
-    def 接上远程(自身,通道):
+    def 接上远程(自身,通道:dict):
         '问题已经继续之后，用远程把答案送回去'
         自身._远程=通道#通道
         自身._发布()#通知
 
-    def 接上座位(自身,座位):
+    def 接上座位(自身,座位:dict):
         '记下这块面板怎么从作曲座位撤下'
         自身._座位=座位#座位
 
-    def 设状态(自身,状态):
+    def 设状态(自身,状态:str):
         '抄投影行的 open 或 continued'
         if 自身._状态==状态:#没变
             return#不动
@@ -399,7 +404,7 @@ class 待答提问:
         自身._截止=None#停表
         自身._发布()#通知
 
-    def 按住焦点(自身,时刻=None):
+    def 按住焦点(自身,时刻:int|None=None):
         '焦点先到时把还没改过的倒计时按住'
         if 自身._按住 or 自身._已动 or 自身._聚焦:#已经按住或改过
             return#不动
@@ -416,7 +421,7 @@ class 待答提问:
         自身._聚焦=True#焦点按住
         自身._发布()#通知
 
-    def 放开焦点(自身,时刻=None):
+    def 放开焦点(自身,时刻:int|None=None):
         '焦点离开后，把按住的剩余重新走起来'
         if not 自身._聚焦:#没按住
             return#不动
@@ -430,7 +435,7 @@ class 待答提问:
         自身._剩余毫秒=None#已放回截止
         自身._发布()#通知
 
-    def 开始编辑(自身,时刻=None):
+    def 开始编辑(自身,时刻:int|None=None):
         '第一次改草稿后不再用前台截止时间'
         if 自身._按住 or 自身._已动:#已经停过或改过
             return#不动
@@ -471,7 +476,7 @@ class 待答提问:
         自身._已关=True#记下
         自身._发布()#通知
 
-    def 作答(自身,答案):
+    def 作答(自身,答案:dict):
         '整批答案走瀑布；已经继续则走远程'
         瀑布=自身._瀑布#当前瀑布
         if 瀑布 is not None:#还在瀑布上

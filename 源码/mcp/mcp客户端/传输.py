@@ -1,4 +1,5 @@
 '传输工厂：按插件已解析配置创建对应的 MCP 传输'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from mcp.client.stdio import StdioServerParameters,stdio_client
 from mcp.client.streamable_http import streamable_http_client
@@ -16,13 +17,13 @@ class 传输:
     网址:object=None
     请求头:object=None
 
-def 合并子环境(额外):
+def 合并子环境(额外:dict)->dict:
     '已擦洗的父进程环境，再叠加上配置里显式给出的环境项'
     环境=擦洗父环境()
     环境.update(额外)
     return 环境
 
-def 创建传输(配置):
+def 创建传输(配置:dict)->传输:
     '从已解析的插件配置创建 MCP 传输（stdio 或 streamable-http）。配置为 dict'
     种类=配置['transport']
     if 种类=='stdio':

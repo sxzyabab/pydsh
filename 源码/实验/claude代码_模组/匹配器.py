@@ -1,4 +1,5 @@
 '事件名图案和字段匹配器。事件名保持 Claude Code 原文'
+from __future__ import annotations
 import re
 __all__=['引擎事件','已知事件','是事件图案','事件命中','匹配器命中','描述匹配器']
 
@@ -39,7 +40,7 @@ __all__=['引擎事件','已知事件','是事件图案','事件命中','匹配�
     'audio.play','audio.speak',
 ])#on 接受的全部事件名
 
-def 是事件图案(图案):
+def 是事件图案(图案:str)->bool:
     '精确事件名、*，或某个已知命名空间的 .*'
     if 图案=='*':
         return True
@@ -54,7 +55,7 @@ def 是事件图案(图案):
         return False
     return 图案 in 已知事件
 
-def 事件命中(图案,事件):
+def 事件命中(图案:str,事件:str)->bool:
     '* 选中除 telemetry. 以外的事件。telemetry 只能按名或 telemetry.* 挂上'
     if 图案==事件:
         return True
@@ -62,7 +63,7 @@ def 事件命中(图案,事件):
         return not 事件.startswith('telemetry.')
     return 图案.endswith('.*') and 事件.startswith(图案[:-1])
 
-def 严格相等(甲,乙):
+def 严格相等(甲:object,乙:object)->bool:
     '对齐 ===：布尔不跟数字混，整数不跟浮点混'
     if isinstance(甲,bool) or isinstance(乙,bool):
         return type(甲) is bool and type(乙) is bool and 甲==乙
@@ -70,7 +71,7 @@ def 严格相等(甲,乙):
         return type(甲) is type(乙) and 甲==乙
     return 甲==乙
 
-def 值命中(期望,实际):
+def 值命中(期望:object,实际:object)->bool:
     '标量按相等，列表按成员，正则按测试。每次从开头测'
     if isinstance(期望,re.Pattern):
         if not isinstance(实际,(str,int,float)) or isinstance(实际,bool):#只测字符串和数字
@@ -83,7 +84,7 @@ def 值命中(期望,实际):
         return False
     return 严格相等(期望,实际)
 
-def 匹配器命中(匹配器,输入):
+def 匹配器命中(匹配器:dict,输入:object)->bool:
     '每个字段都接受事件同名字段时，钩子才跑'
     if not isinstance(输入,dict):
         return False
@@ -93,7 +94,7 @@ def 匹配器命中(匹配器,输入):
             return False
     return True
 
-def 描述正则(表达式):
+def 描述正则(表达式:re.Pattern)->str:
     '打印成 /图案/旗标'
     旗标文本=''
     if 表达式.flags & re.IGNORECASE:#忽略大小写
@@ -104,7 +105,7 @@ def 描述正则(表达式):
         旗标文本+='s'
     return '/'+表达式.pattern+'/'+旗标文本
 
-def 描述匹配器(匹配器):
+def 描述匹配器(匹配器:dict|None)->str:
     '按 claude plugin validate 的样子打印匹配器'
     if 匹配器 is None:
         return ''

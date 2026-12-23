@@ -1,33 +1,38 @@
 '向合并请求讨论与草稿笔记写入'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import json
 from ...代码托管 import 托管失败,托管要登录,托管已变,托管未定,托管被拒,成结果
 from ..读取.差异 import 最新版本
 from ..读取.位置 import 文本位置
 from ..支撑.网址 import 合并请求路径
 from .评审 import 草稿评审标识,笔记标识,讨论标识
+if 仅类型检查:
+    from ..提供方与接口.接口 import gitlab接口
 
 __all__=['提交gitlab评审','写入gitlab评审']
 
 评审状态表={'comment':'reviewed','request-changes':'requested_changes','approve':None}
 
-def 拒绝(失败):
+def 拒绝(失败:托管失败)->dict:
     '写入失败收成评审结果。未认证在这条结果上记成确定拒绝'
     if isinstance(失败,托管要登录):
         失败=托管被拒(失败.消息)
     return 成结果(失败)
 
-def 完成(写出):
+def 完成(写出:dict)->dict:
     return {'ok':True} if 写出['ok'] else 拒绝(写出['failure'])
 
 class 写入器:
     '一次合并请求上的写入'
-    def __init__(自身,接口,引用,文件表,信号=None):
+    def __init__(自身,接口:gitlab接口,引用:dict,文件表:可调用,信号:object=None):
         自身.接口=接口
         自身.引用=引用
         自身.文件表=文件表
         自身.信号=信号
 
-    def 版本(自身,头提交):
+    def 版本(自身,头提交:str)->dict:
         版本=最新版本(自身.接口,自身.引用,头提交,自身.信号)
         if isinstance(版本,托管失败):
             if isinstance(版本,托管已变):
@@ -35,7 +40,7 @@ class 写入器:
             return 成结果(托管被拒(版本.消息))
         return 版本
 
-    def 发送(自身,方法,路径,体=None):
+    def 发送(自身,方法:str,路径:str,体:dict|None=None)->dict:
         参数=['-X',方法,合并请求路径(自身.引用)+路径]
         if 体 is None:
             return 自身.接口.写入(自身.引用['repository']['host'],参数,自身.信号)
@@ -46,7 +51,7 @@ class 写入器:
             json.dumps(体,ensure_ascii=False,separators=(',',':')),
         )
 
-    def 草稿表(自身):
+    def 草稿表(自身)->list|dict:
         读=自身.接口.rest(自身.引用['repository']['host'],合并请求路径(自身.引用)+'/draft_notes',自身.信号)
         if not 读['ok']:
             return 成结果(托管被拒(读['failure'].消息))
@@ -58,7 +63,7 @@ class 写入器:
                 结果.append(项['id'])
         return 结果
 
-    def 位(自身,版本,评论):
+    def 位(自身,版本:dict,评论:dict)->dict:
         文件=自身.文件表(版本['id'])
         if 文件 is None:
             return 成结果(托管被拒('GitLab 没有列出该合并请求的已改文件'))
@@ -76,7 +81,7 @@ class 写入器:
             ))
         return {'position':位置}
 
-    def 批准(自身,头提交):
+    def 批准(自身,头提交:str)->dict|None:
         读=自身.接口.rest(自身.引用['repository']['host'],合并请求路径(自身.引用)+'/approvals',自身.信号)
         if not 读['ok'] or not isinstance(读.get('body'),dict):
             消息=读['failure'].消息 if not 读['ok'] else 'GitLab 对批准读取的响应不符合预期'
@@ -90,14 +95,14 @@ class 写入器:
             return 成结果(托管已变(写出['failure'].消息))
         return 拒绝(写出['failure'])
 
-    def 丢弃(自身,编号表):
+    def 丢弃(自身,编号表:list)->list:
         留下=[]
         for 编号 in 编号表:
             if not 自身.发送('DELETE','/draft_notes/'+str(编号))['ok']:
                 留下.append(编号)
         return 留下
 
-    def 回滚(自身,失败,编号表):
+    def 回滚(自身,失败:dict,编号表:list)->dict:
         留下=自身.丢弃(编号表)
         if len(留下)==0:
             return 失败
@@ -106,7 +111,7 @@ class 写入器:
             +str(自身.引用['number'])+' 上可能还留着 '+str(len(留下))+' 条待发评论，再次提交前请先查看'
         ))
 
-def 发布(写入器,事件,正文):
+def 发布(写入器:写入器,事件:str,正文:str)->dict:
     状态=评审状态表.get(事件)
     体={}
     if 正文.strip():
@@ -115,7 +120,7 @@ def 发布(写入器,事件,正文):
         体['reviewer_state']=状态
     return 写入器.发送('POST','/draft_notes/bulk_publish',体)
 
-def 待发草稿(写入器,评审):
+def 待发草稿(写入器:写入器,评审:object)->list|dict:
     if 评审!=草稿评审标识:
         return 成结果(托管被拒('待发评审 '+评审+' 已不再是当前登录用户的待发评审'))
     草稿=写入器.草稿表()
@@ -125,7 +130,7 @@ def 待发草稿(写入器,评审):
         return 成结果(托管被拒('待发评审 '+评审+' 已不再是当前登录用户的待发评审'))
     return 草稿
 
-def 写入gitlab评审(接口,文件表,引用,写入,信号=None):
+def 写入gitlab评审(接口:gitlab接口,文件表:可调用,引用:dict,写入:dict,信号:object=None)->dict:
     '讨论或草稿上的单次写入'
     #先对上当前差异版本，对不上就停
     器=写入器(接口,引用,文件表,信号)
@@ -190,7 +195,7 @@ def 写入gitlab评审(接口,文件表,引用,写入,信号=None):
         return {'ok':True}
     raise ValueError('forge-gitlab：未知的评审写入种类 '+str(种类))
 
-def 提交gitlab评审(接口,文件表,引用,请求,信号=None):
+def 提交gitlab评审(接口:gitlab接口,文件表:可调用,引用:dict,请求:dict,信号:object=None)->dict:
     '发表一条评论或一次完整评审'
     #单条评论直接开讨论
     器=写入器(接口,引用,文件表,信号)

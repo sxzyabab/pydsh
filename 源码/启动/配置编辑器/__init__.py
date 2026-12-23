@@ -1,19 +1,25 @@
 '配置档补丁编辑。配置档是可安装插件的工作目录；这里只改该目录里活动条目的 config 覆盖'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import os
 from ...依赖.cordis import 服务,纤程状态
-from ...依赖.工具 import 克隆,深入比较
+from ...依赖.工具 import 深入比较
 from ...依赖.include import 读取配置,写出配置
 from ...依赖.loader import 是否表达式节点,表达式键
 from ...启动.app启动 import 组合条目,加载配置目录,读取配置档补丁,协调配置档补丁
-from ...工具.原子写入 import 带文件锁,原子写文件
+from ...工具.原子写入 import 写锁工具,原子替换工具
+from ...模型后端.llm import 调用配置工具
+from . import 异常
+from .异常 import 配置编辑错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['包名','配置编辑器']
 
 包名='@deepseek-ai/dsh-boot-config-editor'
 
-from .异常 import 配置编辑错误
-
-def 展平(配置行表):
+def 展平(配置行表:list)->list:
     '展开嵌套 Include 组。行是 dict'
     结果=[]
     for 配置行 in 配置行表:
@@ -27,17 +33,17 @@ class 配置编辑器(服务):
     依赖=['加载器','profileContext']
     可选依赖=['hmr']#有热更新就串行到它的独占队列；没有就直接写
 
-    def __init__(自身,拥有上下文):
+    def __init__(自身,拥有上下文:上下文):
         '登记 configEditor'
         super().__init__(拥有上下文,'configEditor')
         自身._拥有=拥有上下文
 
     @property
-    def 补丁路径(自身):
+    def 补丁路径(自身)->str:
         '本服务编辑的配置档补丁路径'
         return 自身._拥有.profileContext['patchPath']
 
-    def 条目(自身):
+    def 条目(自身)->list:
         '带唯一补丁 id 的活动条目'
         候选=[]
         for 插件配置对象 in 自身._拥有.加载器.列出插件配置():
@@ -51,7 +57,7 @@ class 配置编辑器(服务):
             计数[标识]=计数.get(标识,0)+1
         return [候选项 for 候选项 in 候选 if 计数[候选项.选项['id']]==1]
 
-    def 配置面(自身):
+    def 配置面(自身)->list:
         '活动条目的继承层与显式覆盖'
         配置档=自身._拥有.profileContext
         加载结果=加载配置目录('dsh',配置档['dir'],配置档['installAnchor'])
@@ -60,7 +66,7 @@ class 配置编辑器(服务):
             覆盖={}
             for 补丁行 in reversed(加载结果['patches']):
                 if 补丁行.get('id')==插件配置对象.选项['id'] and 'config' in 补丁行:
-                    覆盖=克隆(补丁行['config'])
+                    覆盖=调用配置工具.结构化克隆(补丁行['config'])
                     break
             结果.append({
                 'entry':插件配置对象,
@@ -69,7 +75,7 @@ class 配置编辑器(服务):
             })
         return 结果
 
-    def _继承(自身,插件配置对象,加载结果):
+    def _继承(自身,插件配置对象:object,加载结果:dict)->dict:
         '去掉本 id 的 config 后组合得到的继承值'
         补丁=[]
         for 补丁行 in 加载结果['patches']:
@@ -86,11 +92,11 @@ class 配置编辑器(服务):
             if 配置行.get('id')==插件配置对象.选项['id']:
                 命中=配置行
                 break
-        return 克隆(命中['config'] if 命中 is not None and 'config' in 命中 else {})
+        return 调用配置工具.结构化克隆(命中['config'] if 命中 is not None and 'config' in 命中 else {})
 
-    def 编辑(自身,插件配置对象,变更):
+    def 编辑(自身,插件配置对象:object,变更:可调用):
         '校验、落盘并协调下一份配置'
-        def 执行编辑():
+        def 执行编辑()->object:
             '持锁编辑'
             路径=自身.补丁路径
             配置档=自身._拥有.profileContext
@@ -103,7 +109,7 @@ class 配置编辑器(服务):
                 协调配置档补丁(自身._拥有.根,先前补丁,'dsh')
                 if 插件配置对象 not in 自身.条目():
                     raise 配置编辑错误('重载期间配置条目已更换')
-                当前=克隆(插件配置对象.选项['config'] if 'config' in 插件配置对象.选项 else {})
+                当前=调用配置工具.结构化克隆(插件配置对象.选项['config'] if 'config' in 插件配置对象.选项 else {})
                 继承=自身._继承(插件配置对象,加载配置目录('dsh',配置档['dir'],配置档['installAnchor']))
                 下一份=变更(当前,继承)
                 纤程=插件配置对象.纤程
@@ -172,15 +178,15 @@ class 配置编辑器(服务):
                         break
                 生效配置=生效['config'] if 生效 is not None and 'config' in 生效 else {}
                 if not 深入比较(生效配置,下一份):
-                    raise 配置编辑错误('配置 "'+str(插件配置对象.选项['id'])+'" 被主目录补丁或命令行覆盖层覆盖')
-                原子写文件(路径,写出,{'mode':0o600})
+                    raise 配置编辑错误(f'配置 "{插件配置对象.选项["id"]}" 被主目录补丁或命令行覆盖层覆盖')
+                原子替换工具.原子写文件(路径,写出,{'mode':0o600})
                 try:
                     协调配置档补丁(自身._拥有.根,补丁,'dsh',[插件配置对象.选项['id']])
                 except Exception as 错误:
-                    原子写文件(路径,先前,{'mode':0o600})
+                    原子替换工具.原子写文件(路径,先前,{'mode':0o600})
                     协调配置档补丁(自身._拥有.根,先前补丁,'dsh')
                     raise 错误
-            return 带文件锁(os.path.join(配置档['dir'],'package.json'),锁内)
+            return 写锁工具.带文件锁(os.path.join(配置档['dir'],'package.json'),锁内)
         热更新服务=自身._拥有.获取服务('hmr',False)
         if 热更新服务 is None:
             执行编辑()

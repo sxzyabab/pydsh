@@ -1,4 +1,5 @@
 '桌面上手引导写在宿主设置文档里的进度'
+from __future__ import annotations
 
 __all__=['桌面引导命名空间','引导步骤','引导目的','引导过程','新进度','引导设置']
 
@@ -8,7 +9,7 @@ __all__=['桌面引导命名空间','引导步骤','引导目的','引导过程'
 引导过程=('compact','standard','detailed')
 完成原因=('completed','skipped','api-key')
 
-def 新进度():
+def 新进度()->dict:
     '一次全新安装的进度'
     return {
         'version':1,
@@ -20,7 +21,7 @@ def 新进度():
         'developerTools':False,
     }
 
-def 取枚举(原始,键,允许,默认):
+def 取枚举(原始:dict,键:str,允许:tuple,默认:str|None)->str|None:
     '缺席用默认。null 保留。其余必须落在允许值里'
     if 键 not in 原始:
         return 默认
@@ -31,7 +32,7 @@ def 取枚举(原始,键,允许,默认):
         raise RuntimeError(键+'无效')
     return 值
 
-def 引导设置(原始=None):
+def 引导设置(原始:dict|None=None)->dict:
     '校验设备本地的上手引导进度。没选过的项是 null'
     if 原始 is None:
         原始={}

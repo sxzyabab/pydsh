@@ -1,3 +1,7 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
+from ...配置.配置 import 页面策略
 from . import (
     异常,
     联系配置,
@@ -52,6 +56,9 @@ from .上手引导设置 import 引导设置
 from .异常 import 账号设置错误
 from ..ui_入口 import 页面装备时执行
 from ..ui_入口 import 客户端版本
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ..ui_入口 import 页面
 
 __all__=[
     '账号设置界面插件','配置','异常','联系配置','覆盖层惰性','平台页','上手引导凭据',
@@ -64,7 +71,7 @@ __all__=[
     '登记界面',
 ]
 
-def 配置(原始=None):
+def 配置(原始:dict|None=None)->dict:
     '合并问卷选项和设备本地的上手引导进度'
     if 原始 is None:
         原始={}
@@ -80,7 +87,7 @@ class 账号设置界面插件:
     依赖=['slots','accountController','theme','configForms']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -90,20 +97,20 @@ class 账号设置界面插件:
         配置值=自身.配置值
         if 客户端版本() is None:
             raise 账号设置错误('账号界面需要部署提供客户端版本（DSH_CLIENT_VERSION）')
-        def 接线(子上下文):
+        def 接线(子上下文:上下文):
             '有 settings 时关掉自动呈现'
-            def 挂():
+            def 挂()->可调用:
                 'auto:false 绑到本纤程'
-                return 子上下文.settings.configure({'auto':False},上下文.纤程)
+                return 子上下文.settings.登记页面策略(页面策略(False),上下文.纤程)
             子上下文.副作用(挂)
         上下文.依赖启动(['settings'],接线)
         登记界面(上下文,配置值)
 
-        def 接页面(页面):
+        def 接页面(页面:页面):
             '页面挂上后补做账号侧的桌面与原生平台登记'
             上手引导凭据.记下页面(页面)
 
-        def 订页面到达():
+        def 订页面到达()->可调用:
             '页面到达时补做登记，插件卸载时退订'
             return 页面装备时执行(接页面)
         上下文.副作用(订页面到达,'ui-account: page arrival')

@@ -1,6 +1,12 @@
 '所有者决定与壳层提示。关闭设置页后提示仍在'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from .远程连接控制器 import 变化事件
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from . import 远程连接
 
 __all__=['配对审批','审批状态']
 
@@ -16,7 +22,7 @@ class 审批状态:
 
 class 配对审批:
     '串行化所有者决定；访问收回后忽略结果。不用 AbortSignal，用 活着 标志'
-    def __init__(自身,远程,已确认,上下文):
+    def __init__(自身,远程:远程连接,已确认:可调用,上下文:上下文):
         '已确认在列表里摘掉已决申请'
         自身.远程=远程
         自身.已确认=已确认
@@ -24,7 +30,7 @@ class 配对审批:
         自身.状态=审批状态()
         自身.活着=False
 
-    def 读快照(自身):
+    def 读快照(自身)->审批状态:
         '当前状态。两次变化之间是同一个对象'
         return 自身.状态
 
@@ -33,7 +39,7 @@ class 配对审批:
         自身.状态.可用=True
         自身.上下文.广播(变化事件)
 
-    def 决定(自身,标识,决定):
+    def 决定(自身,标识:object,决定:str):
         if not 自身.活着 or 自身.状态.是否忙碌:
             return
         自身.状态.是否忙碌=True

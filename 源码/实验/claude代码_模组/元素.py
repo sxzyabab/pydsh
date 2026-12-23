@@ -1,11 +1,13 @@
 'ui.render 用的 Box、Text、Button，以及校验、序列化和查找'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from .值 import 浅冻结副本,消息
 
 __all__=['是界面元素','界面元素','树问题','序列化树','查找全部','渲染文本']
 
 元素印记=object()#构造器打上的私有印记，不在 props 里
 
-def 标量属性(属性):
+def 标量属性(属性:dict)->dict:
     '序列化时只留字符串、数字、布尔。children 和 onPress 另算'
     标量={}
     for 属性名,属性值 in 属性.items():
@@ -15,28 +17,28 @@ def 标量属性(属性):
             标量[属性名]=属性值
     return 标量
 
-def 造元素(种类,属性):
+def 造元素(种类:str,属性:dict)->dict:
     '构造一个元素。属性浅冻结，元素本体也冻结'
     return {'type':种类,'props':浅冻结副本(dict(属性)),元素印记:True}#印记不在 props
 
-def 是界面元素(候选):
+def 是界面元素(候选:object)->bool:
     '是不是本宿主构造器做出的元素'
     return isinstance(候选,dict) and 候选.get(元素印记) is True
 
-def 界面元素():
+def 界面元素()->dict:
     '一次绘制用的 Box、Text、Button'
-    def 盒(属性):
+    def 盒(属性:dict)->dict:
         'Box'
         return 造元素('Box',属性)
-    def 文本(属性):
+    def 文本(属性:dict)->dict:
         'Text'
         return 造元素('Text',属性)
-    def 按钮(属性):
+    def 按钮(属性:dict)->dict:
         'Button'
         return 造元素('Button',属性)
     return {'Box':盒,'Text':文本,'Button':按钮}
 
-def 子节点(节点):
+def 子节点(节点:object)->list:
     '摊成会画出来的元素和文本。null、false、空字符串什么都不画'
     if 节点 is None or 节点 is False:
         return []
@@ -57,7 +59,7 @@ def 子节点(节点):
         return 摊开
     raise TypeError('树节点是 '+type(节点).__name__+'，不是元素、文本或它们的列表')
 
-def 树问题(节点):
+def 树问题(节点:object)->str|None:
     '校验 ui.render 的答案。通过则 None，否则是原因'
     try:
         for 画出的 in 子节点(节点):
@@ -78,14 +80,14 @@ def 树问题(节点):
     except Exception as 错误:
         return 消息(错误)
 
-def 属性子(元素):
+def 属性子(元素:dict)->object:
     '元素 props 里的 children，缺席当 None'
     属性=元素['props']
     if 'children' not in 属性:
         return None
     return 属性['children']
 
-def 序列化树(节点,收下动作):
+def 序列化树(节点:object,收下动作:可调用)->list:
     '校验过的树：标量保留，onPress 换成动作编号'
     结果=[]
     for 画出的 in 子节点(节点):
@@ -102,7 +104,7 @@ def 序列化树(节点,收下动作):
         结果.append({'type':画出的['type'],'props':标量属性(画出的['props']),'children':序列化树(属性子(画出的),收下动作)})
     return 结果
 
-def 节点文本(节点):
+def 节点文本(节点:object)->str:
     '一个节点画出的文本'
     if isinstance(节点,str):
         return 节点
@@ -110,16 +112,16 @@ def 节点文本(节点):
         return str(节点['props'].get('label'))
     return ''.join(节点文本(画出的) for 画出的 in 子节点(属性子(节点)))
 
-def 文本命中(期望,实际):
+def 文本命中(期望:object,实际:str)->bool:
     '字符串按子串，正则按测试'
     if isinstance(期望,str):
         return 期望 in 实际
     return 期望.search(实际) is not None
 
-def 查找全部(节点,图案):
+def 查找全部(节点:object,图案:dict)->list:
     '按绘制顺序找出符合图案的元素。空图案匹配每一个元素'
     找到=[]
-    def 访问(当前节点):
+    def 访问(当前节点:object):
         '看这一个，再走进非按钮的子树'
         if isinstance(当前节点,str):
             return
@@ -137,6 +139,6 @@ def 查找全部(节点,图案):
         访问(画出的)
     return 找到
 
-def 渲染文本(节点):
+def 渲染文本(节点:object)->str:
     '树画出的纯文本，顶层节点一行'
     return '\n'.join(节点文本(画出的) for 画出的 in 子节点(节点))

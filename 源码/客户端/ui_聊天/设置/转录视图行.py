@@ -1,3 +1,4 @@
+from __future__ import annotations
 from pywebbridge.元素 import div
 from ...ui_基础界面组件 import 组件
 from ..聊天设置 import 转录视图模式表
@@ -26,7 +27,7 @@ class 转录视图行(组件):
     必需份额=('转录',)
     __监听事件__=(转录变了,)#两份快照变化时换这两行
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '展示行与收起行。标签用中文表原文'
         属性=自身.属性
         模式=属性['转录'].读模式()
@@ -56,7 +57,7 @@ class 转录视图行(组件):
             }),
         )
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '两行外壳，每行一颗坑'
         子=[]
         for 标识 in ('展示行','收起行'):
@@ -65,10 +66,10 @@ class 转录视图行(组件):
                 子.append(坑)
         return div({},*子)
 
-    def 选展示(自身,展示档):
+    def 选展示(自身,展示档:object):
         '改工作步骤展示档'
         自身.属性['setTranscriptView'](展示档)
 
-    def 选收起(自身,收起时机):
+    def 选收起(自身,收起时机:object):
         '改收起时机'
         自身.属性['setCollapseTiming'](收起时机)

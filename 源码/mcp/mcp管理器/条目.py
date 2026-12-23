@@ -1,4 +1,5 @@
 '管理器条目：补齐缺省、校验传输与字段组合、转成 mcp 客户端配置'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from ...工具.超时 import 定时器延迟上限毫秒
 from ..mcp客户端 import 默认最大指令字节
@@ -34,35 +35,35 @@ class 服务器条目:
     授权:object=None
 
 
-def 规范化条目(名,条目):
+def 规范化条目(名:str,条目:object)->服务器条目:
     '把一条配置或登记补成完整形状。缺省按上游给，多余键拒绝'
     if not isinstance(条目,dict):
         raise mcp管理器错误(f'servers.{名} 必须是对象')
     for 键 in 条目:
         if 键 not in 规范条目字段:
             raise mcp管理器错误(f'servers.{名}.{键} 不是可识别的字段')
-    传输=条目.get('transport')
+    传输=条目['transport'] if 'transport' in 条目 else None
     if 传输 not in ('stdio','streamable-http'):
         raise mcp管理器错误(f'servers.{名}.transport 只能是 stdio 或 streamable-http')
     return 服务器条目(
         传输=传输,
-        命令=条目.get('command',''),
-        参数=tuple(条目.get('args',())),
-        环境=tuple(sorted(条目.get('env',{}).items())),
-        工作目录=条目.get('cwd',''),
-        网址=条目.get('url',''),
-        请求头=tuple(sorted(条目.get('headers',{}).items())),
-        是否启用=条目.get('enabled',True),
-        启动超时毫秒=条目.get('startupTimeoutMs',默认启动超时毫秒),
-        工具加载=条目.get('toolLoading','eager'),
-        工具调用超时毫秒=条目.get('toolCallTimeoutMs'),
-        关闭超时毫秒=条目.get('closeTimeoutMs'),
-        重连=条目.get('reconnect'),
-        授权=条目.get('oauth'),
+        命令=条目['command'] if 'command' in 条目 else '',
+        参数=tuple(条目['args'] if 'args' in 条目 else ()),
+        环境=tuple(sorted((条目['env'] if 'env' in 条目 else {}).items())),
+        工作目录=条目['cwd'] if 'cwd' in 条目 else '',
+        网址=条目['url'] if 'url' in 条目 else '',
+        请求头=tuple(sorted((条目['headers'] if 'headers' in 条目 else {}).items())),
+        是否启用=条目['enabled'] if 'enabled' in 条目 else True,
+        启动超时毫秒=条目['startupTimeoutMs'] if 'startupTimeoutMs' in 条目 else 默认启动超时毫秒,
+        工具加载=条目['toolLoading'] if 'toolLoading' in 条目 else 'eager',
+        工具调用超时毫秒=条目['toolCallTimeoutMs'] if 'toolCallTimeoutMs' in 条目 else None,
+        关闭超时毫秒=条目['closeTimeoutMs'] if 'closeTimeoutMs' in 条目 else None,
+        重连=条目['reconnect'] if 'reconnect' in 条目 else None,
+        授权=条目['oauth'] if 'oauth' in 条目 else None,
     )
 
 
-def 校验条目表(条目表):
+def 校验条目表(条目表:dict):
     '逐条校验。坏条目在写入处就被拒绝，而不是悄悄把服务器禁用'
     已用授权键=set()
     for 名,条目 in 条目表.items():
@@ -76,20 +77,20 @@ def 校验条目表(条目表):
         _校验传输(名,条目)
 
 
-def _校验超时(路径,值):
+def _校验超时(路径:str,值:object):
     '超时必须落在定时器能表达的范围内'
     if isinstance(值,bool) or not isinstance(值,int) or 值<1 or 值>定时器延迟上限毫秒:
         raise mcp管理器错误(f'{路径} 必须是 1 到 {定时器延迟上限毫秒} 的整数')
 
 
-def _校验授权(名,条目,已用授权键):
+def _校验授权(名:str,条目:服务器条目,已用授权键:set):
     'OAuth 只能配在 streamable-http 上，且同一凭据键不许两台服务器共用'
     授权=条目.授权
     if 授权 is None:
         return
     if 条目.传输!='streamable-http':
         raise mcp管理器错误(f'servers.{名}：OAuth 只能配在 streamable-http 上')
-    授权键=授权.get('credentialKey')
+    授权键=授权['credentialKey'] if type(授权) is dict and 'credentialKey' in 授权 else None
     if not isinstance(授权键,str) or 授权键=='':
         raise mcp管理器错误(f'servers.{名}.oauth.credentialKey 必须是非空字符串')
     if 授权键 in 已用授权键:
@@ -97,7 +98,7 @@ def _校验授权(名,条目,已用授权键):
     已用授权键.add(授权键)
 
 
-def _校验传输(名,条目):
+def _校验传输(名:str,条目:服务器条目):
     '两种传输各自的字段组合。另一种传输的字段必须为空'
     路径=f'servers.{名}'
     if 条目.传输=='stdio':
@@ -120,7 +121,7 @@ def _校验传输(名,条目):
         raise mcp管理器错误(f'{路径}：cwd 不是 streamable-http 的字段')
 
 
-def 转客户端配置(名,条目):
+def 转客户端配置(名:str,条目:服务器条目)->dict:
     '把管理器条目转成 mcp 客户端的配置字典'
     共享={
         'serverName':名,

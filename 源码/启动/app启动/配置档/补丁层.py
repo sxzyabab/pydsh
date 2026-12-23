@@ -1,7 +1,9 @@
 '从配置档读出补丁层：组合包层与用户补丁合成一份已加载配置，再汇总成有序补丁'
+from __future__ import annotations
 import os,json
 from ....工具.主目录路径 import 解析主目录
 from ..异常 import 启动错误
+from ....基础设施.通用工具 import 紧凑json编码
 from ..装配.补丁 import 加载覆盖补丁 as 加载覆盖,加载可选补丁
 from .目录与清单 import (
     配置模板,初始化配置档,规范化随附配置,读取配置清单,解析配置目录,配置补丁路径,丢掉退役组合包,
@@ -11,7 +13,7 @@ from .模块回退 import 拆开配置模块回退
 
 __all__=['加载配置档','加载配置目录','读取配置档补丁']
 
-def 加载配置档(二进制名,名,安装锚点,主目录=None,选项=None):
+def 加载配置档(二进制名:str,名:str,安装锚点:str,主目录:str|None=None,选项:dict|None=None)->dict:
     '加载一个配置：解析每个组合包层并解析用户补丁'
     if 主目录 is None:
         主目录=解析主目录()
@@ -20,7 +22,7 @@ def 加载配置档(二进制名,名,安装锚点,主目录=None,选项=None):
     目录=解析配置目录(名,主目录)
     if not os.path.exists(os.path.join(目录,'package.json')):
         if 名 not in 配置模板:
-            raise 启动错误(二进制名+': 配置档 '+json.dumps(名,ensure_ascii=False)+" 不存在；请用 'dsh plugin --profile "+名+" add <package>' 创建")
+            raise 启动错误(二进制名+': 配置档 '+紧凑json编码(名)+" 不存在；请用 'dsh plugin --profile "+名+" add <package>' 创建")
         模板=配置模板[名]
         初始化配置档(目录,模板['bundles'])
     拆开配置模块回退(目录)
@@ -29,7 +31,7 @@ def 加载配置档(二进制名,名,安装锚点,主目录=None,选项=None):
     加载结果['name']=名
     return 加载结果
 
-def 加载配置目录(二进制名,目录,安装锚点,选项=None):
+def 加载配置目录(二进制名:str,目录:str,安装锚点:str,选项:dict|None=None)->dict:
     '加载已经初始化的配置目录，不经共享主目录解析。不可读组合包记入 skippedBundles'
     if 选项 is None:
         选项={}
@@ -44,7 +46,7 @@ def 加载配置目录(二进制名,目录,安装锚点,选项=None):
             包清单=json.loads(open(os.path.join(包目录,'package.json'),encoding='utf-8').read())
             组合包=((包清单.get('dsh') or {}).get('bundle'))
             if not isinstance(组合包,dict):
-                raise 启动错误(二进制名+': 配置档组合包 '+json.dumps(包名,ensure_ascii=False)+' 的 package.json 未声明 dsh.bundle')
+                raise 启动错误(二进制名+': 配置档组合包 '+紧凑json编码(包名)+' 的 package.json 未声明 dsh.bundle')
             补丁路径表=组合包补丁路径(包目录,组合包)
             补丁=[]
             for 补丁路径 in 补丁路径表:
@@ -57,7 +59,7 @@ def 加载配置目录(二进制名,目录,安装锚点,选项=None):
     补丁=加载覆盖(二进制名,补丁路径) if 用户层 and os.path.exists(补丁路径) else []
     return {'name':os.path.basename(目录),'dir':目录,'layers':层列表,'patchPath':补丁路径,'patches':补丁,'skippedBundles':跳过}
 
-def 读取配置档补丁(二进制名,上下文,初始配置=None):
+def 读取配置档补丁(二进制名:str,上下文:dict,初始配置:dict|None=None)->list:
     """读取当前组合包与用户层，并叠上启动时覆盖。
     上下文为 dict"""
     if 初始配置 is None:

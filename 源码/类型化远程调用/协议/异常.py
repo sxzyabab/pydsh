@@ -1,8 +1,10 @@
+'远程调用的失败类型。码是线协议字段，判别看码不看异常类型'
+from __future__ import annotations
 from ...基础设施.通用工具 import 去掉绝对路径
 
-__all__=('查找策略失败','远程错误','协议消息错误')
+__all__=('查找策略失败','远程错误','协议消息错误','取远程错误')
 
-def _说明(消息,兜底):
+def _说明(消息:str,兜底:str)->str:
     '说明去掉绝对路径；掏空则用兜底'
     干净=去掉绝对路径(消息)
     if 干净=='':
@@ -11,7 +13,7 @@ def _说明(消息,兜底):
 
 class 查找策略失败(Exception):
     '查找策略拒绝。带类型的载荷在 failure 上，说明文不包含被拒绝的身份'
-    def __init__(自身,失败载荷):
+    def __init__(自身,失败载荷:object):
         '包装一次适配器失败'
         super().__init__('查找策略拒绝了所请求的身份')
         自身.name='TypertLookupFailure'
@@ -19,7 +21,7 @@ class 查找策略失败(Exception):
 
 class 远程错误(Exception):
     '一次远程调用失败。判别看 code，不看异常类型'
-    def __init__(自身,code,message,details,原因=None):
+    def __init__(自身,code:object,message:str,details:object,原因:object=None):
         'code、message、details 会过线路；原因只留在本进程。说明去掉绝对路径'
         干净=_说明(message,str(code))
         super().__init__(干净)
@@ -33,6 +35,16 @@ class 远程错误(Exception):
 
 class 协议消息错误(Exception):
     '协议拒绝。只带一条给人看的说明'
-    def __init__(自身,消息=''):
+    def __init__(自身,消息:str=''):
         '说明去掉绝对路径'
         super().__init__(_说明(消息,'协议消息错误'))
+
+def 取远程错误(值:object)->object:
+    '用 isDSHRemoteError 与 code 识别跨打包的远程错误，不看异常类型'
+    if 值 is None:
+        return None
+    if getattr(值,'isDSHRemoteError',None) is not True:
+        return None
+    if not isinstance(getattr(值,'code',None),str):
+        return None
+    return 值

@@ -1,4 +1,5 @@
 '速查与设置行共用的规格、目录读法与渲染辅助，以及通用设置里的入口行'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,p,span
 from ..ui_基础界面组件 import path,svg
@@ -11,7 +12,7 @@ from .样式_参考 import 样式模块,所有样式 as 参考样式
 __all__=[
     '快捷键设置行','快捷键设置行规格','快捷键速查规格',
     '读快捷键设置行规格','读快捷键速查规格',
-    '所有样式','画矢量','键帽','读目录行','读目录列','读配置表','排序列',
+    '所有样式','矢量图形','键帽','读目录行','读目录列','读配置表','排序列',
 ]
 
 所有样式=(*参考样式,*快捷键样式表,*模态样式表)
@@ -89,7 +90,7 @@ class 快捷键速查规格:
     平台:object
 
 
-def 读快捷键设置行规格(属性):
+def 读快捷键设置行规格(属性:object)->快捷键设置行规格:
     '份额只在这里读一次。快捷键 缺席时抛 KeyError，宿主必须给'
     if type(属性) is not dict:
         raise TypeError('快捷键设置行份额必须是 dict')
@@ -98,7 +99,7 @@ def 读快捷键设置行规格(属性):
     return 快捷键设置行规格(快捷键=属性['快捷键'],打开=打开)
 
 
-def 读快捷键速查规格(属性):
+def 读快捷键速查规格(属性:object)->快捷键速查规格:
     '份额只在这里读一次。存储与快捷键缺席时抛 KeyError，宿主必须给'
     if type(属性) is not dict:
         raise TypeError('快捷键速查份额必须是 dict')
@@ -116,32 +117,33 @@ def 读快捷键速查规格(属性):
     )
 
 
-def 画矢量(路径列,类名,宽,高,视图,描边):
-    '画出不进辅助技术的矢量。窄门面不建节点，这里只交描述'
-    属性={
-        'width':str(宽),
-        'height':str(高),
-        'viewBox':视图,
-        'fill':'none',
-        'aria-hidden':'true',
-        'data-dsh-css':样式模块,
-    }
-    if 描边:
-        属性['stroke-width']='1'
-    if 类名 is not None and 类名!='':
-        属性['class']=类名
-    路=[]
-    for 数据 in 路径列:
-        笔={'d':数据}
+class 矢量图形(svg):
+    '不进辅助技术的矢量。窄门面不建节点，这里只交描述'
+    def __init__(自身,路径列:object,类名:object,宽:int,高:int,视图:str,描边:object):
+        属性={
+            'width':str(宽),
+            'height':str(高),
+            'viewBox':视图,
+            'fill':'none',
+            'aria-hidden':'true',
+            'data-dsh-css':样式模块,
+        }
         if 描边:
-            笔['stroke']='currentColor'
-        else:
-            笔['fill']='currentColor'
-        路.append(path(笔))
-    return svg(属性,*路)
+            属性['stroke-width']='1'
+        if 类名 is not None and 类名!='':
+            属性['class']=类名
+        路=[]
+        for 数据 in 路径列:
+            笔={'d':数据}
+            if 描边:
+                笔['stroke']='currentColor'
+            else:
+                笔['fill']='currentColor'
+            路.append(path(笔))
+        super().__init__(属性,*路)
 
 
-def 键帽(键列,类名):
+def 键帽(键列:object,类名:str)->object:
     '外层用参考样式做键帽，内层用共享快捷键。只交描述，不建节点'
     内=快捷键组(键列)
     return span({
@@ -150,7 +152,7 @@ def 键帽(键列,类名):
     },内,样式={'display':'inline-flex','align-items':'center'})
 
 
-def 读目录行(行):
+def 读目录行(行:object)->dict:
     '一条目录行只在这里读一次'
     if type(行) is not dict:
         raise TypeError('快捷键目录的每一项必须是 dict')
@@ -170,7 +172,7 @@ def 读目录行(行):
     }
 
 
-def 读目录列(原文):
+def 读目录列(原文:object)->list:
     '目录缺席或为 None 时是空表，否则必须是 list 或 tuple'
     if 原文 is None:
         return []
@@ -182,7 +184,7 @@ def 读目录列(原文):
     return 列
 
 
-def 读配置表(配置):
+def 读配置表(配置:object)->tuple:
     '配置快照的只读字段：状态、修订、档案表'
     if type(配置) is not dict:
         raise TypeError('快捷键配置快照必须是 dict')
@@ -196,9 +198,9 @@ def 读配置表(配置):
     return 状态,修订,档案
 
 
-def 排序列(目录):
+def 排序列(目录:object)->list:
     '停止放最后，然后核心顺序，再按 id'
-    def 排序键(行):
+    def 排序键(行:dict)->tuple:
         '一条目录行的顺序键'
         if 行['id']=='response.stop':
             停止=1
@@ -217,20 +219,20 @@ class 快捷键设置行(组件):
     __监听事件__=(快捷键状态变了,)
     必需份额=('快捷键','存储')
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '本地没有状态，全部读份额与目录'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
 
-    def 读打开命令(自身,规格):
+    def 读打开命令(自身,规格:快捷键设置行规格)->dict|None:
         '目录里的打开命令。没有就是 None'
         for 行 in 规格.快捷键.读目录():
             if type(行) is dict and 行.get('id')=='shortcuts.open':
                 return 行
         return None
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '标题、说明与按钮。键位提示写在按钮的无障碍属性上'
         规格=读快捷键设置行规格(自身.属性)
         快捷=自身.读打开命令(规格)
@@ -253,7 +255,7 @@ class 快捷键设置行(组件):
             button(钮属性,'编辑快捷键'),
         )
 
-    def 点击_打开按钮(自身,事件=None):
+    def 点击_打开按钮(自身,事件:object=None):
         '打开速查'
         规格=读快捷键设置行规格(自身.属性)
         if 规格.打开 is not None:

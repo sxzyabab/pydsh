@@ -1,4 +1,6 @@
 '条目详细介绍的读取与缓存：包文档、仓库 README，以及文档旁的图片'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import json,hashlib,threading
 from dataclasses import dataclass as 数据类
 from ....基础设施.通用工具 import 当前毫秒
@@ -7,6 +9,8 @@ from ....工具.标识构造 import 标识构造#运行时原样返回，不当�
 from ....工具.插件详情 import 详情过大,详情拒绝,详情无效,详情图片,拼接路径,取markdown,读包文档
 from .仓库地址 import 清单仓库
 from .仓库文件 import 仓库文件,等到结果
+if 仅类型检查:
+    from .仓库地址 import 详情位置,仓库读取选项,仓库记录
 
 __all__=['详情读取器']
 
@@ -27,7 +31,7 @@ class 进行槽:
 
 class 详情读取器:
     '为一个服务缓存详细介绍和它旁边的图片'
-    def __init__(自身,限度,仓库选项):
+    def __init__(自身,限度:详情限度,仓库选项:仓库读取选项):
         '记下大小、寿命和仓库读取选项'
         自身.限度=限度
         自身.仓库选项=仓库选项
@@ -36,7 +40,7 @@ class 详情读取器:
         自身.文档表={}
         自身.表锁=threading.Lock()
 
-    def 读取(自身,位置,语言表,刷新=False):
+    def 读取(自身,位置:详情位置,语言表:list,刷新:bool=False)->dict:
         '并发读共用一次。结果和会重复的失败缓存 ttl'
         #缓存键含文件、目录、仓库和语言；未过期的结果和持久失败都复用
         仓库=位置.仓库
@@ -88,7 +92,7 @@ class 详情读取器:
                 if 自身.进行中.get(缓存键) is 进行:
                     del 自身.进行中[缓存键]
 
-    def 图片(自身,标识,书写路径):
+    def 图片(自身,标识:object,书写路径:str)->dict|None:
         '读文档旁的一张图。浏览器放弃请求也不会中断共享克隆'
         文档=自身.使用(标识构造(标识))
         图片=None if 文档 is None else 详情图片(文档['path'],书写路径)
@@ -99,7 +103,7 @@ class 详情读取器:
             return None
         return {'bytes':字节,'mediaType':图片['mediaType']}
 
-    def 使用(自身,标识):
+    def 使用(自身,标识:object)->dict|None:
         '标记文档被用过，并忘掉超过 ttl 没人用的标识'
         现在=当前毫秒()
         for 已知,文档 in list(自身.文档表.items()):
@@ -110,7 +114,7 @@ class 详情读取器:
             文档['usedAt']=现在
         return 文档
 
-    def 记住(自身,键,读取):
+    def 记住(自身,键:str,读取:dict):
         '缓存一次读取，并丢掉已过期的'
         现在=当前毫秒()
         for 已有键,已有 in list(自身.结果表.items()):
@@ -118,7 +122,7 @@ class 详情读取器:
                 del 自身.结果表[已有键]
         自身.结果表[键]=读取
 
-    def 解析(自身,位置,语言表,信号):
+    def 解析(自身,位置:详情位置,语言表:list,信号:object)->dict:
         '先包文档，再仓库 README'
         文件源=位置.文件源
         目录=位置.目录 or ''
@@ -137,7 +141,7 @@ class 详情读取器:
             return {'status':'none'}
         return 自身.找到('repository',来源,自述['path'],取markdown(自述['bytes']))
 
-    def 清单仓库于(自身,文件源,目录,信号):
+    def 清单仓库于(自身,文件源:object,目录:str,信号:object)->仓库记录|None:
         '从包的 package.json 读 repository。读不懂则没有仓库'
         字节=等到结果(文件源.读取(拼接路径(目录,'package.json'),自身.限度.文档上限,信号))
         if 字节 is None:
@@ -150,7 +154,7 @@ class 详情读取器:
             return None
         return 清单仓库(清单.get('repository'))
 
-    def 找到(自身,来源,文件源,路径,markdown):
+    def 找到(自身,来源:str,文件源:object,路径:str,markdown:str)->dict:
         '登记文档标识。标识在 ttl 内被读到或被图片引用就继续有效'
         摘要=hashlib.sha256((str(文件源.键)+'\0'+路径).encode('utf-8')).hexdigest()[:32]
         标识=标识构造(摘要)

@@ -1,9 +1,9 @@
 '用共享插件表单暂存翻译偏好'
-from dataclasses import replace as 替换字段
+from dataclasses import replace as 替换字段#字段规格替换
 from ...客户端.ui_基础界面组件 import (
-    设置表单模型,外壳,字段,动作,拆除,设置文本字段,解析结果,
-)
-from .偏好 import 提供方偏好,语言偏好模式#与宿主同一套校验
+    设置表单模型,字段规格,解析结果,
+)#共享设置表单模型与动作
+from .偏好 import 翻译偏好#与宿主同一套偏好校验
 
 __all__=['翻译偏好表单','翻译偏好变了','设置表单变了']
 翻译偏好变了='cot-translation/changed'#客户端插件.翻译偏好存储.收下 广播
@@ -14,24 +14,24 @@ class 翻译偏好表单:
     '暂存提供方和语言，保存时一次写入'
     def __init__(自身,作用域):
         '用共享设置表单暂存两项'
-        提供方字段=设置文本字段('provider')
+        提供方字段=字段规格.文本字段('provider')
 
         def 解析提供方(文本):
             '空草稿清除。不在清单里则挡住保存'
             提供方=文本.strip()
             if 提供方=='':
                 return 解析结果(清除=True)#与复位一样
-            if 提供方 in 提供方偏好:
+            if 翻译偏好.是合法提供方(提供方):
                 return 解析结果(清除=False,取值=提供方)
             return None
 
         提供方字段=替换字段(提供方字段,解析=解析提供方)
-        语言字段=设置文本字段('targetLanguage')
+        语言字段=字段规格.文本字段('targetLanguage')
 
         def 解析语言(文本):
             'auto 或语言代码才写入'
             修剪=文本.strip()
-            if 语言偏好模式.fullmatch(修剪) is None:
+            if not 翻译偏好.是合法语言(修剪):
                 return None
             return 解析结果(清除=False,取值=修剪)
 
@@ -41,23 +41,14 @@ class 翻译偏好表单:
 
     def 读(自身):
         '这一轮的设置快照'
-        return {
-            **外壳(自身.表单),#可用、可写、保存中
-            'provider':字段(自身.表单,'provider'),
-            'targetLanguage':字段(自身.表单,'targetLanguage'),
-        }
-
-    def 订(自身,监听):
-        '设置重读或本表单暂存变化时叫监听'
-        def 变化(*_忽略):
-            '广播不带载荷，转成无参回调'
-            监听()
-        return 自身.表单.上下文.监听(设置表单变了,变化)
+        return {**自身.表单.外壳(),#可用、可写、保存中
+            'provider':自身.表单.字段('provider'),
+            'targetLanguage':自身.表单.字段('targetLanguage')}#键名是设置表单组件协议，保持英文
 
     def 注入(自身,*位置参数):
         '表单对象与共享编辑动作'
-        return {'翻译表单':自身,**动作(自身.表单)}
+        return {'翻译表单':自身,**自身.表单.动作()}
 
     def 拆除(自身):
         '释放已接受偏好订阅'
-        拆除(自身.表单)
+        自身.表单.拆除()

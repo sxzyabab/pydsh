@@ -1,10 +1,11 @@
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
-from ...约定.聊天可见性 import 是可见聊天节点
-from ..节点工厂 import 位置坐标
+from ...约定.聊天可见性 import 聊天可见性
+from ..节点工厂 import 聊天节点工具
 from ..工具与命令.组树段 import 组树段
-from ..回合.回合导航 import 回合导航项,回合导航项相同
+from ..回合.回合导航 import 回合导航工具
 from ..回合.回合过程呈现 import 聊天回合过程投影
-from .快照基 import 空键,空列表,空项,缓存源,锚序号,步骤键,更新索引
+from .快照基 import 空键,空列表,空项,快照索引
 
 __all__=['回合种类节点','可变节点存储','位置项','位置索引','导航索引']
 
@@ -25,7 +26,7 @@ class 回合种类节点:
         自身.当前=空列表
         自身.脏=False
 
-    def set(自身,节点):
+    def set(自身,节点:dict):
         '写入或替换。数据和锚都没变就不标脏'
         先前=自身.节点.get(节点.get('key'))
         自身.节点[节点.get('key')]=节点
@@ -33,17 +34,17 @@ class 回合种类节点:
             return
         自身.脏=True
 
-    def delete(自身,键名):
+    def delete(自身,键名:object):
         '拿掉这个键'
         if 键名 in 自身.节点:
             del 自身.节点[键名]
         自身.脏=True
 
-    def 读(自身):
+    def 读(自身)->list:
         '脏了就按锚重排，交出数据列表'
         if 自身.脏:
             列=list(自身.节点.values())
-            列.sort(key=锚序号)
+            列.sort(key=聊天节点工具.锚序号)
             自身.当前=[项.get('data') for 项 in 列]
             自身.脏=False
         return 自身.当前
@@ -60,34 +61,35 @@ class 可变节点存储:
         自身.值缓存=空列表
         自身.值脏=False
 
-    def get(自身,键名):
+    def get(自身,键名:object)->object:
         '按稳定键取节点'
         return 自身.按键.get(键名)
 
-    def bottom(自身,键名):
+    def bottom(自身,键名:object)->bool:
         '这个键是否落在最新交换里'
         节点=自身.get(键名)
-        if not isinstance(节点,dict) or not 是可见聊天节点(节点):
+        if not isinstance(节点,dict) or not 聊天可见性.是可见(节点):
             return False
-        return 自身.交换.在最新段(位置坐标(节点.get('location')).get('turn'))
+        return 自身.交换.在最新段(
+            聊天节点工具.位置坐标(节点.get('location')).get('turn'))
 
-    def settleBottom(自身,回合序):
+    def settleBottom(自身,回合序:object):
         '结算最新交换。贴底结果按当下交换现算，这里只推进分段'
         自身.交换.结算(回合序 or [])
 
-    def turnData(自身,回合,种类):
+    def turnData(自身,回合:object,种类:object)->list:
         '这一回合、这一类节点数据。计划尾用它取 submitted-plan'
         return 自身.回合种类表(回合,种类).读()
 
-    def 回合种类表(自身,回合,种类):
+    def 回合种类表(自身,回合:object,种类:object)->回合种类节点:
         '懒建这一回合的种类表'
-        种类表=缓存源(自身.回合种类,回合,dict)
-        return 缓存源(种类表,种类,回合种类节点)
+        种类表=快照索引.缓存源(自身.回合种类,回合,dict)
+        return 快照索引.缓存源(种类表,种类,回合种类节点)
 
-    def 更新回合种类(自身,先前,其后):
+    def 更新回合种类(自身,先前:object,其后:object):
         '节点换回合或换种类时挪集合'
-        之前=None if 先前 is None else 位置坐标(先前.get('location')).get('turn')
-        之后=None if 其后 is None else 位置坐标(其后.get('location')).get('turn')
+        之前=None if 先前 is None else 聊天节点工具.位置坐标(先前.get('location')).get('turn')
+        之后=None if 其后 is None else 聊天节点工具.位置坐标(其后.get('location')).get('turn')
         if 先前 is not None and 之前 is not None and (之前!=之后 or 先前.get('kind')!=(其后.get('kind') if 其后 is not None else None)):
             集合=自身.回合种类表(之前,先前.get('kind'))
             集合.delete(先前.get('key'))
@@ -95,18 +97,18 @@ class 可变节点存储:
             集合=自身.回合种类表(之后,其后.get('kind'))
             集合.set(其后)
 
-    def process(自身,键名):
+    def process(自身,键名:object)->object:
         '这个节点所属回合的过程呈现'
         return 自身.过程.get(自身.get(键名))
 
-    def values(自身):
+    def values(自身)->list:
         '当前全部节点'
         if 自身.值脏:
             自身.值缓存=list(自身.按键.values())
             自身.值脏=False
         return 自身.值缓存
 
-    def replace(自身,节点表):
+    def replace(自身,节点表:object):
         '整表替换，并跟踪贴底分段和回合种类'
         先前=dict(自身.按键)
         自身.按键={}
@@ -126,7 +128,7 @@ class 可变节点存储:
         自身.值缓存=list(自身.按键.values())
         自身.值脏=False
 
-    def upsert(自身,节点表):
+    def upsert(自身,节点表:object):
         '按键盖上。身份没变就跳过'
         变了=False
         for 节点 in 节点表 or []:
@@ -142,11 +144,11 @@ class 可变节点存储:
         if 变了:
             自身.值脏=True
 
-    def replaceProcesses(自身,顺序,位置):
+    def replaceProcesses(自身,顺序:list,位置:位置索引):
         '整表重算过程呈现'
         自身.过程.replace(顺序,位置,自身)
 
-    def updateProcesses(自身,回合集,位置):
+    def updateProcesses(自身,回合集:set,位置:位置索引):
         '只重算给出的回合'
         自身.过程.update(回合集,位置,自身)
 
@@ -159,22 +161,22 @@ class 位置索引:
         自身.步骤={}
         自身.位置={}
 
-    def getTurn(自身,回合):
+    def getTurn(自身,回合:object)->list:
         '这个回合的节点键'
         return 自身.回合.get(回合,空键)
 
-    def getStep(自身,回合,步):
+    def getStep(自身,回合:object,步:object)->list:
         '这一步的节点键'
-        return 自身.步骤.get(步骤键(回合,步),空键)
+        return 自身.步骤.get(快照索引.步骤键(回合,步),空键)
 
-    def getPosition(自身,键名):
+    def getPosition(自身,键名:object)->dict|None:
         '分组用的前后键和回合。过程组读的是外部 dict 协议'
         项=自身.位置.get(键名)
         if 项 is None:
             return None
         return {'turn':项.回合,'previous':项.前邻稳定键,'next':项.后邻稳定键}
 
-    def rebuild(自身,顺序,存储):
+    def rebuild(自身,顺序:list,存储:可变节点存储)->list:
         '按当前顺序重建。返回位置变了的回合'
         #按当前顺序重算前后邻，变了的回合先记下来
         回合表={}
@@ -188,7 +190,7 @@ class 位置索引:
             if not isinstance(位置节点,dict):
                 下标+=1
                 continue
-            坐标=位置坐标(位置节点)
+            坐标=聊天节点工具.位置坐标(位置节点)
             先前=自身.位置.get(键)
             前=顺序[下标-1] if 下标>0 else None
             后=顺序[下标+1] if 下标+1<len(顺序) else None
@@ -208,7 +210,7 @@ class 位置索引:
                     回合表[坐标['turn']]=回合键
                 回合键.append(键)
                 if 坐标.get('step') is not None:
-                    步键=步骤键(坐标['turn'],坐标['step'])
+                    步键=快照索引.步骤键(坐标['turn'],坐标['step'])
                     步列=步骤表.get(步键)
                     if 步列 is None:
                         步列=[]
@@ -223,18 +225,18 @@ class 位置索引:
 
         #位置换上这份新表。键列成员没变就留着旧列表
         自身.位置=位置表
-        自身.回合=更新索引(自身.回合,回合表)
-        自身.步骤=更新索引(自身.步骤,步骤表)
+        自身.回合=快照索引.更新索引(自身.回合,回合表)
+        自身.步骤=快照索引.更新索引(自身.步骤,步骤表)
         return list(变了)
 
-    def touch(自身,节点表):
+    def touch(自身,节点表:list):
         '内容变了但没挪位置时，换一份列表身份让聚合读者失效'
         回合集=set()
         步骤集=set()
         for 节点 in 节点表:
             if not isinstance(节点,dict):
                 continue
-            坐标=位置坐标(节点.get('location'))
+            坐标=聊天节点工具.位置坐标(节点.get('location'))
             回合=坐标.get('turn')
             if 回合 is None:
                 continue
@@ -243,7 +245,7 @@ class 位置索引:
                 continue
             回合集.add(回合)
             if 坐标.get('step') is not None:
-                步骤集.add(步骤键(回合,坐标['step']))
+                步骤集.add(快照索引.步骤键(回合,坐标['step']))
         for 回合 in 回合集:
             键列=自身.回合.get(回合)
             if 键列 is not None:
@@ -261,21 +263,21 @@ class 导航索引:
         自身.当前=空项
         自身.按回合={}
 
-    def items(自身):
+    def items(自身)->list:
         '当前轨道项'
         return 自身.当前
 
-    def rebuild(自身,时间线,位置,节点):
+    def rebuild(自身,时间线:object,位置:位置索引,节点:可变节点存储):
         '结构动了才整表重导'
         下一=[]
         按回合={}
         顺序=时间线.get('turnOrder') if isinstance(时间线,dict) else []
         for 回合 in 顺序 or []:
-            导出=回合导航项(回合,位置,节点)
+            导出=回合导航工具.回合导航项(回合,位置,节点)
             if 导出 is None:
                 continue
             先前=自身.按回合.get(回合)
-            项=先前 if 先前 is not None and 回合导航项相同(先前,导出) else 导出
+            项=先前 if 先前 is not None and 回合导航工具.回合导航项相同(先前,导出) else 导出
             下一.append(项)
             按回合[回合]=项
         自身.按回合=按回合
@@ -290,7 +292,7 @@ class 导航索引:
         if not 未变:
             自身.当前=下一
 
-    def touch(自身,回合集,位置,节点):
+    def touch(自身,回合集:set,位置:位置索引,节点:可变节点存储):
         '只重导内容变了的回合'
         if len(回合集)==0:
             return
@@ -301,8 +303,8 @@ class 导航索引:
             if 项.get('turn') not in 回合集:
                 下一.append(项)
             else:
-                导出=回合导航项(项.get('turn'),位置,节点)
-                if 导出 is None or 回合导航项相同(项,导出):
+                导出=回合导航工具.回合导航项(项.get('turn'),位置,节点)
+                if 导出 is None or 回合导航工具.回合导航项相同(项,导出):
                     下一.append(项)
                 else:
                     自身.按回合[项.get('turn')]=导出

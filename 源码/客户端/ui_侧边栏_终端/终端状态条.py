@@ -1,20 +1,10 @@
 '把模型快照收成状态条说明'
+from __future__ import annotations
 from .终端屏幕 import 样式模块#data-dsh-css 标识
 
 __all__=['归纳状态']
 
-问题说明={
-    'recoveryFailed':'恢复终端失败。',
-    'inputFull':'输入缓冲区已满，请重新连接后重试。',
-    'cleanupFailed':'终端未能结束。',
-    'missingTerminal':'此终端已不存在，请新建终端。',
-    'attachmentEnded':'终端连接已结束，请重新连接。',
-    'invalidOutput':'终端画面传输异常，请重新连接。',
-    'terminalLimit':'终端数量已达上限，请关闭不用的终端后重试。已退出的终端也计入数量。',
-}#模型 issue 到给人看的句子
-
-
-def 归纳状态(状态):
+def 归纳状态(状态:dict)->tuple:
     '没有进程信息时信息为 None。只读指已连上但这一页不能写'
     #阶段和进程状态收成一句状态文
     阶段=状态['phase']
@@ -48,8 +38,20 @@ def 归纳状态(状态):
     if 阶段!='disconnected':
         问题=状态.get('issue')
         if 问题 is not None:
-            if 问题 in 问题说明:
-                错误=问题说明[问题]
+            if 问题=='recoveryFailed':
+                错误='恢复终端失败。'
+            elif 问题=='inputFull':
+                错误='输入缓冲区已满，请重新连接后重试。'
+            elif 问题=='cleanupFailed':
+                错误='终端未能结束。'
+            elif 问题=='missingTerminal':
+                错误='此终端已不存在，请新建终端。'
+            elif 问题=='attachmentEnded':
+                错误='终端连接已结束，请重新连接。'
+            elif 问题=='invalidOutput':
+                错误='终端画面传输异常，请重新连接。'
+            elif 问题=='terminalLimit':
+                错误='终端数量已达上限，请关闭不用的终端后重试。已退出的终端也计入数量。'
             else:
                 错误=问题
         elif 状态.get('error') is not None:

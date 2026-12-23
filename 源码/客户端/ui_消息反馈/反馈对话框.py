@@ -1,12 +1,13 @@
 '''一场会话的反馈对话框，以及记下之后和失败时的轻提示'''
+from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,span,text,textarea
-from ..ui_基础界面组件 import 模态规格,拼对话框,模态样式模块 as 模态模块,模态样式表
+from ..ui_基础界面组件 import 模态规格,模态样式模块 as 模态模块,模态样式表
 from ..ui_基础界面组件 import 吐司
-from ..ui_基础界面组件 import 描边图标
+from ..ui_基础界面组件 import 描边图标工具
 from ..ui_基础界面组件 import 组件
-from .对话框 import 对话框变了
+from .对话框 import 对话框变了,对话框状态
 from .样式_反馈对话框 import 样式模块,所有样式 as 反馈样式表
 
 __all__=['反馈对话框','反馈对话框规格','读对话框规格','所有样式']
@@ -20,15 +21,6 @@ __all__=['反馈对话框','反馈对话框规格','读对话框规格','所有�
     'security-privacy-permission',
     'other',
 )
-类别中文={
-    'task-result':'任务结果',
-    'instruction-following':'指令理解与遵循',
-    'product-interaction':'产品功能与交互',
-    'service-stability':'稳定性和速度',
-    'resource-cost':'资源使用与费用',
-    'security-privacy-permission':'安全隐私与权限',
-    'other':'其他',
-}
 警告路径=(
     'M8 14.5C11.5899 14.5 14.5 11.5899 14.5 8C14.5 4.41015 11.5899 1.5 8 1.5C4.41015 1.5 1.5 4.41015 1.5 8C1.5 11.5899 4.41015 14.5 8 14.5Z',
     'M8 4.29199V9.79199',
@@ -50,7 +42,7 @@ class 反馈对话框规格:
     退役轻提示:可调用
 
 
-def 读对话框规格(属性):
+def 读对话框规格(属性:object)->反馈对话框规格:
     '''外部份额只在这里读一次。
     属性不是 dict 时抛 TypeError。
     对话框控制器、edit、submit、dismiss、dismissToast 任何一个缺席都抛 ValueError。
@@ -91,7 +83,7 @@ class 反馈对话框(组件):
     )
     __监听事件__=(对话框变了,)#草稿、提交进度与轻提示都在这一条事件上换
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '成功一句、失败一句。序号或失败码进标识，换代就换一条新的'
         状态=读对话框规格(自身.属性).读取状态()
         失败文=自身.失败文(状态.失败码)
@@ -104,11 +96,11 @@ class 反馈对话框(组件):
             }),)
         return (('失败'+str(状态.失败码),吐司,{
             'text':失败文,
-            'icon':描边图标({},'0 0 16 16',list(警告路径)),
+            'icon':描边图标工具.描边图标({},'0 0 16 16',list(警告路径)),
             'holdMs':6000,
         }),)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '对话框与轻提示的坑。根不占布局'
         状态=读对话框规格(自身.属性).读取状态()
         根子=[]
@@ -123,7 +115,7 @@ class 反馈对话框(组件):
                 'footer':自身.提交钮(状态),
             })
             根子.append(div({'class':'root','data-dsh-css':模态模块},
-                *拼对话框(规格,自身.点击_关闭按钮)))
+                *规格.拼对话框(自身.点击_关闭按钮)))
         if 自身.失败文(状态.失败码) is None:
             if 状态.轻提示>0:
                 坑=自身.取坑('确认'+str(状态.轻提示))
@@ -135,15 +127,29 @@ class 反馈对话框(组件):
                 根子.append(坑)
         return span({'style':'display:contents'},*根子)
 
-    def 点击_关闭按钮(自身,_事件=None):
+    def 点击_关闭按钮(自身,_事件:object=None):
         '关闭钮与遮罩上的关闭都走控制器'
         读对话框规格(自身.属性).关闭()
 
-    def 对话框内容(自身,状态):
+    def 对话框内容(自身,状态:对话框状态)->list:
         '分类钮与详情框。详情框带着这一轮草稿，提交途中只读'
         分类钮列=[]
         for 类别 in 反馈类别:
             选中=状态.分类==类别
+            if 类别=='task-result':
+                类别文='任务结果'
+            elif 类别=='instruction-following':
+                类别文='指令理解与遵循'
+            elif 类别=='product-interaction':
+                类别文='产品功能与交互'
+            elif 类别=='service-stability':
+                类别文='稳定性和速度'
+            elif 类别=='resource-cost':
+                类别文='资源使用与费用'
+            elif 类别=='security-privacy-permission':
+                类别文='安全隐私与权限'
+            else:
+                类别文='其他'
             分类钮列.append(button({
                 'type':'button',
                 'class':'chip chipActive' if 选中 else 'chip',
@@ -151,7 +157,7 @@ class 反馈对话框(组件):
                 'aria-pressed':'true' if 选中 else 'false',
                 'disabled':状态.提交中,
                 '被点击时':自身.点击_分类选项(类别,选中),
-            },类别中文[类别]))
+            },类别文))
         分类盒=div({
             'class':'categories',
             'data-dsh-css':样式模块,
@@ -168,7 +174,7 @@ class 反馈对话框(组件):
         },text(状态.正文))
         return [分类盒,详情框]
 
-    def 提交钮(自身,状态):
+    def 提交钮(自身,状态:对话框状态)->object:
         '页脚上的提交按钮。提交途中换成进行中的字并禁用'
         文字='正在提交…' if 状态.提交中 else '提交'
         return button({
@@ -179,10 +185,10 @@ class 反馈对话框(组件):
             '被点击时':自身.点击_提交按钮,
         },文字)
 
-    def 点击_分类选项(自身,类别,已选中):
+    def 点击_分类选项(自身,类别:str,已选中:bool)->可调用:
         '再点已选中的分类就清掉'
 
-        def 处理(_事件=None):
+        def 处理(_事件:object=None):
             if 已选中 is True:
                 读对话框规格(自身.属性).编辑({'category':None})
             else:
@@ -190,15 +196,15 @@ class 反馈对话框(组件):
 
         return 处理
 
-    def 点击_提交按钮(自身,_事件=None):
+    def 点击_提交按钮(自身,_事件:object=None):
         '提交当前草稿'
         读对话框规格(自身.属性).提交()
 
-    def 改正文(自身,事件):
+    def 改正文(自身,事件:object):
         '把输入框里的文字交回草稿'
         读对话框规格(自身.属性).编辑({'text':事件.target.value})
 
-    def 失败文(自身,码):
+    def 失败文(自身,码:str|None)->str|None:
         '失败码对应的中文句。没有失败码时 None'
         if 码 is None:
             return None

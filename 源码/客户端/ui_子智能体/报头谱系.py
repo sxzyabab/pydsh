@@ -1,4 +1,5 @@
 '报头槽位：面包屑上的谱系切换，以及没有打开动作时的下级数量'
+from __future__ import annotations
 from pywebbridge.元素 import span
 from ..ui_基础界面组件 import 组件
 from .样式_子智能体报头谱系 import 所有样式
@@ -14,7 +15,7 @@ class 子智能体名录动作(组件):
         'openChild','openChildAside','refreshProjection')
     __监听事件__=(会话列表变了,)
 
-    def 读本轮(自身):
+    def 读本轮(自身)->bool:
         '这一场是不是子会话。子会话不画下拉'
         属性=自身.属性
         会话标识=属性['sessionId']
@@ -22,7 +23,7 @@ class 子智能体名录动作(组件):
         行=表.get(会话标识) if isinstance(表,dict) else None
         return not (isinstance(行,dict) and 行.get('origin')=='subagent')
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '根会话才有下拉'
         if 自身.读本轮() is not True:
             return ()
@@ -37,7 +38,7 @@ class 子智能体名录动作(组件):
             'refreshProjection':属性['refreshProjection'],
         }),)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '子会话交一个不占布局的空壳，根会话交出下拉坑'
         if 自身.读本轮() is not True:
             return span({'style':'display:contents'})
@@ -51,7 +52,7 @@ class 子智能体报头谱系(组件):
         'openChild','openChildAside','refreshProjection')
     __监听事件__=(会话变了,会话列表变了)
 
-    def 读父标识(自身):
+    def 读父标识(自身)->object|None:
         '谱系标识在谁名下。找不到父会话时是 None'
         #当前会话自己的地址对上时，父标识就在地址里
         属性=自身.属性
@@ -88,7 +89,7 @@ class 子智能体报头谱系(组件):
                         父标识=摘要.get('parentId')
         return 父标识
 
-    def 共用份额(自身):
+    def 共用份额(自身)->dict:
         '两个下拉共用的动作与数据'
         属性=自身.属性
         return {
@@ -99,7 +100,7 @@ class 子智能体报头谱系(组件):
             'refreshProjection':属性['refreshProjection'],
         }
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '切换在前，计数在后。找不到父会话就都不建'
         父标识=自身.读父标识()
         if 父标识 is None:
@@ -122,7 +123,7 @@ class 子智能体报头谱系(组件):
             声明.append(('计数',名录下拉,计数份额))
         return tuple(声明)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '切换在前，计数在后。找不到父会话时交一个不占布局的空壳'
         if 自身.读父标识() is None:
             return span({'style':'display:contents'})

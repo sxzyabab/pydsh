@@ -1,18 +1,21 @@
 '把一次工具执行投影成 MCP 调用结果：文本留下，截图变成内联图像'
-import base64
+from __future__ import annotations
+from base64 import b64encode as 编码base64
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
+if 仅类型检查:
+    from ...附件.附件 import 附件插件
 
 __all__=['截图投递','投影工具结果']
 
-编码base64=base64.b64encode
-
 class 截图投递:
     '一次投影使用的附件存储，以及这一张图该读哪一版'
-    def __init__(自身,附件,目标):
+    def __init__(自身,附件:附件插件,目标:可调用):
         '目标返回空时，投递存储里的规范化图像，而不是请求版本'
         自身.附件=附件
         自身.目标=目标
 
-def 投影工具结果(结果,推迟,投递):
+def 投影工具结果(结果:dict,推迟:list,投递:截图投递)->dict:
     '按发出顺序投影文本和图像。失败正文去掉渲染器前缀，因为 isError 已经标明失败'
     # 先收齐本次和推迟的块，失败消息用来剥掉渲染器前缀
     内容=[]

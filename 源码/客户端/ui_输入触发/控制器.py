@@ -1,10 +1,14 @@
 '一场会话的触发跟踪与生命周期。菜单状态和候选拉取分在相邻模块'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import re
 import unicodedata
 from ...上下文.文件引用 import 光标处活动令牌
 from .内核.菜单归约 import 菜单关闭,铺分组
 from .菜单状态 import 是空白,菜单状态
 from .候选与点选 import 候选与点选
+if 仅类型检查:
+    from .内核.触发约定 import 触发源记录
 
 __all__=['触发控制器']
 
@@ -13,7 +17,7 @@ __all__=['触发控制器']
 
 class 触发控制器(菜单状态,候选与点选):
     '一场会话的命中、菜单、候选拉取和点选。菜单与页眉的变化由 变化事件 告知，点选走 pick'
-    def __init__(自身,依赖):
+    def __init__(自身,依赖:dict):
         '作用域诞生时预热当时的名册，并订上词表'
         自身.依赖=依赖
         自身.上下文=依赖['actx']
@@ -34,27 +38,27 @@ class 触发控制器(菜单状态,候选与点选):
             自身.盯词表(源,投影)
         自身.刷新词表()
 
-    def 设菜单(自身,下一):
+    def 设菜单(自身,下一:dict):
         '换一份菜单状态并广播'
         自身.菜单=下一
         自身.上下文.广播(变化事件)
 
-    def 设启动器(自身,源名):
+    def 设启动器(自身,源名:str|None):
         '换一份启动器标记并广播'
         自身.启动器源=源名
         自身.上下文.广播(变化事件)
 
-    def 设页眉(自身,表):
+    def 设页眉(自身,表:dict):
         '换一份面包屑表并广播'
         自身.页眉=表
         自身.上下文.广播(变化事件)
 
-    def 设词表(自身,表):
+    def 设词表(自身,表:dict):
         '换一份热词表并广播'
         自身.词表=表
         自身.上下文.广播(变化事件)
 
-    def track(自身,草稿,光标,守卫,草稿修订):
+    def track(自身,草稿:str,光标:int,守卫:dict,草稿修订:int):
         '用草稿和光标检测触发，再驱动菜单'
         if 自身.已拆除:
             return
@@ -64,13 +68,13 @@ class 触发控制器(菜单状态,候选与点选):
         if 守卫['tier']!='frozen':#冻结时 / 和 @ 都不活
             艾特=光标处活动令牌(草稿,光标)#@ 可以是未闭合的引号路径
             if 艾特 is not None:
-                起点=光标-len(艾特['prefix'])
+                起点=光标-len(艾特.前缀)
                 非空白=re.search(r'\S',草稿)
                 首个=-1 if 非空白 is None else 非空白.start()
                 原始={
                     'trigger':'@',
-                    'query':艾特['query'],
-                    'quoted':艾特['quoted'],
+                    'query':艾特.查询,
+                    'quoted':艾特.引号,
                     'position':'leading' if 首个==起点 else 'inline',
                     'span':{'start':起点,'end':光标,'draftRev':0},#修订先占 0
                 }
@@ -150,7 +154,7 @@ class 触发控制器(菜单状态,候选与点选):
         自身.刷新页眉(命中,名册)
         自身.拉候选(命中,名册)
 
-    def toggleSource(自身,源名,命中):
+    def toggleSource(自身,源名:str,命中:dict):
         '只打开一个已登记的源。再点同一个源就关掉'
         if 自身.已拆除:
             return
@@ -172,7 +176,7 @@ class 触发控制器(菜单状态,候选与点选):
         自身.刷新页眉(命中,[匹配])
         自身.拉候选(命中,[匹配])
 
-    def onSpace(自身):
+    def onSpace(自身)->bool:
         '空格时问各个源。输入真的应用了认领或插入才返回 True'
         命中=自身.命中
         if 自身.已拆除 or 命中 is None or 命中['position']!='leading':
@@ -191,7 +195,7 @@ class 触发控制器(菜单状态,候选与点选):
             return 自身.执行(结果,命中['span'])
         return False
 
-    def sourceRemoved(自身,来源):
+    def sourceRemoved(自身,来源:触发源记录):
         '源拆掉时丢掉它的菜单组，并把它从词表里拿掉'
         菜单状态=自身.菜单
         if 菜单状态['open'] is True and 菜单状态['hit'] is not None and 菜单状态['hit']['trigger']==来源.触发字符:
@@ -201,7 +205,7 @@ class 触发控制器(菜单状态,候选与点选):
             退订()
         自身.刷新词表()
 
-    def sourceAdded(自身,来源):
+    def sourceAdded(自身,来源:触发源记录):
         '晚登记的源也要预热，并折进当前词表'
         投影=自身.投影()
         预热=来源.预热
@@ -239,7 +243,7 @@ class 触发控制器(菜单状态,候选与点选):
             退订()
         自身.词表拆除.clear()
 
-    def 执行(自身,结果,跨度):
+    def 执行(自身,结果:object,跨度:dict)->bool:
         '经作用域上的斜杠输入事件应用结果。输入真的写下了才是 True'
         作用域=自身.依赖['actx']
         if 结果 is None or 结果=='handled':#没有要写的，或源已经自己处理

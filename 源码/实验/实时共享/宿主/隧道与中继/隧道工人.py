@@ -1,17 +1,21 @@
 '本进程里的隧道工人线程。命令在它就绪之前先排队'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import queue
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 import threading
 import uuid
 from ...宿主网关.工人 import 跑网关工人
 __all__=['隧道工人','工人命令']
 
-def 工人命令():
+def 工人命令()->dict:
     '这个构建在线程里跑工人，不另起解释器'
     return {'executable':'thread','args':()}
 
 class 隧道工人:
     '一份登记带一个令牌。工人线程退出之后，已登记的分享会交给下一次开始'
-    def __init__(自身,上下文,选项=None):
+    def __init__(自身,上下文:上下文,选项:dict|None=None):
         '队列空着，事件走 context 广播'
         自身.上下文=上下文
         自身.队列=queue.Queue()
@@ -24,11 +28,11 @@ class 隧道工人:
         '已经在跑就不再起一条'
         if 自身.停止中 or 自身.线程 is not None:
             return
-        def 发送(事件):
+        def 发送(事件:dict):
             if 事件.get('type')=='share-rpc-request':
                 自身.请求[事件['token']]=事件
             自身.上下文.广播('liveshare/gateway-event',事件)
-        def 取出命令():
+        def 取出命令()->object:
             return 自身.队列.get()
         def 跑():
             '把命令解释器跑在这条线程上'
@@ -36,7 +40,7 @@ class 隧道工人:
         自身.线程=threading.Thread(target=跑,daemon=True)
         自身.线程.start()
 
-    def 发送(自身,命令):
+    def 发送(自身,命令:dict):
         'add-share 在这里签发注册令牌。停了就丢掉'
         if 自身.停止中:
             return

@@ -1,9 +1,16 @@
 '只读列出工作区与会话元数据的两个模型工具。分页参数与输出模式是模型可见契约'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 import json
+from dataclasses import dataclass as 数据类
 from datetime import datetime,timezone
-from ...内核.工具 import 定义工具,工具参数错误
+from ...内核.工具 import 工具定义工具,工具参数错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行
 
-__all__=['包名','工具_会话列表插件','默认每页条数','最大每页条数','解析分页','列出工作区','列出会话']
+__all__=['工具_会话列表插件']
 
 包名='@deepseek-ai/dsh-tool-session-list'
 
@@ -11,12 +18,12 @@ __all__=['包名','工具_会话列表插件','默认每页条数','最大每页
 最大每页条数=100#允许的最大 limit，属于模型可见模式
 
 
-def 转iso文本(纪元毫秒):
+def 转iso文本(纪元毫秒:int)->str:
     '纪元毫秒转带毫秒的 ISO 8601 UTC 文本'
     return datetime.fromtimestamp(纪元毫秒/1000,timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z')
 
 
-def 解析分页(入参):
+def 解析分页(入参:dict)->tuple:
     '读任何登记表或持久化数据之前先解析分页'
     限制=入参['limit'] if 'limit' in 入参 else 默认每页条数
     偏移=入参['offset'] if 'offset' in 入参 else 0
@@ -24,27 +31,66 @@ def 解析分页(入参):
     if isinstance(限制,bool) or not isinstance(限制,int) or 限制<1 or 限制>最大每页条数:
         raise 工具参数错误([f'limit 必须是 1 到 {最大每页条数} 的整数'])
     if isinstance(偏移,bool) or not isinstance(偏移,int) or 偏移<0:
-        raise 工具参数错误(['offset 必须是非负安全整数'])
+        raise 工具参数错误(['offset 必须是非负整数'])
     return 限制,偏移
 
 
-def 列出工作区(上下文,入参):
+@数据类(frozen=True)
+class 工作区页条目:
+    '一页工作区里的一条。工具出口再转成模型可见字典'
+    标识:str
+    标题:str
+    路径:str
+    创建时刻:object
+    最近变更:object
+
+    def 转字典(自身)->dict:
+        '写成模型可见的工作区条目'
+        return {
+            'workspace_id':自身.标识,
+            'title':自身.标题,
+            'path':自身.路径,
+            'created_at':自身.创建时刻,
+            'updated_at':自身.最近变更,
+        }
+
+
+@数据类(frozen=True)
+class 会话页条目:
+    '一页会话里的一条。排序用纪元毫秒，出口再转 ISO 文本'
+    会话标识:str
+    标题:object
+    创建毫秒:int
+    更新毫秒:int
+
+    def 转字典(自身)->dict:
+        '写成模型可见的会话条目'
+        return {
+            'session_id':自身.会话标识,
+            'title':自身.标题,
+            'created_at':转iso文本(自身.创建毫秒),
+            'updated_at':转iso文本(自身.更新毫秒),
+        }
+
+
+def 列出工作区(上下文:上下文,入参:dict)->list:
     '按注册表顺序读一页工作区，空工作区也算'
     限制,偏移=解析分页(入参)
-    return [{
-        'workspace_id':工作区.id,
-        'title':工作区.标题,
-        'path':工作区.路径,
-        'created_at':工作区.创建时刻,
-        'updated_at':工作区.最近变更,
-    } for 工作区 in 上下文.workspaceRegistry.列出()[偏移:偏移+限制]]
+    页=[]
+    for 工作区 in 上下文.workspaceRegistry.列出()[偏移:偏移+限制]:
+        页.append(工作区页条目(
+            工作区.标识,工作区.标题,工作区.路径,工作区.创建时刻,工作区.最近变更,
+        ).转字典())
+    return 页
 
 
-def 读取列表摘要(上下文,会话头):
+def 读取列表摘要(上下文:上下文,会话头:dict)->tuple:
     '活会话直接读投影与查询服务；否则从前代检查点只取标题与列表元数据'
-    活会话=上下文.sessions.get(会话头['id'])
+    活会话=上下文.sessions.获取(会话头['id'])
     if 活会话 is not None:
-        标题=上下文.sessionProjections.快照(活会话,['title'])['values'].get('title')
+        快照=上下文.sessionProjections.快照(活会话,['title'])
+        值表=快照['values']
+        标题=值表['title'] if 'title' in 值表 else None
         摘要=上下文.sessionQuery.读取列表元数据(活会话)
         return 标题,摘要['lastPromptAt']
     缓存=上下文.获取服务('sessionProjectionCache')
@@ -57,23 +103,24 @@ def 读取列表摘要(上下文,会话头):
         return None,None
     值表=快照['values']
     元数据=值表['sessionListMetadata'] if 'sessionListMetadata' in 值表 else None
-    return 值表.get('title'),None if 元数据 is None else 元数据['lastPromptAt']
+    标题=值表['title'] if 'title' in 值表 else None
+    return 标题,None if 元数据 is None else 元数据['lastPromptAt']
 
 
-def 会话条目排序键(条目):
+def 会话条目排序键(条目:会话页条目)->tuple:
     '最近提示时刻倒序，相同时按会话 id'
-    return (-条目['updated_ms'],条目['session_id'])
+    return (-条目.更新毫秒,条目.会话标识)
 
 
-def 列出会话(上下文,入参):
+def 列出会话(上下文:上下文,入参:dict)->list:
     '按最近人类提示时刻倒序列出非子智能体会话，返回一页'
     限制,偏移=解析分页(入参)
     工作区号=入参['workspace_id'] if 'workspace_id' in 入参 else None
     只看归档=入参['archived'] if 'archived' in 入参 else False
     if 工作区号 is None:
-        会话头列表=[记录['header'] for 记录 in 上下文.sessionQuery.列出会话()]
+        会话头列表=[记录.会话头 for 记录 in 上下文.sessionQuery.列出会话()]
     else:
-        工作区=上下文.workspaceRegistry.获取(工作区号)
+        工作区=上下文.workspaceRegistry[工作区号]
         if 工作区 is None:
             raise 工具参数错误([f'workspace_id {工作区号!r} 未登记；请用 list_workspace 查找工作区'])
         会话头列表=[上下文.workspaceRegistry.读取会话头(会话号) for 会话号 in 工作区.会话标识列]
@@ -82,24 +129,20 @@ def 列出会话(上下文,入参):
     归档集=set(上下文.workspaceRegistry.归档会话标识列)
     条目列表=[]
     for 会话头 in 会话头列表:
-        if 会话头.get('origin')=='subagent':
+        if 'origin' in 会话头 and 会话头['origin']=='subagent':
             continue
         if (会话头['id'] in 归档集)!=只看归档:
             continue
         标题,最近提示时刻=读取列表摘要(上下文,会话头)
-        条目列表.append({
-            'session_id':会话头['id'],
-            'title':标题,
-            'created_ms':会话头['createdAt'],
-            'updated_ms':max(会话头['createdAt'],0 if 最近提示时刻 is None else 最近提示时刻),
-        })
+        条目列表.append(会话页条目(
+            会话头['id'],标题,会话头['createdAt'],
+            max(会话头['createdAt'],0 if 最近提示时刻 is None else 最近提示时刻),
+        ))
     条目列表.sort(key=会话条目排序键)
-    return [{
-        'session_id':条目['session_id'],
-        'title':条目['title'],
-        'created_at':转iso文本(条目['created_ms']),
-        'updated_at':转iso文本(条目['updated_ms']),
-    } for 条目 in 条目列表[偏移:偏移+限制]]
+    页=[]
+    for 条目 in 条目列表[偏移:偏移+限制]:
+        页.append(条目.转字典())
+    return 页
 
 
 分页参数={
@@ -137,38 +180,38 @@ def 列出会话(上下文,入参):
 }
 
 
-def 渲染json(参数,值):
+def 渲染json(参数:dict,值:list)->list:
     '输出模式是数组，直接按 JSON 交给模型'
     return [{'type':'text','text':json.dumps(值,ensure_ascii=False,separators=(',',':'))}]
 
 
-def 呈现工作区(参数):
+def 呈现工作区(参数:dict)->dict:
     '通用只读卡片'
     return {'card':'generic','title':'列出工作区','kind':'read','rawInput':参数}
 
 
-def 呈现会话(参数):
+def 呈现会话(参数:dict)->dict:
     '通用只读卡片'
     return {'card':'generic','title':'列出会话','kind':'read','rawInput':参数}
 
 
-def 执行工作区工具(上下文):
+def 执行工作区工具(上下文:上下文)->可调用:
     '工作区工具的执行体'
-    def 执行(参数,执行上下文):
+    def 执行(参数:dict,执行上下文:工具执行)->list:
         '执行一次工作区列举'
         return 列出工作区(上下文,参数)
     return 执行
 
 
-def 执行会话工具(上下文):
+def 执行会话工具(上下文:上下文)->可调用:
     '会话工具的执行体'
-    def 执行(参数,执行上下文):
+    def 执行(参数:dict,执行上下文:工具执行)->list:
         '执行一次会话列举'
         return 列出会话(上下文,参数)
     return 执行
 
 
-def 允许并发():
+def 允许并发()->bool:
     '只读工具总是并发安全'
     return True
 
@@ -177,13 +220,13 @@ class 工具_会话列表插件:
     '登记两个只读工具'
     依赖=['tools','sessions','sessionQuery','workspaceRegistry','sessionProjections']#登记工具、读活会话、查语料、读工作区、读投影
 
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '记下上下文'
         自身.上下文=上下文
 
     def 初始化(自身):
         上下文=自身.上下文
-        上下文.tools.登记(定义工具({
+        上下文.tools.登记(工具定义工具.定义工具({
             'name':'list_workspace',
             'description':'按注册表顺序列出工作区，包括空工作区。返回 ID、标题、路径以及创建和更新时间。',
             'parameters':分页参数,
@@ -192,7 +235,7 @@ class 工具_会话列表插件:
             'execute':执行工作区工具(上下文),
             'presentCall':呈现工作区,
         }))
-        上下文.tools.登记(定义工具({
+        上下文.tools.登记(工具定义工具.定义工具({
             'name':'list_session',
             'description':'按最近一次人类提示时间列非子智能体会话，新的在前，再按 ID。返回 ID、可用标题，以及 ISO 创建和更新时间。缺少活动元数据时用创建时间；没有标题时为 null。',
             'parameters':{

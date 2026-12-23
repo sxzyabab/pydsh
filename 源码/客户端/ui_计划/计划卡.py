@@ -1,5 +1,9 @@
 '回合尾的已提交计划卡，以及待审计划的查看全文入口'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import span
+from .计划 import 已提交计划,待审计划
 from .计划元素 import 计划卡按钮,查看全文按钮
 from .计划预览 import 所有样式,样式模块#卡片与正文同一份样式表
 
@@ -10,9 +14,22 @@ __all__=['已提交计划卡','待审计划入口']
 聊天变了='conversation/session-changed'#对话绑定广播，计划来自这份聊天快照
 
 
-def 回合号(属性):
-    '这一轮要读的那一回合的号。键控座位与座位钩子都要它，取一处'
-    return str(属性['turn']['turn'])
+@数据类(frozen=True)
+class 回合计划列:
+    '这一回合按调用顺序列出的已提交计划'
+    计划列:tuple
+
+    @classmethod
+    def 从份额(类,属性:dict)->回合计划列:
+        '回合号与聊天快照只在这里读一次。快照没有节点存储时这一轮没有卡片'
+        回合=int(属性['turn']['turn'])
+        快照=属性['聊天目标'].取快照()
+        节点存储=快照.get('nodes') if isinstance(快照,dict) else None
+        if 节点存储 is None:
+            原始列=()
+        else:
+            原始列=节点存储.turnData(回合,'submitted-plan') or ()
+        return 类(tuple(已提交计划.从原始(值) for 值 in 原始列))
 
 
 class 已提交计划卡(组件):
@@ -21,23 +38,21 @@ class 已提交计划卡(组件):
     __样式表__=所有样式
     __监听事件__=(聊天变了,)#这一回合的计划来自整份聊天快照
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '计划卡一行排下来。没有计划就交一个不占位置的空壳'
-        快照=自身.属性['聊天目标'].取快照()
-        节点存储=快照.get('nodes') if isinstance(快照,dict) else None
-        计划列=None if 节点存储 is None else 节点存储.turnData(int(回合号(自身.属性)),'submitted-plan')
-        计划列=计划列 or []
-        if not 计划列:
+        计划列=回合计划列.从份额(自身.属性).计划列
+        if len(计划列)==0:
             return span({'style':'display:contents'})
         卡列=[]
         for 计划 in 计划列:#每张卡把自己的点击回调写进属性，建树那一次就挂好
-            卡列.append(计划卡按钮(计划,f'打开计划：{计划["title"]}',样式模块,自身.打开(计划['callId'])))
+            读屏标签=f'打开计划：{计划.文档.标题}'
+            卡列.append(计划卡按钮(计划,读屏标签,样式模块,自身.打开(计划.调用标识)))
         return span({'class':'cards','data-dsh-css':样式模块},*卡列)
 
-    def 打开(自身,调用标识):
+    def 打开(自身,调用标识:str)->可调用:
         '点击时才去读打开器，换过一个也能用'
 
-        def 被点击(_事件=None):
+        def 被点击(_事件:object=None):
             '打开这份计划'
             自身.属性['openPlan'](调用标识)
         return 被点击
@@ -46,12 +61,12 @@ class 已提交计划卡(组件):
 class 待审计划入口(组件):
     '待审计划那一行的查看全文按钮。审阅内容与请求键都由份额给，这一行自己不持状态'
     必需份额=('review','requestKey','openReview')
-    __样式表__=所有样式
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '一颗按钮。点击回调随描述一次挂好'
         return 查看全文按钮(样式模块,自身.打开审阅)
 
-    def 打开审阅(自身,事件=None):
+    def 打开审阅(自身,事件:object=None):
         '交给侧栏打开这份审阅'
-        自身.属性['openReview'](自身.属性['review'],自身.属性['requestKey'])
+        审阅=待审计划.从原始(自身.属性['review'])
+        自身.属性['openReview'](审阅,自身.属性['requestKey'])

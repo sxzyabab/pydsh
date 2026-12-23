@@ -1,4 +1,5 @@
 'ACL 沙箱后端的 Windows ABI 常量'
+from __future__ import annotations
 
 令牌指派主=0x0001#TOKEN_ASSIGN_PRIMARY
 令牌复制=0x0002#TOKEN_DUPLICATE

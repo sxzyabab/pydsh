@@ -1,7 +1,12 @@
+from __future__ import annotations
 import json,re,threading
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.schemastery import 复合类型字段
 from ...计算机操作.计算机操作 import 计算机操作提供方名
 from .异常 import 驱动错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['计算机操作_cua驱动_原生插件','配置']
 
@@ -15,7 +20,7 @@ __all__=['计算机操作_cua驱动_原生插件','配置']
     '在 macOS 上，光标覆盖操作即使在截图和输入可用时也可能返回 facility_unavailable。'
 )
 
-def 解析目录(原始):
+def 解析目录(原始:object)->dict:
     '解析 SDK 列出的工具目录'
     if not isinstance(原始,dict) or not isinstance(原始.get('tools'),list):
         raise 驱动错误('Cua 驱动工具目录无效')
@@ -38,7 +43,7 @@ class 计算机操作_cua驱动_原生插件:
     依赖=['computerUse','tools','systemPrompt']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -49,11 +54,11 @@ class 计算机操作_cua驱动_原生插件:
         在途=set()
         驱动箱={'驱动':None}
         就绪错误={'有':False,'错误':None}
-        def 运行时寿命():
+        def 运行时寿命()->可调用:
             '先放登记再关原生'
             # 子插件负责发现工具；拆除时先等在途调用再关 SDK
             撤销=上下文.computerUse.登记(计算机操作提供方名('cua-driver-native'))
-            def 应用子(插件上下文):
+            def 应用子(插件上下文:object):
                 '子插件拥有目录与工具'
                 挂运行时(插件上下文,在途,驱动箱,就绪错误)
             子插件=上下文.启动插件({'name':'computer-use-cua-driver-native-runtime','inject':['tools','systemPrompt'],'apply':应用子})
@@ -77,7 +82,7 @@ class 计算机操作_cua驱动_原生插件:
         if 就绪错误['有']:
             raise 就绪错误['错误']
 
-def 挂运行时(插件上下文,在途,驱动箱,就绪错误):
+def 挂运行时(插件上下文:object,在途:set,驱动箱:dict,就绪错误:dict):
     '导入 SDK、建运行时、发现工具'
     try:
         # 目录里的名字加上固定前缀后才登记；超格式或重名直接失败
@@ -93,7 +98,7 @@ def 挂运行时(插件上下文,在途,驱动箱,就绪错误):
             if 公开名 in 公开名集:
                 raise 驱动错误('Cua 驱动目录中工具 "'+工具['name']+'" 出现了多次')
             公开名集.add(公开名)
-            def 调用(参数,执行=None,原始名=工具['name'],活动驱动=活动):
+            def 调用(参数:object,执行:object=None,原始名:str=工具['name'],活动驱动:object=活动)->object:
                 '经原生 SDK 调工具'
                 结果=活动驱动.callTool(原始名,json.dumps(参数,ensure_ascii=False),{})
                 原文=结果['rawJson'] if isinstance(结果,dict) and 'rawJson' in 结果 else getattr(结果,'rawJson',None)
@@ -103,7 +108,7 @@ def 挂运行时(插件上下文,在途,驱动箱,就绪错误):
                 定义['output']=工具['outputSchema']
             插件上下文.tools.登记(定义)
         # 只有本提供方的工具计入在途，拆除时要等它们落地
-        def 执行钩(派发对象,执行,下一):
+        def 执行钩(派发对象:object,执行:object,下一:可调用)->object:
             '本提供方工具计入在途'
             if 执行.工具名 not in 公开名集:
                 return 下一()

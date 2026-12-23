@@ -1,7 +1,9 @@
 '锚定的类型筛选。候选同步算完，Enter、确认或点候选才生效'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,div,input as 输入元素,span
-from ....客户端.ui_基础界面组件 import 描边图标
-from ....客户端.ui_基础界面组件 import 摆位规格,摆位样式,新锚名
+from ....客户端.ui_基础界面组件 import 描边图标工具
+from ....客户端.ui_基础界面组件 import 摆位规格,锚名工具
 from ....客户端.ui_基础界面组件 import 组件
 from ..样式_检查器 import 样式模块,所有样式
 
@@ -13,7 +15,7 @@ __all__=['类型筛选器']
 
 class 候选行(button):
     '面板里的一条候选。点它等于确认这个类型'
-    def __init__(自身,编号,类型,选中,确认):
+    def __init__(自身,编号:str,类型:str,选中:bool,确认:可调用):
         '记下这条候选的类型与确认回调'
         自身.类型=类型
         自身.确认=确认
@@ -29,18 +31,18 @@ class 候选行(button):
         }
         super().__init__(属性,类型)
 
-    def 按下(自身,事件):
+    def 按下(自身,事件:object):
         '按下时别让输入框失焦'
         事件.preventDefault()
 
-    def 点击_筛选按钮(自身,事件):
+    def 点击_筛选按钮(自身,事件:object):
         '用这个类型确认'
         自身.确认(自身.类型)
 
 
 class 筛选动作钮(button):
     '筛选面板底部的一枚动作按钮'
-    def __init__(自身,文本,按下):
+    def __init__(自身,文本:str,按下:可调用):
         '动作由调用方给'
         super().__init__({'type':'button','被点击时':按下},文本)
 
@@ -49,7 +51,7 @@ class 类型筛选器(组件):
     '编辑类型片段。没确认之前不筛选表格'
     __样式表__=所有样式
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只存本地状态。按钮与面板都由描述建'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -62,9 +64,9 @@ class 类型筛选器(组件):
         global 序号
         序号=序号+1
         自身.编号='session-inspector-filter-'+str(序号)
-        自身.锚名=新锚名('筛选触发')#锚名一次算定，按钮与面板必须写同一个字符串
+        自身.锚名=锚名工具.新锚名('筛选触发')#锚名一次算定，按钮与面板必须写同一个字符串
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '按钮常驻，漏斗图标是描述。打开时面板整份一起交出去'
         已确认=自身.属性.get('value') or ''
         提示='筛选类型' if 已确认=='' else '筛选类型: *'+已确认+'*'
@@ -80,14 +82,14 @@ class 类型筛选器(组件):
             '被点击时':自身.点击_筛选按钮,
         }
         钮属性['锚点名称']=自身.锚名
-        子=[button(钮属性,描边图标({'size':13},'0 0 16 16',[
+        子=[button(钮属性,描边图标工具.描边图标({'size':13},'0 0 16 16',[
             'M2 3h12L9.5 8v5l-3-1.5V8L2 3Z',
         ],13,1.3))]
         if 自身.打开:
             子.append(自身.面板描述())
         return span({'class':'typeFilterAnchor','data-dsh-css':样式模块},*子)
 
-    def 面板描述(自身):
+    def 面板描述(自身)->object:
         '输入、说明、候选、状态和按钮行一次写完'
         #候选要对上这份草稿，键盘高亮才写回输入框
         当前=自身.结果 if 自身.结果 is not None and 自身.结果.get('query')==自身.草稿 else None
@@ -149,9 +151,9 @@ class 类型筛选器(组件):
             'aria-label':'筛选类型',
             '被点击时':自身.面板点击,
         }
-        return div(面板属性,div({},*内容子),样式=摆位样式(面板摆位,自身.锚名))
+        return div(面板属性,div({},*内容子),样式=面板摆位.定位样式(自身.锚名))
 
-    def 面板点击(自身,事件):
+    def 面板点击(自身,事件:object):
         '面板里的点不再冒到按钮上，否则交互一次就把面板关掉'
         事件.stopPropagation()
 
@@ -164,7 +166,7 @@ class 类型筛选器(组件):
             自身.结果={'query':自身.草稿,'items':[],'error':str(错误)}
         自身.活动=-1
 
-    def 点击_筛选按钮(自身,事件):
+    def 点击_筛选按钮(自身,事件:object):
         '再点一次就合上，否则用已确认的查询打开'
         if 自身.打开:
             自身.关闭()
@@ -186,19 +188,19 @@ class 类型筛选器(组件):
         自身.需选中=False
         自身.刷新()
 
-    def 确认(自身,查询):
+    def 确认(自身,查询:str):
         '交给表格并合上'
         自身.属性['apply'](查询)
         自身.关闭()
 
-    def 输入变了(自身,事件):
+    def 输入变了(自身,事件:object):
         '改草稿并清掉键盘选中'
         自身.草稿=事件.currentTarget.value
         自身.活动=-1
         自身.算候选()
         自身.刷新()
 
-    def 输入键(自身,事件):
+    def 输入键(自身,事件:object):
         '上下移动候选，Enter 确认。输入法确认不拦截'
         if getattr(事件,'isComposing',False) or getattr(事件,'keyCode',0)==229:
             return
@@ -225,7 +227,7 @@ class 类型筛选器(组件):
             事件.stopPropagation()
             自身.关闭()
 
-    def 清空(自身,事件):
+    def 清空(自身,事件:object):
         '清草稿并回到输入框'
         自身.草稿=''
         自身.活动=-1
@@ -233,10 +235,10 @@ class 类型筛选器(组件):
         自身.算候选()
         自身.刷新()
 
-    def 取消(自身,事件):
+    def 取消(自身,事件:object):
         '不改已确认的查询'
         自身.关闭()
 
-    def 应用(自身,事件):
+    def 应用(自身,事件:object):
         '用当前草稿确认'
         自身.确认(自身.草稿)

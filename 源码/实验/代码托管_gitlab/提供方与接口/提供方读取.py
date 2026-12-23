@@ -1,4 +1,6 @@
 'GitLab 提供方的读取角色：合并请求快照、差异、提交、文件与评审线程'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json,threading
 from urllib.parse import quote
 from ...代码托管 import (
@@ -22,23 +24,23 @@ __all__=['提供方读取']
 
 class 提供方读取:
     'GitLab 提供方的读取角色，与 提供方写入 合成 gitlab提供方'
-    def 从远端找仓库(自身,网址):
+    def 从远端找仓库(自身,网址:str)->dict|None:
         位置=解析远端网址(网址)
         if 位置 is None or 位置['host'] not in 自身.已服务:
             return None
         return 做成仓库(位置)
 
-    def 从网址找变更请求(自身,网址):
+    def 从网址找变更请求(自身,网址:str)->dict|None:
         解析=解析合并请求网址(网址)
         if 解析 is None or 解析['host'] not in 自身.已服务:
             return None
         return {'repository':做成仓库(解析),'number':解析['number']}
 
-    def 变更请求网址(自身,引用):
+    def 变更请求网址(自身,引用:dict)->str:
         仓库=引用['repository']
         return 'https://'+仓库['host']+'/'+仓库['owner']+'/'+仓库['name']+'/-/merge_requests/'+str(引用['number'])
 
-    def 抓取(自身,引用表,信号=None):
+    def 抓取(自身,引用表:list,信号:object=None)->dict:
         结果={}
         块表=[]
         按宿主={}
@@ -49,22 +51,22 @@ class 提供方读取:
                 continue
             按宿主.setdefault(引用['repository']['host'],[]).append(引用)
         for 一组 in 按宿主.values():
-            大小=自身.限额['statusBatchSize']
+            大小=自身.限额.状态批大小
             for 起点 in range(0,len(一组),大小):
                 块表.append(一组[起点:起点+大小])
-        def 跑块(块):
+        def 跑块(块:list):
             for 键,项 in 自身.状态(块,轮询作业数,信号).items():
                 结果[键]=项
-        并发执行(块表,自身.限额['maxConcurrentRequests'],跑块)
+        并发执行(块表,自身.限额.最大并发请求,跑块)
         return 结果
 
-    def 抓取检查(自身,引用,信号=None):
+    def 抓取检查(自身,引用:dict,信号:object=None)->object:
         失败=自身.宿主失败(引用['repository']['host'])
         if 失败 is not None:
             return 失败
         return 自身.状态([引用],作业页大小,信号,True)[变更请求键(引用)]
 
-    def 按头查找(自身,仓库,分支,信号=None):
+    def 按头查找(自身,仓库:dict,分支:str,信号:object=None)->list:
         失败=自身.宿主失败(仓库['host'])
         if 失败 is not None:
             raise RuntimeError(失败.消息)
@@ -92,7 +94,7 @@ class 提供方读取:
                 结果.append({'repository':仓库,'number':项['iid']})
         return 结果
 
-    def 就绪(自身,宿主,信号=None):
+    def 就绪(自身,宿主:str,信号:object=None)->dict:
         失败=自身.宿主失败(宿主)
         if 失败 is not None:
             return {'state':'unavailable','message':失败.消息,'signIn':None}
@@ -103,7 +105,7 @@ class 提供方读取:
             return {'state':'unauthenticated','message':读['failure'].消息,'signIn':{'command':'glab auth login --hostname '+宿主}}
         return {'state':'unavailable','message':读['failure'].消息,'signIn':None}
 
-    def 差异(自身,引用,头提交,信号=None):
+    def 差异(自身,引用:dict,头提交:object,信号:object=None)->str|托管失败:
         失败=自身.宿主失败(引用['repository']['host'])
         if 失败 is not None:
             return 失败
@@ -112,11 +114,11 @@ class 提供方读取:
         版本=最新版本(自身.接口,引用,头提交,信号)
         if isinstance(版本,托管失败):
             return 版本
-        def 读文本(提交,路径):
+        def 读文本(提交:str,路径:str)->str|托管失败:
             return 读取文件文本(自身.接口,引用,提交,路径,信号)
         return 版本补丁(自身.接口,引用,版本,读文本,信号)
 
-    def 文件文本(自身,引用,提交,路径,信号=None):
+    def 文件文本(自身,引用:dict,提交:object,路径:str,信号:object=None)->str|托管失败:
         失败=自身.宿主失败(引用['repository']['host'])
         if 失败 is not None:
             return 失败
@@ -124,27 +126,27 @@ class 提供方读取:
             raise RuntimeError('forge-gitlab：提交无效 '+json.dumps(提交,ensure_ascii=False))
         return 读取文件文本(自身.接口,引用,提交,路径,信号)
 
-    def 文件网址(自身,引用,提交,路径):
+    def 文件网址(自身,引用:dict,提交:str,路径:str)->str:
         仓库=引用['repository']
         return 'https://'+仓库['host']+'/'+仓库['owner']+'/'+仓库['name']+'/-/blob/'+提交+'/'+编码路径(路径)
 
-    def 提交列表(自身,引用,信号=None):
+    def 提交列表(自身,引用:dict,信号:object=None)->object:
         失败=自身.宿主失败(引用['repository']['host'])
         if 失败 is not None:
             return 对外(失败)
-        return 对外(读取提交(自身.接口,引用,自身.限额['maxCommits'],信号))
+        return 对外(读取提交(自身.接口,引用,自身.限额.最大提交数,信号))
 
-    def 比较(自身,引用,基址,头,信号=None):
+    def 比较(自身,引用:dict,基址:str,头:str,信号:object=None)->object:
         失败=自身.宿主失败(引用['repository']['host'])
         if 失败 is not None:
             return 对外(失败)
         if not 是提交(基址) or not 是提交(头):
             raise RuntimeError('forge-gitlab：提交范围无效 '+json.dumps(基址+'..'+头,ensure_ascii=False))
-        def 读文本(提交,路径):
+        def 读文本(提交:str,路径:str)->str|托管失败:
             return 读取文件文本(自身.接口,引用,提交,路径,信号)
         return 对外(比较补丁(自身.接口,引用,基址,头,读文本,信号))
 
-    def 合并基址(自身,引用,基址,头,信号=None):
+    def 合并基址(自身,引用:dict,基址:str,头:str,信号:object=None)->object:
         失败=自身.宿主失败(引用['repository']['host'])
         if 失败 is not None:
             return 对外(失败)
@@ -152,7 +154,7 @@ class 提供方读取:
             raise RuntimeError('forge-gitlab：提交范围无效 '+json.dumps(基址+'..'+头,ensure_ascii=False))
         return 对外(读取合并基址(自身.接口,引用,基址,头,信号))
 
-    def 读评审(自身,引用,头提交,信号=None):
+    def 读评审(自身,引用:dict,头提交:str,信号:object=None)->object:
         失败=自身.宿主失败(引用['repository']['host'])
         if 失败 is not None:
             return 对外(失败)
@@ -161,7 +163,7 @@ class 提供方读取:
             lambda 文件:自身.位置补丁(引用,文件,信号),信号,
         ))
 
-    def 状态(自身,引用表,作业数,信号=None,全部作业=False):
+    def 状态(自身,引用表:list,作业数:int,信号:object=None,全部作业:bool=False)->dict:
         结果={}
         宿主=引用表[0]['repository']['host']
         变量={'jobs':作业数}
@@ -192,7 +194,7 @@ class 提供方读取:
             结果[键]=自身.快照(引用,bool(项目.get('mergeRequestsFfOnlyEnabled')),节点,全部作业,信号)
         return 结果
 
-    def 快照(自身,引用,仅快进,节点,全部作业,信号):
+    def 快照(自身,引用:dict,仅快进:bool,节点:dict,全部作业:bool,信号:object)->dict|托管失败:
         '把一次状态读收成快照；作业翻页时头提交变了就停'
         #先收下首页作业，再按游标翻
         作业=list((((节点.get('headPipeline') or {}).get('jobs') or {}).get('nodes')) or [])
@@ -209,7 +211,7 @@ class 提供方读取:
             if not 读['ok']:
                 return 读['failure']
             字节+=len(json.dumps(读['body'],ensure_ascii=False).encode('utf-8'))
-            if 字节>自身.限额['maxOutputBytes']:
+            if 字节>自身.限额.最大输出字节:
                 return 托管过大('合并请求 '+str(引用['number'])+' 的检查结果超过了 maxOutputBytes')
             下一=((读['body'] or {}).get('project') or {}).get('mergeRequest') if isinstance(读['body'],dict) else None
             下一作业=None if not isinstance(下一,dict) else ((下一.get('headPipeline') or {}).get('jobs'))
@@ -235,7 +237,7 @@ class 提供方读取:
             'closingIssuesTruncated':关闭['truncated'],
         })
 
-    def 关闭议题(自身,引用,更新时刻,信号):
+    def 关闭议题(自身,引用:dict,更新时刻:object,信号:object)->dict:
         键=变更请求键(引用)
         保留=自身.关闭缓存.get(键)
         if 保留 is not None and 保留['updatedAt']==更新时刻:
@@ -251,7 +253,7 @@ class 提供方读取:
         自身.关闭缓存[键]=条目
         return 条目
 
-    def 位置补丁(自身,引用,文件,信号):
+    def 位置补丁(自身,引用:dict,文件:dict,信号:object)->str|None:
         if 文件.get('version') is not None:
             文件表=自身.版本文件(引用,文件['version'],信号)
             if 文件表 is not None:
@@ -259,8 +261,8 @@ class 提供方读取:
                 if 项 is not None and 项.get('diff'):
                     return 项['diff']
         键=变更请求键(引用)+':'+文件['baseSha']+'..'+文件['headSha']+':'+文件['newPath']
-        def 填充():
-            def 文本(提交,路径):
+        def 填充()->dict|None:
+            def 文本(提交:str,路径:str)->str|None:
                 读=读取文件文本(自身.接口,引用,提交,路径,信号)
                 if isinstance(读,str):
                     return 读
@@ -279,9 +281,9 @@ class 提供方读取:
         项=文件表.get(文件['newPath'])
         return None if 项 is None else 项.get('diff')
 
-    def 版本文件(自身,引用,版本号,信号):
-        def 填充():
-            def 读文本(提交,路径):
+    def 版本文件(自身,引用:dict,版本号:object,信号:object)->dict|None:
+        def 填充()->dict|None:
+            def 读文本(提交:str,路径:str)->str|托管失败:
                 return 读取文件文本(自身.接口,引用,提交,路径,信号)
             文件=版本文件差异(自身.接口,引用,版本号,读文本,信号)
             if 文件 is None:
@@ -293,12 +295,12 @@ class 提供方读取:
             return 结果
         return 自身.缓存(变更请求键(引用)+'@'+str(版本号),填充)
 
-    def 文件表(自身,引用,信号):
-        def 读版本(版本号):
+    def 文件表(自身,引用:dict,信号:object)->可调用:
+        def 读版本(版本号:object)->dict|None:
             return 自身.版本文件(引用,版本号,信号)
         return 读版本
 
-    def 缓存(自身,键,读取):
+    def 缓存(自身,键:str,读取:可调用)->dict|None:
         '按键缓存版本差异；命中挪到最近，超字节就丢最旧的'
         #命中就把这项挪到队尾
         with 自身.锁:
@@ -324,12 +326,12 @@ class 提供方读取:
                 return None
             唯文件=list({id(项):项 for 项 in 文件.values()}.values())
             字节=sum(len((项.get('diff') or '').encode('utf-8')) for 项 in 唯文件)
-            if 字节>自身.限额['maxCachedVersionBytes']:
+            if 字节>自身.限额.最大缓存版本字节:
                 return 文件
             with 自身.锁:
                 自身.版本字节+=字节
                 自身.版本缓存[键]={'bytes':字节,'files':文件}
-                while 自身.版本字节>自身.限额['maxCachedVersionBytes'] and 自身.版本缓存:
+                while 自身.版本字节>自身.限额.最大缓存版本字节 and 自身.版本缓存:
                     最旧=next(iter(自身.版本缓存))
                     旧=自身.版本缓存.pop(最旧)
                     自身.版本字节-=旧['bytes']

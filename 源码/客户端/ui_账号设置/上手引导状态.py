@@ -1,12 +1,17 @@
 '桌面上手引导的进度，以及完成时写回的显示偏好'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from .上手引导设置 import 新进度
 from .上手引导余额 import 有上手引导额度
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['桌面上手引导控制器']
 
 引导变了='account/onboarding-changed'#引导快照变了，本模块 发布 广播
 
-def 视图状态(快照):
+def 视图状态(快照:object)->object:
     '账号视图上的 status。还没有视图时是 None'
     视图=快照.get('view') if isinstance(快照,dict) else None
     if isinstance(视图,dict):
@@ -15,7 +20,7 @@ def 视图状态(快照):
 
 class 桌面上手引导控制器:
     '宿主设置上的可恢复进度。完成时先写偏好，再写 done'
-    def __init__(自身,上下文,进度,聊天,设开发者工具,读账号,订账号,读密钥):
+    def __init__(自身,上下文:上下文,进度:object,聊天:object,设开发者工具:可调用,读账号:可调用,订账号:可调用,读密钥:可调用):
         '订上进度、聊天与账号，马上推导一次'
         自身.上下文=上下文
         自身.进度=进度
@@ -40,7 +45,7 @@ class 桌面上手引导控制器:
         自身.错误=None
         自身.失败写入=None
         自身.已有额度=None
-        def 推导(_值=None):
+        def 推导(_值:object=None):
             '任一来源变化都重新推导'
             自身.推导()
         自身.拆除器=[
@@ -49,18 +54,18 @@ class 桌面上手引导控制器:
         ]
         自身.推导()
 
-    def 读快照(自身):
+    def 读快照(自身)->dict:
         '当前引导快照。渲染器按 uSES 协议读'
         return 自身.快照
 
-    def 订(自身,回调):
+    def 订(自身,回调:可调用)->可调用:
         '快照变了就通知'
-        def 变化(*_忽略):
+        def 变化(*_忽略:object):
             '广播不带载荷，转成无参回调'
             回调()
         return 自身.上下文.监听(引导变了,变化)
 
-    def 发布(自身,下一):
+    def 发布(自身,下一:dict):
         '整份换掉快照并广播'
         自身.快照=下一
         自身.上下文.广播(引导变了)
@@ -75,7 +80,7 @@ class 桌面上手引导控制器:
             自身.失败写入=None
         自身.推导()
 
-    def 更新(自身,变更):
+    def 更新(自身,变更:dict)->bool:
         '先把选择记进草稿，再写到宿主。调用方在同一条线程上等它写完'
         快照=自身.读账号()
         if 自身.完成中 or (自身.保存中 and 自身.草稿 is None) or 自身.已拆除 or 视图状态(快照)!='credential-stored':
@@ -99,7 +104,7 @@ class 桌面上手引导控制器:
         自身.推导()
         return 落定
 
-    def 完成(自身,原因):
+    def 完成(自身,原因:str)->bool:
         '写上选择的显示和开发者工具，再标完这一次安装'
         if 自身.完成中 or 自身.已拆除 or 视图状态(自身.读账号())!='credential-stored':
             return False
@@ -111,7 +116,7 @@ class 桌面上手引导控制器:
             自身.完成中=False
             自身.推导()
 
-    def 收尾完成(自身,原因):
+    def 收尾完成(自身,原因:str)->bool:
         '办公完成用紧凑过程。跳过用标准过程。开发必须已经选了过程'
         if 自身.保存中 or 自身.已拆除 or 视图状态(自身.读账号())!='credential-stored':
             return False
@@ -133,7 +138,7 @@ class 桌面上手引导控制器:
         下一['developerTools']=开发
         return 自身.保存(下一,True)
 
-    def 重试(自身):
+    def 重试(自身)->bool:
         '重试上一次没写上的选择'
         if 自身.保存中 or 自身.完成中 or 自身.草稿 is not None or 自身.已拆除 or 视图状态(自身.读账号())!='credential-stored':
             return False
@@ -149,7 +154,7 @@ class 桌面上手引导控制器:
         for 拆 in 自身.拆除器:
             拆()
 
-    def 读进度(自身):
+    def 读进度(自身)->dict|None:
         '把宿主还没存过的选择补成 null'
         值=自身.进度.读描述().get('value')
         if 值 is None:
@@ -163,31 +168,31 @@ class 桌面上手引导控制器:
             进度['completion']=None
         return 进度
 
-    def 保存(自身,下一,应用偏好):
+    def 保存(自身,下一:dict,应用偏好:bool)->bool:
         '先写聊天偏好和开发者工具，再写引导进度。失败记下来供重试'
         账号状态=视图状态(自身.读账号())
         自身.保存中=True
         自身.错误=None
         自身.推导()
-        def 失败():
+        def 失败()->bool:
             '设置拒绝或传输失败都记成 settings'
             自身.错误='settings'
             自身.失败写入={'next':下一,'applyPreferences':应用偏好}
             自身.保存中=False
             自身.推导()
             return False
-        def 成功():
+        def 成功()->bool:
             '写上了就清掉失败记录'
             自身.失败写入=None
             自身.保存中=False
             自身.推导()
             return True
-        def 停下():
+        def 停下()->bool:
             '写的过程中登录状态变了就停，不算失败'
             自身.保存中=False
             自身.推导()
             return False
-        def 账号已变():
+        def 账号已变()->bool:
             '和开始写的时候不是同一种登录状态'
             return 自身.已拆除 or 视图状态(自身.读账号())!=账号状态
         try:
@@ -196,7 +201,7 @@ class 桌面上手引导控制器:
                     return 停下()
                 模式=下一['process']
                 try:
-                    接受=自身.聊天.mutate([
+                    接受=自身.聊天.按路径改写([
                         {'op':'set','path':['transcriptView'],'value':模式},
                         {'op':'set','path':['performanceUsage'],'value':下一['usage']},
                     ])
@@ -218,7 +223,7 @@ class 桌面上手引导控制器:
             for 字段,值 in 下一.items():
                 操作.append({'op':'set','path':[字段],'value':值})
             try:
-                接受=自身.进度.mutate(操作)
+                接受=自身.进度.按路径改写(操作)
             except Exception:
                 return 失败()
             已存进度=自身.读进度()

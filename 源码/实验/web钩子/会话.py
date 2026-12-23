@@ -1,9 +1,14 @@
 '按已结算的 webhook 规则结果，在工作区侧创建会话'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import os,uuid#绝对路径与会话 id
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 from dataclasses import dataclass as 数据类
 from ...内核.会话 import 会话标识#会话 id 品牌
-from ...模型后端.llm import 创建用户消息#用户消息
-from ...模型后端.llm import 错误链#错误链
+from ...模型后端.llm import 消息工具#用户消息
+from ...模型后端.llm import 异常工具#错误链
 from .异常 import 会话错误#会话创建失败
 
 @数据类(frozen=True)
@@ -17,7 +22,7 @@ class 已解析请求:
     modelSelection:dict
     agentOptions:dict
 
-def 读取必填字符串(记录,字段):
+def 读取必填字符串(记录:dict,字段:str)->str:
     '从规则结果读一个非空字符串字段。记录为 dict'
     if 字段 not in 记录:
         raise TypeError(f'webhook 会话请求的 {字段} 必须是非空字符串')
@@ -26,7 +31,7 @@ def 读取必填字符串(记录,字段):
         raise TypeError(f'webhook 会话请求的 {字段} 必须是非空字符串')
     return 字段文本
 
-def 解析请求(上下文,输入):
+def 解析请求(上下文:上下文,输入:object)->已解析请求:
     """快照并校验同进程规则结果，再跨调用边界使用。
     输入为 dict
     """
@@ -46,29 +51,29 @@ def 解析请求(上下文,输入):
         raise TypeError('webhook 会话请求的 model 必须是对象')
     if 模型 is None:
         当前选择=上下文.agentDefaultModel.当前选择()
-        智能体选项={'provider':当前选择['provider'],'model':当前选择['model']}
-        模型选择=dict(当前选择)
+        智能体选项={'provider':当前选择.提供方,'model':当前选择.模型}
+        模型选择=当前选择.转字典()
     else:
         提供方=读取必填字符串(模型,'provider')
         模型号=读取必填字符串(模型,'model')
         最大token=模型['maxTokens'] if 'maxTokens' in 模型 else None
         if 最大token is not None and (isinstance(最大token,bool) or (not isinstance(最大token,int)) or 最大token<=0):
-            raise TypeError('webhook 会话请求的 model.maxTokens 必须是正的安全整数')
+            raise TypeError('webhook 会话请求的 model.maxTokens 必须是正整数')
         智能体选项={'provider':提供方,'model':模型号}
         if 最大token is not None:
             智能体选项['maxTokens']=最大token
         模型选择={'provider':提供方,'model':模型号}
     return 已解析请求(工作区路径,标题,提示,智能体预设,权限预设,模型选择,智能体选项)
 
-def 报告回滚失败(上下文,主题,错误):
+def 报告回滚失败(上下文:上下文,主题:str,错误:BaseException):
     '记录回滚失败，不替换原始失败'
-    上下文.日志.警告(f'webhook：{主题} 回滚失败：{错误链(错误)}')
+    上下文.日志.警告(f'webhook：{主题} 回滚失败：{异常工具.错误链(错误)}')
 
-def 安装初始模型选择(智能体上下文,选择):
+def 安装初始模型选择(智能体上下文:object,选择:dict):
     """在首次耐久请求头出现前应用创建时选择。
     选择为 dict
     """
-    def 请求钩子(派发对象,载荷,下一步):
+    def 请求钩子(派发对象:object,载荷:object,下一步:可调用)->object:
         '首条请求前覆盖 provider/model；路由已变则不覆盖'
         下游结果=下一步(载荷)
         智能体=载荷.get('agent') if isinstance(载荷,dict) else None
@@ -85,13 +90,13 @@ def 安装初始模型选择(智能体上下文,选择):
         return 下一
     智能体上下文.监听('agent/request',请求钩子)
 
-def 创建网络钩子会话(上下文,投递,规则号,请求):
+def 创建网络钩子会话(上下文:上下文,投递:dict,规则号:str,请求:object):
     """创建、附着、命名、配置并提示一条普通根会话。
     投递为 dict
     """
     解析后请求=解析请求(上下文,请求)
     上下文.permissionPresets.解析(解析后请求.permissionPreset)
-    预设=上下文.agentPresets.resolve(解析后请求.agentPreset)
+    预设=上下文.agentPresets.解析(解析后请求.agentPreset)
     if 预设.损坏说明 is not None:
         raise 会话错误('智能体预设 "'+str(预设.标识)+'" 不可用：'+预设.损坏说明)
     租约=上下文.agentPresets.取得作用域(预设.标识)#从解析到装进智能体之间钉住这一版，别被别人退役掉
@@ -100,13 +105,13 @@ def 创建网络钩子会话(上下文,投递,规则号,请求):
     finally:
         租约.拆除()
 
-def _创建并附着(上下文,投递,规则号,解析后请求,预设):
+def _创建并附着(上下文:上下文,投递:dict,规则号:str,解析后请求:已解析请求,预设:object):
     '工作区、会话与提示的全过程。失败时按已完成的步骤逐级回滚'
     #先建工作区和智能体
     工作区=上下文.workspaceRegistry.创建(解析后请求.workspacePath)
     会话号=会话标识(f'webhook-{uuid.uuid4()}')
 
-    def 安装预设(智能体上下文):
+    def 安装预设(智能体上下文:object):
         'setup 回调：挂载预设并安装模型选择'
         安装预设与模型(上下文,智能体上下文,预设.标识,解析后请求.modelSelection)
 
@@ -123,7 +128,7 @@ def _创建并附着(上下文,投递,规则号,解析后请求,预设):
         已附着=True
         上下文.permissionPresets.设(句柄.智能体.session,解析后请求.permissionPreset)
         上下文.sessionTitle.重命名(句柄.智能体.session,解析后请求.title)
-        句柄.智能体.后续(创建用户消息({
+        句柄.智能体.后续(消息工具.创建用户消息({
             'content':[{'type':'text','text':解析后请求.prompt}],
             'source':{
                 'kind':'webhook',
@@ -147,7 +152,7 @@ def _创建并附着(上下文,投递,规则号,解析后请求,预设):
             报告回滚失败(上下文,f'拆除会话 "{会话号}" 的智能体',回滚错误)
         raise 错误
 
-def 安装预设与模型(上下文,智能体上下文,预设号,模型选择):
+def 安装预设与模型(上下文:上下文,智能体上下文:object,预设号:object,模型选择:dict):
     '挂载智能体预设并安装初始模型选择'
-    上下文.agentPresets.mount(智能体上下文,预设号)
+    上下文.agentPresets.挂载(智能体上下文,预设号)
     安装初始模型选择(智能体上下文,模型选择)

@@ -1,4 +1,6 @@
 '一个版本的详细介绍。相对图片从 Host 上该文档旁边加载'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import div,p,section,span
 from ...ui_基础界面组件 import Markdown文本
 from ...ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式表
@@ -13,7 +15,7 @@ __all__=['插件详情区','详情文档状态','样式模块','所有样式']
 所有样式=(*详情区样式表,*按钮样式表)
 
 
-def 详情文档状态(读取):
+def 详情文档状态(读取:object)->dict:
     '加载中、找到文档、没有文档，或失败'
     if isinstance(读取,dict) and 读取.get('status')=='ready':
         if 读取.get('markdown') is None:
@@ -29,14 +31,14 @@ class 插件详情区(组件):
     __样式表__=所有样式
     __监听事件__=(详情变了,)
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:object=None,**关键字参数:object):
         '只存请求与已经发起的那一读取'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
         自身.已请求=None
 
-    def 读详情(自身):
+    def 读详情(自身)->tuple:
         '这一轮读取结果、详情与正文标识'
         属性=自身.属性
         请求=属性.get('request') or {}
@@ -56,7 +58,7 @@ class 插件详情区(组件):
             原文=详情.get('markdown')
         return 请求,键,状态,详情,文档标识,原文
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '按当前读取结果铺一块。失败给出原因和重试'
         # 找到放正文，没有就空，失败给重试，其余是骨架
         属性=自身.属性
@@ -90,7 +92,7 @@ class 插件详情区(组件):
             span({'class':'bar short','data-dsh-css':样式模块}),
         ))
 
-    def 算展示(自身,状态,详情,原文):
+    def 算展示(自身,状态:object,详情:object,原文:object)->dict:
         '读取结果收成 loading、none、found 或 error'
         if isinstance(状态,dict) and 状态.get('status')=='error':
             原因=状态.get('failure')
@@ -112,12 +114,12 @@ class 插件详情区(组件):
         输入={'status':'ready','markdown':原文} if isinstance(详情,dict) else 状态
         return 详情文档状态(输入)
 
-    def 正文标识(自身,文档标识):
+    def 正文标识(自身,文档标识:object)->str:
         '正文实例的标识。换文档就换一份实例，Markdown 重新解析'
         请求=自身.属性.get('request') or {}
         return '正文|'+str(文档标识)+'|'+str(请求.get('version'))
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '找到文档时一个 Markdown 正文。图片地址在这一轮先改成 Host 路由'
         属性=自身.属性
         请求,键,状态,详情,文档标识,原文=自身.读详情()
@@ -126,14 +128,14 @@ class 插件详情区(组件):
         画出文=自身.改图片(原文 or '',文档标识,属性.get('detailImage'))
         return ((自身.正文标识(文档标识),Markdown文本,{'text':画出文}),)
 
-    def 绑重试(自身,属性,请求):
+    def 绑重试(自身,属性:dict,请求:dict)->可调用:
         '再读这一份文档'
-        def 重试(事件=None):
+        def 重试(事件:object=None):
             if 属性.get('retryDetail') is not None:
                 属性['retryDetail'](请求)
         return 重试
 
-    def 改图片(自身,原文,文档标识,解析):
+    def 改图片(自身,原文:str,文档标识:object,解析:可调用|None)->str:
         '相对图片在源码里换成 Host 地址。非 http 不会被画成 img，链接目的地不动'
         if 解析 is None or 文档标识 is None or 原文=='':
             return 原文

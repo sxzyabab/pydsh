@@ -1,7 +1,8 @@
 '模型凭据引导里的账号登录'
+from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import span
+from pywebbridge.元素 import span,元素
 from ..ui_基础界面组件 import 组件
 from .登记环境 import 账号变了,主题变了
 from .登录对话框 import 登录对话框
@@ -27,7 +28,7 @@ class 账号引导规格:
     用密钥:可调用|None=None
 
 
-def 读账号引导规格(属性):
+def 读账号引导规格(属性:dict)->账号引导规格:
     '外部份额只在这里读一次，渲染只读字段'
     if type(属性) is not dict:
         raise TypeError('账号引导份额必须是 dict')
@@ -44,7 +45,7 @@ def 读账号引导规格(属性):
     )
 
 
-def 读快照(读):
+def 读快照(读:可调用|None)->dict:
     '读函数交回整份快照。缺席或不是字典时按空字典'
     if 读 is None:
         return {}
@@ -60,14 +61,14 @@ class 账号引导(组件):
     必需份额=('账号操作','主题')
     __监听事件__=(账号变了,主题变了)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只留引导声明、完成上报与这一轮的框材料'
         super().__init__(属性)
         自身.已声明=False
         自身.已报告=False
         自身.框材料=None
 
-    def 读色板(自身,规格):
+    def 读色板(自身,规格:账号引导规格)->str:
         '主题里的色板。缺席按浅色'
         if 规格.取主题 is None:
             return 'light'
@@ -80,7 +81,7 @@ class 账号引导(组件):
             return 色板
         return 'light'
 
-    def 读本轮(自身):
+    def 读本轮(自身)->dict|None:
         '声明一次引导占用，再按账号快照算这一轮的框材料；不要框时是 None'
         规格=读账号引导规格(自身.属性)
         if not 自身.已声明:
@@ -109,14 +110,14 @@ class 账号引导(组件):
             '改用密钥':自身.改密钥,
         }
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '需要时挂一只登录对话框'
         自身.框材料=自身.读本轮()
         if 自身.框材料 is None:
             return ()
         return (('框',登录对话框,自身.框材料),)
 
-    def 渲染(自身):
+    def 渲染(自身)->元素|None:
         '登录框是子组件，外壳只交出它的坑'
         if 自身.框材料 is None:
             return span({'style':'display:contents'})

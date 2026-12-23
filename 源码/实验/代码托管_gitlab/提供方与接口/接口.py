@@ -1,4 +1,6 @@
 '经 glab api 读写 GitLab REST 与 GraphQL，失败收成代码托管错误码'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json,re
 from ...代码托管 import (
     托管失败,托管要登录,托管过大,托管找不到,托管不可用,托管未定,托管被拒,
@@ -11,14 +13,14 @@ HTTP状态=re.compile(r'\(HTTP ([0-9]{3})\)')
 认证=re.compile(r'\bUnauthenticated\b|glab auth login|401 Unauthorized|\(HTTP 401\)|invalid_token',re.I)
 查询超限=re.compile(r'exceeds max complexity|Query too large|exceeds max depth',re.I)
 
-def 解析json(文本):
+def 解析json(文本:object)->object|None:
     '解析 JSON；不是则 None'
     try:
         return json.loads(文本)
     except (TypeError,ValueError,json.JSONDecodeError):
         return None
 
-def 末行(文本):
+def 末行(文本:object)->str|None:
     '去掉 glab:/ERROR 前缀后的最后一行非空诊断'
     if not isinstance(文本,str):
         return None
@@ -31,7 +33,7 @@ def 末行(文本):
         return None
     return 行表[-1]
 
-def 映射失败(输出):
+def 映射失败(输出:dict)->托管失败:
     '失败的 glab api：404 是 not-found，认证是 unauthenticated，406/413 是 too-large'
     消息=末行(输出['stderr'])
     if 消息 is None:
@@ -48,7 +50,7 @@ def 映射失败(输出):
         return 托管过大(消息)
     return 托管不可用(消息)
 
-def 解析应答(输出):
+def 解析应答(输出:dict)->dict:
     '退出码 0 且是 JSON 则 ok，否则失败'
     if 输出['exitCode']!=0:
         return {'ok':False,'failure':映射失败(输出)}
@@ -57,7 +59,7 @@ def 解析应答(输出):
         return {'ok':False,'failure':托管不可用('GitLab 返回的输出不是 JSON')}
     return {'ok':True,'body':体}
 
-def 图查询错误(体):
+def 图查询错误(体:object)->list:
     'GraphQL errors 的 message 列表'
     if not isinstance(体,dict) or not isinstance(体.get('errors'),list):
         return []
@@ -71,11 +73,11 @@ def 图查询错误(体):
 
 class gitlab接口:
     '每个请求都点名宿主，glab 不从检出或环境推断'
-    def __init__(自身,运行):
+    def __init__(自身,运行:可调用):
         '记下 glab 运行器'
         自身.运行=运行
 
-    def 尝试(自身,参数,信号=None,输入=None):
+    def 尝试(自身,参数:list,信号:object=None,输入:str|bytes|None=None)->dict|托管失败:
         '跑 glab；无法完成收成失败 dict'
         try:
             return 自身.运行(参数,信号,输入)
@@ -84,14 +86,14 @@ class gitlab接口:
         except (命令不可用错误,命令超时错误) as 错误:
             return 托管不可用(str(错误))
 
-    def rest(自身,宿主,路径,信号=None):
+    def rest(自身,宿主:str,路径:str,信号:object=None)->dict:
         '读一条 REST，返回 {ok,body} 或 {ok:False,failure}'
         输出=自身.尝试(['api','--hostname',宿主,路径],信号)
         if isinstance(输出,托管失败):
             return {'ok':False,'failure':输出}
         return 解析应答(输出)
 
-    def rest页(自身,宿主,路径,信号=None):
+    def rest页(自身,宿主:str,路径:str,信号:object=None)->dict:
         '带 -i 读一页，附带 X-Total'
         输出=自身.尝试(['api','-i','--hostname',宿主,路径],信号)
         if isinstance(输出,托管失败):
@@ -108,7 +110,7 @@ class gitlab接口:
         页['total']=None if 总数匹配 is None else int(总数匹配.group(1))
         return 页
 
-    def rest文本(自身,宿主,路径,信号=None):
+    def rest文本(自身,宿主:str,路径:str,信号:object=None)->str|托管失败:
         '读原始文本；失败返回失败 dict'
         输出=自身.尝试(['api','--hostname',宿主,路径],信号)
         if isinstance(输出,托管失败):
@@ -117,7 +119,7 @@ class gitlab接口:
             return 输出['stdout']
         return 映射失败(输出)
 
-    def graphql(自身,宿主,查询,变量,信号=None):
+    def graphql(自身,宿主:str,查询:str,变量:dict,信号:object=None)->dict:
         'GraphQL 查询；超限是 too-large'
         输入=json.dumps({'query':查询,'variables':变量},ensure_ascii=False,separators=(',',':'))
         输出=自身.尝试(
@@ -144,7 +146,7 @@ class gitlab接口:
             return {'ok':True,'body':数据}
         return {'ok':False,'failure':托管不可用('GitLab 没有返回 GraphQL 数据')}
 
-    def 写入(自身,宿主,参数,信号=None,输入=None):
+    def 写入(自身,宿主:str,参数:list,信号:object=None,输入:str|None=None)->dict:
         """一次写入不重试。
         401/认证是 unauthenticated，其他 4xx 是 failed，超时超限与 5xx 是 unknown"""
         try:
@@ -167,7 +169,7 @@ class gitlab接口:
             种类=托管未定
         return {'ok':False,'status':状态,'body':体,'failure':种类(失败.消息)}
 
-    def 变更(自身,宿主,查询,变量,字段,信号=None):
+    def 变更(自身,宿主:str,查询:str,变量:dict,字段:str,信号:object=None)->dict|托管失败:
         '一次 GraphQL mutation；载荷带 errors 则 failed'
         输入=json.dumps({'query':查询,'variables':变量},ensure_ascii=False,separators=(',',':'))
         写出=自身.写入(宿主,['graphql','--input','-','-H','Content-Type: application/json'],信号,输入)

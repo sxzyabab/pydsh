@@ -1,4 +1,6 @@
 '进程内有界配对申请，以及批准后 Cookie 的可重试投递'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import hmac
 import secrets
 import time
@@ -10,13 +12,13 @@ __all__=['配对申请仓','匹配']
 
 class 配对申请仓:
     '一次插件激活私有的申请票与决定'
-    def __init__(自身,限额):
+    def __init__(自身,限额:dict):
         '限额含寿命、容量、创建间隔、轮询间隔'
         自身.限额=限额
         自身.记录={}
         自身.下次可创建于=0
 
-    def 创建(自身,权威,来源IP,凭据):
+    def 创建(自身,权威:str,来源IP:str|None,凭据:dict)->dict|None:
         '同身份重复创建返回原票不续期。冲突、限速或满池返回 None'
         自身._修剪()
         已有=自身.记录.get(凭据['id'])
@@ -45,12 +47,12 @@ class 配对申请仓:
         自身.下次可创建于=现在+自身.限额['requestIntervalMs']
         return {**自身._公开(记录),'secret':记录['secret'],'pollIntervalMs':自身.限额['pollIntervalMs']}
 
-    def 列表(自身):
+    def 列表(自身)->list:
         '仅未过期待批，不含私密凭据'
         自身._修剪()
         return [自身._公开(记录) for 记录 in 自身.记录.values() if 记录['outcome']['status']=='pending']
 
-    def 决定(自身,标识,决定):
+    def 决定(自身,标识:str,决定:str)->str:
         '首次决定保留。过期、已取消或已取走返回 unavailable'
         自身._修剪()
         记录=自身.记录.get(标识)
@@ -61,7 +63,7 @@ class 配对申请仓:
         状态=记录['outcome']['status']
         return 状态 if 状态 in ('approved','denied') else 'unavailable'
 
-    def 轮询(自身,标识,密钥,权威,取消,签发Cookie):
+    def 轮询(自身,标识:str,密钥:str,权威:str,取消:bool,签发Cookie:可调用)->dict:
         '只有批准能签 Cookie，且每票一次。投递失败保留批准'
         自身._修剪()
         记录=自身.记录.get(标识)
@@ -89,7 +91,7 @@ class 配对申请仓:
         for 标识 in [键 for 键,记录 in 自身.记录.items() if 记录['expiresAt']<=现在]:
             del 自身.记录[标识]
 
-    def _公开(自身,记录):
+    def _公开(自身,记录:dict)->dict:
         '待批展示字段'
         return {
             'id':记录['id'],
@@ -99,7 +101,7 @@ class 配对申请仓:
             'expiresInMs':记录['expiresAt']-int(time.time()*1000),
         }
 
-def 匹配(实际,期望):
+def 匹配(实际:str,期望:str)->bool:
     '等长再常时比较'
     左=实际.encode('utf-8')
     右=期望.encode('utf-8')

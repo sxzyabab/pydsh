@@ -1,9 +1,10 @@
 '侧栏账号入口，以及本地决定的退出登录'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span,text
+from pywebbridge.元素 import button,div,span,text,元素
 from ..ui_基础界面组件 import 菜单
 from ..ui_基础界面组件 import 吐司
-from ..ui_基础界面组件 import 图标省略16,图标发送16,图标设置16,图标用户16
+from ..ui_基础界面组件 import 具名图标
 from ..ui_基础界面组件 import 组件
 from .登记环境 import 账号变了,主题变了,登录失效了,要登录了
 from .登出图标 import 登出图标
@@ -33,7 +34,7 @@ class 账号菜单(账号菜单动作, 组件):
     __样式表__=所有样式
     __监听事件__=(账号变了,主题变了,登录失效了,要登录了)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '开合、通知计数与退出确认状态留在实例上'
         super().__init__(属性)
         自身.登录通知=0
@@ -47,7 +48,7 @@ class 账号菜单(账号菜单动作, 组件):
         自身.本轮坑名={}
         自身.本轮材料={}
 
-    def 读本轮(自身):
+    def 读本轮(自身)->账号菜单材料:
         '读一次账号、主题与两条登录事件序号，返回这一轮要用的材料'
         属性=自身.属性
         操作=属性['账号操作']
@@ -92,7 +93,7 @@ class 账号菜单(账号菜单动作, 组件):
             账号=账号,色板=色板,已登录=已登录,标签=标签,头像态=头像态,
         )
 
-    def 触发描述(自身,材料):
+    def 触发描述(自身,材料:账号菜单材料)->元素:
         '账号按钮。已登录画头像，未登录画省略图标；宽栏再接名字'
         属=自身.属性
         宽=属.get('wide') is True
@@ -108,7 +109,7 @@ class 账号菜单(账号菜单动作, 组件):
             },*头像子)
         else:
             头像节点=span({'class':'avatar','data-dsh-css':样式模块},
-                图标省略16({'size':14}))
+                具名图标.省略16({'size':14}))
         子=[头像节点]
         if 宽:
             子.append(span({'class':'label','data-dsh-css':样式模块},
@@ -125,11 +126,11 @@ class 账号菜单(账号菜单动作, 组件):
             '被点击时':自身.切换,
         },*子,样式={'锚点名称':账号锚名})
 
-    def 菜单条目(自身,已登录):
+    def 菜单条目(自身,已登录:bool)->list:
         '设置、反馈与登录或退出'
         条目=[
-            {'id':'settings','label':'设置','icon':图标设置16({'size':16})},
-            {'id':'contact','label':'意见反馈','icon':图标发送16({'size':16})},
+            {'id':'settings','label':'设置','icon':具名图标.设置16({'size':16})},
+            {'id':'contact','label':'意见反馈','icon':具名图标.发送16({'size':16})},
         ]
         快捷=自身.属性.get('settingsShortcut')
         if 快捷 is not None:
@@ -138,17 +139,17 @@ class 账号菜单(账号菜单动作, 组件):
             条目.append({'id':'signout','label':'退出登录',
                 'icon':登出图标(),'disabled':自身.忙})
         else:
-            条目.append({'id':'signin','label':'登录','icon':图标用户16({'size':16})})
+            条目.append({'id':'signin','label':'登录','icon':具名图标.用户16({'size':16})})
         return 条目
 
-    def 须知要挂(自身,材料):
+    def 须知要挂(自身,材料:账号菜单材料)->bool:
         '已登录、不在引导里、并且有额度须知'
         账号=材料.账号
         须知=账号.get('notice')
         return (材料.已登录 and not 账号.get('desktopOnboardingVisible')
             and not 账号.get('onboarding') and isinstance(须知,dict))
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '打开时才有菜单；提示、须知与三个对话框按各自条件出现。会听事件的子件用稳定标识，只听父级份额的带签名'
         材料=自身.读本轮()
         自身.本轮材料=材料
@@ -205,7 +206,7 @@ class 账号菜单(账号菜单动作, 组件):
             }))
         return tuple(声明)
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '触发按钮在菜单关闭时自己占位；打开时菜单把按钮收进自己的根'
         材料=自身.本轮材料
         根子=[]
@@ -220,7 +221,7 @@ class 账号菜单(账号菜单动作, 组件):
             根子.insert(0,自身.触发描述(材料))
         return div({'class':'root','data-dsh-css':样式模块},*根子)
 
-    def 切换(自身,_事件=None):
+    def 切换(自身,_事件:object=None):
         '打开或关上菜单'
         自身.打开=not 自身.打开
         自身.刷新()
@@ -241,7 +242,7 @@ class 账号菜单(账号菜单动作, 组件):
             自身.打开=False
             自身.刷新()
 
-    def 菜单选中(自身,标识):
+    def 菜单选中(自身,标识:object):
         '设置、反馈、登录或退出'
         属性=自身.属性
         if 标识=='settings':

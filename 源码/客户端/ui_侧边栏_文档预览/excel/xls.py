@@ -1,3 +1,4 @@
+from __future__ import annotations
 from ..异常 import 表格打不开,表格过大
 from .模型 import 格式化单元格,初始选区
 
@@ -6,7 +7,7 @@ __all__=['转换xls','映射xls工作簿']
 _复合=b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'#OLE 复合文档签名
 _biff版本=(0x00,0x02,0x04,0x08)
 
-def 转换xls(字节,上限):
+def 转换xls(字节:bytes,上限:dict):
     '拒绝改名文本或 HTML；无 BIFF 表时按无效失败'
     复合=字节.startswith(_复合)
     biff版本=字节[1] if len(字节)>1 else None
@@ -15,7 +16,7 @@ def 转换xls(字节,上限):
         raise 表格打不开()
     raise 表格打不开()
 
-def 映射xls工作簿(工作簿,上限):
+def 映射xls工作簿(工作簿:dict,上限:dict)->dict:
     '把已解析的遗留工作簿映到显示格'
     #先标可见表并选定第一张可见表；没有可见表则无效
     面积=0
@@ -85,13 +86,13 @@ def 映射xls工作簿(工作簿,上限):
         序+=1
     return {'sheets':工作表,'missingResults':缺结果,'unsupportedFeatures':[]}
 
-def _维(引用):
+def _维(引用:str)->tuple:
     '取区域引用右下角的行列'
     段=引用.split(':')
     止=段[-1]
     return _格址(止)
 
-def _格址(地址):
+def _格址(地址:str)->tuple:
     'A1 样式地址换成从 0 起的行和列'
     列=0
     行=0

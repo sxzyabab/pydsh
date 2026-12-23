@@ -1,4 +1,6 @@
 '配置档装载的只读面：插件、组合包、注册表与补丁声明'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import os,json
 from ....依赖.include import 路径转文件url
 from ....工具.官方组合包 import 受保护插件 as 受保护模块#组合包名的唯一定义处在 工具.官方组合包
@@ -10,20 +12,22 @@ from ..安装流程.配置补丁 import 展平配置行,读取配置补丁
 from ..安装流程.安装规格 import 依赖规格
 from ..注册表与操作.操作 import 组合包清单,读取配置档注册表,读取字符串字段
 from ..异常 import 装载失败
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 __all__=['受保护模块','读取错误消息','构造装载错误','读取插件清单']
 
-def 读取错误消息(错误):
+def 读取错误消息(错误:object)->str:
     '保留确切诊断，含非 Exception 失败'
     return 错误.args[0] if isinstance(错误,Exception) and len(错误.args)>0 else str(错误)
 
-def 构造装载错误(错误):
+def 构造装载错误(错误:object)->dict:
     '预期拒绝保留码；其它变为 operation-error 并携带确切诊断'
     if isinstance(错误,装载失败):
         return {'code':错误.拒绝码}
     return {'code':'operation-error','diagnostic':读取错误消息(错误)}
 
-def 读取插件清单(上下文):
+def 读取插件清单(上下文:上下文)->dict:
     '直接读 Loader 当前非组条目；对齐宿主插件清单投影'
     加载器=上下文.loader
     列举=getattr(加载器,'列出插件配置',None)
@@ -55,7 +59,7 @@ def 读取插件清单(上下文):
 class _查询面:
     '装载服务的只读面：插件与组合包清单、注册表与补丁声明'
 
-    def 列出插件(自身):
+    def 列出插件(自身)->list:
         '读当前插件，含为何不能经配置档补丁改动'
         #补丁行对上活条目；受保护模块和本服务自己标成只读
         配置行表=展平配置行(组合条目([读取配置补丁('dsh',自身.配置档)]))
@@ -93,7 +97,7 @@ class _查询面:
             结果.append(插件项)
         return 结果
 
-    def 列出组合包(自身):
+    def 列出组合包(自身)->list:
         '读已装组合包、安装提供的组合包，及已选却非组合包的名字'
         清单=读取配置清单('dsh',自身.配置档['dir'])
         选中组合包名=list(((清单.get('dsh') or {}).get('profile') or {}).get('bundles') or [])
@@ -118,7 +122,7 @@ class _查询面:
             官方=可选
             版本=None
             可得性='missing'
-            def 来源(包名=None,名称=名称,记下的规格=记下的依赖.get(名称) if isinstance(记下的依赖.get(名称),str) else None):
+            def 来源(包名:str|None=None,名称:str=名称,记下的规格:str|None=记下的依赖.get(名称) if isinstance(记下的依赖.get(名称),str) else None)->dict:
                 '已装且非随附时给出 pnpm 规格'
                 if not 拥有 or not isinstance(记下的规格,str):
                     return {}
@@ -160,7 +164,7 @@ class _查询面:
                     组合包表.append(组合行)
         return 组合包表
 
-    def 列出注册表(自身):
+    def 列出注册表(自身)->dict:
         '读本装载询问的注册表：配置首选、回退、以及 pnpm 自己配置命名的那份'
         包管理=自身.配置档.get('packageManager') or {'command':自身.包管理命令}
         查看选项=dict(包管理)
@@ -171,7 +175,7 @@ class _查询面:
             'resolved':读取配置档注册表(自身.配置档['dir'],查看选项),
         }
 
-    def 读取声明行(自身,名称,信息):
+    def 读取声明行(自身,名称:str,信息:dict)->dict:
         '组合包补丁插入的行与其改写的已有行；不可读补丁则抛'
         #没有 bundle 声明就空；否则加载每个补丁文件
         组合包=((信息.get('dsh') or {}).get('bundle'))
@@ -217,7 +221,7 @@ class _查询面:
                     覆盖.append(补丁项['id'])
         return {'rows':声明行表,'overrides':覆盖}
 
-    def 读取组合包行(自身,名称):
+    def 读取组合包行(自身,名称:str)->list:
         '组合包补丁展平后的条目选项行'
         信息=组合包清单(名称,自身.配置档['dir'],自身.配置档['installAnchor'])
         if 信息 is None or 'bundle' not in (信息.get('dsh') or {}):
@@ -228,14 +232,14 @@ class _查询面:
             补丁.extend(加载覆盖补丁('dsh',补丁文件))
         return 展平配置行(组合条目([补丁]))
 
-    def 判定保护装载(自身,名称):
+    def 判定保护装载(自身,名称:str)->bool:
         '该组合包是否贡献受保护模块或拥有条目'
         for 配置行 in 自身.读取组合包行(名称):
-            if 配置行.get('name') in 受保护模块 or ('include:'+str(配置行.get('id')))==自身.拥有条目标识:
+            if 配置行.get('name') in 受保护模块 or (f'include:{配置行.get("id")}')==自身.拥有条目标识:
                 return True
         return False
 
-    def 读取磁盘状态(自身):
+    def 读取磁盘状态(自身)->str:
         '配置档关键文件拼接快照'
         快照文本表=[]
         for 路径 in (

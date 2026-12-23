@@ -1,3 +1,4 @@
+from __future__ import annotations
 from ...依赖.工具 import 聚合错误
 
 class 远端清理错误(聚合错误):

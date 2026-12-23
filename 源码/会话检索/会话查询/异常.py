@@ -3,6 +3,7 @@
 码不在这里。工具结果里的 SESSION_QUERY_* 和线协议上的 session/not-found
 由各自的边界从这些类型映射，消息由抛出方写完整。
 配置不合法没有单独的读者，用基类本身。'''
+from __future__ import annotations
 from ...基础设施.通用工具 import 去掉绝对路径
 
 __all__=[
@@ -15,7 +16,7 @@ __all__=[
 
 class 会话查询错误(Exception):
     '会话检索失败的基类。调用方用它把检索失败与别处失败分开'
-    def __init__(自身,消息,*,原因=None):
+    def __init__(自身,消息:str,*,原因:object=None):
         '说明去掉绝对路径。原因只在本进程留着，供诊断链使用'
         干净=去掉绝对路径(消息)
         if 干净=='':

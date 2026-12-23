@@ -13,11 +13,10 @@ from . import (
     样式_定义行,
     样式_运行行,
     样式_面板,
+    ui_cordis,
 )
 from .ui_cordis import 面板插件
 
-__all__=[
-    '面板插件','入口','ui_准备行','卡片模型','ui_定义行','ui_动作行','状态','槽位','ui_运行行','ui_面板','ui_cordis',
-]
+__all__=['面板插件']
 
 default=面板插件

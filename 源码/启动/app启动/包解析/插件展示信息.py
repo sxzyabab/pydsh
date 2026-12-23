@@ -1,4 +1,5 @@
 '经导出资源读取插件展示信息：文案与图标，不求值插件代码'
+from __future__ import annotations
 import os,re,json,sys
 from ....基础设施.通用工具 import 构造dataurl
 from urllib.parse import urljoin
@@ -16,21 +17,21 @@ __all__=['解析插件资源','读取插件展示信息']
     '.jpeg':'image/jpeg','.webp':'image/webp',
 }
 
-def 是否打包可执行文件():
+def 是否打包可执行文件()->bool:
     '进程是否从打包虚拟文件系统读应用模块'
     return getattr(sys,'frozen',False) or hasattr(sys,'dsh_packaged')#打包标志
 
-def 真实模块目录(路径):
+def 真实模块目录(路径:str)->str:
     '经活动载体的文件系统实现解析目录'
     return os.path.realpath(路径)
 
-def 真实模块文件(路径):
+def 真实模块文件(路径:str)->str:
     '规范模块资源路径，保留物理文件别名'
     if not 是否打包可执行文件() or os.path.islink(路径):
         return os.path.realpath(路径)#跟随链接
     return os.path.join(真实模块目录(os.path.dirname(路径)),os.path.basename(路径))#打包内不跟随文件分量
 
-def 文本于(值,字段):
+def 文本于(值:object,字段:str)->str|None:
     '非空字符串或省略'
     if 值 is None:
         return None
@@ -38,13 +39,13 @@ def 文本于(值,字段):
         raise 启动错误(字段+' 必须是非空字符串')
     return 值
 
-def 对象于(值,字段):
+def 对象于(值:object,字段:str)->dict:
     '必须是对象'
     if not isinstance(值,dict):
         raise 启动错误(字段+' 必须是对象')
     return 值
 
-def 读取对象(文件):
+def 读取对象(文件:str)->dict:
     '读 JSON 对象'
     try:
         文件对象=open(文件,'r',encoding='utf-8')
@@ -53,14 +54,14 @@ def 读取对象(文件):
         finally:
             文件对象.close()
     except Exception as 错误:
-        raise 启动错误(文件+': '+str(错误))
+        raise 启动错误(f'{文件}: {错误}')
     return 对象于(内容,文件)
 
-def 回退文本(值):
+def 回退文本(值:object)->str|None:
     '非空字符串回退'
     return 值 if isinstance(值,str) and 值.strip()!='' else None
 
-def 读取图标文件(目标,标签):
+def 读取图标文件(目标:str,标签:str)->str:
     '把本地图标文件收成 data URL'
     媒体=图标媒体类型.get(os.path.splitext(目标)[1].lower())
     if 媒体 is None:
@@ -80,7 +81,7 @@ def 读取图标文件(目标,标签):
         raise 启动错误(标签+': icon exceeds 256 KiB')
     return 构造dataurl(媒体,字节)
 
-def 断言包内(文件,包名):
+def 断言包内(文件:str,包名:str):
     '真实文件的祖先清单必须声明该包名'
     目录=os.path.dirname(文件)
     while True:
@@ -92,7 +93,7 @@ def 断言包内(文件,包名):
             raise 启动错误(文件+'：图标必须留在其包目录内')
         目录=上一
 
-def 图标属于(说明符,包名,父网址,清单路径,值):
+def 图标属于(说明符:str,包名:str,父网址:object,清单路径:str|None,值:object)->str|None:
     '清单相对图标优先，否则用说明符/icon 导出'
     图标=None if 清单路径 is None else 文本于(值,清单路径+': icon')
     if 清单路径 is not None and 图标 is not None:
@@ -113,7 +114,7 @@ def 图标属于(说明符,包名,父网址,清单路径,值):
         断言包内(真实模块文件(目标),包名)
     return 读取图标文件(目标,标签)
 
-def _父目录(父网址):
+def _父目录(父网址:object)->str:
     '父网址对应的目录'
     文本=str(父网址 or '')
     if 文本.startswith('file:'):
@@ -124,7 +125,7 @@ def _父目录(父网址):
         return os.path.dirname(路径)
     return 路径
 
-def _找包目录(名,父网址):
+def _找包目录(名:str,父网址:object)->str|None:
     '从父目录向上找 node_modules 里的包'
     当前=_父目录(父网址)
     while True:
@@ -136,7 +137,7 @@ def _找包目录(名,父网址):
             return None
         当前=上一
 
-def 解析插件资源(说明符,父网址):
+def 解析插件资源(说明符:str,父网址:object)->str:
     '解析插件资源到本地文件，不求值插件代码'
     加载器=模块加载器.从内部()
     if 加载器 is None:
@@ -164,13 +165,13 @@ def 解析插件资源(说明符,父网址):
         raise FileNotFoundError(说明符)
     return os.path.normpath(路径)
 
-def 缺席资源(错误):
+def 缺席资源(错误:object)->bool:
     '解析失败是否表示资源不存在'
     码=getattr(错误,'code',None) or getattr(错误,'errno',None)
     错误名=type(错误).__name__
     return 码 in ('ERR_PACKAGE_PATH_NOT_EXPORTED','ERR_MODULE_NOT_FOUND','MODULE_NOT_FOUND','ENOENT','ENOTDIR',2) or 错误名 in ('ModuleNotFoundError','FileNotFoundError')
 
-def 可选资源路径(说明符,父网址):
+def 可选资源路径(说明符:str,父网址:object)->str|None:
     '缺席则省略'
     try:
         return 解析插件资源(说明符,父网址)
@@ -179,7 +180,7 @@ def 可选资源路径(说明符,父网址):
             return None
         raise 错误
 
-def 词典表(英文路径,说明符,父网址):
+def 词典表(英文路径:str,说明符:str,父网址:object)->dict:
     '同目录语言文件'
     词典={}
     目录=os.path.dirname(英文路径)
@@ -204,7 +205,7 @@ def 词典表(英文路径,说明符,父网址):
         }
     return 词典
 
-def 本地化文本(字段,词典,回退,最终回退):
+def 本地化文本(字段:str,词典:dict,回退:str|None,最终回退:str)->str|dict|None:
     '合成 LocalizedText'
     条目=[]
     for 语言,字段表 in 词典.items():
@@ -218,7 +219,7 @@ def 本地化文本(字段,词典,回退,最终回退):
         结果[语言]=值
     return 结果
 
-def 读取插件展示信息(说明符,父网址):
+def 读取插件展示信息(说明符:str,父网址:object)->dict|None:
     '读插件导出清单里的本地化展示文案与图标；子路径不读 package.json'
     #裸包才读展示信息；locale 缺席就当没有词典。
     包名=裸包名(说明符)
@@ -242,7 +243,7 @@ def 读取插件展示信息(说明符,父网址):
             图标=图标属于(说明符,包名,父网址,清单路径,(清单 or {}).get('icon'))
         except Exception as 错误:
             合并=dict(文本)
-            合并['error']='Plugin metadata for '+说明符+': '+str(错误)
+            合并['error']=f'插件元数据读取失败 {说明符}: {错误}'
             return 合并
         if 标题 is None and 描述 is None and 图标 is None:
             return None
@@ -251,4 +252,4 @@ def 读取插件展示信息(说明符,父网址):
             结果['icon']=图标
         return 结果
     except Exception as 错误:
-        return {'error':'Plugin metadata for '+说明符+': '+str(错误)}
+        return {'error':f'插件元数据读取失败 {说明符}: {错误}'}

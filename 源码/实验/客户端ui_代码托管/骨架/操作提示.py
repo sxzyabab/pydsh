@@ -1,4 +1,5 @@
 '面板操作的提示。标签页卸掉之后仍留在壳的覆盖层上'
+from __future__ import annotations
 from pywebbridge.元素 import span
 from ....客户端.ui_基础界面组件 import 吐司
 from ....客户端.ui_基础界面组件 import 组件
@@ -9,7 +10,7 @@ __all__=['操作提示']
 撤销停留毫秒=6000
 
 
-def 提示句(键,参数=None):
+def 提示句(键:str,参数:dict|None=None)->str:
     '提示条上的中文'
     #键对上就返回中文，对不上原样返回键
     参数=参数 or {}
@@ -75,12 +76,12 @@ class 操作提示(组件):
     必需份额=('提示',)
     __监听事件__=(提示变了,)
 
-    def 取提示(自身):
+    def 取提示(自身)->dict|None:
         '这一轮的提示，没有就是 None'
         提示=自身.属性['提示'].读快照()
         return 提示 if isinstance(提示,dict) else None
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '一条吐司挂在浮层槽上；没有提示时这一层仍是空壳'
         子=[]
         坑=自身.取坑(自身.吐司标识())
@@ -88,12 +89,12 @@ class 操作提示(组件):
             子.append(坑)
         return span({'style':'display:contents'},*子)
 
-    def 吐司标识(自身):
+    def 吐司标识(自身)->str:
         '吐司子组件的标识。序号变了就换一条，旧的自然拆掉'
         提示=自身.取提示()
         return '提示' if 提示 is None else '提示'+str(提示.get('seq'))
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '序号变了就换一条吐司'
         提示=自身.取提示()
         if 提示 is None:
@@ -104,7 +105,7 @@ class 操作提示(组件):
         if callable(提示.get('undo')):
             份额['holdMs']=撤销停留毫秒
 
-            def 点击_撤销按钮(事件=None):
+            def 点击_撤销按钮(事件:object|None=None):
                 '先关掉提示再撤销'
                 关掉=自身.属性['提示'].关闭
                 if callable(关掉):

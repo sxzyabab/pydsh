@@ -1,10 +1,12 @@
 '关或开之后，等页面更新完再把焦点放回还在的窗'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from ..视图.焦点 import 可见侧栏窗格
 
 __all__=['打开并聚焦窗格','关闭并聚焦窗格']
 
 
-def 打开并聚焦窗格(文档,会话标识,打开):
+def 打开并聚焦窗格(文档:object,会话标识:str,打开:可调用):
     '先做打开，再聚焦它选中的窗'
     窗格标识=打开()
     if 窗格标识 is None:
@@ -14,7 +16,7 @@ def 打开并聚焦窗格(文档,会话标识,打开):
         窗.focus({'preventScroll':True})
 
 
-def 关闭并聚焦窗格(文档,会话标识,窗格标识,关闭):
+def 关闭并聚焦窗格(文档:object,会话标识:str,窗格标识:str,关闭:可调用):
     '先关掉。焦点还在原处或 body 上时，聚焦还在的窗'
     之前=文档.activeElement
     拥有=None if 之前 is None else 之前.closest('[data-sidebar-right-session]')

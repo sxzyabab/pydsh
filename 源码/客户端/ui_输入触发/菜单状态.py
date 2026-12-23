@@ -1,4 +1,5 @@
 '菜单名册的形状、归约和页眉。控制器靠混入块拿走这一组方法'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 
 __all__=['是空白','收成关闭','首个高亮','仍有效高亮','各组就绪且空','菜单状态']
@@ -9,24 +10,24 @@ class 高亮点:
     高亮源:object
     下标:int
 
-def 是空白(字符):
+def 是空白(字符:str)->bool:
     'Unicode 空白，含换行'
     return 字符.isspace()
 
-def 收成关闭(状态):
+def 收成关闭(状态:dict)->dict:
     '关上菜单，世代留着，好让还在飞的结算可以丢掉'
     if 状态['open'] or 状态['hit'] is not None or len(状态['groups'])>0 or 状态['highlight'] is not None:
         return {'open':False,'hit':None,'generation':状态['generation'],'groups':[],'highlight':None}
     return 状态#本来就是关的，留同一份
 
-def 首个高亮(组列表):
+def 首个高亮(组列表:list)->高亮点|None:
     '第一个非空就绪组的第一项，否则 None'
     for 组 in 组列表:
         if 组['status']=='ready' and len(组['items'])>0:
             return 高亮点(高亮源=组['source'],下标=0)
     return None
 
-def 仍有效高亮(高亮,组列表):
+def 仍有效高亮(高亮:高亮点|None,组列表:list)->高亮点|None:
     '高亮仍指向就绪项时原样返回，否则 None'
     if 高亮 is None:
         return None
@@ -39,7 +40,7 @@ def 仍有效高亮(高亮,组列表):
         return 高亮
     return None
 
-def 各组就绪且空(组列表):
+def 各组就绪且空(组列表:list)->bool:
     '每一组都就绪且没有候选项。空名册也算'
     for 组 in 组列表:
         if 组['status']!='ready' or len(组['items'])!=0:
@@ -48,17 +49,17 @@ def 各组就绪且空(组列表):
 
 class 菜单状态:
     '菜单归约、页眉和驳回记录的混入块。不带状态'
-    def hover(自身,源名,下标):
+    def hover(自身,源名:str,下标:int):
         '把共享高亮停在指针下的这一行'
         if 自身.已拆除:
             return
         自身.归约({'type':'hover','source':源名,'index':下标})
 
-    def 投影(自身):
+    def 投影(自身)->dict:
         '交给源的会话身份。这一场作用域里不变'
         return {'sessionId':自身.依赖['sessionId']}
 
-    def 刷新页眉(自身,命中,名册):
+    def 刷新页眉(自身,命中:dict,名册:list):
         '重新问名册里有页眉的源，再发布面包屑'
         投影=自身.投影()
         屑表={}
@@ -76,7 +77,7 @@ class 菜单状态:
             屑表[源.源名]=发布
         自身.写页眉(屑表)
 
-    def 写页眉(自身,下一):
+    def 写页眉(自身,下一:dict):
         '两份都空就不要换引用'
         if len(自身.页眉)==0 and len(下一)==0:
             return
@@ -101,7 +102,7 @@ class 菜单状态:
         if 自身.启动器源 is not None:
             自身.设启动器(None)
 
-    def 归约(自身,事件):
+    def 归约(自身,事件:dict):
         '把菜单事件归约后写回。关上时清掉启动器、下钻和页眉'
         当前=自身.菜单
         种类=事件['type']

@@ -1,7 +1,10 @@
 'MCP 客户端桥接插件：连接外部 MCP 服务器，并以服务器限定公开名注册其工具到 tools 服务'
+from __future__ import annotations
 import re
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.schemastery import 字符串字段,整数字段,数字字段,布尔字段,列表字段,字典字段,常量字段,复合类型字段
-from ...内核.作用域 import 获取作用域
+from ...内核.作用域 import 上下文作用域标签
 from ...工具.超时 import 定时器延迟上限毫秒
 from .连接 import 默认最大指令字节,默认重连策略,解析重连策略,启动连接
 from .工具桥接 import 同步工具
@@ -9,7 +12,14 @@ from .异常 import MCP错误
 from .服务器上下文 import 登记服务器上下文
 from . import (
     传输,
+    连接,
+    工具桥接,
+    服务器上下文,
+    异常,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from .连接 import 就绪结果
 
 __all__=['mcp客户端插件','重连配置键','解析重连策略','启动连接']
 
@@ -21,7 +31,7 @@ __all__=['mcp客户端插件','重连配置键','解析重连策略','启动连�
     'enabled':布尔字段(默认值=默认重连策略.启用),
     'initialDelayMs':数字字段(最小=1,最大=定时器延迟上限毫秒,默认值=默认重连策略.初始延迟毫秒),
     'maxDelayMs':数字字段(最小=1,最大=定时器延迟上限毫秒,默认值=默认重连策略.最大延迟毫秒),
-    'maxAttempts':整数字段(最小=1,最大=9007199254740991,默认值=默认重连策略.最大尝试次数),
+    'maxAttempts':整数字段(最小=1,默认值=默认重连策略.最大尝试次数),
 }
 
 配置=复合类型字段(
@@ -54,7 +64,7 @@ class mcp客户端插件:
     依赖=['tools']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         自身.上下文=上下文
         自身.配置值=配置值
 
@@ -62,11 +72,12 @@ class mcp客户端插件:
         上下文=自身.上下文
         配置值=自身.配置值
         服务器名=配置值['serverName']
-        拥有者=获取作用域(上下文)
+        拥有者=上下文作用域标签.读取(上下文)
         if 拥有者 is None:
             拥有者=上下文.根
-        重连=解析重连策略(配置值['reconnect'] if 'reconnect' in 配置值 else None,f'mcp-client（{服务器名}）：reconnect')
-        def 预留名():
+        重连原始=配置值['reconnect'] if 'reconnect' in 配置值 else None
+        重连=解析重连策略(重连原始,f'mcp-client（{服务器名}）：reconnect')
+        def 预留名()->可调用:
             '重复的 serverName 在加载时让本实例失败'
             if 拥有者 not in 占用的服务器名:
                 占用的服务器名[拥有者]=set()
@@ -89,17 +100,17 @@ class mcp客户端插件:
             if 停止中 is None:
                 停止中=连接.拆除()
             return 停止中
-        def 卸载时拆除(纤程对象):
+        def 卸载时拆除(纤程对象:object):
             'Cordis 在未完成的 apply 之前宣布卸载时先关传输'
             if 纤程对象 is not 上下文.纤程 or 纤程对象.编号 is not None:
                 return
             return 拆除()
         上下文.监听('internal/plugin',卸载时拆除,{'全局':True})
-        def 装连接():
+        def 装连接()->可调用:
             '注册连接拆除'
             return 拆除
         上下文.副作用(装连接,'mcp-client.connection')
-        def 检查启动结果(结果):
+        def 检查启动结果(结果:就绪结果):
             '首次连接与工具同步落定后，failOnStartupError 为真且有错误则让启动失败'
             if 结果.错误 is not None and 配置值['failOnStartupError']:
                 错误=MCP错误(f'mcp-client（{服务器名}）：初次连接或工具同步失败')

@@ -1,4 +1,5 @@
 '会话命令插件的运营方配置'
+from __future__ import annotations
 from ...依赖.schemastery import 字典字段,字符串字段,布尔字段,整数字段,列表字段,枚举字段,数据校验错误
 from .异常 import 即时通讯会话命令错误
 
@@ -25,7 +26,7 @@ __all__=['默认配置','配置模式','校验配置']
 })
 
 
-def 校验配置(配置值):
+def 校验配置(配置值:object)->dict:
     '补默认值并校验'
     if 配置值 is None:
         配置值={}

@@ -1,12 +1,23 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from ...llm import 缺少凭证,重试政策错误
-from ...llm import 断言可用接口密钥,解析图片附件访问
+from ...llm import 密钥断言工具,附件引用工具
 from ....工具.启动环境 import 取启动环境
 from ....身份.匿名用户id import 获取或创建匿名用户id
-from ....配置.配置 import json深度相等
+from ....配置.配置 import json深度相等,页面策略
 from ..异常 import 深求配置错误
 from .配置 import 配置,解析适配器选项,朴素选项
 from ..线路.适配器 import 深求适配器
 from ..线路.请求扩展 import 扩展准备结果
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
+    from ....附件.附件 import 附件插件
+    from ....文件系统.文件系统 import 文件系统
+    from ....凭据.凭据 import 凭证提供方
+    from ....账号.deepseek账号 import deepseek账号
+    from ...llm import 普通重试政策,始终重试政策
+    from ..线路.适配器 import 回放降级细节,扩展省略细节,扩展未接纳细节
 
 __all__=[
     '设置空间','提供方',
@@ -16,38 +27,38 @@ __all__=[
 设置空间='llm-deepseek'
 提供方='deepseek-official'
 
-def 准备深求设置(上下文):
+def 准备深求设置(上下文:上下文):
     '本纤程关闭 settings 自动写入'
-    def 关闭设置自动(子上下文):
+    def 关闭设置自动(子上下文:上下文):
         '把 auto:false 绑到本插件纤程'
-        def 挂配置():
+        def 挂配置()->object:
             '关闭自动写入'
-            return 子上下文.settings.configure({'auto':False},上下文.纤程)
+            return 子上下文.settings.登记页面策略(页面策略(False),上下文.纤程)
         子上下文.副作用(挂配置)
     上下文.依赖启动(['settings'],关闭设置自动)
 
-def 组装深求公共钩子(上下文):
+def 组装深求公共钩子(上下文:上下文)->dict:
     '用户标识、附件、图片访问、扩展准备，以及只警告一次的诊断'
     用户标识=None
-    def 解析用户标识():
+    def 解析用户标识()->str:
         '首次签发后复用'
         nonlocal 用户标识
         if 用户标识 is None:
             用户标识=获取或创建匿名用户id()
         return 用户标识
-    def 解析附件():
+    def 解析附件()->附件插件|None:
         '当前附件仓；缺席对纯文本合法'
         return 上下文.获取服务('attachments')
-    def 解析图片访问(附件仓,引用):
+    def 解析图片访问(附件仓:附件插件,引用:dict)->dict|None:
         '把附件仓上的宿主路径桥进已挂载的工具执行世界'
-        文件系统=上下文.获取服务('fs')
-        def 映射宿主路径(宿主路径):
+        文件系统:文件系统|None=上下文.获取服务('fs')
+        def 映射宿主路径(宿主路径:str)->str|None:
             '宿主对象位置到进程路径'
             if 文件系统 is None:
                 return None
             return 文件系统.宿主路径转进程路径(宿主路径)
-        return 解析图片附件访问(附件仓,映射宿主路径,引用)
-    def 准备扩展(请求):
+        return 附件引用工具.解析图片附件访问(附件仓,映射宿主路径,引用)
+    def 准备扩展(请求:dict)->扩展准备结果:
         '准备插件贡献字段；没有注册表时接纳为空操作'
         扩展=上下文.获取服务('deepseekLlmApiExtensions')
         if 扩展 is None:
@@ -56,14 +67,14 @@ def 组装深求公共钩子(上下文):
                 return None
             return 扩展准备结果({},接纳)
         return 扩展.准备(请求)
-    def 只警告一次(见过的键,警告键,消息):
+    def 只警告一次(见过的键:set,警告键:str,消息:str):
         '同一键只记一次'
         if 警告键 in 见过的键:
             return
         见过的键.add(警告键)
         上下文.日志.警告(消息)
     降级过的键=set()
-    def 回放降级(细节):
+    def 回放降级(细节:回放降级细节):
         '同一路由与原因只警告一次，不暴露耐久内容或签名'
         路由=f"{细节.提供方}/{细节.模型}"
         只警告一次(
@@ -71,7 +82,7 @@ def 组装深求公共钩子(上下文):
             f"llm-deepseek: 助手历史的消息回放不可用，路由 {路由} 改为发送提供方中立内容（{细节.原因}）",
         )
     省略过的路由=set()
-    def 扩展被省略(细节):
+    def 扩展被省略(细节:扩展省略细节):
         '同一路由的扩展序列化失败只警告一次'
         路由=f"{细节.提供方}/{细节.模型}"
         字段=', '.join(细节.字段)
@@ -80,7 +91,7 @@ def 组装深求公共钩子(上下文):
             f"llm-deepseek: 路由 {路由} 的扩展字段 {字段} 序列化失败，本次不发送这些字段：{type(细节.错误).__name__}",
         )
     未接纳过的路由=set()
-    def 扩展未接纳(细节):
+    def 扩展未接纳(细节:扩展未接纳细节):
         '同一路由的扩展接纳失败只警告一次'
         路由=f"{细节.提供方}/{细节.模型}"
         只警告一次(
@@ -97,7 +108,7 @@ def 组装深求公共钩子(上下文):
         '扩展未接纳':扩展未接纳,
     }
 
-def 绑定深求路由(上下文,路由提供方,展示名,设置空间默认,适配器,获取政策):
+def 绑定深求路由(上下文:上下文,路由提供方:str,展示名:str,设置空间默认:str,适配器:深求适配器,获取政策:可调用):
     '登记可配置提供方与适配器。政策变化时整段替换路由'
     入口=上下文.纤程.插件配置
     设置命名=设置空间默认
@@ -127,7 +138,7 @@ class llm_deepseek插件:
     依赖=['llm']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -138,29 +149,29 @@ class llm_deepseek插件:
         if 原始配置 is None:
             原始配置={}
         准备深求设置(上下文)
-        def 选项():
+        def 选项()->dict:
             '按请求解析连接事实'
             return 解析适配器选项(朴素选项(原始配置),取启动环境(上下文))
         选项()
-        def 解析接口密钥(连接):
+        def 解析接口密钥(连接:dict)->str:
             '按快照解析密钥；已组合 credentials 时优先走服务'
             引用=连接['apiKeyEnv']
-            凭证=上下文.获取服务('credentials')
+            凭证:凭证提供方|None=上下文.获取服务('credentials')
             if 凭证 is not None:
-                命中=凭证.解析(引用)
+                命中:object=凭证.解析(引用)
                 if 命中 is not None:
-                    return 断言可用接口密钥(命中['value'],'llm-deepseek',引用)
+                    return 密钥断言工具.断言可用密钥(命中.解析值,'llm-deepseek',引用)
             else:
-                环境项=取启动环境(上下文).取(引用)
+                环境项=取启动环境(上下文)[引用]
                 if 环境项 is not None and len(环境项['value'])>0:
-                    return 断言可用接口密钥(环境项['value'],'llm-deepseek',引用)
+                    return 密钥断言工具.断言可用密钥(环境项['value'],'llm-deepseek',引用)
             raise 缺少凭证(
                 f'llm-deepseek: 提供方路由 "{提供方}" 没有 API 密钥；请通过 credentials 服务存入 {引用}'
                 f'（网页模型页会写入），或在启动环境中导出 {引用}',
             )
-        def 解析账号令牌(连接):
+        def 解析账号令牌(连接:dict)->str|None:
             '仅官方端点解析账号令牌'
-            账号=上下文.获取服务('deepseekAccount')
+            账号:deepseek账号|None=上下文.获取服务('deepseekAccount')
             if 账号 is None:
                 return None
             return 账号.解析令牌(连接['baseURL'])
@@ -169,7 +180,7 @@ class llm_deepseek插件:
         钩子['解析接口密钥']=解析接口密钥
         钩子['解析账号令牌']=解析账号令牌
         适配器=深求适配器(钩子)
-        def 获取政策():
+        def 获取政策()->普通重试政策|始终重试政策:
             '当前连接上的重试政策'
             return 选项()['retryPolicy']
         绑定深求路由(上下文,提供方,'DeepSeek',设置空间,适配器,获取政策)

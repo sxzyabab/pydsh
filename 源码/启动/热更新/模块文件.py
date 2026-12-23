@@ -1,4 +1,5 @@
 '已加载模块文件的磁盘身份，用来找出加载之后变过的模块'
+from __future__ import annotations
 import os
 import shutil
 import tempfile
@@ -6,7 +7,7 @@ import time
 
 时间分辨率毫秒=2000#FAT 修改时间以 2 秒为单位。上次观察前这一窗内改过的未记录文件当作可能变了
 
-def 读取文件身份(地址):
+def 读取文件身份(地址:str)->dict|None:
     'inode、大小和修改时间。读不到则空'
     if not 地址.startswith('file:'):
         路径=地址
@@ -19,7 +20,7 @@ def 读取文件身份(地址):
         状态=os.stat(路径)
     except OSError:
         return None
-    return {'key':str(状态.st_ino)+':'+str(状态.st_size)+':'+str(状态.st_mtime_ns),'modifiedAt':状态.st_mtime*1000}
+    return {'key':f'{状态.st_ino}:{状态.st_size}:{状态.st_mtime_ns}','modifiedAt':状态.st_mtime*1000}
 
 class 模块文件:
     '记下 inode、大小和修改时间。硬链接改变不记，因为内容没变'
@@ -28,7 +29,7 @@ class 模块文件:
         自身.记录={}
         自身.观察时刻=time.time()*1000
 
-    def 读取文件钟(自身):
+    def 读取文件钟(自身)->float:
         '用新建再删掉的标记文件读文件系统盖章用的钟。建不了就退回系统钟'
         try:
             目录=tempfile.mkdtemp(prefix='dsh-hmr-clock-')
@@ -42,7 +43,7 @@ class 模块文件:
         finally:
             shutil.rmtree(目录,ignore_errors=True)
 
-    def 比较磁盘身份(自身,地址列表):
+    def 比较磁盘身份(自身,地址列表:list)->dict:
         '和磁盘比。返回过期地址，以及每个地址读到的身份'
         过期=set()
         见到={}
@@ -59,7 +60,7 @@ class 模块文件:
                 过期.add(地址)
         return {'stale':过期,'seen':见到}
 
-    def 记下观察(自身,地址列表,选项=None):
+    def 记下观察(自身,地址列表:list,选项:dict|None=None):
         '用给定已加载模块替换全部记录'
         if 选项 is None:
             选项={}
@@ -81,7 +82,7 @@ class 模块文件:
         自身.记录=记录
         自身.观察时刻=时刻
 
-    def 刷新记录(自身,地址列表):
+    def 刷新记录(自身,地址列表:list):
         '只更新刚重新求值的模块，其它记录不动'
         for 地址 in 地址列表:
             身份=读取文件身份(地址)

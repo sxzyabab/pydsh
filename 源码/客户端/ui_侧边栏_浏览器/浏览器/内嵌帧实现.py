@@ -1,5 +1,9 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from .帧 import 空浏览器帧
 from .导航 import 浏览器导航
+if 仅类型检查:
+    from ..视图.内嵌帧呈现形式 import 内嵌帧呈现形式
 
 __all__=['内嵌帧实现']
 
@@ -8,7 +12,7 @@ class 内嵌帧实现:
     '内嵌帧导航。视图只报告加载，不读跨源内容。状态变化用 context 广播'
     变化事件='sidebar-browser/frame-changed'
 
-    def __init__(自身,选项,呈现):
+    def __init__(自身,选项:dict,呈现:内嵌帧呈现形式):
         '记下检查点和呈现，并发布带沙箱开关的空状态'
         自身.选项=选项
         自身.上下文=选项['上下文']
@@ -19,24 +23,24 @@ class 内嵌帧实现:
         自身.已拆除=False
         自身.快照={**空浏览器帧(),'sandboxEnabled':自身.已沙箱}
 
-        def 设启用(启用):
+        def 设启用(启用:bool):
             '交给这一帧的沙箱开关'
             自身.设沙箱(启用)
 
         自身.沙箱={'setEnabled':设启用}
 
-    def 读快照(自身):
+    def 读快照(自身)->dict:
         '当前导航状态。两次变化之间是同一个对象'
         return 自身.快照
 
-    def 处理已加载(自身,修订):
+    def 处理已加载(自身,修订:object):
         '记下受控加载，或之后跳到读不到的地址'
         if 自身.已拆除:
             return
         自身.导航.帧已加载(修订)
         自身.发布()
 
-    def 处理加载失败(自身,修订):
+    def 处理加载失败(自身,修订:object):
         '只给当前这一代文档发布失败'
         请求=自身.导航.快照.get('request')
         if 自身.已拆除 or 请求 is None or 请求['revision']!=修订:
@@ -44,7 +48,7 @@ class 内嵌帧实现:
         自身.错误={'code':None,'description':None}
         自身.发布()
 
-    def 加载地址(自身,目标):
+    def 加载地址(自身,目标:dict):
         '加载校验过的地址。提交当前地址则刷新'
         if 自身.已拆除:
             return
@@ -77,7 +81,7 @@ class 内嵌帧实现:
         自身.已拆除=True
         自身.呈现.拆除()
 
-    def 设沙箱(自身,启用):
+    def 设沙箱(自身,启用:bool):
         '切换嵌入沙箱。还没有页面时只改状态，否则重载'
         if 自身.已拆除 or 启用==自身.已沙箱:
             return
@@ -88,7 +92,7 @@ class 内嵌帧实现:
             return
         自身.装入(自身.导航.刷新())
 
-    def 装入(自身,请求):
+    def 装入(自身,请求:dict|None):
         '清掉旧失败，发布加载中，再把文档交给呈现'
         if 请求 is None:
             return
@@ -100,7 +104,7 @@ class 内嵌帧实现:
             'sandboxed':自身.已沙箱,
         })
 
-    def 取状态(自身):
+    def 取状态(自身)->dict:
         '从历史收成工具栏用的帧状态'
         状态=自身.导航.快照
         目标=浏览器导航.当前(状态)

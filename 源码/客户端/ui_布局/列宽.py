@@ -1,3 +1,4 @@
+from __future__ import annotations
 import math
 
 __all__=[
@@ -18,11 +19,11 @@ __all__=[
 右栏默认比=0.45#第一次打开右栏时占帧宽的比例
 
 
-def 取整(数):
+def 取整(数:int|float)->int:
     '四舍五入，正好一半时向上'
     return math.floor(数+0.5)
 
 
-def 夹紧宽度(像素,下限,上限):
+def 夹紧宽度(像素:int|float,下限:int|float,上限:int|float)->int:
     '先取整，再夹进上下限'
     return min(上限,max(下限,取整(像素)))

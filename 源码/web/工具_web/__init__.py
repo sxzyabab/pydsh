@@ -1,6 +1,8 @@
 '面向模型的 web_search 与 web_fetch 工具'
-from ...依赖.schemastery import 布尔字段,数字字段
-
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from ...依赖.schemastery import 布尔字段,正整数字段
+from . import 异常,搜索,抓取
 from .异常 import 网页工具错误
 
 from .搜索 import (
@@ -22,6 +24,8 @@ from .抓取 import (
     抓取元自值,
     抓取元自结果,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '包名','tool_web插件','配置模式',
@@ -39,23 +43,11 @@ __all__=[
 配置模式={
     'search':布尔字段(默认值=True),#是否注册 web_search
     'fetch':布尔字段(默认值=True),#是否注册 web_fetch
-    'searchMaxResults':数字字段(默认值=网络搜索最大结果数),#一次 web_search 返回的来源上限
-    'fetchTimeoutMs':数字字段(默认值=默认网络工具超时毫秒),#web_fetch 协作超时预算
-    'searchTimeoutMs':数字字段(默认值=默认网络工具超时毫秒),#web_search 协作超时预算
-    'fetchMaxOutputChars':数字字段(默认值=默认抓取最大输出字符),#同步转换源字符与完整输出上限
+    'searchMaxResults':正整数字段(默认值=网络搜索最大结果数),#一次 web_search 返回的来源上限
+    'fetchTimeoutMs':正整数字段(默认值=默认网络工具超时毫秒),#web_fetch 协作超时预算
+    'searchTimeoutMs':正整数字段(默认值=默认网络工具超时毫秒),#web_search 协作超时预算
+    'fetchMaxOutputChars':正整数字段(默认值=默认抓取最大输出字符),#同步转换源字符与完整输出上限
 }
-
-def 断言正整数(名称字,输入值):
-    '配置的条数、超时和字符上限必须是正整数'
-    if isinstance(输入值,bool):
-        raise 网页工具错误(f'tool-web: {名称字} 必须是正整数')
-    if isinstance(输入值,int):
-        if 输入值<1:
-            raise 网页工具错误(f'tool-web: {名称字} 必须是正整数')
-        return
-    if isinstance(输入值,float) and 输入值.is_integer() and 输入值>=1:
-        return
-    raise 网页工具错误(f'tool-web: {名称字} 必须是正整数')
 
 class tool_web插件:
     """注册已启用的 web 工具。
@@ -63,7 +55,7 @@ class tool_web插件:
     依赖=['tools','web','systemPrompt']
     Config=配置模式
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -71,10 +63,6 @@ class tool_web插件:
     def 初始化(自身):
         上下文=自身.上下文
         配置=自身.配置值
-        断言正整数('searchMaxResults',配置['searchMaxResults'])
-        断言正整数('fetchTimeoutMs',配置['fetchTimeoutMs'])
-        断言正整数('searchTimeoutMs',配置['searchTimeoutMs'])
-        断言正整数('fetchMaxOutputChars',配置['fetchMaxOutputChars'])
         if 配置['search'] is True:#布尔配置，不是判空
             应用网络搜索工具(上下文,配置['searchMaxResults'],配置['searchTimeoutMs'],配置['fetch'])
         if 配置['fetch'] is True:

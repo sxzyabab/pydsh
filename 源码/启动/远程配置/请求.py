@@ -1,4 +1,6 @@
 '''无凭据的 YAML 取回：整份响应的时限与字节上限，失败只回报稳定分类'''
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import yaml
 from dataclasses import dataclass as 数据类
 from http import client as 超文本
@@ -19,14 +21,14 @@ class 取回结果:
     原因:object=None
     状态:object=None
 
-def _身份头值(读取匿名标识):
+def _身份头值(读取匿名标识:可调用)->str|None:
     '身份读取失败就当缺席。这里唯一的失败是主目录不可写的 OSError。'
     try:
         return 读取匿名标识()
     except OSError:
         return None
 
-def 取回配置(配置,读取匿名标识=None):
+def 取回配置(配置:dict,读取匿名标识:可调用|None=None)->取回结果:
     '''取回并校验一份完整配置。
     匿名标识只发往固定配置端点；缺省表示不带主机身份。
     成功时种类为 success 且配置有值。失败时种类为 failure，原因是分类，http 才带状态。

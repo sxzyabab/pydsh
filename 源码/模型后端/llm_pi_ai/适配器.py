@@ -1,16 +1,24 @@
+'pi-ai 适配器：把一条已解析路由绑到同一代模型集合与派爱流'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from .. import llm
-from ..llm import 语言模型错误 as 大模型错误,无适配器
-import pi_ai#外部依赖胶水（pi-ai SDK）
-from ...工具.超时 import 空闲看门狗,取超时
-from .上下文 import 转派上下文,图片转换上下文,请求图预算
-from .流 import 转流块
-from .模型 import 创建模型集,取受支持思考档,对话更新
+from ..llm import 语言模型错误,无适配器
+from ...附件.附件 import 请求图像尺寸,图像请求目标
+from ...工具.超时 import 空闲看门狗句柄,取超时
+from .上下文 import 上下文工具,图片转换上下文,请求图预算
+from .配置 import 路由表
+from .流 import 流工具
+from .模型 import 模型工具
+if 仅类型检查:
+    from ..llm import 普通重试政策,始终重试政策,适配器准备
+    from .配置 import 已解析路由
 
 @数据类(frozen=True)
 class 配置快照:
     '一代已解析路由表与派爱模型集合'
-    配置表:object
+    配置表:路由表
     模型集合:object
 
 @数据类(frozen=True)
@@ -20,7 +28,19 @@ class 回放降级细节:
     模型:str
     原因:str
 
-__all__=('派爱适配器','配置流选项','解析思考档位','推理信息','请求头','流空闲超时码')#仅中文公开名
+@数据类(frozen=True)
+class 图片价格:
+    '一张请求图的视觉令牌与模型可见文本'
+    视觉令牌:int
+    文本:str
+
+    def 成字典(自身)->dict:
+        '交给 token 计量方的价格字典'
+        return {'visualTokens':自身.视觉令牌,'text':自身.文本}
+
+__all__=(
+    '派爱适配器','适配器工具','配置快照','回放降级细节','图片价格','流空闲超时码',
+)#仅中文公开名
 
 流空闲超时码='LLM_STREAM_IDLE_TIMEOUT'
 人择工具占位={
@@ -28,158 +48,195 @@ __all__=('派爱适配器','配置流选项','解析思考档位','推理信息'
     'description':'保留占位，用来维持推迟加载的工具仍处于活动状态；不要调用此工具。',
     'parameters':{'type':'object','properties':{}},
 }#Anthropic 全推迟工具时的初始活跃声明
+每张图视觉令牌=1372#派爱对一张请求图的固定估算，与尺寸和字节无关；取自派爱估算器对空 PNG 的返回值
 
-def 配置流选项(配置,推理,密钥):
-    '把配置的流旋钮拷进 pi-ai 的共用选项词表'
-    启用推理=None if 推理=='off' else 推理#off映射为省略
-    选项={'maxRetries':0}#适配器内不再试
-    if 密钥 is not None:#有密钥才带 apiKey，省略则交给 pi-ai 环境发现
-        选项['apiKey']=密钥
-    if 启用推理 is not None:
-        选项['reasoning']=启用推理
-    if 'thinkingBudgets' in 配置:
-        选项['thinkingBudgets']=配置['thinkingBudgets']
-    if 'cacheRetention' in 配置:
-        选项['cacheRetention']=配置['cacheRetention']
-    if 'transport' in 配置:
-        选项['transport']=配置['transport']
-    if 'timeoutMs' in 配置:
-        选项['timeoutMs']=配置['timeoutMs']
-    if 'websocketConnectTimeoutMs' in 配置:
-        选项['websocketConnectTimeoutMs']=配置['websocketConnectTimeoutMs']
-    return 选项
+class 适配器工具:
+    '派爱适配器与运行时之间的纯转换：流选项、思考档、展示信息与请求头'
+    @staticmethod
+    def 配置流选项(配置项:已解析路由,推理:object,密钥:object)->dict:
+        '把一条已解析路由的流旋钮拷进 pi-ai 的共用选项词表'
+        启用推理=None if 推理=='off' else 推理#off 映射为省略
+        选项={'maxRetries':0}#适配器内不再试
+        if 密钥 is not None:#有密钥才带 apiKey，省略则交给 pi-ai 环境发现
+            选项['apiKey']=密钥
+        if 启用推理 is not None:
+            选项['reasoning']=启用推理
+        if 配置项.思考预算 is not None:
+            选项['thinkingBudgets']=dict(配置项.思考预算)
+        if 配置项.缓存保留 is not None:
+            选项['cacheRetention']=配置项.缓存保留
+        if 配置项.传输 is not None:
+            选项['transport']=配置项.传输
+        if 配置项.超时毫秒 is not None:
+            选项['timeoutMs']=配置项.超时毫秒
+        if 配置项.连接超时毫秒 is not None:
+            选项['websocketConnectTimeoutMs']=配置项.连接超时毫秒
+        return 选项
 
-def 可描述思考档位(模型,力度):
-    '本精确模型实际能接受的配置默认，用于描述它'
-    if 力度 is None:
+    @staticmethod
+    def 可描述思考档位(模型:object,力度:object)->object:
+        '本精确模型实际能接受的配置默认，用于描述它'
+        if 力度 is None:
+            return None
+        for 档位 in 模型工具.取受支持思考档(模型):
+            if 档位==力度:
+                return 力度
         return None
-    受支持=取受支持思考档(模型)
-    for 档位 in 受支持:
-        if 档位==力度:
+
+    @classmethod
+    def 解析思考档位(类,模型:object,力度:object)->object:
+        '校验显式的力度，不把不支持的档位钳到邻近档'
+        if 力度 is None or 类.可描述思考档位(模型,力度) is not None:
             return 力度
-    return None
+        raise 语言模型错误(
+            f'提供方 "{模型.provider}" 的模型 "{模型.id}" 不支持推理力度 "{力度}"',
+            'UNSUPPORTED_REASONING_EFFORT',
+        )
 
-def 解析思考档位(模型,力度):
-    '校验显式的力度，不把不支持的档位钳到邻近档'
-    if 力度 is None or 可描述思考档位(模型,力度) is not None:
-        return 力度
-    raise 大模型错误(
-        f'提供方 "{模型.provider}" 的模型 "{模型.id}" 不支持推理力度 "{力度}"',
-        'UNSUPPORTED_REASONING_EFFORT',
-    )
+    @staticmethod
+    def 推理信息(模型:object,默认档位:object)->dict:
+        '一个模型的可选推理力度，或什么都没有'
+        推理=模型.reasoning
+        if 推理 is False or 推理 is None:#非推理模型不提供力度控件
+            return {}
+        力度列表=[]
+        for 档位 in 模型工具.取受支持思考档(模型):
+            力度列表.append({
+                'id':llm.标识构造工具.推理力度标识(档位),
+                'name':档位[0].upper()+档位[1:],#首字母大写展示名
+            })
+        推理块={'efforts':力度列表}
+        if 默认档位 is not None:
+            推理块['defaultEffort']=llm.标识构造工具.推理力度标识(默认档位)
+        return {'reasoning':推理块}
 
-def 推理信息(模型,默认档位):
-    '一个模型的可选推理力度，或什么都没有'
-    推理=模型.reasoning
-    if 推理 is False or 推理 is None:#非推理模型不提供力度控件
-        return {}
-    档位列表=取受支持思考档(模型)
-    力度列表=[]
-    for 档位 in 档位列表:
-        力度列表.append({
-            'id':llm.推理力度标识(档位),
-            'name':档位[0].upper()+档位[1:],#首字母大写展示名
-        })
-    推理块={'efforts':力度列表}
-    if 默认档位 is not None:
-        推理块['defaultEffort']=llm.推理力度标识(默认档位)
-    return {'reasoning':推理块}
+    @staticmethod
+    def 请求头(部署头:object)->dict:
+        '合并部署头，同时去掉大小写不敏感的归属碰撞'
+        归属=llm.归属工具.归属头()
+        保留=set()
+        for 头名 in 归属:
+            保留.add(头名.lower())
+        合并={}
+        for 头名,头值 in (部署头 or ()):
+            if 头名.lower() not in 保留:
+                合并[头名]=头值
+        合并.update(归属)
+        return 合并
 
-def 请求头(部署头):
-    '合并部署头，同时去掉大小写不敏感的归属碰撞'
-    归属=llm.归属头()
-    保留=set()
-    for 头名 in 归属:
-        保留.add(头名.lower())
-    合并={}
-    if 部署头 is None:
-        部署头={}
-    for 头名,头值 in 部署头.items():
-        if 头名.lower() not in 保留:
-            合并[头名]=头值
-    合并.update(归属)
-    return 合并
-
-class 派爱适配器(llm.大模型适配器):
+class 派爱适配器(llm.语言模型适配器):
     '派爱后端的多提供方适配器'
-    def __init__(自身,配置):
+    def __init__(自身,配置:dict):
         '保存插件钩子。配置可含 auth（凭证仓+认证上下文）'
-        llm.大模型适配器.__init__(自身)
+        llm.语言模型适配器.__init__(自身)
         自身.配置=配置
         自身.快照=None
-    def 当前(自身):
+
+    def 当前(自身)->配置快照:
         '当前配置的快照'
         配置表=自身.配置['profiles']()
         if 自身.快照 is not None and 自身.快照.配置表 is 配置表:#同一份配置对象则复用模型集合
             return 自身.快照
         认证=自身.配置['auth'] if 'auth' in 自身.配置 else None
-        模型集合=创建模型集(认证) if 认证 is not None else 创建模型集()
-        for 配置项 in 配置表.values():#每条已解析路由挂上它的 pi-ai 提供方
-            if 'piProvider' in 配置项 and 配置项['piProvider'] is not None:
-                模型集合.setProvider(配置项['piProvider'])
+        模型集合=模型工具.创建模型集(认证) if 认证 is not None else 模型工具.创建模型集()
+        for 配置项 in 配置表.路由:#每条已解析路由挂上它的 pi-ai 提供方
+            if 配置项.派爱提供方 is not None:
+                模型集合.setProvider(配置项.派爱提供方)
         自身.快照=配置快照(配置表,模型集合)
         return 自身.快照
-    def 配置于(自身,快照,提供方):
+
+    @staticmethod
+    def 配置于(快照:配置快照,提供方:str)->已解析路由:
         '一份快照里一条路由的配置，或不拥有该路由的失败'
-        配置项=快照.配置表[提供方] if 提供方 in 快照.配置表 else None
+        配置项=快照.配置表.取(提供方)
         if 配置项 is None:
             raise 无适配器(f'派爱适配器不拥有提供方 "{提供方}"')
         return 配置项
-    def 模型于(自身,快照,提供方,模型):
+
+    @classmethod
+    def 模型于(类,快照:配置快照,提供方:str,模型:str)->object:
         '一份快照里一对精确路由/模型的已配置描述符'
-        配置项=自身.配置于(快照,提供方)
-        模型错=配置项['modelErrors'] if 'modelErrors' in 配置项 else {}
-        失败=模型错[模型] if 模型 in 模型错 else None
+        配置项=类.配置于(快照,提供方)
+        失败=配置项.错误于(模型)
         #模型没有单独诊断、路由也不可服务时，改用目录错误
-        if 失败 is None and ('piProvider' not in 配置项 or 配置项['piProvider'] is None):
-            失败=配置项['catalogError'] if 'catalogError' in 配置项 else None
+        if 失败 is None and 配置项.派爱提供方 is None:
+            失败=配置项.目录错误
         if 失败 is not None:
-            raise 大模型错误(失败,'INVALID_CONFIG')
+            raise 语言模型错误(失败,'INVALID_CONFIG')
         已解析=快照.模型集合.getModel(提供方,模型)
         if 已解析 is None:#路由有了但集合里没有这个模型
-            raise 大模型错误(f'提供方 "{提供方}" 没有已配置的模型 "{模型}"','UNKNOWN_MODEL')
+            raise 语言模型错误(f'提供方 "{提供方}" 没有已配置的模型 "{模型}"','UNKNOWN_MODEL')
         return 已解析
-    def 提供方简介(自身,提供方):
+
+    def 提供方简介(自身,提供方:str)->dict:
         '提供方展示'
-        配置表=自身.当前().配置表
-        配置项=配置表[提供方] if 提供方 in 配置表 else None
-        if 配置项 is not None and 'displayName' in 配置项:
-            名字=配置项['displayName']
-        else:
-            名字=提供方
+        配置项=自身.当前().配置表.取(提供方)
+        名字=提供方 if 配置项 is None else 配置项.展示名
         return {'id':提供方,'name':名字}
-    def 提供方重试政策(自身,提供方):
+
+    def 提供方重试政策(自身,提供方:str)->普通重试政策|始终重试政策|None:
         '提供方政策'
-        配置表=自身.当前().配置表
-        配置项=配置表[提供方] if 提供方 in 配置表 else None
-        if 配置项 is None or 'retryPolicy' not in 配置项:
+        配置项=自身.当前().配置表.取(提供方)
+        return None if 配置项 is None else 配置项.重试政策
+
+    def 图片请求定价(自身,提供方:str,模型:str)->dict|None:
+        '按序给每张请求图定价；模型不在快照里则声明无'
+        快照=自身.当前()
+        已解析=快照.模型集合.getModel(提供方,模型)
+        if 已解析 is None:
             return None
-        return 配置项['retryPolicy']
-    def 列出模型(自身,提供方):
+        配置项=自身.配置于(快照,提供方)
+
+        def 计价(图像列表:list)->list:
+            '按出现顺序计价；只文本模型与卸载图按占位文本计零'
+            解析附件=自身.配置['resolveAttachments'] if 'resolveAttachments' in 自身.配置 else None
+            附件=None if 解析附件 is None else 解析附件()
+            解析访问=自身.配置['resolveImageAccess'] if 'resolveImageAccess' in 自身.配置 else None
+
+            def 访问(引用:dict)->dict|None:
+                '一张图的执行世界访问；没有附件服务或解析钩子则无'
+                if 附件 is None or 解析访问 is None:
+                    return None
+                return 解析访问(附件,引用)
+            return [自身.图价(配置项,已解析,项,访问).成字典() for 项 in 图像列表]
+        return {'priceImages':计价}
+
+    @staticmethod
+    def 图价(配置项:已解析路由,已解析:object,图像项:dict,访问:可调用)->图片价格:
+        '一张请求图的价格：保留图按路由目标给视觉令牌，其余给占位文本'
+        引用=图像项['attachment']
+        if 'image' not in 已解析.input:
+            return 图片价格(0,llm.附件引用工具.仅文本图片文案(引用))
+        if 图像项.get('offloaded') is True:
+            return 图片价格(0,llm.附件引用工具.卸载图片文案(引用,访问(引用)))
+        几何=请求图像尺寸(引用['width'],引用['height'],配置项.请求图像素预算)
+        目标=图像请求目标(几何.宽度,几何.高度,配置项.请求图最大字节)
+        return 图片价格(每张图视觉令牌,llm.附件引用工具.请求图片句柄文案(引用,目标,访问(引用)))
+
+    def 列出模型(自身,提供方:str)->list:
         '建议目录'
         快照=自身.当前()
         自身.配置于(快照,提供方)
         结果=[]
         for 模型 in 快照.模型集合.getModels(提供方):
-            输入=模型.input
             结果.append({
                 'provider':提供方,
                 'id':模型.id,
                 'name':模型.name,
-                'inputModalities':list(输入),
+                'inputModalities':list(模型.input),
             })
         return 结果
-    def 解析模型(自身,提供方,模型):
+
+    def 解析模型(自身,提供方:str,模型:str)->dict:
         '解析精确模型'
         return 自身.按快照解析模型(自身.当前(),提供方,模型)
 
-    def 按快照解析模型(自身,快照,提供方,模型):
+    def 按快照解析模型(自身,快照:配置快照,提供方:str,模型:str)->dict:
         '在一份已捕获快照上解析精确模型'
         配置项=自身.配置于(快照,提供方)
         已解析模型=自身.模型于(快照,提供方,模型)
-        默认档位=可描述思考档位(已解析模型,配置项['reasoning'] if 'reasoning' in 配置项 else None)
-        上限表=配置项['configuredMaxTokens']#按模型 id 的上限
-        配置上限=上限表[模型] if 模型 in 上限表 else None
+        默认档位=适配器工具.可描述思考档位(已解析模型,配置项.推理档位)
+        配置上限=配置项.上限于(模型)
         信息={
             'provider':提供方,
             'id':模型,
@@ -189,34 +246,34 @@ class 派爱适配器(llm.大模型适配器):
         }
         if 配置上限 is not None:#配置显式写了按次上限才带 defaultMaxTokens
             信息['defaultMaxTokens']=配置上限
-        信息.update(推理信息(已解析模型,默认档位))
-        信息.update(对话更新(已解析模型))
+        信息.update(适配器工具.推理信息(已解析模型,默认档位))
+        信息.update(模型工具.对话更新(已解析模型))
         return 信息
 
-    def 准备调用(自身,提供方,模型):
+    def 准备调用(自身,提供方:str,模型:str)->适配器准备:
         '把精确模型元数据与最终派发绑到同一代适配器快照'
         快照=自身.当前()
-        def 流出(选项):
+
+        def 流出(选项:dict)->object:
             '经捕获快照流出'
             return 自身.带快照流出(选项,快照)
         return llm.适配器准备(自身.按快照解析模型(快照,提供方,模型),流出)
 
-    def 流式(自身,选项):
+    def 流式(自身,选项:dict)->object:
         '流式调用'
         return 自身.带快照流出(选项,自身.当前())
 
-    def 带快照流出(自身,选项,快照):
+    def 带快照流出(自身,选项:dict,快照:配置快照):
         '在一份已捕获快照下流式调用'
         停止=选项['stop'] if 'stop' in 选项 else None
         if 停止 is not None:#本后端不支持 GenerateOptions.stop
-            raise 大模型错误('llm-pi-ai 不支持停止序列','UNSUPPORTED_OPTION')
+            raise 语言模型错误('llm-pi-ai 不支持停止序列','UNSUPPORTED_OPTION')
         提供方=选项['provider']
         模型标识=选项['model']
         配置项=自身.配置于(快照,提供方)
         模型=自身.模型于(快照,提供方,模型标识)
-        更新=对话更新(模型)
+        更新=模型工具.对话更新(模型)
         工具=选项.get('tools') or []
-        #先看历史里有没有开发者工具变更
         有工具变更=False
         for 消息 in 选项.get('messages') or []:
             if 消息.get('role')!='developer':
@@ -233,57 +290,32 @@ class 派爱适配器(llm.大模型适配器):
             请求={**选项,'tools':[人择工具占位,*工具]}
         请求力度=请求['reasoningEffort'] if 'reasoningEffort' in 请求 else None
         if 请求力度 is None:
-            请求力度=配置项['reasoning'] if 'reasoning' in 配置项 else None
-        推理=解析思考档位(模型,请求力度)
+            请求力度=配置项.推理档位
+        推理=适配器工具.解析思考档位(模型,请求力度)
         密钥=自身.配置['resolveApiKey'](提供方,配置项)
-        空闲超时毫秒=配置项['streamIdleTimeoutMs']
-        看门狗=空闲看门狗(空闲超时毫秒,流空闲超时码)#空闲到点抛超时原因
+        空闲超时毫秒=配置项.空闲超时毫秒
+        看门狗=空闲看门狗句柄.建立看门狗(空闲超时毫秒,流空闲超时码)#空闲到点抛超时原因
         #打开上游并消费翻译后的流
         try:
             对话=选项['messages']
             含图片=False
-            #先扫一遍对话，决定要不要附件服务
             for 消息 in 对话:
                 内容=消息.get('content') or []
-                if llm.内容含图片(内容):
+                if llm.内容投影工具.内容含图片(内容):
                     含图片=True
                     break
             输入=模型.input
             if 含图片 and 'image' not in 输入:
-                标识=模型.id
-                raise 大模型错误(f'模型 "{标识}" 不接受图片输入','UNSUPPORTED_CONTENT')
-            附件=None
-            if 含图片:
-                解析附件=自身.配置['resolveAttachments'] if 'resolveAttachments' in 自身.配置 else None
-                if 解析附件 is not None:
-                    附件=解析附件()
-            if 含图片 and 附件 is None:
-                raise 大模型错误('图片输入需要持久附件服务','UNSUPPORTED_CONTENT')
-            def 回放降级(原因):
+                raise 语言模型错误(f'模型 "{模型.id}" 不接受图片输入','UNSUPPORTED_CONTENT')
+            图片上下文=自身.图片转换(配置项,含图片)
+
+            def 回放降级(原因:str):
                 '把不可用回放降级通知插件'
                 钩子=自身.配置['onReplayDegrade'] if 'onReplayDegrade' in 自身.配置 else None
                 if 钩子 is not None:
                     钩子(回放降级细节(提供方,模型标识,原因))
-            if 附件 is None:
-                上下文=转派上下文(请求,None,回放降级)
-            else:
-                解析访问=自身.配置['resolveImageAccess'] if 'resolveImageAccess' in 自身.配置 else None
-                def 访问引用(引用):
-                    '解析一张图的执行世界访问'
-                    if 解析访问 is None:
-                        return None
-                    return 解析访问(附件,引用)
-                图片上下文=图片转换上下文(
-                    附件,
-                    访问引用,
-                    配置项['maxRequestImageBytes'],
-                    请求图预算(
-                        配置项['requestImagePixelBudget'],
-                        配置项['requestImageMaxBytes'],
-                    ),
-                )
-                上下文=转派上下文(请求,图片上下文,回放降级)
-            流选项=配置流选项(配置项,推理,密钥)
+            上下文=上下文工具.转派(请求,图片上下文,回放降级)
+            流选项=适配器工具.配置流选项(配置项,推理,密钥)
             温度=选项['temperature'] if 'temperature' in 选项 else None
             if 温度 is not None:#请求给了温度才带上；0 是合法温度，不得当缺席
                 流选项['temperature']=温度
@@ -293,10 +325,10 @@ class 派爱适配器(llm.大模型适配器):
             会话=选项['sessionId'] if 'sessionId' in 选项 else None
             if 会话 is not None:
                 流选项['sessionId']=str(会话)
-            流选项['headers']=请求头(配置项['headers'] if 'headers' in 配置项 else None)
+            流选项['headers']=适配器工具.请求头(配置项.头表)
             窗口=模型.contextWindow
             事件=快照.模型集合.streamSimple(模型,上下文,流选项)
-            翻译=转流块(事件,窗口,模型标识)
+            翻译=流工具.转流块(事件,窗口,模型标识)
             迭代器=iter(翻译)
             耗尽=False
             try:
@@ -315,7 +347,29 @@ class 派爱适配器(llm.大模型适配器):
                         pass
         except Exception as 错误:#打开或消费流契约未收窄抛出类型
             if 取超时(错误,流空闲超时码) is not None or 取超时(看门狗,流空闲超时码) is not None:#空闲超时优先于其它失败
-                raise 大模型错误(f'派爱流空闲超过 {空闲超时毫秒} 毫秒','TIMEOUT',{'cause':错误})
+                raise 语言模型错误(f'派爱流空闲超过 {空闲超时毫秒} 毫秒','TIMEOUT',{'cause':错误})
             raise 错误
         finally:
             看门狗.释放()
+
+    def 图片转换(自身,配置项:已解析路由,含图片:bool)->图片转换上下文|None:
+        '带图请求要的附件、访问解析与预算；不需要图则 None'
+        if not 含图片:
+            return None
+        解析附件=自身.配置['resolveAttachments'] if 'resolveAttachments' in 自身.配置 else None
+        附件=None if 解析附件 is None else 解析附件()
+        if 附件 is None:
+            raise 语言模型错误('图片输入需要持久附件服务','UNSUPPORTED_CONTENT')
+
+        def 访问引用(引用:dict)->dict|None:
+            '解析一张图的执行世界访问'
+            解析访问=自身.配置['resolveImageAccess'] if 'resolveImageAccess' in 自身.配置 else None
+            if 解析访问 is None:
+                return None
+            return 解析访问(附件,引用)
+        return 图片转换上下文(
+            附件,
+            访问引用,
+            配置项.最大请求图字节,
+            请求图预算(配置项.请求图像素预算,配置项.请求图最大字节),
+        )

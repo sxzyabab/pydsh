@@ -1,8 +1,10 @@
-'即时通讯宿主各处共用的词汇：聊天与消息的全局键、消息字节预算、部署配置与准入规则形态、按键串行、'
-'以及限定时间的平台读取。跨包一律 dict，键名保持上游原文'
+'即时通讯宿主各处共用的词汇：聊天与消息的全局键、消息字节预算、部署配置与准入规则形态、按键串行、以及限定时间的平台读取。跨包一律 dict，键名保持上游原文'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import hashlib,json,threading
+from dataclasses import dataclass as 数据类
 from ...依赖.schemastery import 字典字段,字符串字段,布尔字段,整数字段,数据校验错误
-from ...工具.线程调度 import 启动线程,线程调度错误
+from ...工具.线程调度 import 线程调度器,线程调度错误
 from .异常 import 即时通讯错误,即时通讯配置错误,即时通讯不可用
 
 __all__=[
@@ -14,19 +16,19 @@ __all__=[
 
 ################################ 键 ################################
 
-def 聊天键(机器人,聊天):
+def 聊天键(机器人:str,聊天:str)->str:
     '一个聊天的全局键：机器人|聊天'
     return 机器人+'|'+聊天
 
-def 消息键(机器人,消息):
+def 消息键(机器人:str,消息:str)->str:
     '一条平台消息的全局键：机器人|消息，回执、引用与归属都记在它上面'
     return 机器人+'|'+消息
 
-def 消息键之(机器人,别名):
+def 消息键之(机器人:str,别名:str)->str:
     '另一平台标识也按机器人|别名索引，如 QQ 的 msg_idx'
     return 消息键(机器人,别名)
 
-def 拆分键(键):
+def 拆分键(键:str)->dict:
     '把聊天键或消息键拆回机器人与平台标识。机器人标识里不含竖线'
     位置=键.find('|')
     if 位置<0:
@@ -35,7 +37,7 @@ def 拆分键(键):
 
 ################################ 字节与摘要 ################################
 
-def 规范json文本(值):
+def 规范json文本(值:object)->str:
     '键按字典序的确定性 JSON。键序不同不会被当成两次不同的投递'
     if isinstance(值,list):
         return '['+','.join(规范json文本(项) for 项 in 值)+']'
@@ -46,11 +48,11 @@ def 规范json文本(值):
         return '{'+','.join(片段)+'}'
     return json.dumps(值,ensure_ascii=False,separators=(',',':'),allow_nan=False)
 
-def 输入字节数(值):
+def 输入字节数(值:object)->int:
     '一条消息形态的值占多少 UTF-8 JSON 字节，是 maxInputBytes 唯一的度量单位'
     return len(规范json文本(值).encode('utf-8'))
 
-def 摘要十六进制(值):
+def 摘要十六进制(值:object)->str:
     '规范化 JSON 的 sha256，用于去重与回执指纹'
     return hashlib.sha256(规范json文本(值).encode('utf-8')).hexdigest()
 
@@ -63,7 +65,7 @@ class 键链:
         自身._链={}
         自身._锁=threading.Lock()
 
-    def 运行(自身,键,操作):
+    def 运行(自身,键:str,操作:可调用)->object:
         '等同一个键上更早的操作落定，再跑本次；返回值与异常原样交回'
         with 自身._锁:
             上一条=自身._链.get(键)
@@ -156,7 +158,52 @@ class 键链:
     }),
 })
 
-def 校验配置(配置值):
+@数据类(frozen=True)
+class 媒体来源配置:
+    '媒体取回来源开关'
+    文件:bool
+    内部:bool
+
+@数据类(frozen=True)
+class 媒体配置:
+    '媒体下载限额'
+    下载:bool
+    最大字节:int
+    最大项数:int
+    超时毫秒:int
+    来源:媒体来源配置
+
+@数据类(frozen=True)
+class 发送配置:
+    '出站发送限额'
+    最大媒体字节:int
+    操作超时毫秒:int
+
+@数据类(frozen=True)
+class 工具配置:
+    '即时通讯工具限额'
+    只读:bool
+    最大读字节:int
+    最大历史项:int
+    最大成员:int
+    最大成员页:int
+    文件目录:str
+
+@数据类(frozen=True)
+class 即时通讯配置:
+    '校验后的即时通讯宿主部署设置'
+    保留毫秒:int
+    最大记录数:int
+    最大输入字节:int
+    重试间隔毫秒:int
+    平台超时毫秒:int
+    组合警告毫秒:int
+    来源等待毫秒:int
+    媒体:媒体配置
+    发送:发送配置
+    工具:工具配置
+
+def 校验配置(配置值:object)->即时通讯配置:
     '补默认值再逐项校验。部署只覆盖它真正关心的字段'
     if 配置值 is None:
         配置值={}
@@ -185,11 +232,100 @@ def 校验配置(配置值):
         配置模式.校验数据(完整)
     except 数据校验错误 as 错误:
         raise 即时通讯配置错误(f'即时通讯配置不合法：{错误}') from None
-    return 完整
+    return 即时通讯配置(
+        完整['retentionMs'],完整['maxRecords'],完整['maxInputBytes'],
+        完整['retryIntervalMs'],完整['platformTimeoutMs'],完整['compositionWarnMs'],
+        完整['sourceWaitMs'],
+        媒体配置(
+            完整['media']['download'],完整['media']['maxBytes'],完整['media']['maxItems'],
+            完整['media']['timeoutMs'],
+            媒体来源配置(完整['media']['source']['file'],完整['media']['source']['internal']),
+        ),
+        发送配置(完整['send']['maxMediaBytes'],完整['send']['operationTimeoutMs']),
+        工具配置(
+            完整['tools']['readOnly'],完整['tools']['maxReadBytes'],完整['tools']['maxHistoryItems'],
+            完整['tools']['maxMembers'],完整['tools']['maxMemberPages'],完整['tools']['fileDir'],
+        ),
+    )
 
 ################################ 准入规则 ################################
 
-def 规范化来源(输入):
+@数据类(frozen=True)
+class 工具限制:
+    '派发会话保留可见的全局工具名单'
+    允许:tuple
+    拒绝:tuple
+
+    def 转字典(自身)->dict:
+        '会话组合仍按线协议键写 restrict'
+        结果={}
+        if 自身.允许 is not None:
+            结果['allow']=list(自身.允许)
+        if 自身.拒绝 is not None:
+            结果['deny']=list(自身.拒绝)
+        return 结果
+
+@数据类(frozen=True)
+class 派发配置:
+    '一个来源的派发会话配置'
+    智能体预设:str
+    提供方:str
+    模型:str
+    工作目录:str
+    输出:str
+    投递:str
+    提示:str
+    限制:object
+
+    def 转组合(自身)->dict:
+        '会话宿主要的组合 dict，键保持上游原文'
+        组合={
+            'agentPreset':自身.智能体预设,
+            'cwd':自身.工作目录,
+            'provider':自身.提供方,
+            'model':自身.模型,
+        }
+        if 自身.限制 is not None:
+            组合['restrict']=自身.限制.转字典()
+        return 组合
+
+@数据类(frozen=True)
+class 准入规则:
+    '一条已规范化的准入规则'
+    标识:str
+    机器人:str
+    聊天:tuple
+    用户:tuple
+    可写:bool
+    存储:str
+    派发:object
+
+    def 转字典(自身)->dict:
+        '状态快照仍按线协议键交出规则'
+        结果={
+            'id':自身.标识,
+            'bot':自身.机器人,
+            'chats':list(自身.聊天),
+            'users':list(自身.用户),
+            'writable':自身.可写,
+            'store':自身.存储,
+        }
+        if 自身.派发 is not None:
+            派发={
+                'agentPreset':自身.派发.智能体预设,
+                'provider':自身.派发.提供方,
+                'model':自身.派发.模型,
+                'cwd':自身.派发.工作目录,
+                'output':自身.派发.输出,
+                'delivery':自身.派发.投递,
+                'prompt':自身.派发.提示,
+            }
+            if 自身.派发.限制 is not None:
+                派发['restrict']=自身.派发.限制.转字典()
+            结果['dispatch']=派发
+        return 结果
+
+def 规范化来源(输入:object)->准入规则:
     '把插件交来的准入规则补成完整形态：writable 缺省假，store 缺省 all'
     if not isinstance(输入,dict):
         raise 即时通讯配置错误('准入规则必须是对象')
@@ -207,20 +343,16 @@ def 规范化来源(输入):
     writable=输入['writable'] if 'writable' in 输入 and 输入['writable'] is not None else False
     if not isinstance(writable,bool):
         raise 即时通讯配置错误(f'准入规则 {输入["id"]} 的 writable 必须是布尔值')
-    来源={
-        'id':输入['id'],
-        'bot':输入['bot'],
-        'chats':[] if 输入.get('chats') is None else list(输入['chats']),
-        'users':[] if 输入.get('users') is None else list(输入['users']),
-        'writable':writable,
-        'store':store,
-    }
     派发=输入['dispatch'] if 'dispatch' in 输入 else None
-    if 派发 is not None:
-        来源['dispatch']=规范化派发(来源['id'],派发)
-    return 来源
+    return 准入规则(
+        输入['id'],输入['bot'],
+        () if 输入.get('chats') is None else tuple(输入['chats']),
+        () if 输入.get('users') is None else tuple(输入['users']),
+        writable,store,
+        None if 派发 is None else 规范化派发(输入['id'],派发),
+    )
 
-def 规范化派发(来源标识,派发):
+def 规范化派发(来源标识:str,派发:object)->派发配置:
     '派发会话的配置：必填四项，其余带默认值。工作目录必须是绝对路径'
     if not isinstance(派发,dict):
         raise 即时通讯配置错误(f'准入规则 {来源标识} 的派发配置必须是对象')
@@ -233,56 +365,55 @@ def 规范化派发(来源标识,派发):
     delivery=派发['delivery'] if 'delivery' in 派发 and 派发['delivery'] is not None else 'steer'
     if delivery not in 投递模式表:
         raise 即时通讯配置错误(f'准入规则 {来源标识} 的 delivery 只能是 steer、followup 或 inject')
-    归一={
-        'agentPreset':派发['agentPreset'],
-        'provider':派发['provider'],
-        'model':派发['model'],
-        'cwd':派发['cwd'],
-        'output':派发['output'] if 'output' in 派发 and 派发['output'] is not None else 'none',
-        'delivery':delivery,
-        'prompt':派发['prompt'] if 'prompt' in 派发 and 派发['prompt'] is not None else 默认派发提示词,
-    }
     限制=派发['restrict'] if 'restrict' in 派发 else None
-    if 限制 is not None:
-        归一['restrict']=规范化工具限制(来源标识,限制)
-    return 归一
+    return 派发配置(
+        派发['agentPreset'],派发['provider'],派发['model'],派发['cwd'],
+        派发['output'] if 'output' in 派发 and 派发['output'] is not None else 'none',
+        delivery,
+        派发['prompt'] if 'prompt' in 派发 and 派发['prompt'] is not None else 默认派发提示词,
+        None if 限制 is None else 规范化工具限制(来源标识,限制),
+    )
 
-def 规范化工具限制(来源标识,限制):
+def 规范化工具限制(来源标识:str,限制:object)->工具限制:
     '派发会话保留可见的全局工具名单'
     if not isinstance(限制,dict):
         raise 即时通讯配置错误(f'准入规则 {来源标识} 的 restrict 必须是对象')
-    归一={}
+    允许=None
+    拒绝=None
     for 字段名 in ('allow','deny'):
         值=限制[字段名] if 字段名 in 限制 else None
         if 值 is None:
             continue
         if not isinstance(值,list) or any(not isinstance(项,str) for 项 in 值):
             raise 即时通讯配置错误(f'准入规则 {来源标识} 的 restrict.{字段名} 必须是字符串列表')
-        归一[字段名]=list(值)
-    return 归一
+        if 字段名=='allow':
+            允许=tuple(值)
+        else:
+            拒绝=tuple(值)
+    return 工具限制(允许,拒绝)
 
-def 是绝对路径(路径):
+def 是绝对路径(路径:str)->bool:
     'Windows 与 POSIX 两种绝对路径都认'
     if len(路径)>=3 and 路径[1]==':' and 路径[2] in '\\/':
         return True
     return 路径.startswith('/')
 
-def 检查来源标识(来源,重复):
+def 检查来源标识(来源:准入规则,重复:bool):
     '准入规则的标识与机器人标识都不能空，标识也不能与已有规则重名'
-    if len(来源['id'].strip())==0 or len(来源['bot'].strip())==0 or 重复:
-        raise 即时通讯配置错误(f'准入规则需要唯一非空的 id 与非空的机器人标识（来源 {来源["id"]!r}）')
+    if len(来源.标识.strip())==0 or len(来源.机器人.strip())==0 or 重复:
+        raise 即时通讯配置错误(f'准入规则需要唯一非空的 id 与非空的机器人标识（来源 {来源.标识!r}）')
 
 ################################ 转义与预览 ################################
 
-def 转义属性(值):
+def 转义属性(值:str)->str:
     '抄本属性值里的四个字符，正文写不出第二个聊天头'
     return 值.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;').replace('"','&quot;')
 
-def 转义文本(值):
+def 转义文本(值:str)->str:
     '抄本正文里的两个字符。聊天成员写的正文不能开合元素'
     return 值.replace('&','&amp;').replace('<','&lt;')
 
-def 一行的(文本,上限=240):
+def 一行的(文本:str,上限:int=240)->str:
     '把空白折叠成单空格，并按码点截到上限'
     折叠=' '.join(文本.split())
     if len(折叠)<=上限:
@@ -291,7 +422,7 @@ def 一行的(文本,上限=240):
 
 ################################ 有界平台读取 ################################
 
-def 限时平台读取(操作,位置参数,超时毫秒,说明):
+def 限时平台读取(操作:可调用,位置参数:tuple,超时毫秒:int,说明:str)->object:
     '在 D4 线程上跑一次平台读取，到点就报告没有等到；那次读取被放弃而不是取消'
     盒子={}
     完成=threading.Event()
@@ -305,7 +436,7 @@ def 限时平台读取(操作,位置参数,超时毫秒,说明):
             完成.set()
 
     try:
-        启动线程('D4',读取,'即时通讯平台读取')
+        线程调度器.启动线程('D4',读取,'即时通讯平台读取')
     except 线程调度错误 as 错误:
         raise 即时通讯不可用(f'{说明}：无法启动平台读取线程：{错误}') from None
     完成.wait(超时毫秒/1000.0)

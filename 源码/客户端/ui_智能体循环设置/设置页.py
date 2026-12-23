@@ -1,4 +1,5 @@
 '智能体循环设置页：摘要一行说明，其余视图画共享设置表单'
+from __future__ import annotations
 from ..ui_基础界面组件 import 取值字段
 from ..ui_基础界面组件 import 插件设置页
 
@@ -9,18 +10,18 @@ class 智能体循环设置(插件设置页):
     '智能体循环的设置页：同一步最多同时跑多少个工具调用'
     必需份额=('view','表单','edit','resetField','discard','save')
 
-    def 摘要句(自身):
+    def 摘要句(自身)->str:
         '摘要视图那一句说明'
         return '控制 Agent 派发工具调用的方式。'
 
-    def 声明字段(自身,状态):
+    def 声明字段(自身,状态:dict)->tuple:
         '表单视图里的并行上限字段'
 
-        def 改上限(文):
+        def 改上限(文:str):
             '把失焦后的文本交给暂存'
             自身.属性['edit']('maxParallelToolCalls',文)
 
-        def 复上限():
+        def 复上限()->str:
             '恢复并行上限默认，返回该写回输入框的文本'
             return 自身.属性['resetField']('maxParallelToolCalls')
         值=状态['maxParallelToolCalls']

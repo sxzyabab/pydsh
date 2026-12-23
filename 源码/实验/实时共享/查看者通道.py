@@ -1,28 +1,22 @@
 '查看者经中继交给所有者的读取。中继只搬运编码后的值'
-from ...基础设施.通用工具 import 最大安全整数,是否有限json数字
+from __future__ import annotations
+from ...基础设施.通用工具 import 是否整值数
 from ..liveshare协议 import 查看者全局名
 __all__=['查看者全局名','只读拒绝码','构造只读拒绝回答','解析查看者请求','获取查看者请求目标']
 
 只读拒绝码='liveshare/read-only'
 
-def 是记录(候选):
+def 是记录(候选:object)->bool:
     '普通对象。数组不是'
     return isinstance(候选,dict)
 
-def 解析流标识(候选):
-    '正的安全整数'
-    if isinstance(候选,bool) or not isinstance(候选,(int,float)):
+def 解析流标识(候选:object)->int|None:
+    '正整数'
+    if not 是否整值数(候选) or 候选<=0:
         return None
-    if isinstance(候选,float) and not 候选.is_integer():
-        return None
-    if not 是否有限json数字(候选):
-        return None
-    整数=int(候选)
-    if 整数<=0 or 整数>最大安全整数:
-        return None
-    return 整数
+    return int(候选)
 
-def 构造只读拒绝回答(端点):
+def 构造只读拒绝回答(端点:str)->dict:
     '读者处理器自己拒绝时的 403'
     return {
         'status':403,
@@ -36,7 +30,7 @@ def 构造只读拒绝回答(端点):
         },
     }
 
-def 解析查看者请求(候选):
+def 解析查看者请求(候选:object)->dict|None:
     '不是这四种请求就没有'
     if not 是记录(候选):
         return None
@@ -61,7 +55,7 @@ def 解析查看者请求(候选):
         return None
     return None
 
-def 获取查看者请求目标(信封):
+def 获取查看者请求目标(信封:object)->object:
     '一元信封的 payload，或流载荷里的 args.request'
     if not 是记录(信封):
         return None

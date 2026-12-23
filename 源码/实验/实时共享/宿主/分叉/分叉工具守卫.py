@@ -1,4 +1,6 @@
 '分叉孩子自己的工具守卫。拒绝是单调的，后面的层不能再改成允许'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from .分叉上限 import 上限请求,分叉工具决定
 from .分叉策略 import 分叉决定
@@ -49,7 +51,7 @@ class 执行端口:
     记下上限:object
     放开上限:object
 
-def 决定分叉工具(上限,请求,端口):
+def 决定分叉工具(上限:object,请求:守卫请求,端口:守卫端口)->object:
     '先看上限，再看是不是宿主自己装的工具，最后逐条路径要有授权'
     决定=分叉工具决定(上限,上限请求(请求.孩子会话号,请求.孩子会话号,请求.工具名))
     if not 决定.允许:
@@ -65,9 +67,9 @@ def 决定分叉工具(上限,请求,端口):
             return 分叉决定(False,'fork-path-outside-workspace','分叉只能读取获准工作区里的内容')
     return 分叉决定(True)
 
-def 分叉工具守卫(端口,取上限,描述):
+def 分叉工具守卫(端口:守卫端口,取上限:可调用,描述:可调用)->可调用:
     '登记到孩子自己的工具运行时。归不上孩子就拒绝'
-    def 守卫(执行):
+    def 守卫(执行:object)->str|None:
         '返回拒绝原因。允许时没有原因'
         孩子=端口.归属孩子(执行)
         if 孩子 is None:
@@ -82,7 +84,7 @@ def 分叉工具守卫(端口,取上限,描述):
         return 决定.说明
     return 守卫
 
-def 安装孩子执行(输入,端口):
+def 安装孩子执行(输入:孩子执行输入,端口:执行端口)->可调用|None:
     '两条运行时登记都成功之后才记下上限。旧安装的判定不再留着'
     #没有孩子上下文就装不上。旧安装先拆掉
     上下文=端口.取上下文(输入.孩子会话号)
@@ -98,7 +100,7 @@ def 安装孩子执行(输入,端口):
         return None
     if 所有者 is None:
         新建=当前守卫安装()
-        def 持久守卫(执行):
+        def 持久守卫(执行:object)->str|None:
             '还没公布安装时一律拒绝'
             安装=新建.当前安装
             if 安装 is None:

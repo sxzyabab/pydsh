@@ -1,16 +1,20 @@
 '壳选择与可执行文件核验走目标执行提供方。壳剖面是路径、显示名和启动参数'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+if 仅类型检查:
+    from ...子进程.子进程 import 子进程运行时
 
 __all__=['解析命令解释器','发现命令解释器']
 
 
-def 获取可执行名(路径):
+def 获取可执行名(路径:str)->str:
     '获取路径最后一段，斜杠与反斜杠都算分隔'
     斜杠=路径.rfind('/')
     反斜杠=路径.rfind('\\')
     return 路径[max(斜杠,反斜杠)+1:]
 
 
-def 归类壳(路径):
+def 归类壳(路径:str)->str:
     '按可执行名归类，忽略大小写和 .exe'
     名称=获取可执行名(路径).lower()
     if 名称.endswith('.exe'):
@@ -18,7 +22,7 @@ def 归类壳(路径):
     return 名称
 
 
-def 生成壳剖面(路径):
+def 生成壳剖面(路径:str)->dict:
     'cmd 无参数，PowerShell 用 -NoLogo，其余用 -i'
     种类=归类壳(路径)
     if 种类=='cmd':
@@ -30,14 +34,14 @@ def 生成壳剖面(路径):
     return {'path':路径,'name':获取可执行名(路径),'args':参数}
 
 
-def 解析命令解释器(子进程,已配置,信号):
+def 解析命令解释器(子进程:子进程运行时,已配置:dict|None,信号:object)->dict:
     '解析已配置的壳，或执行环境的默认壳。声明了却解析不了则拒绝'
     剖面=已配置
     if 剖面 is None:
         环境=子进程.终端环境(None)
-        默认壳=环境['defaultShell'] if 'defaultShell' in 环境 else None
+        默认壳=环境.默认解释器
         if 默认壳 is None:#提供方没声明时，Windows 用 cmd.exe，其它用 /bin/sh
-            if 环境['platform']=='windows':
+            if 环境.平台=='windows':
                 默认壳='cmd.exe'
             else:
                 默认壳='/bin/sh'
@@ -48,7 +52,7 @@ def 解析命令解释器(子进程,已配置,信号):
     return 结果
 
 
-def 发现命令解释器(子进程,已配置,候选,信号):
+def 发现命令解释器(子进程:子进程运行时,已配置:dict|None,候选:list,信号:object)->list:
     '默认壳在前。同名只留最早一条，忽略大小写和 .exe。传输失败则拒绝'
     首选=解析命令解释器(子进程,已配置,None)
     找到=[]

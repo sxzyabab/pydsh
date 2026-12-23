@@ -1,4 +1,6 @@
 '列出这一宿主的全部分享。点一行打开那个会话的分享对话框'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import div,li,p,span,strong,ul
 from ....客户端.ui_基础界面组件 import 按钮
 from ....客户端.ui_基础界面组件 import 模态,风险确认
@@ -15,7 +17,7 @@ class 管理分享对话框(组件):
     '列表、打开、以及停掉之前的确认'
     __样式表__=所有样式
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只存份额和本地状态，不建节点'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
@@ -30,7 +32,7 @@ class 管理分享对话框(组件):
         自身.已停=False
         自身.已关=False
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '两个对话框由渲染器安放，这一层不占布局'
         自身.启动()
         子=[]
@@ -40,7 +42,7 @@ class 管理分享对话框(组件):
                 子.append(坑)
         return span({'style':'display:contents'},*子)
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '列表模态常在，停掉之前再叠一层确认'
         if 自身.已关:
             return ()
@@ -56,15 +58,15 @@ class 管理分享对话框(组件):
             return
         自身.已启=True
 
-        def 取分享():
+        def 取分享()->object:
             '这一轮的分享远程'
             return 自身.属性.get('shares')
 
-        def 已停():
+        def 已停()->bool:
             '关掉之后迟到的回答不再发布'
             return 自身.已停 is True
 
-        def 收下(列表):
+        def 收下(列表:list):
             '列成功就换掉管理器里的列表'
             自身.列表=列表
             自身.已装=True
@@ -122,7 +124,7 @@ class 管理分享对话框(组件):
             自身.正在停=False
             自身.刷新()
 
-    def 模态份额(自身,译函数):
+    def 模态份额(自身,译函数:object)->dict:
         '列表、说明与完成钮'
         子节点=[p({
             'class':'description','data-dsh-css':样式模块,
@@ -150,7 +152,7 @@ class 管理分享对话框(组件):
             'class':'modal','children':表单,'footer':完成,
         }
 
-    def 造列表项(自身,分享,译函数):
+    def 造列表项(自身,分享:object,译函数:object)->object:
         '一行分享：标题、在线态与两个动作'
         标题=字段(分享,'sessionTitle') or ''
         在线=字段(分享,'online') is True
@@ -176,7 +178,7 @@ class 管理分享对话框(组件):
             ),
         )
 
-    def 确认份额(自身,译函数):
+    def 确认份额(自身,译函数:object)->dict:
         '停掉之前的风险确认'
         return {
             'open':True,
@@ -197,12 +199,12 @@ class 管理分享对话框(组件):
         自身.停止目标=None
         自身.刷新()
 
-    def 改确认(自身,确认):
+    def 改确认(自身,确认:object):
         '勾上才能按停止'
         自身.已确认=确认 is True
         自身.刷新()
 
-    def 打开这一份(自身,分享):
+    def 打开这一份(自身,分享:object)->可调用:
         '交给外面切会话并打开分享对话框'
         def 打开本份():
             '带上会话标识和标题'
@@ -211,7 +213,7 @@ class 管理分享对话框(组件):
                 打开(字段(分享,'sessionId'),字段(分享,'sessionTitle') or '')
         return 打开本份
 
-    def 准备停止(自身,分享):
+    def 准备停止(自身,分享:object)->可调用:
         '先弹出确认'
         def 请求停止():
             '选中这一份，勾选清掉'

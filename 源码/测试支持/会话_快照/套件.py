@@ -1,4 +1,5 @@
 '把场景表注册为可运行用例表，并在回放/录制/刷新时做全部比较'
+from __future__ import annotations
 import json,os,re
 from .测试架 import 运行场景
 from .清单 import 解析快照清单,写入当前会话夹具
@@ -26,11 +27,11 @@ from .异常 import 会话快照错误
 
 __all__=['定义ACP快照套件','类名']
 
-def 类名(场景):
+def 类名(场景:dict)->str:
     '场景所属头组合类'
     return 场景.get('headerClass') or 'default'
 
-def 定义ACP快照套件(选项):
+def 定义ACP快照套件(选项:dict)->dict:
     '把场景表注册为可运行用例表'
     # 场景名不能重复。钉头专用字段只允许出现在钉住请求头的场景里
     智能体=选项['agent']
@@ -63,7 +64,7 @@ def 定义ACP快照套件(选项):
         if 类名(场景) not in 钉按类:
             raise 会话快照错误(f'acp-snapshot：没有场景钉住类别 "{类名(场景)}" 的请求头内容（{场景["name"]} 需要）')
 
-    def 解析源(钉场景,字段,标签):
+    def 解析源(钉场景:dict,字段:str,标签:str)->dict:
         '解析钉场景引用的 sidecar 源场景'
         源名=钉场景.get(字段) or 钉场景['name']
         if 源名 not in 按名:
@@ -88,7 +89,7 @@ def 定义ACP快照套件(选项):
     # 场景用例登记完，再补上目录、钉组合和存储是否规范
     用例=[]
 
-    def 运行场景用例(场景):
+    def 运行场景用例(场景:dict)->dict:
         '回放/录制/刷新一个场景并做全部比较'
         # 先读清单和输入，把工作区、子夹具和配置收成一次运行
         if 场景是否跳过(场景,录制中,有Pwsh=有Pwsh):
@@ -294,7 +295,7 @@ def 定义ACP快照套件(选项):
             清单=解析快照清单(读取文本(清单路径),清单路径)
             断言相等(清单.get('profile'),智能体.get('profile') or 'acp',f'{名}: manifest profile')
             断言真('session' not in 清单,f'{名}：ACP 场景拥有自己的会话')
-            def 子索引(模式):
+            def 子索引(模式:str)->set:
                 '从文件名提取子索引集合'
                 结果=set()
                 for 项 in 文件:

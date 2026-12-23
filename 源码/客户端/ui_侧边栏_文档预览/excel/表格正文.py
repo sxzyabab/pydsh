@@ -1,4 +1,6 @@
 '表格正文：只读工作表，整棵描述每轮重算'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,div,span,table,td,tr
 from ...ui_基础界面组件 import 组件
 from ..异常 import 表格预览错误,表格打不开
@@ -9,7 +11,7 @@ from .转换 import 转换excel
 __all__=['表格正文']
 
 
-def 特性名(项):
+def 特性名(项:object)->object:
     '表格里没画出来的部分'
     if 项=='charts':
         return '图表'
@@ -22,7 +24,7 @@ def 特性名(项):
     return 项
 
 
-def _格文(格):
+def _格文(格:object)->str:
     '单元格展示串；空单元格为空串'
     if not isinstance(格,dict):
         return ''
@@ -36,7 +38,7 @@ def _格文(格):
     return '' if 原 is None else str(原)
 
 
-def _有公式(表):
+def _有公式(表:list)->bool:
     '工作表是否含已存公式'
     for 表页 in 表:
         格表=表页.get('celldata') if isinstance(表页,dict) else None
@@ -52,7 +54,7 @@ def _有公式(表):
 class 表格正文(组件):
     '只读工作表：表标签、单元格展示值、公式与不支持特性提示'
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只记解析缓存与当前表号'
         super().__init__(属性)
         自身.缓存键=None
@@ -60,7 +62,7 @@ class 表格正文(组件):
         自身.错误=None
         自身.表号=0
 
-    def _解析(自身,数据,格式):
+    def _解析(自身,数据:bytes,格式:str):
         '同一份字节只解析一次。读不出来时记下错误码'
         键=(id(数据),格式)
         if 自身.缓存键==键:
@@ -78,22 +80,22 @@ class 表格正文(组件):
         except 表格预览错误 as 错:
             自身.错误=错
 
-    def 点击_重试按钮(自身,事件=None):
+    def 点击_重试按钮(自身,事件:object=None):
         '丢掉解析结果再读一次'
         自身.缓存键=None
         自身.刷新()
 
-    def 绑定切换(自身,表号):
+    def 绑定切换(自身,表号:int)->可调用:
         '给每一颗表标签配一个只认自己序号的回调'
 
-        def 点击_工作表(事件=None):
+        def 点击_工作表(事件:object=None):
             '切换当前工作表'
             自身.表号=表号
             自身.刷新()
 
         return 点击_工作表
 
-    def 计算表标签(自身,表列):
+    def 计算表标签(自身,表列:list)->object|None:
         '两张以上工作表才有表标签'
         if len(表列)<=1:
             return None
@@ -107,7 +109,7 @@ class 表格正文(组件):
             },名 if isinstance(名,str) and 名!='' else str(序号+1)))
         return div({},*钮列)
 
-    def 计算网格(自身,表页):
+    def 计算网格(自身,表页:dict)->object|None:
         '一张表的单元格网格。没有格子时为空'
         格表=表页.get('celldata') if isinstance(表页.get('celldata'),list) else []
         网格={}
@@ -131,7 +133,7 @@ class 表格正文(组件):
             横列.append(tr({},*格列))
         return table({},*横列)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '按字节算出这一轮的表'
         #内容不是完整字节，或路径认不出格式时，直接打不开
         内容=自身.属性.get('content')

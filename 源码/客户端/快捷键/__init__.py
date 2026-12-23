@@ -1,5 +1,8 @@
 '窗口级键盘序列的宿主配置注入'
+from __future__ import annotations
 import os,sys
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.异常 import 桥接服务异常
 from ...依赖.cordis import 服务
 from .异常 import 快捷键错误,抛出桌面键盘桥不可用
@@ -29,6 +32,9 @@ from .dom import 探测环境,安装键盘
 from .存储 import Web快捷键存储,桌面快捷键存储
 from .原生 import 安装原生键盘
 from ..ui_入口 import 发起页,页面拆除时执行,页面装备时执行
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ..ui_入口 import 页面
 
 __all__=[
     '快捷键入口插件',
@@ -39,7 +45,7 @@ __all__=[
 class 快捷键服务(服务):
     'Cordis 键盘提供方。每页一份适配器与键盘，目录与配置全进程共享'
     依赖=[]
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '建共享注册表。页面逐个由 接上页面 交进来'
         if os.name=='nt':#本机系统，等页面再按文档标记改
             平台='windows'
@@ -58,7 +64,7 @@ class 快捷键服务(服务):
         自身.活跃=True
         自身.已连接=False
 
-        def 发布(快照):
+        def 发布(快照:dict):
             '适配器推送已接受快照'
             if 自身.活跃 and 自身.已连接 and 快照['sequence']>=自身.读配置()['sequence']:
                 自身.注册表.configure(快照)
@@ -66,7 +72,7 @@ class 快捷键服务(服务):
         自身.发布=发布#页面后补存储时还要用同一份
 
         #页面到达时装上这一页的键盘，离开时只卸这一页
-        def 页面走了(页面):
+        def 页面走了(页面:页面):
             '这一页拆了：卸掉它自己的键盘、存储监听与桌面订阅'
             项=自身.页面表.pop(id(页面),None)
             if 项 is None:
@@ -77,18 +83,18 @@ class 快捷键服务(服务):
                 except 桥接服务异常:
                     pass#连接已断，监听随连接消失
 
-        def 订离开():
+        def 订离开()->可调用:
             '页面注销时清理'
             return 页面拆除时执行(页面走了)
         上下文.副作用(订离开,'shortcuts: page lifetimes')
 
-        def 订到达():
+        def 订到达()->可调用:
             '页面装备时接上这一页的键盘。插件卸载时退订'
             return 页面装备时执行(自身.接上页面)
         上下文.副作用(订到达,'shortcuts: page hook')
         自身.同步定义()
 
-    def 接上页面(自身,页面):
+    def 接上页面(自身,页面:页面|None):
         '每一页到达时补上它自己的环境、存储和键盘。重复调用是空操作'
         if 页面 is None:
             raise 快捷键错误('接上页面没有页面')
@@ -122,12 +128,12 @@ class 快捷键服务(服务):
                 项['卸载'].append(网页.dispose)
             else:
                 项['适配器']=桌面快捷键存储(窗口)
-            def 固定输入(输入):
+            def 固定输入(输入:dict):
                 'DOM 固定序列'
                 自身.投递固定(输入)
             项['卸载'].append(安装键盘(窗口,自身.注册表,固定输入,用原生))
             if 项['键盘'] is not None:
-                def 取快照():
+                def 取快照()->dict:
                     '当前已接受配置'
                     return 自身.读配置()
                 def 重置固定():
@@ -145,7 +151,7 @@ class 快捷键服务(服务):
             raise
         自身.同步定义()
 
-    def 选适配器(自身):
+    def 选适配器(自身)->object|None:
         '这一条调用发起的页的适配器。没有发起页就不选，绝不借别的页'
         页面=发起页()
         if 页面 is None:
@@ -155,7 +161,7 @@ class 快捷键服务(服务):
             return None
         return 项['适配器']
 
-    def 选键盘(自身):
+    def 选键盘(自身)->object|None:
         '这一条调用发起的页的桌面键盘。没有发起页就不选'
         页面=发起页()
         if 页面 is None:
@@ -165,23 +171,23 @@ class 快捷键服务(服务):
             return None
         return 项['键盘']
 
-    def 读目录(自身):
+    def 读目录(自身)->list:
         '当前可编辑目录行'
         return 自身.注册表.读目录()
 
-    def 读配置(自身):
+    def 读配置(自身)->dict:
         '当前已接受配置'
         return 自身.注册表.读配置()
 
-    def 读固定目录(自身):
+    def 读固定目录(自身)->list:
         '当前固定目录行'
         return 自身.注册表.读固定目录()
 
-    def 订状态(自身,监听):
+    def 订状态(自身,监听:可调用)->可调用:
         '目录与已接受配置一起变。注册表重算完广播一次 shortcuts/changed'
         return 自身.注册表.订状态(监听)
 
-    def register(自身,命令):
+    def register(自身,命令:dict)->可调用:
         '注册可编辑命令'
         卸=自身.注册表.register(命令)
         自身.同步定义()
@@ -193,7 +199,7 @@ class 快捷键服务(服务):
 
         return 拆除
 
-    def registerFixed(自身,命令):
+    def registerFixed(自身,命令:dict)->可调用:
         '注册固定命令'
         卸=自身.注册表.registerFixed(命令)
         自身.同步定义()
@@ -205,7 +211,7 @@ class 快捷键服务(服务):
 
         return 拆除
 
-    def observeFixedInput(自身,监听):
+    def observeFixedInput(自身,监听:可调用)->可调用:
         '观察固定序列输入'
         自身.固定监听.add(监听)
 
@@ -215,7 +221,7 @@ class 快捷键服务(服务):
 
         return 拆除
 
-    def 投递固定(自身,输入):
+    def 投递固定(自身,输入:dict):
         '扇出固定输入。先登记的先看到，已消费的键不再触发后面的动作'
         已消费=False
         for 监听 in list(自身.固定监听):#复制后派发
@@ -226,7 +232,7 @@ class 快捷键服务(服务):
                     监听(输入)
                 else:
 
-                    def 消费(原消费=输入['consume']):
+                    def 消费(原消费:可调用=输入['consume']):
                         '记消费并调用原来的阻止默认'
                         nonlocal 已消费
                         已消费=True
@@ -237,7 +243,7 @@ class 快捷键服务(服务):
             except Exception as 错误:
                 自身.ctx.日志.错误('固定快捷键处理失败',错误)
 
-    def describeBinding(自身,绑定):
+    def describeBinding(自身,绑定:dict|None)->dict:
         '按设备物理键和预留规则描述候选'
         规范=None if 绑定 is None else 规范化绑定(绑定,自身.platform)
         冲突=[]
@@ -284,7 +290,7 @@ class 快捷键服务(服务):
         if 自身.活跃:
             自身.注册表.configure({**自身.读配置(),'status':'unreadable','error':'read'})
 
-    def edit(自身,编辑,修订):
+    def edit(自身,编辑:dict,修订:str)->dict:
         '持久化一次已核对操作。失败保留已接受绑定'
         适配器=自身.选适配器()
         if 适配器 is None:
@@ -299,7 +305,7 @@ class 快捷键服务(服务):
             自身.注册表.configure(结果['snapshot'])
         return 结果
 
-    def recording(自身,活跃):
+    def recording(自身,活跃:bool):
         '录制层占用键盘时抑制原生菜单加速器'
         适配器=自身.选适配器()
         if 适配器 is None:
@@ -319,7 +325,7 @@ class 快捷键入口插件:
     依赖=[]
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         自身.上下文=上下文
         自身.配置值=配置值
 

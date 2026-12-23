@@ -1,34 +1,43 @@
-'把导入动作挂到 sidebar.session.action'
+'把导入行挂到通用设置的条目槽'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
+from .ui_导入会话 import 导入会话行
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 __all__=['deepseek会话导入界面插件']
 
+
 class deepseek会话导入界面插件:
-    '等侧栏声明会话动作槽之后挂上按钮'
+    '等通用设置声明条目槽之后挂上导入行'
     依赖=['slots','deepseekChatImport','workspaceRegistry','sessions']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
+        '等通用设置声明条目槽之后挂上导入行'
         上下文=自身.上下文
-        def 注入(*位置参数):
-            '对话框直接调用宿主服务和工作区注册表'
+
+        def 注入(*位置参数:object)->dict:
+            '导入行直接调用宿主服务和工作区注册表'
             return {
                 '导入服务':上下文.deepseekChatImport,
                 '工作区注册表':上下文.workspaceRegistry,
                 '会话存储':上下文.sessions,
             }
 
-        def 登记():
-            '槽位声明之后才登记这一条动作'
-            from .ui_导入会话 import 导入会话动作
+        def 登记()->object:
+            '槽位声明之后才登记这一条'
             return 上下文.slots.register({
-                'name':'sidebar.session.action',
+                'name':'settings.general.item',
                 'id':'deepseek-chat-import',
+                'order':92,
                 'inject':注入,
-            },导入会话动作)
+            },导入会话行)
 
-        上下文.slots.inject('sidebar.session.action',登记)
+        上下文.slots.inject('settings.general.item',登记)
 
 default=deepseek会话导入界面插件

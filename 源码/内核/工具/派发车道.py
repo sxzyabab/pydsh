@@ -1,21 +1,27 @@
 '''全仓库唯一的派发车道按到达序开始并提交，会话事件次序因此确定。
 
-四站顺序不在这里重写，车道只安排哪一段在哪条线程。
+四站顺序不在这里重写，车道只安排哪一段在哪条线程。车道里传的三样东西
+（待开始件、落定槽、派发完成）都是不可变值，车道线程是唯一改动车道状态的线程。
 '''
+from __future__ import annotations
 import queue
 import threading
 from collections import deque
+from collections.abc import Callable as 可调用
 from concurrent.futures import Future,ThreadPoolExecutor
 from contextvars import copy_context as 复制上下文
-from dataclasses import dataclass
+from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from .执行 import 并发模式
 from .执行管线 import 调用状态,准备站,派发站,最终化站,收尾站
+if 仅类型检查:
+    from .工具运行时 import 工具运行时
 
 __all__=[
     '待开始件','落定槽','派发完成','派发车道',
 ]
 
-@dataclass(frozen=True)
+@数据类(frozen=True)
 class 待开始件:
     '车道里排队的一条调用。上下文是交件线程捕获的 contextvars 快照'
     序号:int
@@ -24,7 +30,7 @@ class 待开始件:
     结局:Future
     上下文:object
 
-@dataclass(frozen=True)
+@数据类(frozen=True)
 class 落定槽:
     '一条已落定的调用，等按序号提交。状态 为 None 表示开始期就失败了'
     序号:int
@@ -33,7 +39,7 @@ class 落定槽:
     状态:object=None
     上下文:object=None
 
-@dataclass(frozen=True)
+@数据类(frozen=True)
 class 派发完成:
     '池里的工作线程投回车道的一条完成事件'
     序号:int
@@ -42,7 +48,7 @@ class 派发完成:
 
 class 派发车道:
     '按到达序开始并提交。独占要等池空，回调在车道线程'
-    def __init__(自身,工具,上限,开始回调=None,完成回调=None):
+    def __init__(自身,工具:工具运行时,上限:int,开始回调:可调用|None=None,完成回调:可调用|None=None):
         '建站值与车道线程；池等第一次真正并行派发时才建'
         自身.上限=上限
         自身.开始回调=开始回调#执行输入 → None
@@ -63,7 +69,7 @@ class 派发车道:
         自身._线程=threading.Thread(target=自身._车道循环,daemon=True,name='工具车道')
         自身._线程.start()
 
-    def 交件(自身,执行输入,模式):
+    def 交件(自身,执行输入:dict,模式:并发模式)->Future:
         '把一条调用交给车道，连同交件线程的 contextvars 快照，返回其结果 Future'
         序号=自身._下一个序号
         自身._下一个序号+=1
@@ -82,11 +88,11 @@ class 派发车道:
         if 失败 is not None:
             raise 失败
 
-    def __enter__(自身):
+    def __enter__(自身)->派发车道:
         '进入车道；退出时自动关闭'
         return 自身
 
-    def __exit__(自身,异常类型,异常,回溯):
+    def __exit__(自身,异常类型:object,异常:object,回溯:object)->bool:
         '关闭车道。已有异常时聚合，不替换原异常'
         if 异常 is None:
             自身.关闭()
@@ -112,7 +118,7 @@ class 派发车道:
                 case 待开始件() as 件:
                     自身._待开始.append(件)
 
-    def _有空位(自身,模式):
+    def _有空位(自身,模式:并发模式)->bool:
         '独占要池空且无人占住；并行要不被独占占着且未达上限'
         if 模式 is 并发模式.独占:
             return len(自身._在飞)==0 and not 自身._独占占用
@@ -123,7 +129,7 @@ class 派发车道:
         while len(自身._待开始)>0 and 自身._有空位(自身._待开始[0].模式):
             自身._开始一件(自身._待开始.popleft())
 
-    def _开始一件(自身,件):
+    def _开始一件(自身,件:待开始件):
         '在交件线程捕获的上下文里跑前段准备；已落定就直接放槽，否则交给池跑中段'
         def 前段():
             '车道线程内的准备、开始回调与池提交'
@@ -133,7 +139,7 @@ class 派发车道:
             try:
                 if 自身.开始回调 is not None:
                     自身.开始回调(件.执行输入)
-                状态=自身._准备.接收(调用状态(件.执行输入))
+                状态=调用状态(件.执行输入) >> 自身._准备
             except Exception as 错误:
                 自身._记失败(错误)
                 件.结局.set_exception(错误)
@@ -147,7 +153,7 @@ class 派发车道:
             #每个池任务各自拷贝一份上下文，同一条 Context 不能被多个线程同时进入
             派发上下文=件.上下文.copy()
             完成=自身._取池().submit(派发上下文.run,自身._派发.接收,状态)
-            def 回报(完成对象,序号=件.序号):
+            def 回报(完成对象:Future,序号:int=件.序号):
                 '池线程只投完成事件，不改车道状态'
                 try:
                     自身._队列.put(派发完成(序号,状态=完成对象.result()))
@@ -156,13 +162,13 @@ class 派发车道:
             完成.add_done_callback(回报)
         件.上下文.run(前段)
 
-    def _取池(自身):
+    def _取池(自身)->ThreadPoolExecutor:
         '第一次真正要并行派发时才建池'
         if 自身._池 is None:
             自身._池=ThreadPoolExecutor(max_workers=自身.上限,thread_name_prefix='工具派发')
         return 自身._池
 
-    def _收完成(自身,项目):
+    def _收完成(自身,项目:派发完成):
         '收一条派发完成：先离开在飞，再按序放槽'
         件=自身._在飞.pop(项目.序号)
         自身._独占占用=False
@@ -173,7 +179,7 @@ class 派发车道:
             return
         自身._放槽(落定槽(项目.序号,件.执行输入,件.结局,项目.状态,件.上下文))
 
-    def _放槽(自身,槽):
+    def _放槽(自身,槽:落定槽):
         '记下一条已落定，等按序提交'
         自身._待提交[槽.序号]=槽
 
@@ -185,12 +191,12 @@ class 派发车道:
             if 槽.状态 is not None:
                 自身._提交一件(槽)
 
-    def _提交一件(自身,槽):
+    def _提交一件(自身,槽:落定槽):
         '在交件线程捕获的上下文里用后段管线跑最终化与收尾，再交回调用方'
         def 提交():
             '车道线程内的后段与结局落定'
             try:
-                线值=自身._后段.接收(槽.状态)
+                线值=槽.状态 >> 自身._后段
                 if 自身.完成回调 is not None:
                     自身.完成回调(槽.执行输入,线值)
                 槽.结局.set_result(线值)
@@ -199,7 +205,7 @@ class 派发车道:
                 槽.结局.set_exception(错误)
         槽.上下文.run(提交)
 
-    def _记失败(自身,错误):
+    def _记失败(自身,错误:object):
         '只留第一处失败'
         if 自身._失败 is None:
             自身._失败=错误

@@ -1,17 +1,18 @@
 '文件系统沙箱的路径包含判定'
+from __future__ import annotations
 import os,sys
 
-def 是否缺失(错误):
+def 是否缺失(错误:Exception)->bool:
     'ENOENT 与 ENOTDIR。NotADirectoryError 是 FileNotFoundError 的子类'
     return isinstance(错误,FileNotFoundError)
 
-def 可比较路径(路径,区分大小写):
+def 可比较路径(路径:str,区分大小写:bool)->str:
     '区分大小写时原样返回，否则折成小写'
     if 区分大小写:
         return 路径
     return 路径.lower()
 
-def 是否词法位于下(路径,根,区分大小写):
+def 是否词法位于下(路径:str,根:str,区分大小写:bool)->bool:
     可比较目标=可比较路径(路径,区分大小写)
     可比较根=可比较路径(根,区分大小写)
     if 可比较目标==可比较根:
@@ -20,7 +21,7 @@ def 是否词法位于下(路径,根,区分大小写):
     前缀=可比较根 if 可比较根.endswith(分隔) else 可比较根+分隔
     return 可比较目标.startswith(前缀)
 
-def 若存在则状态(路径):
+def 若存在则状态(路径:str)->object|None:
     '路径存在则返回 os.stat 结果，缺失则 None'
     try:
         return os.stat(路径)
@@ -29,10 +30,10 @@ def 若存在则状态(路径):
             return None
         raise 错误
 
-def 同一身份(左,右):
+def 同一身份(左:object,右:object)->bool:
     return 左.st_dev==右.st_dev and 左.st_ino==右.st_ino#设备号与inode都相同才算同一身份
 
-def 是否路径位于下(路径,根,区分大小写=None):
+def 是否路径位于下(路径:str,根:str,区分大小写:bool|None=None)->bool:
     '拼写不同时沿已存在祖先比对身份，以识别 Windows 长名和 8.3 别名。'
     if 区分大小写 is None:
         区分大小写=sys.platform!='win32'#非win32区分大小写

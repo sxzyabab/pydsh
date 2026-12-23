@@ -1,20 +1,21 @@
-import threading
-from .管理器数据 import (
-    激活宿主, 本地创建, 物化输入, 物化中, 关闭范围, 驻留激活, 关闭票,
-    失败消息, 新门闩, 写入门闩, 读下, 等到任一, 会话序号, 头取,
-)
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
+from .管理器数据 import 激活宿主, 空释放
 from .管理器准入 import 管理器准入面
 from .管理器启动 import 管理器启动面
 from .管理器投递 import 管理器投递面
 from .管理器拆除 import 管理器拆除面
 from .激活操作 import 子体锁
 from ..描述符.名录 import 兄弟名预留
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 __all__=['激活宿主','子智能体管理器']
 
 class 子智能体管理器(管理器准入面, 管理器启动面, 管理器投递面, 管理器拆除面):
     '拥有子体启动、消息准入、冷恢复与执行寿命'
-    def __init__(自身,上下文,宿主,最大活跃子体):
+    def __init__(自身,上下文:上下文,宿主:激活宿主,最大活跃子体:可调用):
         '在服务的智能体注入上下文里建造管理器'
         #容量、驻留和尚未写入的兄弟名先落在管理器上
         自身._上下文=上下文
@@ -27,13 +28,14 @@ class 子智能体管理器(管理器准入面, 管理器启动面, 管理器投
         自身._名字预留=兄弟名预留()
         自身._关闭中的范围={}
         自身._排空中=False
+        自身._空释放=空释放()
         #私有作用域挂句柄；精确根离开注册表后摘掉准入截止
-        def 激活所有者(子上下文):
+        def 激活所有者(子上下文:上下文):
             '私有作用域，智能体句柄挂在这里'
             自身._所有者上下文=子上下文
         纤程=上下文.启动插件(激活所有者)
         自身._所有者纤程=纤程
-        def 智能体已拆除(派发对象,载荷):
+        def 智能体已拆除(派发对象:object,载荷:object):
             '精确根离开注册表后关闭其准入截止'
             智能体=载荷['agent'] if isinstance(载荷,dict) and 'agent' in 载荷 else None
             if 智能体 is None:

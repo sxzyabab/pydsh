@@ -1,11 +1,20 @@
 '桥本体：把 Claude Code 模组的钩子接到宿主扩展点'
-import json,threading,time
-from ...工具.线程调度 import 排期
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
+import json,threading
+from dataclasses import dataclass as 数据类
+from ...基础设施.通用工具 import 当前毫秒
+from ...工具.线程调度 import 线程调度器
 from ...内核.会话 import 会话标识
-from ...内核.作用域 import 获取作用域
-from ...内核.工具 import 校验json模式值
+from ...内核.作用域 import 上下文作用域标签
+from ...内核.工具 import 模式校验工具
 from ...依赖.cordis import 服务
-from .值 import 记录,编码json,是有限数
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话,会话事件
+    from ...内核.工具 import 工具执行
+from .值 import 记录,编码json
 from .链 import 改写被拒错误
 from .引擎 import 模组引擎
 from .宿主操作 import 创建宿主操作,工具调用结果来自,模组接口版本
@@ -27,13 +36,23 @@ __all__=[
 ])#这个宿主会引发的事件。别的已知事件可以登记，但会报成未服务
 改写说明='.agents/notes/proposed/feature/2026-06-30-pre-tool-input-rewrite.md'#参数改写还没接上，错误里指向这份说明
 
-def 现在毫秒():
+def 现在毫秒()->int:
     '墙钟毫秒，用来记回合开始与耗时'
-    return int(time.time()*1000)
+    return 当前毫秒()
+
+@数据类(frozen=True)
+class 模组部署配置:
+    '校验后的 Claude Code 模组部署设置'
+    钩子超时毫秒:object
+    捕获超时毫秒:object
+    进程超时毫秒:object
+    条带列:object
+    条带行:object
+    工具别名:object
 
 class 桥配置:
     '钩子时限、工具别名，以及条带报给 ui.render 的列数行数'
-    def 校验数据(自身,数据=None):
+    def 校验数据(自身,数据:object=None)->模组部署配置:
         '缺省补上数字。toolAliases 没有就省略。非法值在挂载时失败'
         if 数据 is None:
             数据={}
@@ -53,6 +72,7 @@ class 桥配置:
             if isinstance(配置数字,bool) or not isinstance(配置数字,(int,float)):
                 raise ValueError('claude-code-mods：'+字段名+'必须是数字')
             结果[字段名]=配置数字#收下，正数留给构造器
+        别名=None
         if 'toolAliases' in 数据 and 数据['toolAliases'] is not None:
             别名=数据['toolAliases']
             if not isinstance(别名,dict):
@@ -60,20 +80,23 @@ class 桥配置:
             for 模组侧名,宿主名 in 别名.items():
                 if not isinstance(模组侧名,str) or not isinstance(宿主名,str):
                     raise ValueError('claude-code-mods：toolAliases 的键和值都必须是字符串')
-            结果['toolAliases']=dict(别名)
-        return 结果
+            别名=dict(别名)
+        return 模组部署配置(
+            结果['hookTimeoutMs'],结果['catchTimeoutMs'],结果['processTimeoutMs'],
+            结果['bandColumns'],结果['bandRows'],别名,
+        )
 
 配置模式=桥配置()#框架 Config 槽
 
 class 分离运行:
     '桥卸掉时要等的那些后台运行。失败记一行，不变成没人接的异常'
-    def __init__(自身,报告):
+    def __init__(自身,报告:可调用):
         '报告收失败的一行'
         自身.报告=报告
         自身.待定=set()
         自身.锁=threading.Lock()
 
-    def 跟踪(自身,标签,动作):
+    def 跟踪(自身,标签:str,动作:可调用):
         '在守护线程里跑。失败只记一行'
         def 体():
             '跑完把自己从待定表拿掉'
@@ -98,32 +121,31 @@ class 分离运行:
 
 class 克劳德代码模组(服务):
     '已加载的模组、它们的钩子，以及从宿主扩展点把事件引发出去的监听器'
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '登记 claudeCodeMods，并接上会话、回合、提示和工具'
         super().__init__(上下文,'claudeCodeMods')
         #直接构造没走配置槽时，仍用同一套缺省
-        if not isinstance(配置值,dict):
+        if type(配置值) is not 模组部署配置:
             配置值=配置模式.校验数据(配置值)
-        钩子超时=配置值['hookTimeoutMs'] if 'hookTimeoutMs' in 配置值 else 10000
-        捕获超时=配置值['catchTimeoutMs'] if 'catchTimeoutMs' in 配置值 else 1000
-        进程超时=配置值['processTimeoutMs'] if 'processTimeoutMs' in 配置值 else 30000
-        条带列=配置值['bandColumns'] if 'bandColumns' in 配置值 else 120
-        条带行=配置值['bandRows'] if 'bandRows' in 配置值 else 10
+        钩子超时=配置值.钩子超时毫秒
+        捕获超时=配置值.捕获超时毫秒
+        进程超时=配置值.进程超时毫秒
+        条带列=配置值.条带列
+        条带行=配置值.条带行
         断言正数('hookTimeoutMs',钩子超时)
         断言正数('catchTimeoutMs',捕获超时)
         断言正数('processTimeoutMs',进程超时)
         断言正数('bandColumns',条带列)
         断言正数('bandRows',条带行)
-        别名覆盖=配置值.get('toolAliases') if 'toolAliases' in 配置值 else None
-        别名=创建工具名别名(别名覆盖)
+        别名=创建工具名别名(配置值.工具别名)
         调用来源={}
         模组命令=set()
         模组工具=set()
         自身.登记表={}#会话号到拆除器。空键是没有会话的那些
-        def 报告(行):
+        def 报告(行:str):
             '记一条警告，前面加上桥的名字'
             上下文.日志.警告('claude-code-mods：'+行)
-        def 智能体来自(会话号):
+        def 智能体来自(会话号:str)->object|None:
             '注册表里这个会话的智能体。还没装上或已经拆了则 None'
             智能体们=上下文.获取服务('agents',False)
             if 智能体们 is None:
@@ -132,7 +154,7 @@ class 克劳德代码模组(服务):
         #会话结束和回合完成在后台跑，卸掉桥时要等它们
         分离=分离运行(报告)
         引擎盒={'引擎':None}#绘制回调晚于引擎构造
-        def 绘制(会话号,输入):
+        def 绘制(会话号:str,输入:dict)->object|None:
             '向 ui.render 要这一会话的树。智能体已经不在就画空'
             智能体=智能体来自(会话号)
             if 智能体 is None:
@@ -140,7 +162,7 @@ class 克劳德代码模组(服务):
             return 引擎盒['引擎'].发起('ui.render',输入,lambda 事件:None,{
                 'binding':{'agent':智能体},
             })
-        def 跑动作(会话号,回调):
+        def 跑动作(会话号:str,回调:可调用):
             '跑按钮的 onPress。失败记一行，不打断条带'
             try:
                 回调()
@@ -154,7 +176,7 @@ class 克劳德代码模组(服务):
             'report':报告,
         })
         自身.表面=表面
-        def 重画(会话号):
+        def 重画(会话号:str):
             '模组常在这次 $ 返回后才写状态，故推迟重画'
             def 稍后():
                 '智能体还在才重画'
@@ -163,7 +185,7 @@ class 克劳德代码模组(服务):
                         表面.刷新(会话号)
                 except Exception as 错误:
                     报告('条带重画失败：'+str(错误))
-            排期(1,稍后)#排期不接受 0，改为 1 毫秒
+            线程调度器.排期(1,稍后)#排期不接受 0，改为 1 毫秒
         模组提交={}
         操作表=创建宿主操作({
             'ctx':上下文,
@@ -196,11 +218,11 @@ class 克劳德代码模组(服务):
             自身.登记表.clear()
             引擎.丢弃()
             分离.排空()
-        def 登记卸掉():
+        def 登记卸掉()->可调用:
             '副作用体立刻执行，返回的函数才是拆除器'
             return 卸掉模组
         上下文.副作用(登记卸掉,'claude-code-mods：卸掉模组')
-        def 是根(智能体):
+        def 是根(智能体:object)->bool:
             '没有注册表时当成根。有注册表则必须在根列表里'
             智能体们=上下文.获取服务('agents',False)
             if 智能体们 is None:
@@ -210,7 +232,7 @@ class 克劳德代码模组(服务):
                     return True
             return False
         收到开始的根=set()
-        def 智能体号(智能体):
+        def 智能体号(智能体:object)->dict:
             '子智能体才带 agentId。根不带'
             if 智能体 is not None and not 是根(智能体):
                 return {'agentId':智能体.id}
@@ -219,14 +241,14 @@ class 克劳德代码模组(服务):
         开过的回合={}
         替换表={}
         #只有根会话发出 session 事件
-        def 智能体已创建(派发对象,载荷):
+        def 智能体已创建(派发对象:object,载荷:dict):
             '根智能体创建后引发 session.start，再请条带画一次'
             智能体=载荷['agent']
             if not 是根(智能体):#子智能体不发会话事件
                 return
             收到开始的根.add(智能体.session.id)#先记下，创建中途失败也会在拆除时收尾
             输入={
-                'cwd':上下文.workingDirectory.ensure(智能体,None),
+                'cwd':上下文.workingDirectory.确保目录(智能体),
                 'surface':None,#这个宿主没有 Claude 的界面面
                 'isInteractive':上下文.获取服务('userQuestions',False) is not None,#装了提问才算交互
             }
@@ -235,7 +257,7 @@ class 克劳德代码模组(服务):
             })
             重画(智能体.session.id)
         上下文.监听('agent/created',智能体已创建)
-        def 智能体已拆除(派发对象,载荷):
+        def 智能体已拆除(派发对象:object,载荷:dict):
             '根若收过 session.start，就在后台引发 session.end。状态在钩子结束前仍可读'
             智能体=载荷['agent']
             会话号=智能体.session.id
@@ -265,7 +287,7 @@ class 克劳德代码模组(服务):
             分离.跟踪('session.end',结束)
         上下文.监听('agent/disposed',智能体已拆除)
         #进入模型前先跑提示提交和回合开始
-        def 步骤前(派发对象,载荷,下一步):
+        def 步骤前(派发对象:object,载荷:dict,下一步:可调用)->object:
             '人的提示先走 prompt.submit，回合的第一步再走 turn.start，然后才让循环继续'
             智能体=载荷['agent']
             消息们=载荷['messages'] if isinstance(载荷.get('messages'),(list,tuple)) else []
@@ -300,7 +322,7 @@ class 克劳德代码模组(服务):
                     'wait':False,
                     'origin':{'kind':'composer'} if 提交者 is None else {'kind':'plugin','name':提交者},
                 }
-                def 提示核(事件):
+                def 提示核(事件:dict)->dict:
                     '没人改时交回原文，有上下文就带上'
                     核={'text':事件['text']}
                     if isinstance(事件,dict) and 'context' in 事件 and 事件['context'] is not None:
@@ -345,7 +367,7 @@ class 克劳德代码模组(服务):
             return 下一份
         上下文.监听('agent/pre-step',步骤前)
         #工具执行前后各过一层钩子
-        def 执行工具(派发对象,执行,下一步):
+        def 执行工具(派发对象:object,执行:工具执行,下一步:可调用)->object:
             'tool.call 包住真正的执行。没有钩子就直接往下，不画条带'
             引发者=调用来源.get(执行.调用号)#$.tool.call 只让更早的模组看见
             钩子=引擎.注册表.选择('tool.call',引发者)
@@ -364,11 +386,11 @@ class 克劳德代码模组(服务):
             输入.update(智能体号(智能体))
             记下的参数=json.dumps(原始参数,ensure_ascii=False,separators=(',',':'))
             底下盒={'结果':None}
-            def 工具核(事件):
+            def 工具核(事件:object)->dict:
                 '真正执行一次，再投影成钩子看见的结果'
                 底下盒['结果']=下一步()
                 return 工具调用结果来自(底下盒['结果'])
-            def 校验下一步(事件,钩子条=None):
+            def 校验下一步(事件:object,钩子条:object=None):
                 '不许改工具名，也不许改已经记入日志的参数'
                 if not isinstance(事件,dict):
                     raise 改写被拒错误('改写了 '+模组名+' 的参数；参数改写需要工具前输入改写机制（'+改写说明+'）')
@@ -415,18 +437,18 @@ class 克劳德代码模组(服务):
             工具们=上下文.获取服务('tools',False)
             定义=None
             if 工具们 is not None:
-                作用域=None if 智能体 is None else 获取作用域(智能体.ctx)
+                作用域=None if 智能体 is None else 上下文作用域标签.读取(智能体.ctx)
                 定义=工具们.获取(执行.工具名,作用域)
             值=json值(答案.get('result') if isinstance(答案,dict) else None)
-            if 定义 is not None and 值 is not None and len(校验json模式值(定义.输出模式,值))==0:#符合它自己的输出
+            if 定义 is not None and 值 is not None and len(模式校验工具.校验值(定义.输出模式,值))==0:#符合它自己的输出
                 return {'isError':False,'value':值,'content':定义.渲染结果(执行,值)}
             return 模组代答(文本,'MOD_ANSWERED')
         上下文.监听('tools/execute',执行工具)
-        def 工具结果(派发对象,执行,结果=None):
+        def 工具结果(派发对象:object,执行:工具执行,结果:object=None):
             '没走到后执行的调用，也要把替换表里的条目清掉'
             替换表.pop(执行.令牌,None)
         上下文.监听('tools/result',工具结果)
-        def 工具后(派发对象,执行,结果,下一步):
+        def 工具后(派发对象:object,执行:工具执行,结果:object,下一步:可调用)->object:
             '钩子换过文本时，接受的那一路改用这段文本。挡住的一路原样交回'
             if 执行.令牌 not in 替换表:
                 return 下一步()
@@ -440,12 +462,10 @@ class 克劳德代码模组(服务):
             return 出来
         上下文.监听('tools/post-execute',工具后)
         #助手消息折进当前回合，结束时发 turn.complete
-        def 会话事件(派发对象,会话,事件):
+        def 会话事件(派发对象:object,会话:会话,事件:会话事件):
             '折合同一回合的助手消息，回合结束时在后台引发 turn.complete'
-            if not isinstance(事件,dict):
-                return
-            if 事件.get('type')=='turn/start':
-                数据=事件.get('data') if isinstance(事件.get('data'),dict) else {}
+            if 事件.类型=='turn/start':
+                数据=事件.数据 if isinstance(事件.数据,dict) else {}
                 回合表[会话.id]={
                     'turn':数据.get('turn'),
                     'startedAt':现在毫秒(),
@@ -453,15 +473,15 @@ class 克劳德代码模组(服务):
                     'usage':None,
                 }
                 return
-            if 事件.get('type')=='assistant/message':
+            if 事件.类型=='assistant/message':
                 记录项=回合表.get(会话.id)
                 if 记录项 is not None:
-                    折助手(记录项,事件.get('data'))
+                    折助手(记录项,事件.数据)
                 return
             #只有 turn/end 才发 turn.complete
-            if 事件.get('type')!='turn/end':
+            if 事件.类型!='turn/end':
                 return
-            数据=事件.get('data') if isinstance(事件.get('data'),dict) else {}
+            数据=事件.数据 if isinstance(事件.数据,dict) else {}
             回合=数据.get('turn')
             原因=数据.get('reason') if isinstance(数据.get('reason'),dict) else {}
             本会话标记=开过的回合.get(会话.id)
@@ -497,19 +517,19 @@ class 克劳德代码模组(服务):
         上下文.监听('session/event',会话事件)
 
     @property
-    def 模组列表(自身):
+    def 模组列表(自身)->list:
         '已加载的模组，按加载顺序'
         return 自身.引擎.注册表.列出()
 
-    def 观看条带(自身,agent,signal):
+    def 观看条带(自身,agent:object,signal:object)->object:
         '观看一条会话提示上方的条带：先给当前画面，之后每次重画给一次，直到条带关闭'
         return 自身.表面.观看(agent.session.id,signal)
 
-    def 按下条带(自身,agent,generation,actionId):
+    def 按下条带(自身,agent:object,generation:object,actionId:object)->dict:
         '按下当前画面里的一个按钮，跑它的 onPress，再交出新画面'
         return 自身.表面.按下(agent.session.id,generation,actionId)
 
-    def 添加(自身,定义):
+    def 添加(自身,定义:dict)->可调用:
         '加载一份模组，放在此前所有模组的里面。名字不合法、重名，或 register 抛错，都让这次挂载失败'
         模组=自身.引擎.添加(定义)
         未服务=自身.引擎.注册表.未服务(模组,宿主引发事件)
@@ -534,7 +554,7 @@ class claude代码_模组插件:
     可选依赖=['agents']#按会话取智能体；缺了对应通道不登记
     Config=配置模式
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值

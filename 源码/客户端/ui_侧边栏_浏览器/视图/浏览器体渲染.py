@@ -1,19 +1,18 @@
 '浏览器正文的界面描述：工具栏、地址盒、恢复区、占位、刷新说明与视口坑位'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import button,div,form,input,p,section,span,text
 from pywebbridge.元素.SVG import svg
 from ...样式工具 import 拼类
 from ...ui_基础界面组件 import path
-from ...ui_基础界面组件 import (
-    图标左chevron14,
-    图标右chevron14,
-    图标刷新16,
-    图标链接16,
-    图标右上14,
-)
+from ...ui_基础界面组件 import 具名图标
 from ...ui_基础界面组件 import 按钮
-from ...ui_基础界面组件 import 摆位规格,摆位样式
+from ...ui_基础界面组件 import 摆位规格
 from ...ui_基础界面组件 import 提示泡样式模块
 from .浏览器呈现形式 import 样式模块
+if 仅类型检查:
+    from .浏览器规格 import 浏览器规格
 
 __all__=['浏览器体渲染']
 
@@ -27,7 +26,7 @@ __all__=['浏览器体渲染']
 class 浏览器体渲染:
     '工具栏、地址盒、恢复区、占位与视口坑位的描述。混入 浏览器体，规格由它的 归一本轮 交出'
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '这一轮的一棵描述。份额读不出与桥不可用各成一屏，其余是工具栏加内容'
         规格=自身.归一本轮()
         if 规格 is None:
@@ -73,7 +72,7 @@ class 浏览器体渲染:
 class 失败面(div):
     '份额读不出或桥不可用的那一屏说明'
 
-    def __init__(自身,文字):
+    def __init__(自身,文字:str):
         super().__init__(
             {'class':'root','data-dsh-css':样式模块},
             div({
@@ -87,7 +86,7 @@ class 失败面(div):
 class 沙箱警告(div):
     '沙箱限制被关掉时的那一条警示'
 
-    def __init__(自身,沙箱开启):
+    def __init__(自身,沙箱开启:object):
         警告文='沙箱限制已关闭；页面可以导航顶层应用，并使用下载、模态对话框与输入锁定。'
         super().__init__({
             'class':'sandboxWarning',
@@ -100,7 +99,7 @@ class 沙箱警告(div):
 class 错误提示(div):
     '帧加载失败的一句'
 
-    def __init__(自身,错误文):
+    def __init__(自身,错误文:str|None):
         super().__init__({
             'class':'failure',
             'data-dsh-css':样式模块,
@@ -112,7 +111,7 @@ class 错误提示(div):
 class 地址失败提示(div):
     '地址栏下面那一句'
 
-    def __init__(自身,地址失败):
+    def __init__(自身,地址失败:str|None):
         super().__init__({
             'class':'failure',
             'data-dsh-css':样式模块,
@@ -124,7 +123,7 @@ class 地址失败提示(div):
 class 工具按钮(button):
     '工具栏上的图标按钮。额外属性随其余属性一起写进描述'
 
-    def __init__(自身,按钮文字,图标,额外=None):
+    def __init__(自身,按钮文字:str,图标:object,额外:dict|None=None):
         属性={
             'type':'button',
             'class':'tool',
@@ -144,7 +143,7 @@ class 工具按钮(button):
 class 刷新按钮(button):
     '刷新钮。锚名由实例算定，说明气泡按同一个名字定位'
 
-    def __init__(自身,规格,刷新锚名,点击刷新,进入刷新,离开刷新):
+    def __init__(自身,规格:浏览器规格,刷新锚名:str,点击刷新:可调用,进入刷新:可调用,离开刷新:可调用):
         super().__init__({
             'type':'button',
             'class':'tool',
@@ -155,13 +154,13 @@ class 刷新按钮(button):
             '被点击时':点击刷新,
             '指针进入时':进入刷新,
             '指针离开时':离开刷新,
-        },图标刷新16({}),样式={'anchor-name':刷新锚名})
+        },具名图标.刷新16({}),样式={'anchor-name':刷新锚名})
 
 
 class 刷新提示(span):
     '刷新钮旁的说明。开合由父级自己的悬停状态决定，所以它是描述不是子组件'
 
-    def __init__(自身,提示语,刷新锚名,刷新悬停):
+    def __init__(自身,提示语:str,刷新锚名:str,刷新悬停:bool):
         super().__init__({
             'class':'bubble',
             'data-dsh-css':提示泡样式模块,
@@ -171,14 +170,14 @@ class 刷新提示(span):
             'data-shown':'true' if 刷新悬停 else None,
         },
             span({'class':'label','data-dsh-css':提示泡样式模块},text(提示语)),
-            样式=摆位样式(摆位规格(锚点侧='bottom',对齐='center'),刷新锚名),
+            样式=摆位规格(锚点侧='bottom',对齐='center').定位样式(刷新锚名),
         )
 
 
 class 地址盒(div):
     '输入框、已变化字样与前往按钮'
 
-    def __init__(自身,规格,地址值,地址输入):
+    def __init__(自身,规格:浏览器规格,地址值:str,地址输入:可调用):
         地址属性={
             'class':拼类(
                 'address',
@@ -196,7 +195,7 @@ class 地址盒(div):
             'class':'tool addressGo',
             'data-dsh-css':样式模块,
             'aria-label':'前往',
-        },图标链接16({}))
+        },具名图标.链接16({}))
         super().__init__(
             {'class':'addressBox','data-dsh-css':样式模块},
             input(地址属性),
@@ -212,7 +211,7 @@ class 地址盒(div):
 class 外部按钮(button):
     '在系统浏览器里打开当前地址'
 
-    def __init__(自身,外部址,点外部):
+    def __init__(自身,外部址:str|None,点外部:可调用):
         super().__init__({
             'type':'button',
             'class':'tool',
@@ -221,13 +220,13 @@ class 外部按钮(button):
             'title':'在系统浏览器中打开',
             'disabled':外部址 is None,
             '被点击时':点外部,
-        },图标右上14({'size':14}))
+        },具名图标.右上14({'size':14}))
 
 
 class 沙箱按钮(button):
     '只有载体提供沙箱开关时才出现'
 
-    def __init__(自身,规格,点击沙箱):
+    def __init__(自身,规格:浏览器规格,点击沙箱:可调用):
         if 规格.沙箱开启 is None:
             super().__init__({
                 'type':'button',
@@ -278,16 +277,16 @@ class 沙箱按钮(button):
 class 工具栏(form):
     '后退、前进、刷新、地址盒、外部打开与沙箱'
 
-    def __init__(自身,规格,刷新锚名,刷新悬停,地址值,外部址,地址输入,
-            提交地址,点击刷新,进入刷新,离开刷新,点击后退,点击前进,点外部,点击沙箱):
+    def __init__(自身,规格:浏览器规格,刷新锚名:str,刷新悬停:bool,地址值:str,外部址:str|None,地址输入:可调用,
+            提交地址:可调用,点击刷新:可调用,进入刷新:可调用,离开刷新:可调用,点击后退:可调用,点击前进:可调用,点外部:可调用,点击沙箱:可调用):
         后退=工具按钮(
             '后退',
-            图标左chevron14({}),
+            具名图标.左chevron14({}),
             {'disabled':not 规格.可后退,'被点击时':点击后退},
         )
         前进=工具按钮(
             '前进',
-            图标右chevron14({}),
+            具名图标.右chevron14({}),
             {'disabled':not 规格.可前进,'被点击时':点击前进},
         )
         super().__init__({
@@ -307,7 +306,7 @@ class 工具栏(form):
 class 恢复区(section):
     '上次打开的目标。没有就不显示'
 
-    def __init__(自身,规格,点击恢复):
+    def __init__(自身,规格:浏览器规格,点击恢复:可调用):
         if 规格.恢复题 is None:
             super().__init__({
                 'class':'restore',
@@ -345,7 +344,7 @@ class 恢复区(section):
 class 占位(div):
     '没有目标或正在打开时的说明'
 
-    def __init__(自身,规格):
+    def __init__(自身,规格:浏览器规格):
         super().__init__({
             'class':'placeholder',
             'data-dsh-css':样式模块,
@@ -359,7 +358,7 @@ class 占位(div):
 class 视口(div):
     '呈现按这个 id 找容器。id 跨轮相同，容器随这一轮描述重建'
 
-    def __init__(自身,视口标识):
+    def __init__(自身,视口标识:str):
         super().__init__({
             'id':视口标识,
             'class':'viewport',
@@ -371,7 +370,7 @@ class 视口(div):
 class 内容区(div):
     '恢复区、占位与视口'
 
-    def __init__(自身,规格,视口标识,点击恢复):
+    def __init__(自身,规格:浏览器规格,视口标识:str,点击恢复:可调用):
         super().__init__({
             'class':'content',
             'data-dsh-css':样式模块,

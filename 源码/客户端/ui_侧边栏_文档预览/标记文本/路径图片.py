@@ -1,11 +1,12 @@
 'Markdown 图片目标走已登录的文件路由'
+from __future__ import annotations
 import re
 from urllib.parse import quote,unquote,urljoin
 from ....工具.工作区路径 import 是否绝对工作区路径,路径展示拆分
 
 __all__=['标记文本图片地址']
 
-def 标记文本图片地址(基址,文档路径,目标):
+def 标记文本图片地址(基址:str,文档路径:str|None,目标:str)->str|None:
     '相对目标贴在预览文件旁边。坏的百分号、协议地址和不支持的传输返回 None'
     界=len(目标)
     for 符 in ('?','#'):

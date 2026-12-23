@@ -1,4 +1,5 @@
 '原生后端的跨平台单目录选择框'
+from __future__ import annotations
 import re,sys
 from dataclasses import dataclass
 from ...工具.原生命令 import 运行原生命令,原生命令错误,命令未找到
@@ -52,7 +53,7 @@ function run(argv) {
 )
 
 
-def 输出路径(标准输出):
+def 输出路径(标准输出:str)->str|None:
     '去掉尾部换行。空输出是取消'
     路径=替换(r'[\r\n]+$','',标准输出)
     if 路径=='':
@@ -60,17 +61,17 @@ def 输出路径(标准输出):
     return 路径
 
 
-def 是取消(错误):
+def 是取消(错误:object)->bool:
     '图形选择框用退出码 1 表示用户取消'
     return isinstance(错误,原生命令错误) and 错误.退出码==1 and not isinstance(错误,命令未找到)
 
 
-def 是缺命令(错误):
+def 是缺命令(错误:object)->bool:
     '可执行文件不在 PATH'
     return isinstance(错误,命令未找到)
 
 
-def 选原生目录(信号,钩子=None):
+def 选原生目录(信号:object,钩子:选择钩子|None=None)->str|None:
     '按平台打开选择框。返回选中路径；取消返回 None'
     if 钩子 is None or 钩子.平台 is None:
         平台=sys.platform

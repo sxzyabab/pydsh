@@ -1,6 +1,11 @@
 '面向模型的工具：经工作树服务创建并进入新的 Git 工作树'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from ...基础设施.通用工具 import 紧凑json编码
-from ...内核.工具 import 定义工具
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行
+from ...内核.工具 import 工具定义工具
 from ...模型后端.llm import harness错误
 from ..工作树 import (
     工作树错误,工作树配置非法,工作树已存在,工作树命令失败,工作树输出过大,工作树已拆除,
@@ -19,13 +24,13 @@ _失败码表=(
 
 class 工作树工具错误(harness错误):
     '工作树失败在工具结果上的投影'
-    def __init__(自身,消息,码,名字='WorktreeError'):
+    def __init__(自身,消息:str,码:str,名字:str='WorktreeError'):
         '码和名字来自领域类型，或本层判定没有调用方'
         super().__init__(消息,码)
         自身.name=名字
         自身.message=消息#工具错误读取的说明
 
-def 收成工作树失败(错误):
+def 收成工作树失败(错误:BaseException):
     '执行函数出口'
     for 类型,码 in _失败码表:
         if isinstance(错误,类型):
@@ -36,7 +41,7 @@ class 工具_工作树插件:
     '登记 create_worktree。执行只调用工作树服务'
     依赖=['tools','worktrees']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -44,7 +49,7 @@ class 工具_工作树插件:
     def 初始化(自身):
         '启动时登记 create_worktree'
         上下文=自身.上下文
-        def 执行(参数,执行元数据):
+        def 执行(参数:dict,执行元数据:工具执行)->dict:
             '交给 worktrees 服务创建并进入'
             智能体=执行元数据.智能体
             if 智能体 is None:
@@ -53,16 +58,16 @@ class 工具_工作树插件:
                     'TOOL_CONTEXT_UNAVAILABLE','ToolContextUnavailableError',
                 )
             try:
-                return 上下文.worktrees.创建(智能体,参数,None)
+                return 上下文.worktrees.创建(智能体,参数).转字典()
             except 工作树错误 as 错误:
                 收成工作树失败(错误)
-        def 渲染(_参数,结果值):
+        def 渲染(_参数:object,结果值:object)->list:
             '把线协议结果交给模型'
             return [{'type':'text','text':紧凑json编码(结果值)}]
-        def 呈现调用(参数):
+        def 呈现调用(参数:dict)->dict:
             '通用调用卡片'
             return {'card':'generic','title':'create_worktree','rawInput':参数}#标题保持工具名
-        上下文.tools.登记(定义工具({
+        上下文.tools.登记(工具定义工具.定义工具({
             'name':'create_worktree',
             'description':'从本地提交、分支或标签创建新的 Git 分支和工作树，然后把这个会话的工作目录改到那里。默认从 HEAD 开始并生成名称。未提交的文件留在原来的检出里。已有的名称会失败。离开时用 working_directory 配合 cd；检出和分支会保留。',
             'parameters':{

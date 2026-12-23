@@ -1,6 +1,11 @@
 '整份进程权限目录。斜杠弹出与权限切换按钮共用这一份'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from .异常 import 权限预设错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...交互.权限预设 import 权限目录
 
 __all__=[
     '目录变了','目录失效了','权限预设条目','权限目录快照','读权限目录','读条目列','权限预设目录',
@@ -25,7 +30,7 @@ class 权限目录快照:
     默认选项:tuple
     默认预设:str
 
-    def 查找(自身,标识):
+    def 查找(自身,标识:str)->权限预设条目|None:
         '按标识找一档，没有就返回 None'
         for 项 in 自身.选项:
             if 项.标识==标识:
@@ -33,21 +38,23 @@ class 权限目录快照:
         return None
 
 
-def 读权限目录(原始目录):
-    '宿主目录归一成只读快照。原始目录不是 dict 时抛 TypeError'
-    if type(原始目录) is not dict:
-        raise TypeError('权限目录必须是 dict')
-    默认预设=原始目录['defaultPreset']
-    if type(默认预设) is not str or 默认预设=='':
-        raise TypeError('权限目录的 defaultPreset 必须是非空字符串')
+def 读权限目录(原始目录:权限目录,默认预设:str)->权限目录快照:
+    '宿主目录归一成只读快照。原始目录是权限目录对象'
+    条目列=[]
+    for 项 in 原始目录.选项:
+        条目列.append(权限预设条目(
+            标识=项.值,
+            名称=项.名称,
+            说明=项.说明,
+        ))
     return 权限目录快照(
-        选项=读条目列(原始目录,'options'),
-        默认选项=读条目列(原始目录,'defaultOptions'),
+        选项=tuple(条目列),
+        默认选项=(),
         默认预设=默认预设,
     )
 
 
-def 读条目列(原始目录,字段名):
+def 读条目列(原始目录:dict,字段名:str)->tuple:
     '目录里的一个条目列。缺席当空，不是 list 或 tuple 就抛'
     原文=原始目录.get(字段名)
     if 原文 is None:
@@ -70,21 +77,21 @@ def 读条目列(原始目录,字段名):
 
 class 权限预设目录:
     '进程一份权限目录。宿主一报变化就先作废旧值再读新的'
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '先听通知再读，关掉安装与第一次读取之间的空档'
         自身.上下文=上下文
         自身.快照=None
         自身.加载失败=None
         自身.已拆除=False
 
-        def 目录已变(*位置参数):
+        def 目录已变(*位置参数:object):
             '宿主说目录变了：先让手上旧选项作废，再读新的一份'
             自身.失效()
             自身.刷新()
         自身.停目录=上下文.监听('permission-presets/catalog-changed',目录已变)
         自身.刷新()
 
-    def 读快照(自身):
+    def 读快照(自身)->权限目录快照|None:
         '当前完整目录。None 表示手上没有可用的一份'
         return 自身.快照
 
@@ -99,7 +106,7 @@ class 权限预设目录:
         if 自身.已拆除 is True:
             return
         try:
-            快照=读权限目录(自身.上下文.permissionPresets.目录())
+            快照=读权限目录(自身.上下文.permissionPresets.目录(),自身.上下文.permissionPresets.默认预设)
         except Exception as 错误:#宿主拒绝时手上不能留旧选项
             自身.加载失败=str(错误)
             自身.设(None)
@@ -107,7 +114,7 @@ class 权限预设目录:
         自身.加载失败=None
         自身.设(快照)
 
-    def 加载(自身):
+    def 加载(自身)->权限目录快照:
         '取一份完整目录。手上没有就现读一次，仍没有就抛'
         快照=自身.读快照()
         if 快照 is None:
@@ -117,7 +124,7 @@ class 权限预设目录:
             raise 权限预设错误('宿主没有给出完整权限目录：'+str(自身.加载失败))
         return 快照
 
-    def 设(自身,快照):
+    def 设(自身,快照:权限目录快照|None):
         '换一份目录并通知'
         自身.快照=快照
         自身.上下文.广播(目录变了)

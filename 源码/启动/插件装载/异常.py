@@ -4,17 +4,18 @@
 种类本身不靠它分支：调用方要么整类收下，要么在边界写成 {"code": 拒绝码}。
 `非法安装规格错误` 是规格改一改就能过。
 `注册表错误` 是注册表地址、补丁或 pnpm 询问解不出来，调用方整类当这次询问失败。'''
+from __future__ import annotations
 __all__=['装载失败','非法安装规格错误','注册表错误']
 
 class 装载失败(Exception):
     '预期的装载拒绝。消息就是拒绝码，呈现交给调用方词典'
-    def __init__(自身,拒绝码):
+    def __init__(自身,拒绝码:str):
         super().__init__(拒绝码)
         自身.拒绝码=拒绝码
 
 class 非法安装规格错误(ValueError):
     'pnpm 与注册表都不会接受的规格'
-    def __init__(自身,规格,理由):
+    def __init__(自身,规格:str,理由:str):
         super().__init__('plugin-manager: '+理由+': '+规格)
         自身.spec=规格
         自身.reason=理由

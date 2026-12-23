@@ -1,6 +1,11 @@
 '在宿主上运行 glab。子进程只继承擦洗后的环境，并且不交互'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import os,subprocess,tempfile,threading,time
 from ....子进程.子进程 import 擦洗父环境
+if 仅类型检查:
+    from .. import gitlab配置
 
 __all__=['命令不可用错误','命令超时错误','命令输出超限错误','建立运行器']
 
@@ -19,7 +24,7 @@ class 命令超时错误(Exception):
 class 命令输出超限错误(Exception):
     '一路输出超过 maxOutputBytes。进程已被杀掉'
 
-def 去掉末尾换行(文本):
+def 去掉末尾换行(文本:str)->str:
     '去掉末尾一个换行'
     if 文本.endswith('\n'):
         文本=文本[:-1]
@@ -27,13 +32,13 @@ def 去掉末尾换行(文本):
         文本=文本[:-1]
     return 文本
 
-def 建立运行器(配置):
+def 建立运行器(配置:gitlab配置)->可调用:
     '按可执行文件和限额构造 glab 运行器'
-    命令=配置['glabCommand']
-    超时毫秒=配置['timeoutMs']
-    上限=配置['maxOutputBytes']
+    命令=配置.命令
+    超时毫秒=配置.超时毫秒
+    上限=配置.限额.最大输出字节
 
-    def 读取流(流,盒子):
+    def 读取流(流:object,盒子:dict):
         '读一路输出。超过上限只记下来，继续把进程剩下的输出读完'
         数据=bytearray()
         try:
@@ -54,7 +59,7 @@ def 建立运行器(配置):
             except OSError:
                 pass
 
-    def 运行(参数,信号=None,输入=None):
+    def 运行(参数:list,信号:object=None,输入:str|bytes|None=None)->dict:
         '跑一次 glab 并等到退出码。参数按字面传递，不经 shell。信号参数保留位，本实现不取消'
         #擦掉会改宿主的变量，关掉提示和遥测，工作目录固定临时目录
         命令名='glab' if len(参数)==0 else 'glab '+参数[0]

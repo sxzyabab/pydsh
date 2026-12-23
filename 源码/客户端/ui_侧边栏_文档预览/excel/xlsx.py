@@ -1,3 +1,4 @@
+from __future__ import annotations
 import io,re,zipfile,xml.etree.ElementTree as 元素树
 from ..异常 import 表格预览错误,表格打不开,表格过大
 from .模型 import 不支持特性表,格式化单元格,初始选区
@@ -7,7 +8,7 @@ __all__=['转换xlsx']
 
 _列字母=re.compile(r'^([A-Z]+)',re.ASCII)
 
-def 列号(地址):
+def 列号(地址:str)->int:
     命中=_列字母.match(地址)
     if 命中 is None:
         return 0
@@ -16,14 +17,14 @@ def 列号(地址):
         号=号*26+(ord(字)-64)
     return 号-1
 
-def 行号(地址):
+def 行号(地址:str)->int:
     数字=''
     for 字 in 地址:
         if '0'<=字<='9':
             数字+=字
     return int(数字)-1 if 数字 else 0
 
-def 转换xlsx(字节,上限):
+def 转换xlsx(字节:bytes,上限:dict)->dict:
     '解码 xlsx 显示单元格，省略绘图且不重算公式'
     try:
         归档=xlsx预览归档(字节)
@@ -38,12 +39,12 @@ def 转换xlsx(字节,上限):
         raise 表格打不开() from 错误
     return 表
 
-def 转换xlsx字节(字节,上限,不支持):
+def 转换xlsx字节(字节:bytes,上限:dict,不支持:set)->dict:
     '把去掉绘图的包解成显示表。格子超上限抛 tooLarge'
     with zipfile.ZipFile(io.BytesIO(字节)) as 包:
         #共享串可缺；工作簿没有或没有任何可见表则无效
         名表={部件.lower():部件 for 部件 in 包.namelist()}
-        def 读(路径):
+        def 读(路径:str)->bytes|None:
             真=名表.get(路径.lower())
             if 真 is None:
                 return None
@@ -86,7 +87,7 @@ def 转换xlsx字节(字节,上限,不支持):
     特性=[项 for 项 in 不支持特性表 if 项 in 不支持]
     return {'sheets':工作表,'missingResults':缺结果,'unsupportedFeatures':特性}
 
-def 读共享(数据):
+def 读共享(数据:bytes|None)->list:
     if 数据 is None:
         return []
     根=元素树.fromstring(解码xml(数据))
@@ -97,7 +98,7 @@ def 读共享(数据):
         表.append(''.join(节点.text or '' for 节点 in 项.iter() if 节点.tag.rsplit('}',1)[-1] in ('t','si')))
     return 表
 
-def 读工作簿(数据):
+def 读工作簿(数据:bytes)->tuple:
     根=元素树.fromstring(解码xml(数据))
     表=[]
     可见=[]
@@ -112,7 +113,7 @@ def 读工作簿(数据):
     关系=None
     return [(名,'xl/worksheets/sheet'+str(下+1)+'.xml') for 下,(名,_) in enumerate(表)],可见
 
-def 读工作表(数据,共享,上限):
+def 读工作表(数据:bytes,共享:list,上限:dict)->tuple:
     '读一张表的合并区与显示格。格子超上限抛 tooLarge'
     根=元素树.fromstring(解码xml(数据))
     行数=1

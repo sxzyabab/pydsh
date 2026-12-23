@@ -1,4 +1,5 @@
 '已校验偏好文档与确定性冲突解析；无浏览器依赖'
+from __future__ import annotations
 import json,re
 
 from .绑定 import 规范化绑定,绑定键,Web绑定是否准入
@@ -24,11 +25,11 @@ __all__=[
 ])
 主修饰剪贴码=frozenset(['KeyC','KeyV','KeyX','KeyZ','KeyY','KeyQ','KeyH'])#主修饰下的剪贴、退出、隐藏
 
-def 是记录(值):
+def 是记录(值:object)->bool:
     '非空对象且非数组'
     return isinstance(值,dict)
 
-def 解析绑定(值):
+def 解析绑定(值:object)->dict|None:
     '规范化前校验 JSON 绑定字段；拒绝未知字段以防有损重写'
     if 值 is None:#显式移除
         return None
@@ -50,7 +51,7 @@ def 解析绑定(值):
     规范化绑定(绑定,'windows')#用 Windows 校验物理码，物理码本身不随平台变
     return 绑定
 
-def 解析快捷键文档(原始):
+def 解析快捷键文档(原始:object)->dict|str:
     '解码完整文档，保留休眠命令覆盖。失败返回 invalid 或 future'
     if 原始 is None:
         return {'schemaVersion':1,'profiles':{}}
@@ -84,7 +85,7 @@ def 解析快捷键文档(原始):
     except Exception:#非法 JSON 或绑定字段都保留原文档
         return 'invalid'
 
-def 绑定问题(绑定,运行时,平台):
+def 绑定问题(绑定:dict,运行时:str,平台:str)->str|None:
     '用展开后的物理修饰键检查系统、编辑器和浏览器预留。允许时为 None'
     码=绑定['code']
     修饰=绑定['modifiers']
@@ -118,11 +119,11 @@ def 绑定问题(绑定,运行时,平台):
         return 'unsupported-browser'
     return None
 
-def 解析快捷键默认(定义,运行时,平台):
+def 解析快捷键默认(定义:dict,运行时:str,平台:str)->dict|None:
     '选取命令所有者对某一设备配置的显式默认'
     return 定义['defaults'].get(运行时+':'+平台)
 
-def 绑定重叠(左,右):
+def 绑定重叠(左:dict,右:dict)->bool:
     '检测相同组合，或单键是否落在双键和弦内'
     if '+'.join(左['modifiers'])!='+'.join(右['modifiers']):
         return False
@@ -133,7 +134,7 @@ def 绑定重叠(左,右):
             return True
     return False
 
-def 有效快捷键(定义表,文档,运行时,平台):
+def 有效快捷键(定义表:list,文档:dict,运行时:str,平台:str)->list:
     '与注册顺序无关地解析覆盖与冲突。显式覆盖挤掉默认'
     已有覆盖=文档['profiles'].get(运行时+':'+平台)
     覆盖=已有覆盖 if isinstance(已有覆盖,dict) else {}
@@ -191,7 +192,7 @@ def 有效快捷键(定义表,文档,运行时,平台):
         })
     return 结果
 
-def 编辑快捷键文档(文档,编辑,运行时,平台):
+def 编辑快捷键文档(文档:dict,编辑:dict,运行时:str,平台:str)->dict:
     '应用编辑，不改其他配置或休眠覆盖'
     if 运行时=='desktop' and (平台=='macos' or 平台=='windows'):#桌面宽平台升到 schema 2
         版本=2
@@ -213,7 +214,7 @@ def 编辑快捷键文档(文档,编辑,运行时,平台):
     配置表[配置名]=覆盖
     return {'schemaVersion':版本,'profiles':配置表}
 
-def 解析快捷键编辑(值):
+def 解析快捷键编辑(值:object)->dict:
     '在 Desktop IPC 边界校验偏好编辑'
     if not 是记录(值):
         抛出非法快捷键编辑()
@@ -227,7 +228,7 @@ def 解析快捷键编辑(值):
         return {'type':'set','id':值['id'],'binding':解析绑定(值.get('binding'))}
     抛出非法快捷键编辑()
 
-def 解析快捷键定义(值):
+def 解析快捷键定义(值:object)->list:
     '在 IPC 入口校验受信产品可序列化命令目录'
     if not isinstance(值,list):
         raise 快捷键错误('快捷键目录无效')

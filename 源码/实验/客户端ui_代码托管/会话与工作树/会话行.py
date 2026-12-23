@@ -1,4 +1,5 @@
 '会话行时间后面的工作树图标和变更请求状态图标'
+from __future__ import annotations
 from pywebbridge.元素 import span
 from ....客户端.ui_基础界面组件 import 组件
 from .会话列表 import 提取会话事实
@@ -16,7 +17,7 @@ class 会话行(组件):
     必需份额=('状态',)
     __监听事件__=(变更状态变了,)
 
-    def 取事实(自身):
+    def 取事实(自身)->dict:
         '列表摘要与共用状态流推出这一行的事实'
         属性=自身.属性
         快照=属性['状态'].读快照()
@@ -25,21 +26,21 @@ class 会话行(组件):
             状态表=快照.get('state') or {}
         return 提取会话事实(属性.get('projectionValues') or {},状态表)
 
-    def 取第一(自身,事实):
+    def 取第一(自身,事实:dict)->dict|None:
         '最需要关注的一条变更请求'
         return 事实['changeRequests'][0] if len(事实['changeRequests'])>0 else None
 
-    def 要画(自身,事实,第一):
+    def 要画(自身,事实:dict,第一:dict|None)->bool:
         '没有工作树也没有变更请求就藏起'
         return 事实['worktree'] is not None or 第一 is not None
 
-    def 取检查(自身,第一):
+    def 取检查(自身,第一:dict|None)->str|None:
         '检查汇总是检查点唯一的来源'
         if 第一 is None or 第一['state'] is None:
             return None
         return 第一['state'].get('checksRollup')
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '字形在前，检查结果挂在右下。没有内容就整颗藏起'
         事实=自身.取事实()
         第一=自身.取第一(事实)

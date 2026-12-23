@@ -1,4 +1,5 @@
 '变更请求生命周期字形，以及检查结果字形'
+from __future__ import annotations
 from ....客户端.ui_基础界面组件 import circle,path,svg
 
 __all__=['变更请求字形','检查字形']
@@ -48,7 +49,7 @@ __all__=['变更请求字形','检查字形']
 检查类={'success':'pass','failure':'fail','pending':'running'}
 
 
-def 变更请求字形(tone=None,tinted=True,label=None,size=15):
+def 变更请求字形(tone:object=None,tinted:bool=True,label:object=None,size:int=15)->object:
     '按生命周期画变更请求。着色时用状态色，否则跟随当前文字色'
     色调=tone if tone in 形状 else 'open'
     表={
@@ -68,7 +69,7 @@ def 变更请求字形(tone=None,tinted=True,label=None,size=15):
     return svg(表,*形状[色调])
 
 
-def 检查字形(state=None):
+def 检查字形(state:object=None)->object:
     '检查通过、失败或进行中。表外的状态按 pending 处理'
     状态=state if state in 检查形状 else 'pending'
     return svg({

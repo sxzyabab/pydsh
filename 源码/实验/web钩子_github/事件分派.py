@@ -1,5 +1,10 @@
 'GitHub HTTP 鉴权、解析与即发即弃分发'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import hashlib,hmac,json#签名与 JSON
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 from ...基础设施.通用工具 import 当前毫秒
 from ...工具.值 import 快照json值#无损 JSON 快照
 from ..web钩子 import 网络钩子来源标识,网络钩子投递标识
@@ -9,7 +14,7 @@ from .正文 import 读取有界utf8正文
 
 __all__=['创建GitHub网络钩子事件分派']
 
-def 读取必填头(请求,头名):
+def 读取必填头(请求:object,头名:str)->str:
     """要求唯一、非空的请求头。
     请求为 webServer 对象，头名为小写
     """
@@ -27,7 +32,7 @@ def 读取必填头(请求,头名):
         raise 网络钩子http错误(400,f'缺少 {头名} 头')
     return str(头文本)
 
-def 是否json内容类型(类型文本):
+def 是否json内容类型(类型文本:object)->bool:
     'Content-Type 是否为 JSON，且最多带一个 UTF-8 charset'
     if 类型文本 is None:
         return False
@@ -44,7 +49,7 @@ def 是否json内容类型(类型文本):
         return False
     return 部分[1].lower() in ('charset=utf-8','charset="utf-8"')
 
-def 发送响应(响应对象,状态码,消息=None):
+def 发送响应(响应对象:object,状态码:int,消息:str|None=None):
     '恰好发送一次空响应或纯文本响应'
     if 消息 is None:
         响应对象.writeHead(状态码)
@@ -53,7 +58,7 @@ def 发送响应(响应对象,状态码,消息=None):
     响应对象.writeHead(状态码,{'content-type':'text/plain; charset=utf-8'})
     响应对象.end(消息)
 
-def 解析载荷(正文):
+def 解析载荷(正文:str)->object:
     '把正文解析为可无损快照的 JSON 对象'
     try:
         载荷对象=json.loads(正文)
@@ -67,7 +72,7 @@ def 解析载荷(正文):
         raise 网络钩子http错误(400,'GitHub webhook 载荷不是无损 JSON') from None
     return 快照
 
-def 校验签名(密钥,正文,签名头):
+def 校验签名(密钥:str,正文:str,签名头:str)->bool:
     '校验 GitHub HMAC-SHA256 签名头（sha256=…）'
     if not 签名头.startswith('sha256='):
         return False
@@ -75,11 +80,11 @@ def 校验签名(密钥,正文,签名头):
     实际=hmac.new(密钥.encode('utf-8'),正文.encode('utf-8'),hashlib.sha256).hexdigest()
     return hmac.compare_digest(期望,实际)
 
-def 创建GitHub网络钩子事件分派(上下文,配置):
+def 创建GitHub网络钩子事件分派(上下文:上下文,配置:dict)->可调用:
     """创建一条精确路由的 GitHub 事件分派入口。
     配置为 dict
     """
-    def 分派入口(请求,响应对象):
+    def 分派入口(请求:object,响应对象:object):
         '鉴权并解析后立即分发；不等待规则结算'
         #只收 POST 的 JSON，签名和投递头必须在
         try:
@@ -96,9 +101,9 @@ def 创建GitHub网络钩子事件分派(上下文,配置):
             投递号=读取必填头(请求,'x-github-delivery')
             事件名=读取必填头(请求,'x-github-event')
             凭据=上下文.credentials.解析(配置['secretEnv'])
-            if 凭据 is None or 凭据['value']=='':
+            if 凭据 is None or 凭据.解析值=='':
                 raise 网络钩子http错误(503,'GitHub webhook 密钥不可用')
-            if not 校验签名(凭据['value'],正文,签名):
+            if not 校验签名(凭据.解析值,正文,签名):
                 raise 网络钩子http错误(401,'webhook 签名无效')
             #签名过了才解析载荷，分发不等规则返回
             载荷=解析载荷(正文)

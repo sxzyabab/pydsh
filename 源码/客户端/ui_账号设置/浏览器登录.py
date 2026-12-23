@@ -1,4 +1,6 @@
 '一次由界面发起的授权，单独持有预开的浏览器标签'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from ..ui_入口 import 发起页
 
 __all__=['浏览器登录']
@@ -7,14 +9,14 @@ __all__=['浏览器登录']
 
 class 浏览器登录:
     '预开的标签和宿主授权状态分开记'
-    def __init__(自身,目的地):
+    def __init__(自身,目的地:可调用):
         '目的地在标签真正跳转时才把授权地址换成要打开的页'
         自身.目的地=目的地
         自身.弹窗=None
         自身.已跳转=False
         自身.尝试=None
 
-    def 开始(自身,请求,最新):
+    def 开始(自身,请求:可调用,最新:可调用):
         '先占住用户点击里的标签，再跟上宿主返回的这次尝试'
         自身.预开()
         try:
@@ -34,7 +36,7 @@ class 浏览器登录:
         if 自身.弹窗:
             自身.弹窗.opener=None
 
-    def 跟随(自身,视图):
+    def 跟随(自身,视图:object):
         '把预开的标签绑到这次尝试'
         尝试=None
         if isinstance(视图,dict):
@@ -42,7 +44,7 @@ class 浏览器登录:
         自身.尝试=尝试.get('id') if isinstance(尝试,dict) else None
         自身.更新(视图)
 
-    def 更新(自身,视图):
+    def 更新(自身,视图:object):
         '尝试变化时跳转或关掉还没打开的标签'
         尝试=None
         if isinstance(视图,dict):

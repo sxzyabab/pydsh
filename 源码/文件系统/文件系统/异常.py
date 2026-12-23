@@ -4,10 +4,13 @@
 HTTP 与 SSH 错误帧的身份，由那些边界从这些类型映射产生。
 语义能用内置异常表达的就继承内置异常，调用方既能抓具体类，也能按
 FileNotFoundError、PermissionError、ValueError、OSError 一口兜住'''
+from __future__ import annotations
+from dataclasses import dataclass as 数据类
+
 __all__=[
     '文件系统错误','路径不存在','不是目录','不是普通文件','不是文本','文件过大',
     '权限不足','沙箱拒绝','读写失败','版本过期','尚未观察','编辑未找到','编辑不唯一',
-    '已中止','补丁不匹配','同一目标','已经存在','取失败码','按码取类型',
+    '已中止','补丁不匹配','同一目标','已经存在','失败码表',
 ]
 
 class 文件系统错误(Exception):
@@ -61,38 +64,61 @@ class 同一目标(文件系统错误,ValueError):
 class 已经存在(文件系统错误,FileExistsError):
     '目标已经存在，这次创建不能覆盖'
 
-#边界用的类型到稳定码。一个类型一个码，顺序无关：这些类互不继承
-失败码表=(
-    (路径不存在,'FS_NOT_FOUND'),
-    (不是目录,'FS_NOT_DIRECTORY'),
-    (不是文本,'FS_NOT_TEXT'),
-    (不是普通文件,'FS_NOT_REGULAR_FILE'),
-    (文件过大,'FS_TOO_LARGE'),
-    (权限不足,'FS_PERMISSION_DENIED'),
-    (沙箱拒绝,'FS_SANDBOX_DENIED'),
-    (读写失败,'FS_IO_ERROR'),
-    (版本过期,'FS_STALE_VERSION'),
-    (尚未观察,'FS_NOT_OBSERVED'),
-    (编辑不唯一,'FS_AMBIGUOUS_EDIT'),
-    (编辑未找到,'FS_EDIT_NOT_FOUND'),
-    (已中止,'FS_ABORTED'),
-    (补丁不匹配,'FS_PATCH_MISMATCH'),
-    (同一目标,'FS_SAME_TARGET'),
-    (已经存在,'FS_ALREADY_EXISTS'),
-)
+################################ 边界身份 ################################
 
-def 取失败码(错误):
-    '''把文件系统失败映射成工具结果和错误帧里的稳定码。
+@数据类(frozen=True)
+class 失败码条目:
+    '''一种失败在边界上的稳定身份。
 
-    未登记的类型当场 KeyError，新增失败种类必须同时决定它的线上身份'''
-    for 类型,码 in 失败码表:
-        if isinstance(错误,类型):
-            return 码
-    raise KeyError('没有登记边界码的文件系统失败类型：'+type(错误).__name__)
+    失败类型是进程内的处置种类，稳定码是工具结果与错误帧上的名字。
+    一个类型一个码，表内顺序无关：这些类互不继承，按类型判定谁都不吃亏
+    '''
+    失败类型:type
+    稳定码:str
 
-def 按码取类型(码):
-    '线协议上的 FS_* 码收成领域类型。表外的码返回 None，由边界自己决定怎么落'
-    for 类型,登记码 in 失败码表:
-        if 登记码==码:
-            return 类型
-    return None
+    def 是否这种失败(自身,错误:Exception)->bool:
+        '按处置种类判定。子类也算，登记的是处置而不是精确类'
+        return isinstance(错误,自身.失败类型)
+
+    def 是否这个码(自身,码:str)->bool:
+        '按线上的稳定码判定'
+        return 自身.稳定码==码
+
+class 失败码表:
+    '失败类型与线上稳定码的对照表。码只在边界由这里产生和收回'
+    条目=(
+        失败码条目(路径不存在,'FS_NOT_FOUND'),
+        失败码条目(不是目录,'FS_NOT_DIRECTORY'),
+        失败码条目(不是文本,'FS_NOT_TEXT'),
+        失败码条目(不是普通文件,'FS_NOT_REGULAR_FILE'),
+        失败码条目(文件过大,'FS_TOO_LARGE'),
+        失败码条目(权限不足,'FS_PERMISSION_DENIED'),
+        失败码条目(沙箱拒绝,'FS_SANDBOX_DENIED'),
+        失败码条目(读写失败,'FS_IO_ERROR'),
+        失败码条目(版本过期,'FS_STALE_VERSION'),
+        失败码条目(尚未观察,'FS_NOT_OBSERVED'),
+        失败码条目(编辑不唯一,'FS_AMBIGUOUS_EDIT'),
+        失败码条目(编辑未找到,'FS_EDIT_NOT_FOUND'),
+        失败码条目(已中止,'FS_ABORTED'),
+        失败码条目(补丁不匹配,'FS_PATCH_MISMATCH'),
+        失败码条目(同一目标,'FS_SAME_TARGET'),
+        失败码条目(已经存在,'FS_ALREADY_EXISTS'),
+    )
+
+    @classmethod
+    def 取失败码(类,错误:Exception)->str:
+        '''把文件系统失败映射成工具结果和错误帧里的稳定码。
+
+        未登记的类型当场 KeyError：新增失败种类必须同时决定它的线上身份'''
+        for 条目 in 类.条目:
+            if 条目.是否这种失败(错误):
+                return 条目.稳定码
+        raise KeyError(f'文件系统：失败类型「{type(错误).__name__}」没有登记边界码')
+
+    @classmethod
+    def 按码取类型(类,码:str)->type|None:
+        '线协议上的 FS_* 码收成领域类型。表外的码给 None，由边界自己决定怎么落'
+        for 条目 in 类.条目:
+            if 条目.是否这个码(码):
+                return 条目.失败类型
+        return None

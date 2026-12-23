@@ -1,10 +1,11 @@
 '条尾的两个按钮和全屏字形'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,span
 from pywebbridge.元素.SVG import svg
 from ...ui_基础界面组件 import path
-from ...ui_基础界面组件 import 图标左栏16
-from ...ui_基础界面组件 import 悬停提示,新锚名
+from ...ui_基础界面组件 import 具名图标
+from ...ui_基础界面组件 import 悬停提示,锚名工具
 from ...ui_基础界面组件 import 组件
 from .样式_右侧侧栏 import 样式模块,所有样式
 
@@ -55,7 +56,7 @@ class 铬规格:
     收起提示:str='收起侧边栏'
 
 
-def 读快捷键(快捷表,标识):
+def 读快捷键(快捷表:list|tuple,标识:str)->tuple:
     '目录里这一条。缺席时是空键表与没有无障碍串'
     for 行 in 快捷表:
         if type(行) is not dict or 行.get('id')!=标识:
@@ -70,7 +71,7 @@ def 读快捷键(快捷表,标识):
     return (),None
 
 
-def 读铬规格(属性):
+def 读铬规格(属性:object)->铬规格:
     '外部协议只在这里读一次。键帽从快捷键目录接在文案后面。'
     #不可调用的切换、不是列表的目录，都当成没有
     if type(属性) is not dict:
@@ -112,22 +113,22 @@ class 面板铬(组件):
     __样式表__=所有样式
     必需份额=('存储',)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只记份额与两个锚名'
         super().__init__(属性)
         #锚名一次算定：按钮与气泡必须写同一个字符串
-        自身.模式锚名=新锚名('铬模式')
-        自身.收起锚名=新锚名('铬收起')
+        自身.模式锚名=锚名工具.新锚名('铬模式')
+        自身.收起锚名=锚名工具.新锚名('铬收起')
         自身.悬停键=None#停在哪个按钮上
 
-    def 悬停(自身,悬停键名):
+    def 悬停(自身,悬停键名:str|None):
         '指针进来或出去。只有键变了才刷新'
         if 自身.悬停键==悬停键名:
             return
         自身.悬停键=悬停键名
         自身.刷新()
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '两颗按钮各带一条说明'
         规格=读铬规格(自身.属性)
         return (
@@ -145,19 +146,19 @@ class 面板铬(组件):
             }),
         )
 
-    def 收起图(自身):
+    def 收起图(自身)->object:
         '收起按钮的字形。模块样式写在描述上'
-        图=图标左栏16({'class':'collapseGlyph'})
+        图=具名图标.左栏16({'class':'collapseGlyph'})
         图.属性['data-dsh-css']=样式模块
         return 图
 
-    def 换全屏字形(自身,规格):
+    def 换全屏字形(自身,规格:铬规格)->object:
         '全屏时交出收回字形'
         if 规格.全屏:
             return 退出全屏字形()
         return 全屏字形()
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '两个按钮与它们的说明。字形与状态每轮重算'
         规格=读铬规格(自身.属性)
         return span({'style':'display:contents'},
@@ -186,25 +187,25 @@ class 面板铬(组件):
             自身.取坑('收起提示'),
         )
 
-    def 进入模式(自身,事件=None):
+    def 进入模式(自身,事件:object=None):
         '指针停在全屏钮上'
         自身.悬停('模式')
 
-    def 进入收起(自身,事件=None):
+    def 进入收起(自身,事件:object=None):
         '指针停在收起钮上'
         自身.悬停('收起')
 
-    def 离开(自身,事件=None):
+    def 离开(自身,事件:object=None):
         '指针离开按钮'
         自身.悬停(None)
 
-    def 切模式(自身,_事件=None):
+    def 切模式(自身,_事件:object=None):
         '全屏或退出'
         切换=读铬规格(自身.属性).切换全屏
         if 切换 is not None:
             切换()
 
-    def 收起(自身,_事件=None):
+    def 收起(自身,_事件:object=None):
         '展开和收起对调'
         规格=读铬规格(自身.属性)
         存储=规格.存储

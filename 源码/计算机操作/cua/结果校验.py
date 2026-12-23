@@ -1,4 +1,7 @@
 '原生结果的校验：窗口、应用程序、状态、截图与动作回执'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from .应用程序类型 import 应用程序授权
 from .校验基元 import (
     字段,非空字符串,任意字符串,标识检查,进程检查,任意数检查,非负数检查,正数检查,
     检查真,检查假,检查可空布尔,检查布尔,检查字面,检查枚举,检查字符串数组,检查图像64,检查摘要,
@@ -25,10 +28,10 @@ __all__=[
     'height':字段(正数检查,期望='number'),
 }
 
-def 检查边界(正尺寸):
+def 检查边界(正尺寸:bool)->可调用:
     '普通边界或截图用的正尺寸边界'
     字段表=正边界字段 if 正尺寸 else 边界字段
-    def 检查(输入值,路径):
+    def 检查(输入值:object,路径:list)->list:
         '检查边界对象'
         问题列表,结果=对象结果(输入值,路径,字段表,False)#允许随后被结果模式剥掉未知键
         if len(问题列表)>0:
@@ -46,7 +49,7 @@ def 检查边界(正尺寸):
     'onCurrentSpace':字段(检查可空布尔,期望='boolean',可空=True),#空表示未知
 }
 
-def 检查窗口项(输入值,路径):
+def 检查窗口项(输入值:object,路径:list)->tuple:
     '一个窗口记录'
     问题列表,_矛盾,结果=检查对象(输入值,路径,窗口项字段,False)
     if 结果 is not None and 'bounds' in 结果:
@@ -57,7 +60,7 @@ def 检查窗口项(输入值,路径):
         return 问题列表,None
     return [],结果
 
-def 检查窗口数组(输入值,路径):
+def 检查窗口数组(输入值:object,路径:list)->tuple:
     '窗口数组'
     if not isinstance(输入值,list):
         return [问题('invalid_type',路径,'输入无效：期望 array，收到 '+收到类型(输入值))],None
@@ -74,12 +77,12 @@ def 检查窗口数组(输入值,路径):
         return 问题列表,None
     return [],结果
 
-def 窗口结果(输入值):
+def 窗口结果(输入值:object)->list:
     '校验当前窗口和它们的全局点边界'
     问题列表,结果=检查窗口数组(输入值,[])
     return 要求(问题列表,结果)
 
-def 应用程序结果(输入值,允许空进程=False):
+def 应用程序结果(输入值:object,允许空进程:bool=False)->dict:
     '选择成功后的进程身份。允许空进程时，尚未启动的选择可以没有 pid'
     字段表={
         'appHandle':字段(非空字符串,期望='string'),
@@ -90,7 +93,7 @@ def 应用程序结果(输入值,允许空进程=False):
     问题列表,结果=对象结果(输入值,[],字段表,False)#剥掉授权等旁路字段
     return 要求(问题列表,结果)
 
-def 运行应用程序结果(输入值):
+def 运行应用程序结果(输入值:object)->list:
     '辅助进程返回的正在运行的应用程序'
     if not isinstance(输入值,list):
         raise 协议错误('原生结果无效')
@@ -109,7 +112,7 @@ def 运行应用程序结果(输入值):
         下标+=1
     return 结果
 
-def 发现应用程序结果(输入值):
+def 发现应用程序结果(输入值:object)->list:
     '已安装应用程序。正在运行和已停止的记录必须能区分'
     if not isinstance(输入值,list):
         raise 协议错误('原生结果无效')
@@ -133,12 +136,12 @@ def 发现应用程序结果(输入值):
         下标+=1
     return 结果
 
-def 检查状态窗口(输入值,路径):
+def 检查状态窗口(输入值:object,路径:list)->list:
     '状态里的窗口数组只贡献问题，对象由状态结果另行收下'
     问题列表,_窗口=检查窗口数组(输入值,路径)
     return 问题列表
 
-def 状态结果(输入值):
+def 状态结果(输入值:object)->dict:
     '带窗口和进程身份的观察，用来拒绝过期目标'
     字段表={
         'appHandle':字段(非空字符串,期望='string'),
@@ -157,7 +160,7 @@ def 状态结果(输入值):
             结果['windows']=窗口
     return 要求(问题列表,结果)
 
-def 截图字段(图像类型检查,坐标空间):
+def 截图字段(图像类型检查:可调用,坐标空间:str)->dict:
     '原生 PNG 或模型请求图像'
     return {
         'mimeType':字段(图像类型检查,期望='string'),
@@ -169,7 +172,7 @@ def 截图字段(图像类型检查,坐标空间):
         'coordinateSpace':字段(检查字面(坐标空间),期望='string',字面=坐标空间),
     }
 
-def 收下截图(输入值,字段表):
+def 收下截图(输入值:object,字段表:dict)->dict:
     '校验截图并替换边界为已知字段'
     问题列表,_矛盾,结果=检查对象(输入值,[],字段表,False)
     if 结果 is not None and isinstance(输入值,dict) and 'bounds' in 输入值:
@@ -178,21 +181,21 @@ def 收下截图(输入值,字段表):
             结果['bounds']=边界
     return 要求(问题列表,结果)
 
-def 原生截图结果(输入值):
+def 原生截图结果(输入值:object)->dict:
     '宿主准备图像之前的原始 PNG 和窗口点几何'
     return 收下截图(输入值,截图字段(检查字面('image/png'),'window-points'))
 
-def 截图结果(输入值):
+def 截图结果(输入值:object)->dict:
     '编码后的模型请求图像。缺省输入坐标用这里的像素尺寸'
     return 收下截图(输入值,截图字段(检查枚举(图像类型表),'screenshot-pixels'))
 
-def 能力结果(输入值):
+def 能力结果(输入值:object)->dict:
     '报告权限，不打开系统权限对话框'
     权限字段={
         'accessibility':字段(检查布尔,期望='boolean'),
         'screenRecording':字段(检查布尔,期望='boolean'),
     }
-    def 检查权限(权限值,路径):
+    def 检查权限(权限值:object,路径:list)->list:
         '权限对象'
         问题列表,_矛盾,结果=检查对象(权限值,路径,权限字段,False)
         if len(问题列表)>0:
@@ -213,7 +216,7 @@ def 能力结果(输入值):
             结果['permissions']=权限
     return 要求(问题列表,结果)
 
-def 动作结果(输入值):
+def 动作结果(输入值:object)->dict:
     '动作已经送到原生调度，应用程序状态尚未核实'
     字段表={
         'dispatched':字段(检查真,期望='boolean',字面=True),
@@ -222,7 +225,7 @@ def 动作结果(输入值):
     问题列表,结果=对象结果(输入值,[],字段表,False)
     return 要求(问题列表,结果)
 
-def 悬停结果(输入值):
+def 悬停结果(输入值:object)->dict:
     '悬停是否移动了用户的系统指针'
     字段表={
         'dispatched':字段(检查真,期望='boolean',字面=True),
@@ -233,7 +236,7 @@ def 悬停结果(输入值):
     问题列表,结果=对象结果(输入值,[],字段表,False)
     return 要求(问题列表,结果)
 
-def 显示结果(输入值):
+def 显示结果(输入值:object)->dict:
     '后台恢复调度和采样到的前台变化。空表示当时观察不到'
     字段表={
         'dispatched':字段(检查真,期望='boolean',字面=True),
@@ -244,7 +247,7 @@ def 显示结果(输入值):
     问题列表,结果=对象结果(输入值,[],字段表,False)
     return 要求(问题列表,结果)
 
-def 授权结果(输入值):
+def 授权结果(输入值:object)->应用程序授权:
     '原生身份。观察和输入之前就要准入'
     if not isinstance(输入值,dict) or 'authorization' not in 输入值:
         raise 协议错误('应用程序授权无效')
@@ -255,4 +258,5 @@ def 授权结果(输入值):
         'persistable':字段(检查布尔,期望='boolean'),
     }
     问题列表,结果=对象结果(输入值['authorization'],['authorization'],字段表,False)
-    return 要求(问题列表,结果)
+    收下=要求(问题列表,结果)
+    return 应用程序授权(收下['id'],收下['name'],收下['executablePath'],收下['persistable'])

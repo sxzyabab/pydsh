@@ -1,4 +1,6 @@
 '页面自己说明为什么还没显示共享会话，以及读者能做的事'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,div
 from ....客户端.ui_基础界面组件 import 组件
 from ..分享选项 import 获取文案
@@ -43,7 +45,7 @@ __all__=['查看者状态条']
 }
 
 
-def 根样式(显示):
+def 根样式(显示:str)->dict:
     '状态条整页压在视口上沿，没有可说的步骤时收起'
     return {
         'position':'fixed','left':'50%','top':'12px',
@@ -60,7 +62,7 @@ class 查看者状态条(组件):
     '一页只有一条。ready 时藏起来'
     __样式表__=所有样式
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '说明、提示和每个动作一颗按钮。没有可说的步骤时整条收起'
         #这一步没有文案就藏起
         状态=自身.属性.get('状态')
@@ -98,9 +100,9 @@ class 查看者状态条(组件):
             'role':'status','aria-live':'polite',
         },*子节点,样式=根样式(显示))
 
-    def 点击_动作按钮(自身,种类):
+    def 点击_动作按钮(自身,种类:str)->可调用:
         '读者点的动作交给当前份额'
-        def 点击_动作项(事件=None):
+        def 点击_动作项(事件:object=None):
             '事件被忽略'
             动作=自身.属性.get('onAction')
             if callable(动作):

@@ -1,37 +1,23 @@
 '菜单材质、菜单条目的外部协议与披露行'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,span
-from ..icons import 图标上chevron14,图标下箭头描边常规
+from pywebbridge import JavaScript对象
+from pywebbridge.元素 import div,span,元素
+from ..icons import 具名图标,描边图标集
 from ..品牌与图标.图标与画稿 import 材料图标
 from ..组件 import 组件
-from .浮层 import 新锚名,摆位规格,摆位样式
+from .浮层 import 锚名工具,摆位规格
 from ..样式_菜单表面 import 样式模块,所有样式 as 菜单表面样式表
 from ..样式_披露行 import 样式模块 as 披露模块,所有样式 as 披露模块样式表
 
 __all__=[
     '菜单表面','所有样式','样式模块',
-    '菜单条目','菜单回调','菜单规格','是分隔','是标题',
+    '菜单条目','菜单回调','菜单规格',
     '披露前导','披露条','披露行样式表',
 ]
 
 所有样式=菜单表面样式表
-
-
-def 表面类名(紧凑,附加类):
-    '紧凑和附加类'
-    类列=['surface']
-    if 紧凑:
-        类列.append('compact')
-    if type(附加类) is str and 附加类!='':
-        类列.append(附加类)
-    return 类列
-
-
-def 背板类名(紧凑):
-    '背板跟紧凑一起变'
-    if 紧凑:
-        return ['backing','compact']
-    return ['backing']
 
 
 @数据类(frozen=True)
@@ -44,9 +30,10 @@ class 表面规格:
     附加类:str|None=None
     角色:str|None=None
     阶段:str|None=None#进场/离场/替换的动画阶段，只认 enter、dismiss、replace
+    锚名:str|None=None
 
     @classmethod
-    def 从份额(类,份额):
+    def 从份额(类,份额:dict)->表面规格:
         '''表面份额只在这里读一次。
         属性不是 dict 时抛 TypeError。
         子缺席或为 None 时是空元组；列表收成元组，单值包成一元组。
@@ -78,27 +65,35 @@ class 表面规格:
             阶段=None
         return 类(
             子节点=子,对齐=对齐,锚点侧=侧,紧凑=份额.get('紧凑') is True,
-            附加类=附加,角色=角色,阶段=阶段,
+            附加类=附加,角色=角色,阶段=阶段,锚名=份额.get('锚名'),
         )
+
+    def 类名列(自身)->list:
+        '紧凑和附加类'
+        类列=['surface']
+        if 自身.紧凑:
+            类列.append('compact')
+        if 自身.附加类 is not None:
+            类列.append(自身.附加类)
+        return 类列
+
+    def 背板类名(自身)->list:
+        '背板跟紧凑一起变'
+        if 自身.紧凑:
+            return ['backing','compact']
+        return ['backing']
 
 
 class 菜单表面(组件):
     '一层菜单材质，锚名由自己造。位置由样式表相对父根算，给了锚名就改走 CSS 锚点'
     __样式表__=菜单表面样式表
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '记下份额与这一层的锚点名称。背板靠锚名贴在材质根上'
         super().__init__(属性)
-        自身.锚名=新锚名('menu')
+        自身.锚名=锚名工具.新锚名('menu')
 
-    def 摆位(自身,规格):
-        '份额给了锚名就按 CSS 锚点定位，否则仍由样式表相对父根算'
-        锚名=自身.属性.get('锚名')
-        if 锚名 is None:
-            return None
-        return 摆位样式(摆位规格(锚点侧=规格.锚点侧,对齐=规格.对齐),锚名)
-
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '材质层、子内容与背板。背板与材质根并排，阶段要单独写一遍'
         规格=表面规格.从份额(自身.属性)
         节点=[div({'aria-hidden':'true','class':'material','data-dsh-css':样式模块})]
@@ -107,16 +102,15 @@ class 菜单表面(组件):
                 节点.append(块)
         节点.append(div({
             'aria-hidden':'true',
-            'class':背板类名(规格.紧凑),
+            'class':规格.背板类名(),
             'data-dsh-css':样式模块,
             'data-menu-phase':规格.阶段,
         }))
         样式={'--dsh-menu-anchor':自身.锚名}
-        摆位=自身.摆位(规格)
-        if 摆位 is not None:
-            样式.update(摆位)
+        if 规格.锚名 is not None:
+            样式.update(摆位规格(锚点侧=规格.锚点侧,对齐=规格.对齐).定位样式(规格.锚名))
         return div({
-            'class':表面类名(规格.紧凑,规格.附加类),
+            'class':规格.类名列(),
             'data-dsh-css':样式模块,
             'data-menu-material':'translucent',
             'data-anchor-side':规格.锚点侧,
@@ -137,6 +131,24 @@ class 菜单条目:
     选中:bool=False
     图标:object=None
     子菜单:tuple|None=None
+
+    def 是分隔(自身)->bool:
+        '分隔线不是可点项'
+        return 自身.种类=='分隔'
+
+    def 是标题(自身)->bool:
+        '分组标题不是可点项'
+        return 自身.种类=='标题'
+
+    @staticmethod
+    def 份额是分隔(条目:dict)->bool:
+        'type==separator。条目为 dict'
+        return 条目.get('type')=='separator'
+
+    @staticmethod
+    def 份额是标题(条目:dict)->bool:
+        'type==label。条目为 dict'
+        return 条目.get('type')=='label'
 
 
 @数据类(frozen=True)
@@ -163,7 +175,7 @@ class 菜单规格:
     离开关闭:bool=False
 
     @classmethod
-    def 从份额(类,份额):
+    def 从份额(类,份额:dict)->菜单规格:
         '''外部协议只在这里读一次。
         属性不是 dict 时抛 TypeError。
         items、footer 缺席或为 None 时是空元组，否则必须是 list 或 tuple。
@@ -175,7 +187,7 @@ class 菜单规格:
         anchor、onSelect、onClose 缺席或为 None 时记为没有。
         页面、window 与其余键忽略。
         '''
-        def 收集选中(属性):
+        def 收集选中(属性:dict)->tuple:
             'selectedId 与 selectedIds 合成一个元组。缺席或 None 不收入'
             列=[]
             单选=属性.get('selectedId')
@@ -188,7 +200,7 @@ class 菜单规格:
                 raise TypeError('菜单的 selectedIds 必须是 list 或 tuple')
             return tuple(列)+tuple(多选)
 
-        def 读条目列(原文,选中):
+        def 读条目列(原文:object,选中:tuple)->tuple:
             '缺席当成空。不是 list 或 tuple 就抛 TypeError'
             if 原文 is None:
                 return ()
@@ -196,14 +208,14 @@ class 菜单规格:
                 raise TypeError('菜单条目必须是 list 或 tuple')
             return tuple(读条目(条目,选中) for 条目 in 原文)
 
-        def 读条目(条目,选中):
+        def 读条目(条目:dict,选中:tuple)->菜单条目:
             '分隔、标题、可点项。子菜单按同一套规则递归'
             if type(条目) is not dict:
                 raise TypeError('菜单的每一条必须是 dict')
             标识=条目.get('id')
-            if 是分隔(条目):
+            if 菜单条目.份额是分隔(条目):
                 return 菜单条目(种类='分隔',标识=标识)
-            if 是标题(条目):
+            if 菜单条目.份额是标题(条目):
                 文=条目.get('text')
                 return 菜单条目(种类='标题',标识=标识,标签='' if 文 is None else str(文))
             子菜单=条目.get('submenu')
@@ -219,7 +231,7 @@ class 菜单规格:
                 子菜单=None if 子菜单 is None else 读条目列(子菜单,选中),
             )
 
-        def 读文本(属性,键,缺省):
+        def 读文本(属性:dict,键:str,缺省:str)->str:
             '键缺席或值是 None 时用缺省，否则转成字符串'
             原文=属性.get(键)
             return 缺省 if 原文 is None else str(原文)
@@ -246,32 +258,25 @@ class 菜单规格:
         )
 
 
-def 是分隔(条目):
-    'type==separator。条目为 dict'
-    return 条目.get('type')=='separator'
-
-
-def 是标题(条目):
-    'type==label。条目为 dict'
-    return 条目.get('type')=='label'
-
-
 #披露条、披露前导与聊天里的受控披露共用 样式_披露行 那一份带作用域的规则
 披露行样式表=披露模块样式表
 
 
-def 收块(块):
-    '一块子内容收成描述表。列表逐个展开，空项丢掉'
-    if 块 is None:
-        return []
-    if type(块) in (list,tuple):
-        return [项 for 项 in 块 if 项 is not None]
-    return [块]
+class 披露内容工具:
+    '披露条的子内容收拢'
+    @staticmethod
+    def 收块(块:object)->list:
+        '一块子内容收成描述表。列表逐个展开，空项丢掉'
+        if 块 is None:
+            return []
+        if type(块) in (list,tuple):
+            return [项 for 项 in 块 if 项 is not None]
+        return [块]
 
 
 class 披露前导(span):
     '披露头前的图标区块。展开、预览与静息三种形态只差子节点'
-    def __init__(自身,展开,预览,图标=None,前导类=None,箭头类=None,额外属性=None):
+    def __init__(自身,展开:bool,预览:bool,图标:object=None,前导类:str|None=None,箭头类:str|None=None,额外属性:dict|None=None):
         '子节点按形态拼好；点击与 aria 经 额外属性 落在根上'
         根类=['leading']
         if 前导类:
@@ -284,7 +289,7 @@ class 披露前导(span):
             箭头属性={}
             if 箭头类:
                 箭头属性['class']=箭头类
-            子.append(图标上chevron14(箭头属性))
+            子.append(具名图标.上chevron14(箭头属性))
         elif 预览:
             #图标缺席时只留悬停折角，不能把 None 当子节点交给桥
             if 图标 is not None:
@@ -292,7 +297,7 @@ class 披露前导(span):
             悬类=['chevronHover']
             if 箭头类:
                 悬类.append(箭头类)
-            子.append(图标下箭头描边常规({'class':悬类}))
+            子.append(描边图标集.下箭头({'class':悬类}))
         elif 图标 is not None:
             子.append(图标)
         super().__init__(根属性,*子)
@@ -300,7 +305,7 @@ class 披露前导(span):
 
 class 披露条(div):
     '可展的标题行加受控展开体。开合状态由调用方在下一轮重新给出'
-    def __init__(自身,标题='',打开=False,可展=False,图标=None,折叠=None,子=None,切换=None,附加类=None,行类=None,保持折叠=False):
+    def __init__(自身,标题:str='',打开:bool=False,可展:bool=False,图标:object=None,折叠:object=None,子:object=None,切换:可调用|None=None,附加类:str|None=None,行类:str|None=None,保持折叠:bool=False):
         '可展时整行可点，回调写进属性一次挂好。结构对齐上游：根、头、行、前导、标题'
         标题='' if 标题 is None else str(标题)
         根类=['root']
@@ -316,7 +321,7 @@ class 披露条(div):
             行属性['tabIndex']=0
             行属性['aria-expanded']='true' if 打开 else 'false'
             if 切换 is not None:
-                def 点击_披露头(事件=None):
+                def 点击_披露头(事件:JavaScript对象|None=None):
                     '这一轮交给它的那个回调'
                     切换()
                 行属性['被点击时']=点击_披露头
@@ -330,7 +335,7 @@ class 披露条(div):
         子树=[div({'class':'header','data-dsh-css':披露模块,'data-disclosure-header':''},
             div(行属性,*行子))]
         if 打开 is False or 保持折叠:
-            子树.extend(收块(折叠))
+            子树.extend(披露内容工具.收块(折叠))
         if 打开:
-            子树.extend(收块(子))
+            子树.extend(披露内容工具.收块(子))
         super().__init__({'class':根类,'data-dsh-css':披露模块},*子树)

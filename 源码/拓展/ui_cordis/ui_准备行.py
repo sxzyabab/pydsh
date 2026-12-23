@@ -1,4 +1,5 @@
 '准备中的工具前缀：代码图标与扫光标题。参数到齐前不展开'
+from __future__ import annotations
 from pywebbridge.元素 import div
 from ...客户端.ui_基础界面组件 import 闪烁文字
 from .ui_构件 import 代码图标,行图标座
@@ -8,7 +9,7 @@ __all__=['准备卡']
 
 class 准备卡(div):
     '参数还没到时的工具前缀。不展开，标题按运行中闪烁'
-    def __init__(自身,工具名,标题,样式模块):
+    def __init__(自身,工具名:object,标题:str,样式模块:str):
         super().__init__(
             {
                 'data-tool':工具名,

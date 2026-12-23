@@ -1,9 +1,12 @@
 '配置档插件装载服务：服务登记、装载变更事务、包管理运行与配置档重载'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import os,threading
 from ....基础设施.通用工具 import 紧凑json编码
 from uuid import uuid4 as 生成uuid4
 from ....依赖.schemastery import 字符串字段,正整数字段,列表字段
-from ....工具.原子写入 import 带文件锁,原子写文件
+from ....工具.原子写入 import 写锁工具,原子替换工具
 from ....依赖.cordis import 服务
 from ...app启动 import 读取配置清单
 from ..安装流程.安装失败 import 分类安装失败
@@ -14,6 +17,8 @@ from ..异常 import 装载失败
 from .变更事务 import _变更事务
 from .查询面 import _查询面,读取错误消息,构造装载错误
 from .规格检查 import _规格检查
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 __all__=[
     '装载服务','配置','恢复文件名',
@@ -35,7 +40,7 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
     依赖=['loader','profileContext']#框架依赖槽
     Config=配置#框架配置槽
 
-    def __init__(自身,上下文,配置值):
+    def __init__(自身,上下文:上下文,配置值:dict):
         '登记 pluginManager 并记下配置档事实'
         super().__init__(上下文,'pluginManager')#服务键线协议
         纤程=上下文.纤程
@@ -54,7 +59,7 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
         }
         自身.包操作事件集=set()
         自身.安装控制表={}
-        def 拆除工厂():
+        def 拆除工厂()->可调用:
             '包取消拆除工厂'
             def 拆除():
                 '等包操作结束'
@@ -63,7 +68,7 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
             return 拆除
         上下文.副作用(拆除工厂,'plugin-manager: package cancellation')
 
-    def 运行包管理(自身,参数列表,信号=None,请求标识=None):
+    def 运行包管理(自身,参数列表:list,信号:object=None,请求标识:object=None)->dict:
         '在配置档内跑一条 pnpm，并把输出流式发为 install-log 块'
         #记下作业身份。服务执行不在这里激活；调用方信号是唯一截止
         作业标识=str(生成uuid4())
@@ -80,7 +85,7 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
         选项['activateNewBundles']=False#不在此激活
         if 信号 is not None:#调用方自己的截止
             选项['signal']=信号
-        def 输出回调(文本,流名):
+        def 输出回调(文本:str,流名:str):
             '转发日志块'
             块=dict(身份)
             块.update({'jobId':作业标识,'argv':参数行,'cwd':工作目录,'stream':流名,'text':文本})
@@ -117,7 +122,7 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
             完成.set()
             自身.包操作事件集.discard(完成)
 
-    def 读取恢复文件(自身):
+    def 读取恢复文件(自身)->dict:
         '安装可能改写的配置档文件当前内容；缺失为 None'
         文件内容表={}
         for 文件名 in 恢复文件名:
@@ -132,7 +137,7 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
                 文件内容表[路径]=None
         return 文件内容表
 
-    def 恢复文件(自身,文件内容表):
+    def 恢复文件(自身,文件内容表:dict):
         '把配置档文件放回；pnpm 已退出后调用'
         for 路径,内容 in 文件内容表.items():
             if 内容 is None:
@@ -141,9 +146,9 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
                 except FileNotFoundError:
                     pass
             else:
-                原子写文件(路径,内容,{'mode':0o600})
+                原子替换工具.原子写文件(路径,内容,{'mode':0o600})
 
-    def 选择组合包(自身,名称,启用):
+    def 选择组合包(自身,名称:str,启用:bool):
         '改写 dsh.profile.bundles 有序列表'
         清单=读取配置清单('dsh',自身.配置档['dir'])
         先前=list(((清单.get('dsh') or {}).get('profile') or {}).get('bundles') or [])
@@ -166,10 +171,10 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
         清单['dsh']=配置档段
         保存清单(自身.配置档['dir'],清单)
 
-    def 执行配置事务(自身,操作):
+    def 执行配置事务(自身,操作:可调用)->object:
         '有 HMR 则经独占队列跑配置变更'
         热=getattr(自身.拥有上下文,'hmr',None)
-        def 执行():
+        def 执行()->object:
             '跑配置变更'
             return 操作()
         if 热 is None:
@@ -190,7 +195,7 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
         if 插件包账 is not None and hasattr(插件包账,'刷新'):
             插件包账.刷新()#最新世代
 
-    def 重载配置档(自身,必需编号=None):
+    def 重载配置档(自身,必需编号:list|None=None)->list:
         '调和配置档补丁；无 HMR 则空警告'
         if 必需编号 is None:
             必需编号=[]
@@ -198,9 +203,9 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
             return []
         return 调和配置补丁(自身.拥有上下文.根,读取配置补丁('dsh',自身.配置档),'dsh',必需编号)
 
-    def 执行装载变更(自身,操作,请求,原因):
+    def 执行装载变更(自身,操作:可调用,请求:dict,原因:str)->dict:
         '持配置档清单锁跑一次变更并发 plugin-manager/changed'
-        def 持锁():
+        def 持锁()->dict:
             '持锁体'
             结果=dict(请求)
             结果['application']='applied' if getattr(自身.拥有上下文,'hmr',None) is not None else 'restart-required'
@@ -213,6 +218,6 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
                 结果['error']=构造装载错误(错误)
             自身.拥有上下文.广播('plugin-manager/changed',{'reason':原因})
             return 结果
-        return 带文件锁(os.path.join(自身.配置档['dir'],'package.json'),持锁)
+        return 写锁工具.带文件锁(os.path.join(自身.配置档['dir'],'package.json'),持锁)
 
 default=装载服务#Cordis 默认导出

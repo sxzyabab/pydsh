@@ -1,11 +1,13 @@
 '回合尾悬停预览和侧栏审阅共用的文件对比'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,元素,p,section,span
 from .改动 import 读改动对比,对比块
 from .样式_产出文件 import 样式模块,所有样式
 
 __all__=[
-    '最大绘制行数','块行','分栏行','绘制块','产出状态','对比注记',
+    '最大绘制行数','块行','分栏行','计算绘制块','产出状态','对比注记',
     '统一差异行','分栏行节点','产出文件',
     '样式模块','所有样式',
 ]
@@ -15,7 +17,7 @@ __all__=[
 
 class 产出状态(p):
     '产出内容不可用时的说明。需要读屏播报时给角色'
-    def __init__(自身,*子,角色=None):
+    def __init__(自身,*子:object,角色:str|None=None):
         属性={'data-dsh-css':样式模块,'class':'status'}
         if 角色 is not None:
             属性['role']=角色
@@ -24,7 +26,7 @@ class 产出状态(p):
 
 class 对比注记(p):
     '对比区顶上的一句注记。标记是这一句的诊断属性'
-    def __init__(自身,文本,标记):
+    def __init__(自身,文本:str,标记:dict):
         属性={'data-dsh-css':样式模块,'class':'note'}
         属性.update(标记)
         super().__init__(属性,文本)
@@ -32,20 +34,20 @@ class 对比注记(p):
 
 class 行号格(span):
     '差异行左侧的行号格。旧号与新号各一格'
-    def __init__(自身,号):
+    def __init__(自身,号:int|None):
         super().__init__({'data-dsh-css':样式模块,'class':'number'},
             '' if 号 is None else str(号))
 
 
 class 差异记号格(span):
     '差异行中间那一格：加号、减号或空格'
-    def __init__(自身,记号):
+    def __init__(自身,记号:str):
         super().__init__({'data-dsh-css':样式模块,'class':'sign'},记号)
 
 
 class 差异块(section):
     '统一差异的一个块：块头加这一块的行'
-    def __init__(自身,块头文,*行节点):
+    def __init__(自身,块头文:str,*行节点:object):
         super().__init__({'data-dsh-css':样式模块,'class':'hunk'},
             div({
                 'data-dsh-css':样式模块,
@@ -58,7 +60,7 @@ class 差异块(section):
 
 class 统一差异行(div):
     '统一差异的一行：两个行号、记号与文本'
-    def __init__(自身,种类,旧号,新号,文本):
+    def __init__(自身,种类:str,旧号:int|None,新号:int|None,文本:str):
         '种类决定类名与记号'
         if 种类=='add':
             记号文='+'
@@ -77,11 +79,11 @@ class 统一差异行(div):
 
 class 分栏行节点(div):
     '分栏里的一行：列式只画一侧，逐行画左右两格'
-    def __init__(自身,行节点,列式,侧=None):
+    def __init__(自身,行节点:分栏配对行,列式:bool,侧:str|None=None):
         '列式只取说明的那侧，逐行两侧各一格'
         两侧=[]
         for 侧名 in ('left','right'):
-            两侧.append(行节点.左栏格 if 侧名=='left' else 行节点.右栏格)
+            两侧.append(行节点.左分栏格子 if 侧名=='left' else 行节点.右分栏格子)
         if 列式:
             格=两侧[0]
             if 侧=='right':
@@ -119,7 +121,7 @@ class 分栏块:
 
 
 @数据类(frozen=True)
-class 行项:
+class 差异行条目:
     '统一差异的一行，旧号或新号缺席时为 None'
     种类:str
     旧号:int|None
@@ -128,7 +130,7 @@ class 行项:
 
 
 @数据类(frozen=True)
-class 栏格:
+class 分栏格子:
     '分栏里的一格，行号是这一侧的，空侧没有'
     种类:str
     行号:int|None
@@ -136,10 +138,10 @@ class 栏格:
 
 
 @数据类(frozen=True)
-class 对行:
-    '左右两栏的一行，左栏格或右栏格为空时那一格留白'
-    左栏格:栏格|None
-    右栏格:栏格|None
+class 分栏配对行:
+    '左右两栏的一行，左分栏格子或右分栏格子为空时那一格留白'
+    左分栏格子:分栏格子|None
+    右分栏格子:分栏格子|None
 
 
 @数据类(frozen=True)
@@ -163,7 +165,7 @@ class 产出文件规格:
     重试:object
 
 
-def 读产出文件规格(属性):
+def 读产出文件规格(属性:object)->产出文件规格:
     '''外部份额只在这里读一次。
     属性不是 dict 时抛 TypeError。
     state 缺席或为 loading 时按读取中，missing 是缺失，error 是失败，
@@ -211,26 +213,26 @@ def 读产出文件规格(属性):
         种类=种类,对比=对比,分栏=分栏,换行=换行,重试=重试)
 
 
-def 块行(块):
+def 块行(块:对比块)->tuple:
     '上下文两边计数，删除只计旧侧，新增只计新侧'
     旧号=块.旧起
     新号=块.新起
     行表=[]
     for 行 in 块.行表:
         if 行.记号=='+':
-            行表.append(行项(种类='add',旧号=None,新号=新号,文本=行.文本))
+            行表.append(差异行条目(种类='add',旧号=None,新号=新号,文本=行.文本))
             新号+=1
         elif 行.记号=='-':
-            行表.append(行项(种类='del',旧号=旧号,新号=None,文本=行.文本))
+            行表.append(差异行条目(种类='del',旧号=旧号,新号=None,文本=行.文本))
             旧号+=1
         else:
-            行表.append(行项(种类='context',旧号=旧号,新号=新号,文本=行.文本))
+            行表.append(差异行条目(种类='context',旧号=旧号,新号=新号,文本=行.文本))
             旧号+=1
             新号+=1
     return tuple(行表)
 
 
-def 分栏行(块):
+def 分栏行(块:对比块)->tuple:
     '一段删除和紧跟的新增按行对齐，上下文两边都有'
     行表=[]
     删除=[]
@@ -243,26 +245,26 @@ def 分栏行(块):
         while 下标<长度:
             左=删除[下标] if 下标<len(删除) else None
             右=新增[下标] if 下标<len(新增) else None
-            行表.append(对行(左栏格=左,右栏格=右))
+            行表.append(分栏配对行(左分栏格子=左,右分栏格子=右))
             下标+=1
         删除.clear()
         新增.clear()
 
     for 行 in 块行(块):
         if 行.种类=='del':
-            删除.append(栏格(种类='del',行号=行.旧号,文本=行.文本))
+            删除.append(分栏格子(种类='del',行号=行.旧号,文本=行.文本))
         elif 行.种类=='add':
-            新增.append(栏格(种类='add',行号=行.新号,文本=行.文本))
+            新增.append(分栏格子(种类='add',行号=行.新号,文本=行.文本))
         else:
             冲掉()
-            行表.append(对行(
-                左栏格=栏格(种类='context',行号=行.旧号,文本=行.文本),
-                右栏格=栏格(种类='context',行号=行.新号,文本=行.文本)))
+            行表.append(分栏配对行(
+                左分栏格子=分栏格子(种类='context',行号=行.旧号,文本=行.文本),
+                右分栏格子=分栏格子(种类='context',行号=行.新号,文本=行.文本)))
     冲掉()
     return tuple(行表)
 
 
-def 绘制块(块表):
+def 计算绘制块(块表:tuple)->绘制结果:
     '合计超过上限时截断最后一块'
     预算=最大绘制行数
     留下=[]
@@ -285,16 +287,16 @@ def 绘制块(块表):
     return 绘制结果(块表=tuple(留下),截断=截断)
 
 
-def 分栏行种类(行):
+def 分栏行种类(行:分栏配对行)->str:
     '任一侧是删除或新增就用那个种类，否则是上下文'
-    if 行.左栏格 is not None and 行.左栏格.种类=='del':
+    if 行.左分栏格子 is not None and 行.左分栏格子.种类=='del':
         return 'del'
-    if 行.右栏格 is not None and 行.右栏格.种类=='add':
+    if 行.右分栏格子 is not None and 行.右分栏格子.种类=='add':
         return 'add'
     return 'context'
 
 
-def 块头(块):
+def 块头(块:对比块)->str:
     '统一差异的块头'
     return ('@@ -'+str(块.旧起)+','+str(块.旧行数)
         +' +'+str(块.新起)+','+str(块.新行数)+' @@')
@@ -303,7 +305,7 @@ def 块头(块):
 class 分栏列(div):
     '不换行的左右两列'
 
-    def __init__(自身,配对):
+    def __init__(自身,配对:list):
         根子=[]
         for 侧 in ('left','right'):
             节表=[]
@@ -323,9 +325,9 @@ class 分栏列(div):
 class 对比正文(div):
     '说明、截断提示和逐块的行'
 
-    def __init__(自身,规格):
+    def __init__(自身,规格:产出文件规格):
         对比=规格.对比
-        绘制=绘制块(对比.块表)
+        绘制=计算绘制块(对比.块表)
         块表=绘制.块表
         子=[]
         #没有逐行内容时给一句为什么空
@@ -380,11 +382,11 @@ class 产出文件(元素):
 
     占位是段落、逐块的行是容器，两种根标签，所以走 构建。'''
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         自身.规格=读产出文件规格(属性)
         super().__init__({})
 
-    def 构建(自身):
+    def 构建(自身)->object:
         '按状态交出对应的元素'
         规格=自身.规格
         if 规格.种类=='读取中':
@@ -408,9 +410,9 @@ class 产出文件(元素):
         return 对比正文(规格)
 
 
-def 计算重试回调(规格):
+def 计算重试回调(规格:产出文件规格)->可调用:
     '再读这一次对比'
-    def 点击_重试按钮(事件=None):
+    def 点击_重试按钮(事件:object=None):
         '转发一次'
         重试=规格.重试
         if callable(重试):

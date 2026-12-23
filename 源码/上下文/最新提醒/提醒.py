@@ -1,4 +1,5 @@
 '模型可见的提醒行：八种语言的星期名与语言自称、区域标签到语言的选择、按瞬间渲染一行'
+from __future__ import annotations
 from datetime import datetime as 日期时间,timezone as 时区类,timedelta as 时间差
 from zoneinfo import ZoneInfo as 区时,ZoneInfoNotFoundError as 时区未找到
 from ...基础设施.通用工具 import 紧凑json编码
@@ -21,7 +22,7 @@ from .异常 import 最新提醒错误
 }
 
 ################################ 语言与时区的解析 ################################
-def 由区域标签得语言(标签):
+def 由区域标签得语言(标签:str|None)->str:
     '区域标签的语言子标签对应的提醒语言；系统不给区域，或八种里没有时是英文'
     if 标签 is None:
         return 'en'
@@ -30,14 +31,14 @@ def 由区域标签得语言(标签):
         return 主段
     return 'en'
 
-def 解析语言(语言):
+def 解析语言(语言:object)->str:
     '校验配置里点名的语言。不在八种条目里时抛，不静默改成英文'
     if 语言 not in 星期词汇表:
         消息='latest-reminder：不支持的语言 '+紧凑json编码(语言)
         raise 最新提醒错误(消息)
     return 语言
 
-def 解析时区(时区名):
+def 解析时区(时区名:str)->object:
     'IANA 时区名对应的时区对象；系统不接受这个名字时抛，不退回任何默认时区'
     try:
         return 区时(时区名)
@@ -46,7 +47,7 @@ def 解析时区(时区名):
         raise 最新提醒错误(消息) from 错误
 
 ################################ 渲染 ################################
-def 渲染提醒(此刻毫秒,时区,语言):
+def 渲染提醒(此刻毫秒:int,时区:object,语言:str)->str:
     '渲染「年-月-日,星期,,平台,语言自称」一行。位置段固定为空：宿主没有人所在的位置'
     时刻=(纪元起点+时间差(milliseconds=此刻毫秒)).astimezone(时区)
     日期文本=f'{时刻.year:04d}-{时刻.month:02d}-{时刻.day:02d}'

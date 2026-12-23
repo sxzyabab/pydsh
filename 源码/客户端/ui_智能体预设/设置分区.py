@@ -1,11 +1,16 @@
 '设置里的预设分区：内置与自定义两个分组的卡片、默认标记、帮助与组装入口'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import button,code,div,h2,h3,li,p,section,span,ul
 from ...预设.智能体预设注册表 import 是否内置预设#内置与自定义分组
-from ..ui_基础界面组件 import 图标加号16,图标浏览16
+from ..ui_基础界面组件 import 具名图标
 from ..ui_基础界面组件 import 组件
 from . import 预设名册
 from .样式_预设分区 import 样式模块,所有样式 as 分区样式表
+if 仅类型检查:
+    from .名册状态 import 名册快照
 
 __all__=[
     '样式模块标识','样式模块','分区样式表','所有样式','分区说明','分区说明实例',
@@ -52,7 +57,7 @@ class 分区说明:
 )
 
 
-def 取卡动作(预设条目):
+def 取卡动作(预设条目:object)->tuple:
     '这张预设卡上有哪几颗脚部按钮，按固定顺序给出'
     if 是否内置预设(预设条目) is True:
         return ('说明','用法','查看')
@@ -69,7 +74,7 @@ class 预设分区(组件):
     __样式表__=所有样式
     __监听事件__=(名册快照变了,分区快照变了)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '内置分组、自定义分组与创造模式入口，整棵按这一轮快照重建'
         名册快照=自身.属性['名册存储'].读快照()
         子节点列=[自身.计算页眉()]
@@ -90,7 +95,7 @@ class 预设分区(组件):
             子节点列.append(自定义分组)
         return section(属性,*子节点列)
 
-    def 取可见条目(自身,名册快照,是否内置):
+    def 取可见条目(自身,名册快照:名册快照,是否内置:bool)->list:
         '按内置与自定义分开，编码工具关掉时藏起 PTC 与极简'
         结果=[]
         for 预设条目 in 名册快照.预设条目:
@@ -101,17 +106,17 @@ class 预设分区(组件):
             结果.append(预设条目)
         return 结果
 
-    def 计算页眉(自身):
+    def 计算页眉(自身)->object:
         '标题与一句导语'
         标题=h2({'class':'title','data-dsh-css':样式模块},分区说明实例.标题)
         导语=p({'class':'intro','data-dsh-css':样式模块},分区说明实例.导语)
         return div({'class':'header','data-dsh-css':样式模块},标题,导语)
 
-    def 计算失败说明(自身,说明):
+    def 计算失败说明(自身,说明:str)->object:
         '名册读取或默认写入的失败句'
         return p({'class':'error','data-dsh-css':样式模块,'role':'alert'},说明)
 
-    def 计算分组(自身,标题,条目列,分组尾=None):
+    def 计算分组(自身,标题:str,条目列:list,分组尾:object=None)->object|None:
         '一个分组的标题、卡片列与可选的分组尾。两者都空就返回 None'
         if len(条目列)==0 and 分组尾 is None:
             return None
@@ -125,13 +130,13 @@ class 预设分区(组件):
             分组子节点.append(分组尾)
         return section({'class':'group','data-dsh-css':样式模块},*分组子节点)
 
-    def 计算预设卡(自身,预设条目):
+    def 计算预设卡(自身,预设条目:object)->object:
         '一张预设卡：名字、标识、说明、默认标记、帮助与查看'
-        标识=预设条目['id']
+        标识=预设条目.标识
         展示=预设名册.取预设展示(预设条目)
         健康=预设名册.是健康预设(预设条目)
-        默认=预设条目.get('isDefault') is True
-        损坏说明=预设条目.get('broken')
+        默认=预设条目.是默认 is True
+        损坏说明=预设条目.损坏说明
         动作=分区说明实例.已是默认 if 默认 is True else 分区说明实例.设为默认
         类名='card'
         if 健康 is not True:
@@ -178,7 +183,7 @@ class 预设分区(组件):
                     'type':'button','class':'iconButton','data-dsh-css':样式模块,
                     'data-tip':分区说明实例.查看配置,'aria-label':分区说明实例.查看配置+'：'+展示.名称,
                     '被点击时':自身.点击_查看按钮(标识),
-                },图标浏览16({})))
+                },具名图标.浏览16({})))
                 continue
             if 卡动作=='说明':
                 显示名=分区说明实例.模式说明
@@ -195,18 +200,18 @@ class 预设分区(组件):
             div({'class':'cardFoot','data-dsh-css':样式模块},*脚部子节点),
         )
 
-    def 计算创造入口(自身,名册快照):
+    def 计算创造入口(自身,名册快照:名册快照)->object|None:
         '自定义分组末尾进入创造模式的一行'
         if 预设名册.是创造入口可用(名册快照) is not True:
             return None
         return button({
             'type':'button','class':'creatorButton','data-dsh-css':样式模块,
             '被点击时':自身.点击_创造按钮,
-        },图标加号16({'size':14}),分区说明实例.创造入口)
+        },具名图标.加号16({'size':14}),分区说明实例.创造入口)
 
-    def 点击_默认按钮(自身,标识):
+    def 点击_默认按钮(自身,标识:str)->可调用:
         '把这一份设为默认。返回按位的点击回调'
-        def 被点击(_事件=None):
+        def 被点击(_事件:object=None):
             '坏掉的不能设为默认'
             名册快照=自身.属性['名册存储'].读快照()
             预设条目=预设名册.取预设条目(名册快照,标识)
@@ -217,21 +222,21 @@ class 预设分区(组件):
             自身.属性['设为默认'](标识)
         return 被点击
 
-    def 点击_查看按钮(自身,标识):
+    def 点击_查看按钮(自身,标识:str)->可调用:
         '打开这一份的组装。返回按位的点击回调'
-        def 被点击(_事件=None):
+        def 被点击(_事件:object=None):
             '点查看配置'
             自身.属性['打开查看'](标识)
         return 被点击
 
-    def 点击_帮助按钮(自身,标识,帮助页):
+    def 点击_帮助按钮(自身,标识:str,帮助页:str)->可调用:
         '打开这一份帮助的某一页。返回按位的点击回调'
-        def 被点击(_事件=None):
+        def 被点击(_事件:object=None):
             '点模式说明或如何使用'
             自身.属性['打开帮助'](标识,帮助页)
         return 被点击
 
-    def 点击_创造按钮(自身,_事件=None):
+    def 点击_创造按钮(自身,_事件:object=None):
         '暂存创造模式并关掉设置'
         自身.属性['进入创造模式']()
         自身.属性['close']()

@@ -4,8 +4,9 @@ from . import (
     模拟,
 )
 
-__all__=[
-    '异常','模拟',
-]
+from .模拟 import 模拟插件
+from .异常 import llm模拟错误
+
+__all__=['模拟插件','llm模拟错误']
 
 default=模拟.模拟插件

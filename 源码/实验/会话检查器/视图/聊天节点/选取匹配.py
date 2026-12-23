@@ -1,12 +1,12 @@
 '从对话元素找到最具体的身份。不比较已经画出来的文字'
-
+from __future__ import annotations
 from .文档对象 import 已显示,在聊天内
 
-def 匹配聊天元素(元素,对话列,锚表):
+def 匹配聊天元素(元素:object,对话列:object,锚表:object)->dict|None:
     '工具调用优先于节点、分组和回合。列外面或藏起来的都不算'
     if not 在聊天内(元素,对话列) or not 已显示(对话列) or 元素.closest('[hidden]') is not None:
         return None
-    def 最近(选择器):
+    def 最近(选择器:str)->object:
         '最近的匹配必须仍在这列里并且看得到'
         找到=元素.closest(选择器)
         if 找到 is None or not 在聊天内(找到,对话列) or not 已显示(找到):
@@ -42,7 +42,7 @@ def 匹配聊天元素(元素,对话列,锚表):
         目标['turn']=回合
     return {'element':预览盒,'target':目标}
 
-def 匹配聊天节点行(目标,行表):
+def 匹配聊天节点行(目标:dict,行表:dict)->str|None:
     '先精确到节点部位，再退到节点、分组、步骤或回合'
     条目=list(行表.items())
 

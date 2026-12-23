@@ -1,10 +1,15 @@
 '把条目表装进一棵树：先全部启动，再统一审计'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import sys
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['装上条目']
 
 
-def 装上条目(上下文,条目表,标题,必需标识=None,收集=None):
+def 装上条目(上下文:上下文,条目表:list,标题:str,必需标识:object=None,收集:可调用|None=None):
     '按序启动全部插件，再汇总失败。树上没有的依赖，或必需条目失败，都拒绝这次启动。'
     from ...依赖.cordis import 纤程状态
     #逐条加载由 cordis 日志频道记录；先全部启动，依赖齐了自己会加载

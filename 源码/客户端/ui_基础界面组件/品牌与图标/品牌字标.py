@@ -1,3 +1,5 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import span
 from ..icons import (
     g,
@@ -5,6 +7,8 @@ from ..icons import (
     rect,
     svg,
 )
+if 仅类型检查:
+    from pywebbridge.元素 import 元素
 
 __all__=['字标画稿','字标元素']#仅中文公开名
 
@@ -38,12 +42,12 @@ __all__=['字标画稿','字标元素']#仅中文公开名
 
 class 字标图形(svg):
     '翻成 svg。defs 与 clipPath 跳过，桥不认 id。'
-    def __init__(自身,高度像素,含标):
+    def __init__(自身,高度像素:int|float,含标:bool):
         视框='0 0 182 24' if 含标 else '26 0 156 24'#与上游 includeMark 相同
         宽度像素=(高度像素*(182 if 含标 else 156))/24
         标签类={'path':path,'rect':rect,'g':g}
 
-        def 转元素(元素项):
+        def 转元素(元素项:dict)->元素:
             '一个 svg 元素。defs 与 clipPath 跳过，桥不支持 id 引用'
             属性字典={}
             for 键名 in ('id','d','fill','x','y','width','height','rx','transform'):
@@ -76,7 +80,7 @@ class 字标图形(svg):
 class 字标画稿(span):
     '官方字标。包含鱼形与徽标，或只含字。静态画稿'
 
-    def __init__(自身,高度像素=24,含标=True,类名=None):
+    def __init__(自身,高度像素:int|float=24,含标:bool=True,类名:str|None=None):
         '类名为空时只用官方类名。含标为假时视框裁掉左侧的鱼'
         标记类='品牌字标' if 类名 is None else '品牌字标 '+类名
         super().__init__({'class':标记类},字标图形(高度像素,含标))

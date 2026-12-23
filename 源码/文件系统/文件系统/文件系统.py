@@ -1,86 +1,116 @@
-'文件系统服务：稳定目标身份、进程路径、file URI、包含关系、文本/字节读写与原子变更'
+'''文件系统服务定义：一个执行世界里的稳定目标身份、进程路径、file URI、
+包含判定，以及文本与字节的原子变更。
+
+后端负责目标身份稳定、解码与二进制拒绝、以及同一把锁和版本守卫下的原子发布。
+读取窗口与观察状态策略留在消费方与策略插件里；字面量编辑留在这里，因为版本
+校验、字面匹配与重写必须共处一个临界区。
+
+进程内目标、写意图、写结局、编辑请求与编辑结局都是包装对象。
+观察载荷是存在观察载荷或缺失观察载荷。'''
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.cordis import 服务
 from .异常 import (
     文件系统错误,路径不存在,不是目录,不是普通文件,不是文本,文件过大,
     权限不足,沙箱拒绝,读写失败,版本过期,尚未观察,编辑未找到,编辑不唯一,
-    已中止,补丁不匹配,同一目标,已经存在,取失败码,按码取类型,
+    已中止,补丁不匹配,同一目标,已经存在,失败码表,
 )
-from .类型 import 目标键,版本令牌
+from .类型 import 身份工具
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...沙盒.沙盒策略 import 沙箱政策
+    from .类型 import (
+        文件系统目标,文件元数据,路径元数据,解析选项,
+        仅新建意图,按版本替换意图,写结局,编辑请求,编辑守卫,编辑结局,字节窗口,
+    )
+
 __all__=[
-    '目标键','版本令牌','文件系统','文件系统错误','路径不存在','不是目录','不是普通文件',
+    '身份工具','文件系统','文件系统错误','路径不存在','不是目录','不是普通文件',
     '不是文本','文件过大','权限不足','沙箱拒绝','读写失败','版本过期','尚未观察',
     '编辑未找到','编辑不唯一','已中止','补丁不匹配','同一目标','已经存在',
-    '取失败码','按码取类型',
+    '失败码表',
 ]
 
-#事件 fs/write-intent(target, actor, next) @mode waterfall：next() 为无条件写入，第一个返回意图的监听器独占本次决策。
-#事件 fs/edit-intent(target, actor, next) @mode waterfall：next() 为无条件编辑，第一个返回的守卫独占本次决策。
-#事件 fs/observed(target, observation, actor) @mode emit：监听器须同步记录观察，抛错则工具调用失败。
+#包外大量调用方按本模块路径取身份标记、失败类型与两个码函数，因此上面把它们一并挂出
+#事件 fs/write-intent(目标,行动者,下一个) @mode waterfall：下一个() 是无条件写入，第一个返回意图的监听器独占本次决策
+#事件 fs/edit-intent(目标,行动者,下一个) @mode waterfall：下一个() 是无条件编辑，第一个返回守卫的监听器独占本次决策
+#事件 fs/observed(目标,观察载荷,行动者) @mode emit：监听器须同步记录观察，抛错则工具调用失败
 
 class 文件系统(服务):
-    '抽象提供方；别名间身份稳定，变更原子。'
-    def __init__(自身,ctx):
-        super().__init__(ctx,'fs')
+    '''抽象文件系统提供方。
+
+    目标在别名之间保持同一身份；读取只交出普通 UTF-8 文本或类型化失败；
+    列举稳定且不含内容；单文件发布原子。变更可以在发布目的地之后保留源文件。
+    可选守卫只加过期保护，不改变无守卫时的提供方契约'''
+    def __init__(自身,上下文:上下文):
+        '以 fs 名登记进当前上下文'
+        super().__init__(上下文,'fs')
 
     @property
-    def 沙箱模式(自身):
-        '基类不隔离，返回 None；升级是否放宽按每次调用检查。'
+    def 沙箱模式(自身)->str|None:
+        '后端默认强制的沙箱模式；完全不隔离的后端给 None。每次调用是否放宽另行检查'
         return None
 
-    def 解析(自身,路径,选项=None):
-        '把路径解析成稳定目标。相对路径相对选项 cwd，同一文件同一 targetKey。'
-        raise NotImplementedError('未实现 FileSystem.resolve')
+    def 解析(自身,路径:str,选项:解析选项|None=None)->文件系统目标:
+        '把路径解析成稳定目标。相对路径相对选项里的工作目录；同一文件给出同一目标键'
+        raise NotImplementedError('文件系统后端没有实现「解析」：需要把路径解析成稳定目标')
 
-    def 进程路径(自身,目标):
-        '返回执行世界里子进程可打开的绝对路径，与 targetKey 分开。'
-        raise NotImplementedError('未实现 FileSystem.processPath')
+    def 进程路径(自身,目标:文件系统目标)->str:
+        '返回执行世界里子进程可打开的绝对路径，与目标键分开'
+        raise NotImplementedError('文件系统后端没有实现「进程路径」：需要给出子进程可打开的绝对路径')
 
-    def 宿主路径转进程路径(自身,宿主路径):
-        '把宿主绝对路径映到执行世界的同一文件；基类无映射时返回 None。'
+    def 宿主路径转进程路径(自身,宿主路径:str)->str|None:
+        '把宿主绝对路径映到执行世界里的同一文件；这个执行世界读不到该文件时给 None'
         return None
 
-    def 文件网址(自身,目标):
-        '返回执行世界中的 file URI；宿主与执行平台可能不同，编码由后端负责。'
-        raise NotImplementedError('未实现 FileSystem.fileUrl')
+    def 文件网址(自身,目标:文件系统目标)->str:
+        '返回执行世界里的 file URI。宿主平台可能不同于执行平台，编码由后端负责'
+        raise NotImplementedError('文件系统后端没有实现「文件网址」：需要给出执行世界里的 file URI')
 
-    def 包含(自身,父目标,子目标):
-        '测试规范包含，不解析目标键。子目标是父或其后代时为真。'
-        raise NotImplementedError('未实现 FileSystem.contains')
+    def 包含(自身,父目标:文件系统目标,子目标:文件系统目标)->bool:
+        '测试规范包含，不解析目标键。子目标是父本身或其后代时为真'
+        raise NotImplementedError('文件系统后端没有实现「包含」：需要判断子目标是否位于父目标之下')
 
-    def 状态(自身,目标):
-        '返回元数据；不存在时为 None，不含内容。'
-        raise NotImplementedError('未实现 FileSystem.stat')
+    def 状态(自身,目标:文件系统目标)->文件元数据|None:
+        '返回元数据，不含内容；目标不存在时为 None'
+        raise NotImplementedError('文件系统后端没有实现「状态」：需要给出目标的元数据')
 
-    def 链接状态(自身,路径,选项=None):
-        '末段为符号链接时不跟随。这是路径形态，供调用方在解析跟随之前拒绝。'
-        raise NotImplementedError('未实现 FileSystem.lstat')
+    def 链接状态(自身,路径:str,选项:解析选项|None=None)->路径元数据|None:
+        '''末段是符号链接时不跟随。
 
-    def 读取文本(自身,目标):
-        '把整个普通文件读成一个已解码字符串。'
-        raise NotImplementedError('未实现 FileSystem.readText')
+        这是路径形态而不是目标形态：解析会把符号链接展开成稳定身份，
+        本方法让调用方在展开之前就能拒绝仓库自带的链接'''
+        raise NotImplementedError('文件系统后端没有实现「链接状态」：需要给出不跟随末段的路径元数据')
 
-    def 流文本(自身,目标):
-        '按已解码文本块迭代。跨块 UTF-8 与二进制拒绝由后端处理。'
-        raise NotImplementedError('未实现 FileSystem.streamText')
+    def 读取文本(自身,目标:文件系统目标)->str:
+        '把整个普通文件读成一个已解码字符串'
+        raise NotImplementedError('文件系统后端没有实现「读取文本」：需要把整个普通文件读成字符串')
 
-    def 读取字节(自身,目标,最大字节):
-        '读取原始字节。超过最大字节抛 FS_TOO_LARGE，不返回截断内容。'
-        raise NotImplementedError('未实现 FileSystem.readBytes')
+    def 流文本(自身,目标:文件系统目标)->object:
+        '按已解码文本块迭代。跨块 UTF-8 解码与二进制拒绝由后端负责'
+        raise NotImplementedError('文件系统后端没有实现「流文本」：需要按文本块迭代整个普通文件')
 
-    def 读取字节范围(自身,目标,范围,信号=None):
-        '从 offset 起读 length 字节。范围越过末尾时返回较短的数据。'
-        raise NotImplementedError('未实现 FileSystem.readByteRange')
+    def 读取字节(自身,目标:文件系统目标,最大字节:int)->bytes:
+        '读取原始字节。超过字节上限抛文件过大，不返回截断内容'
+        raise NotImplementedError('文件系统后端没有实现「读取字节」：需要在字节上限内读出原始字节')
 
-    def 列目录(自身,目标):
-        '按名称顺序列举直接子项，只给目标和元数据，不读内容。'
-        raise NotImplementedError('未实现 FileSystem.listDir')
+    def 读取字节范围(自身,目标:文件系统目标,范围:字节窗口,信号:object=None)->bytes:
+        '从偏移起读指定长度字节。范围越过末尾时返回较短的数据'
+        raise NotImplementedError('文件系统后端没有实现「读取字节范围」：需要读出指定的字节窗口')
 
-    def 写文本(自身,目标,内容,期望=None,沙箱政策=None):
-        '原子写入 UTF-8。期望用于过期守卫；沙箱政策仅沙箱后端围栏。'
-        raise NotImplementedError('未实现 FileSystem.writeText')
+    def 列目录(自身,目标:文件系统目标)->list:
+        '按名称顺序列举直接子项，只给目标和元数据，不读内容'
+        raise NotImplementedError('文件系统后端没有实现「列目录」：需要按名称顺序列出直接子项')
 
-    def 编辑文本(自身,目标,编辑,期望=None,沙箱政策=None):
-        '原子编辑字面量。有期望时过期抛 FS_STALE_VERSION；仅沙箱后端围栏。'
-        raise NotImplementedError('未实现 FileSystem.editText')
+    def 写文本(自身,目标:文件系统目标,内容:str,期望:仅新建意图|按版本替换意图|None=None,沙箱政策:沙箱政策|None=None)->写结局:
+        '原子创建或替换 UTF-8 文本。期望守写过期；省略期望就是无条件覆盖'
+        raise NotImplementedError('文件系统后端没有实现「写文本」：需要原子地创建或替换整文件文本')
+
+    def 编辑文本(自身,目标:文件系统目标,编辑:编辑请求,期望:编辑守卫|None=None,沙箱政策:沙箱政策|None=None)->编辑结局:
+        '''原子编辑字面量文本。
+
+        给了期望时先校验过期，所以内容已变报版本过期；省略期望就直接改当前内容。
+        沙箱政策只对沙箱后端生效，裸后端忽略'''
+        raise NotImplementedError('文件系统后端没有实现「编辑文本」：需要原子地做字面量替换')
 
 default=文件系统

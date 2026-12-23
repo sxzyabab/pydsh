@@ -1,9 +1,10 @@
+from __future__ import annotations
 __all__=('启动错误',)#仅中文公开名
 
 class 启动错误(Exception):
     '应用启动粘合层失败；可附带未激活条目元数据'
 
-    def __init__(自身,消息,条目表=None):
+    def __init__(自身,消息:str,条目表:list|None=None):
         '记下消息与可选条目；失败 outcome 挂为 cause'
         条目表=条目表 if 条目表 is not None else []
         失败值=[]

@@ -1,4 +1,6 @@
 '受限进程 spawn：stdio 用匿名管道，STARTUPINFOW 带 STARTF_USESTDHANDLES，在受限令牌下 CreateProcessAsUserW，然后排空管道并等待退出'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass
 import re,time,ctypes
 from .ffi import (
@@ -17,6 +19,8 @@ from .ffi import (
 )
 from .异常 import 访问控制错误
 from . import win32_abi as abi
+if 仅类型检查:
+    from .ffi import Win32绑定表
 
 空白或引号=re.compile(r'[\s"]',re.ASCII)#CommandLineToArgvW 的 ASCII 空白与引号
 
@@ -48,7 +52,7 @@ class 进程启动:
     参数:list
     工作目录:str
 
-def 引用参数(参数):
+def 引用参数(参数:str)->str:
     '按 CommandLineToArgvW 解析规则引用一个参数'
     if 参数=='':
         return '""'#空串必须成对引号
@@ -71,11 +75,11 @@ def 引用参数(参数):
             下标+=1
     return 引用串+'"'
 
-def 构建命令行(程序,参数列表):
+def 构建命令行(程序:str,参数列表:list)->str:
     '从程序加 argv 建成 CreateProcess 解析的那一条命令行'
     return ' '.join(引用参数(参数项) for 参数项 in [程序,*参数列表])
 
-def 创建管道(接口):
+def 创建管道(接口:Win32绑定表)->管道端:
     '创建一对匿名管道端'
     读槽=分配指针槽()
     写槽=分配指针槽()
@@ -87,12 +91,12 @@ def 创建管道(接口):
         抛上次错误(接口,'CreatePipe','空管道句柄')
     return 管道端(读,写)
 
-def 设可继承(接口,句柄,标签):
+def 设可继承(接口:Win32绑定表,句柄:object,标签:str):
     '打开句柄继承位'
     if 接口.setHandleInformation(句柄,abi.句柄可继承,abi.句柄可继承)==0:
         抛上次错误(接口,'SetHandleInformation',标签)
 
-def 隔离生成(接口,令牌,选项):
+def 隔离生成(接口:Win32绑定表,令牌:object,选项:进程启动)->管道子进程:
     '在受限令牌下用管道 stdio 创建进程'
     #三路管道里，只让子进程要继承的那一端可继承
     标准入=创建管道(接口)
@@ -129,7 +133,7 @@ def 隔离生成(接口,令牌,选项):
     接口.closeHandle(线程句柄)
     return 管道子进程(信息.dwProcessId,进程句柄,标准出.读端,标准误.读端)
 
-def 排空管道(接口,句柄):
+def 排空管道(接口:Win32绑定表,句柄:object)->bytes:
     '经非阻塞 PeekNamedPipe 轮询把一个管道读端排空成 bytes'
     块列表=[]
     while True:
@@ -154,7 +158,7 @@ def 排空管道(接口,句柄):
     接口.closeHandle(句柄)
     return b''.join(块列表)
 
-def 等待退出(接口,进程):
+def 等待退出(接口:Win32绑定表,进程:object)->int:
     '等待进程退出并返回其退出码'
     等待结果=接口.waitForSingleObject(进程,abi.无限等待)
     if 等待结果==0xFFFFFFFF:
@@ -165,7 +169,7 @@ def 等待退出(接口,进程):
     接口.closeHandle(进程)
     return 解码无符号32(退出码槽)
 
-def 创建关闭即杀作业(接口):
+def 创建关闭即杀作业(接口:Win32绑定表)->object:
     '创建关闭即杀作业对象'
     作业=接口.createJobObjectW(None,None)
     if 是否空指针(作业):
@@ -179,7 +183,7 @@ def 创建关闭即杀作业(接口):
         抛Win32(接口,'SetInformationJobObject',win32码)
     return 作业
 
-def 隔离继承生成(接口,令牌,选项):
+def 隔离继承生成(接口:Win32绑定表,令牌:object,选项:进程启动)->继承子进程:
     '在受限令牌下创建进程，其 stdio 直通到调用方管道'
     #挂起创建前暂时打开标准句柄的继承位
     作业=创建关闭即杀作业(接口)
@@ -189,10 +193,10 @@ def 隔离继承生成(接口,令牌,选项):
     if 是否空指针(标准入) or 是否空指针(标准出) or 是否空指针(标准误):
         接口.closeHandle(作业)
         抛上次错误(接口,'GetStdHandle','空的标准句柄')
-    def 使可继承(句柄,标签):
+    def 使可继承(句柄:object,标签:str):
         if 接口.setHandleInformation(句柄,abi.句柄可继承,abi.句柄可继承)==0:
             抛上次错误(接口,'SetHandleInformation',标签+'（启用继承）')
-    def 恢复继承(句柄):
+    def 恢复继承(句柄:object):
         接口.setHandleInformation(句柄,abi.句柄可继承,0)#清继承位，失败故意不检查
     使可继承(标准入,'stdin')
     使可继承(标准出,'stdout')

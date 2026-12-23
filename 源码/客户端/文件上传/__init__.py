@@ -1,4 +1,7 @@
 '宿主文件上传服务：流式接入，以及会话持有的暂存回执'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import weakref
 from ...依赖.cordis import 服务
 from ...附件.附件 import 附件错误
@@ -9,12 +12,16 @@ from . import (
     异常,
     运行时,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话
+    from ...附件.附件 import 文件附件引用
 
 __all__=['文件上传服务','http路由','协议','异常','运行时']
 
 class 提示文件绑定守卫:
     '一条提示的凭证绑定。提交之后拆除不再恢复先前拥有者'
-    def __init__(自身,回滚):
+    def __init__(自身,回滚:可调用):
         '未提交就拆除时，用它恢复先前拥有者'
         自身._回滚=回滚
         自身._已结算=False
@@ -30,11 +37,11 @@ class 提示文件绑定守卫:
         自身._已结算=True
         自身._回滚()
 
-    def __enter__(自身):
+    def __enter__(自身)->提示文件绑定守卫:
         '进入 with，对应 using'
         return 自身
 
-    def __exit__(自身,类型,值,回溯):
+    def __exit__(自身,类型:object,值:object,回溯:object)->bool:
         '离开时拆除。异常继续向外抛'
         自身.拆除()
         return False
@@ -42,23 +49,23 @@ class 提示文件绑定守卫:
 class 文件上传服务(服务):
     '按接收智能体的会话持有上传存储和暂存回执'
     依赖=['agents','attachments','commands','webServer']
-    def __init__(自身,上下文,配置=None):
+    def __init__(自身,上下文:上下文,配置:object=None):
         '登记 fileUploads，并挂上命令解析、流式路由和会话观察'
         super().__init__(上下文,'fileUploads')
         自身._暂存=weakref.WeakKeyDictionary()#会话消失后表一起消失
         自身._智能体解析器=None
-        def 登记路由():
+        def 登记路由()->可调用:
             '原始字节路由挂在网页服务上，随纤程拆除'
             return http路由.登记上传路由(上下文,自身)
         上下文.副作用(登记路由,'file-upload: streaming route')
-        def 解析凭证(智能体,凭证标识):
+        def 解析凭证(智能体:object,凭证标识:str)->文件附件引用|None:
             '命令提交时解析暂存凭证'
             return 自身.解析(智能体,凭证标识)
-        def 登记命令解析器():
+        def 登记命令解析器()->可调用:
             '挂到命令服务，返回拆除器'
             return 上下文.commands.登记文件回执解析器(解析凭证)
         上下文.副作用(登记命令解析器,'file-upload: command file receipt resolver')
-        def 观察事件(派发对象,会话,事件):
+        def 观察事件(派发对象:object,会话:会话,事件:dict):
             '用户消息带字符串 rpcId 时退休对应凭证'
             if 事件['type']!='user/message':
                 return
@@ -67,13 +74,13 @@ class 文件上传服务(服务):
                 return
             if isinstance(源['rpcId'],str):
                 自身._退休(会话,源['rpcId'])
-        def 会话拆除(派发对象,会话):
+        def 会话拆除(派发对象:object,会话:会话):
             '会话拆除时丢掉它的暂存表'
             自身._暂存.pop(会话,None)
         上下文.监听('session/event',观察事件)
         上下文.监听('session/disposed',会话拆除)
 
-    def 登记智能体解析器(自身,解析器):
+    def 登记智能体解析器(自身,解析器:可调用)->可调用:
         '登记冷会话用的普通智能体解析器。返回只卸这一次的拆除器'
         if 自身._智能体解析器 is not None:
             raise RuntimeError('文件上传：智能体解析器已经登记')
@@ -84,17 +91,17 @@ class 文件上传服务(服务):
                 自身._智能体解析器=None
         return 拆除
 
-    def 上传(自身,智能体,请求,信号=None):
+    def 上传(自身,智能体:object,请求:dict,信号:object=None)->dict:
         '持久化一次编码上传，并暂存在目标智能体下。信号不中断存盘'
         参数={'data':请求['data']}
         if 'name' in 请求 and 请求['name'] is not None:
             参数['name']=请求['name']
-        def 存盘():
+        def 存盘()->文件附件引用:
             '准入这一份编码文件'
             return 自身.ctx.attachments.准入编码文件(参数)
         return 自身._提交(智能体,存盘)
 
-    def 流式上传(自身,请求):
+    def 流式上传(自身,请求:dict)->dict:
         '为一个会话持久化原始分片，不把上传拼成一整段'
         会话标识=请求['sessionId']
         存活=自身.ctx.agents.获取(会话标识)
@@ -108,12 +115,12 @@ class 文件上传服务(服务):
         参数={'data':请求['data']}#不把取消信号交给存储
         if 'name' in 请求 and 请求['name'] is not None:
             参数['name']=请求['name']
-        def 存盘():
+        def 存盘()->文件附件引用:
             '把原始分片交给附件存储'
             return 自身.ctx.attachments.保存文件流(参数)
         return 自身._提交(智能体,存盘)
 
-    def 解析(自身,智能体,凭证标识):
+    def 解析(自身,智能体:object,凭证标识:str)->文件附件引用|None:
         '在接收智能体的会话里解析一条暂存凭证。未知或别的会话返回 None'
         表=自身._暂存.get(智能体.session)
         if 表 is None:
@@ -123,7 +130,7 @@ class 文件上传服务(服务):
             return None
         return 项['file']
 
-    def 绑定提示(自身,智能体,凭证标识列表,请求标识):
+    def 绑定提示(自身,智能体:object,凭证标识列表:list,请求标识:str)->提示文件绑定守卫:
         '一条提示进入收件箱时绑定凭证。未提交就拆除时恢复先前拥有者'
         表=自身._暂存.get(智能体.session)
         已绑=[]
@@ -146,11 +153,11 @@ class 文件上传服务(服务):
                     上传项['requestId']=先前
         return 提示文件绑定守卫(回滚)
 
-    def 退休提示(自身,智能体,请求标识):
+    def 退休提示(自身,智能体:object,请求标识:str):
         '退休被一条已移除队列接受的全部凭证'
         自身._退休(智能体.session,请求标识)
 
-    def _提交(自身,智能体,存盘):
+    def _提交(自身,智能体:object,存盘:可调用)->dict:
         '存盘成功后铸造凭证。子会话拒绝。存盘期间会话拆掉则拒绝'
         头=智能体.session.header
         if ('origin' in 头 and 头['origin']=='subagent'):
@@ -171,7 +178,7 @@ class 文件上传服务(服务):
         表[凭证标识]={'file':文件}#先不绑定提示
         return {'receiptId':凭证标识,'file':文件}
 
-    def _退休(自身,会话,请求标识):
+    def _退休(自身,会话:会话,请求标识:str):
         '删掉绑在这个提示上的凭证。表空了就卸下会话'
         表=自身._暂存.get(会话)
         if 表 is None:

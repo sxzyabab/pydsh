@@ -2,10 +2,11 @@
 
 码不在这里。工具结果里的 WebError 码由网页工具从这些类型映射。
 消息由抛出方写完整'''
+from __future__ import annotations
 
 class 网络错误(Exception):
     '网页失败的基类。调用方用它把网页失败与别处失败分开'
-    def __init__(自身,消息,原因=None):
+    def __init__(自身,消息:str,原因:object=None):
         '原因是传输或解析抛来的原始失败，有就挂上'
         super().__init__(消息)
         if isinstance(原因,BaseException):
@@ -69,7 +70,7 @@ class 提供方重复(网络错误):
 )
 
 
-def 取失败码(错误):
+def 取失败码(错误:object)->str:
     '''把网页失败映射成工具结果里的稳定码。
 
     未登记的类型当场 KeyError，新增失败种类必须同时决定它的线上身份'''

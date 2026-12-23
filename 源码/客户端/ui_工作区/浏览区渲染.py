@@ -1,10 +1,15 @@
 '浏览区渲染：头部控件、挑选流与整块界面描述'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import div,span
 from ..ui_基础界面组件 import 输入框
 from ..ui_基础界面组件 import 图标按钮
 from .浏览区基础 import 视图选项菜单,搜索上限码元
 from .选择器 import 工作区挑选流
 from .样式_浏览区 import 样式模块
+if 仅类型检查:
+    from pywebbridge.元素 import 元素
+    from .浏览区读规格 import 浏览快照
 
 __all__=[]
 
@@ -12,7 +17,7 @@ __all__=[]
 class 浏览区渲染:
     '头部控件、挑选流与整块界面描述。所有控件都声明成子组件'
 
-    def 头部声明(自身,快照):
+    def 头部声明(自身,快照:浏览快照):
         '搜索钮、输入框、清除钮、视图选项、添加钮与挑选流'
         # 搜索钮和输入，展开时再加清除
         额外={'aria-expanded':'true' if 自身.搜索展开 else 'false'}
@@ -47,7 +52,7 @@ class 浏览区渲染:
         if 自身.宽:
             yield from 自身.挑选声明(快照)
 
-    def 动作声明(自身,快照):
+    def 动作声明(自身,快照:浏览快照):
         '视图选项与添加钮'
         yield ('视图选项',视图选项菜单,{'存储':自身.属性['存储']})
         加属性={
@@ -59,17 +64,17 @@ class 浏览区渲染:
             加属性['extra']={'aria-keyshortcuts':str(快照.添加快捷['aria'])}
         yield ('添加钮',图标按钮,加属性)
 
-    def 挑选声明(自身,快照):
+    def 挑选声明(自身,快照:浏览快照):
         '添加工作区的目录流。只在目录流洞有人填时声明'
         if 快照.可添加 is not True:
             return
         属性=自身.属性
 
-        def 画侧栏流(流主):
+        def 画侧栏流(流主:object)->object:
             '侧栏目录流'
             return 属性['renderSlot']('sidebar.workspaces.directoryFlow',流主)
 
-        def 选了工作区(工作区号):
+        def 选了工作区(工作区号:object):
             '添加后开一个会话，保留已有草稿'
             属性['closeAddWorkspace']()
             属性['startSession'](工作区号,{'clearPreviousDraft':False})
@@ -87,7 +92,7 @@ class 浏览区渲染:
             'onClose':属性['closeAddWorkspace'],
         })
 
-    def 计算整块(自身,快照):
+    def 计算整块(自身,快照:浏览快照)->元素:
         '标题、搜索、动作与列表。整块就是这一棵'
         # 宽屏才放标题和搜索槽
         头子=[]

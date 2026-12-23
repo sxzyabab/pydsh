@@ -1,10 +1,9 @@
 '校验跨宿主路由的工作区改动记录，并寻址其摘要、对比与原生打开'
+from __future__ import annotations
 import re
 from dataclasses import dataclass as 数据类
 from urllib.parse import quote,unquote,urlencode
-from ...基础设施.通用工具 import (
-    是否整值数,是否非负安全整数,是否正安全整数,最大安全整数,
-)
+from ...基础设施.通用工具 import 是否整值数
 
 __all__=[
     '已改文件路径','改动对比路径','改动打开路径',
@@ -94,19 +93,12 @@ class 审阅坐标:
     回合号:int
 
 
-def 是否记录(值):
+def 是否记录(值:object)->bool:
     '普通对象，排除数组和空'
     return type(值) is dict
 
 
-def 是安全整数(值):
-    '双精度可无损表示的整数，含负数，排除布尔'
-    if 是否整值数(值) is not True:
-        return False
-    return abs(int(值))<=最大安全整数
-
-
-def 是否已改文件(值):
+def 是否已改文件(值:object)->bool:
     '''路径、展示名与行数齐全。
     binary 与 oversized 出现时必须是真，否则这一行不合法。'''
     if 是否记录(值) is not True:
@@ -119,9 +111,9 @@ def 是否已改文件(值):
         return False
     if 'added' not in 值 or 'deleted' not in 值:
         return False
-    if 是安全整数(值['added']) is not True:
+    if 是否整值数(值['added']) is not True:
         return False
-    if 是安全整数(值['deleted']) is not True:
+    if 是否整值数(值['deleted']) is not True:
         return False
     if 值.get('binary') is not True and 'binary' in 值:
         return False
@@ -130,7 +122,7 @@ def 是否已改文件(值):
     return True
 
 
-def 是否改动摘要(值):
+def 是否改动摘要(值:object)->bool:
     '回合、完整文件表和行数合计'
     if 是否记录(值) is not True:
         return False
@@ -138,13 +130,13 @@ def 是否改动摘要(值):
         return False
     if 'files' not in 值 or type(值['files']) is not list:
         return False
-    if 是否正安全整数(值['turn']) is not True:
+    if 是否整值数(值['turn']) is not True or 值['turn']<=0:
         return False
-    if 是否非负安全整数(值['total']) is not True:
+    if 是否整值数(值['total']) is not True or 值['total']<0:
         return False
-    if 'added' not in 值 or 是否非负安全整数(值['added']) is not True:
+    if 'added' not in 值 or 是否整值数(值['added']) is not True or 值['added']<0:
         return False
-    if 'deleted' not in 值 or 是否非负安全整数(值['deleted']) is not True:
+    if 'deleted' not in 值 or 是否整值数(值['deleted']) is not True or 值['deleted']<0:
         return False
     for 文件 in 值['files']:
         if 是否已改文件(文件) is not True:
@@ -152,7 +144,7 @@ def 是否改动摘要(值):
     return True
 
 
-def 是否改动对比(值):
+def 是否改动对比(值:object)->bool:
     '文本对比、二进制或过大'
     if 是否记录(值) is not True:
         return False
@@ -180,7 +172,7 @@ def 是否改动对比(值):
         for 字段 in ('oldStart','oldLines','newStart','newLines'):
             if 字段 not in 块:
                 return False
-            if 是否非负安全整数(块[字段]) is not True:
+            if 是否整值数(块[字段]) is not True or 块[字段]<0:
                 return False
         if 'lines' not in 块 or type(块['lines']) is not list:
             return False
@@ -192,16 +184,16 @@ def 是否改动对比(值):
     return True
 
 
-def 是否改动事件(值):
+def 是否改动事件(值:object)->bool:
     'workspace/changes 事件至少带回合号'
     if 是否记录(值) is not True:
         return False
     if 'turn' not in 值:
         return False
-    return 是否正安全整数(值['turn'])
+    return 是否整值数(值['turn']) is True and 值['turn']>0
 
 
-def 读已改文件(值):
+def 读已改文件(值:object)->已改文件条目|None:
     '''校验并归一摘要里的一行，不合法时返回 None。
     binary 与 oversized 缺席时都是假。'''
     if 是否已改文件(值) is not True:
@@ -216,7 +208,7 @@ def 读已改文件(值):
     )
 
 
-def 读改动摘要(值):
+def 读改动摘要(值:object)->改动摘要规格|None:
     '''校验并归一一条改动摘要，不合法时返回 None。
     文件表逐行读成条目，任何一行不合法整份都算不合法。'''
     if 是否改动摘要(值) is not True:
@@ -234,7 +226,7 @@ def 读改动摘要(值):
     )
 
 
-def 读改动对比(值):
+def 读改动对比(值:object)->改动对比规格|None:
     '''校验并归一一份对比，不合法时返回 None。
     二进制与过大没有块表，前有与后有按原始记录给，
     文本对比逐块读成 对比块 与 对比行。'''
@@ -263,35 +255,35 @@ def 读改动对比(值):
     )
 
 
-def 改动摘要网址(会话标识,序号):
+def 改动摘要网址(会话标识:object,序号:object)->str:
     '一条宣告的摘要地址'
     return 已改文件路由+'?'+urlencode({
         'sessionId':str(会话标识),'seq':str(序号),
     })
 
 
-def 改动对比网址(会话标识,序号,下标):
+def 改动对比网址(会话标识:object,序号:object,下标:object)->str:
     '所列文件的对比地址'
     return 改动对比路由+'?'+urlencode({
         'sessionId':str(会话标识),'seq':str(序号),'index':str(下标),
     })
 
 
-def 已改文件网址(会话标识,序号,下标):
+def 已改文件网址(会话标识:object,序号:object,下标:object)->str:
     '已改文件的原生打开地址'
     return 改动打开路由+'?'+urlencode({
         'sessionId':str(会话标识),'seq':str(序号),'index':str(下标),
     })
 
 
-def 改动审阅地址(坐标):
+def 改动审阅地址(坐标:审阅坐标)->str:
     '右侧边栏里这一轮审阅的资源地址'
     会话段=quote(坐标.会话标识,safe="-_.!~*'()")
     return (改动审阅地址前缀+会话段+'/'
         +str(坐标.序号)+'/'+str(坐标.回合号))
 
 
-def 解析改动审阅地址(地址):
+def 解析改动审阅地址(地址:object)->审阅坐标|None:
     '''从审阅地址读回坐标，别的地址返回 None。
     会话段里的百分号后面必须跟两个十六进制字符。'''
     if type(地址) is not str or not 地址.startswith(改动审阅地址前缀):

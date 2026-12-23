@@ -1,9 +1,11 @@
 '文本标签的画面：路径、等待、不可预览、顶栏和正文。全部交描述，不建节点'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,div,p,span
 from pywebbridge.元素.SVG import svg
 from ....工具.工作区路径 import 路径展示拆分
-from ...ui_基础界面组件 import 文件类型字形,分类文件类型
-from ...ui_基础界面组件 import 图标刷新14
+from ...ui_基础界面组件 import 文件类型字形,文件类型分类
+from ...ui_基础界面组件 import 具名图标
 from ...ui_基础界面组件 import 路径显示
 from ...ui_基础界面组件 import path
 from ..面板.失败行 import 失败行,空失败办法,失败码
@@ -23,29 +25,31 @@ __all__=[]
 )
 
 
-def 字形(路径列):
+class 路径字形(svg):
     '换行按钮用的填色字形'
-    子=[]
-    for 路径 in 路径列:
-        子.append(path({'d':路径,'fill':'currentColor'}))
-    return svg({
-        'width':'16',
-        'height':'16',
-        'viewBox':'0 0 16 16',
-        'fill':'none',
-        'aria-hidden':'true',
-    },*子)
+    def __init__(自身,路径列:tuple|list):
+        子=[]
+        for 路径 in 路径列:
+            子.append(path({'d':路径,'fill':'currentColor'}))
+        super().__init__({
+            'width':'16',
+            'height':'16',
+            'viewBox':'0 0 16 16',
+            'fill':'none',
+            'aria-hidden':'true',
+        },*子)
 
 
-def 画路径(路径):
+class 路径标签(路径显示):
     '目录淡、文件名亮。悬停可见整段'
-    return 路径显示(路径,额外属性={
-        'style':'margin-right:12px',
-        'data-textpreview-path':'',
-    })
+    def __init__(自身,路径:str):
+        super().__init__(路径,额外属性={
+            'style':'margin-right:12px',
+            'data-textpreview-path':'',
+        })
 
 
-def 等待描述(元, 指示坑):
+def 等待描述(元:dict,指示坑:object)->object:
     '还没有桶，或还没选出实现'
     子=[]
     if 元.get('status')=='none':
@@ -62,12 +66,12 @@ def 等待描述(元, 指示坑):
     },*子)
 
 
-def 不可预览描述(展示路径,文件主,头槽,空槽):
+def 不可预览描述(展示路径:str,文件主:dict|None,头槽:list,空槽:list)->object:
     '已知二进制、没有实现。只留路径、说明，以及交给宿主的动作'
-    头子=[画路径(展示路径)]
+    头子=[路径标签(展示路径)]
     头子.extend(头槽)
     名=路径展示拆分(展示路径)['name']
-    图=文件类型字形(类别=分类文件类型(名),尺寸=36,附加类='emptyIcon',样式模块=样式模块)
+    图=文件类型字形(类别=文件类型分类.分类文件类型(名),尺寸=36,附加类='emptyIcon',样式模块=样式模块)
     空子=[图,p({
         'data-dsh-css':样式模块,
         'class':'emptyLine',
@@ -92,7 +96,7 @@ def 不可预览描述(展示路径,文件主,头槽,空槽):
     },*空子)))
 
 
-def 失败尾(失败,有内容,展示路径,文件主,重试,槽节点):
+def 失败尾(失败:object,有内容:bool,展示路径:str,文件主:dict|None,重试:可调用,槽节点:list)->object:
     '失败时的尾块。有内容就一行重试，没有就整块空态'
     #已经有正文时，只在下面加一行重试
     if 有内容:
@@ -111,7 +115,7 @@ def 失败尾(失败,有内容,展示路径,文件主,重试,槽节点):
 
     #还没有正文：空态，能打开就交给宿主，能重试就放按钮
     名=路径展示拆分(展示路径)['name']
-    图=文件类型字形(类别=分类文件类型(名),尺寸=36,附加类='emptyIcon',样式模块=样式模块)
+    图=文件类型字形(类别=文件类型分类.分类文件类型(名),尺寸=36,附加类='emptyIcon',样式模块=样式模块)
     空子=[图,p({
         'data-dsh-css':样式模块,
         'class':'emptyLine',
@@ -126,7 +130,7 @@ def 失败尾(失败,有内容,展示路径,文件主,重试,槽节点):
             'type':'button',
             'data-textpreview-retry':'',
             '被点击时':重试,
-        },图标刷新14({}),'重试'))
+        },具名图标.刷新14({}),'重试'))
     return div({
         'data-dsh-css':样式模块,
         'class':'empty',
@@ -134,7 +138,7 @@ def 失败尾(失败,有内容,展示路径,文件主,重试,槽节点):
     },*空子)
 
 
-def 重载提示行(文字,标记,点下):
+def 重载提示行(文字:str,标记:str,点下:可调用)->object:
     '顶栏上的一条更新提示与它的重载钮。标记区分元数据失败与版本更新'
     属性={
         'data-dsh-css':样式模块,

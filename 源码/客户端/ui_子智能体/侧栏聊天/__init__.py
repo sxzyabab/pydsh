@@ -1,3 +1,4 @@
+from __future__ import annotations
 from urllib.parse import unquote as 百分解码,urlparse as 解析网址,parse_qs as 解析查询
 from pywebbridge.元素 import div,span
 from ...ui_基础界面组件 import 组件
@@ -26,7 +27,7 @@ __all__=[
 子智能体聊天地址前缀='dsh-resource://subagentchat/session/'
 
 
-def 解析子智能体聊天地址(值):
+def 解析子智能体聊天地址(值:object)->dict|None:
     '解析侧栏聊天资源地址。坏地址返回 None'
     #只认 subagentchat 下的 session 段
     try:
@@ -67,7 +68,7 @@ def 解析子智能体聊天地址(值):
     }
 
 
-def 固定聊天对话视图(属性):
+def 固定聊天对话视图(属性:dict)->object:
     '嵌入会话只渲染 chat 视图'
     return 属性['renderSlot']('conversation.session',{'view':'chat'})
 
@@ -78,7 +79,7 @@ class 对话槽面板(组件):
     必需份额=('会话','对话','会话面')
     __监听事件__=(会话变了,对话变了,会话列表变了)
 
-    def 读阶段(自身):
+    def 读阶段(自身)->str:
         '按活跃、空白和父会话是否已定，选出 settling、hero 或 active'
         #有目标、已有内容或正在跑，壳就不是空白
         属性=自身.属性
@@ -122,7 +123,7 @@ class 对话槽面板(组件):
             return 'hero'
         return 'active'
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '把工厂节点整批换进固定外壳。会话体自己听消息'
         属性=自身.属性
         阶段=自身.读阶段()
@@ -142,7 +143,7 @@ class 侧栏聊天标签(组件):
     必需份额=('页签','资源','renderSlot','SessionProvider')
     __监听事件__=(页签变了,快捷键变了,资源变了)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '资源有值时把对话槽节点交给会话提供者，在子会话绑定下渲染'
         属性=自身.属性
         信息=属性['页签'].读()

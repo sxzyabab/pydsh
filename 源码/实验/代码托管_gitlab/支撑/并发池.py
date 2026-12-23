@@ -1,9 +1,11 @@
 '有界并发：同一时刻最多跑固定数量的独立读取'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import threading
 
 __all__=['并发执行']
 
-def 并发执行(项目表,上限,任务):
+def 并发执行(项目表:list,上限:int,任务:可调用):
     """对每个项目跑任务，最多上限个同时进行。
     全部结束后若有失败则抛出第一个失败"""
     if 上限<1:
@@ -13,7 +15,7 @@ def 并发执行(项目表,上限,任务):
     首错=None
     线程表=[]
 
-    def 跑一项(项目):
+    def 跑一项(项目:object):
         '持信号量跑一项，记下第一个失败'
         nonlocal 首错
         with 信号量:

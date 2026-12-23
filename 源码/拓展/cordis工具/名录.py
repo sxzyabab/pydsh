@@ -1,3 +1,4 @@
+from __future__ import annotations
 import re
 from ...基础设施.通用工具 import 紧凑json编码
 from .异常 import 巡检错误
@@ -9,7 +10,7 @@ __all__=[
 
 标识形态=re.compile(r'^[A-Za-z_][A-Za-z0-9_]*\Z',re.ASCII)
 
-def 方法(签名,说明,参数表=None,返回=None,抛出=None):
+def 方法(签名:str,说明:str,参数表:list|None=None,返回:str|None=None,抛出:list|None=None)->dict:
     '组装一条公开方法契约'
     项={'signature':签名,'description':说明,'parameters':[] if 参数表 is None else 参数表}
     if 返回 is not None:
@@ -18,7 +19,7 @@ def 方法(签名,说明,参数表=None,返回=None,抛出=None):
         项['throws']=抛出
     return 项
 
-def 参(名,说明):
+def 参(名:str,说明:str)->dict:
     '一条具名参数'
     return {'name':名,'description':说明}
 
@@ -666,7 +667,7 @@ def 参(名,说明):
             方法('enter(session:Session)->callable','把已准备会话进入存储。',[参('session','已 prepare 的会话。')],'脱离拆除器。'),
             方法('announce(session:Session)','为已进入会话恰好发出一次 session/created。',[参('session','已进入会话。')]),
             方法('flush(session:Session)->bool','派发等待的 session/flush 耐久检查点。',[参('session','会话。')],'是否至少一名耐久监听器参与。'),
-            方法('get(id:SessionId)->Session|None','查找现场会话。',[参('id','会话 id。')],'会话或 None。'),
+            方法('获取(id:SessionId)->Session|None','查找现场会话。',[参('id','会话 id。')],'会话或 None。'),
             方法('list()->list','全部现场会话，按创建顺序。',[],'新列表。'),
             方法('fork(source:SessionForkSource,boundary:SessionSeq=None,childSessionId:SessionId=None)->Session','从现场源的精确前缀创建现场子会话。',[参('source','源。'),参('boundary','边界。'),参('childSessionId','子 id。')],'子会话。'),
         ],
@@ -928,10 +929,10 @@ def 参(名,说明):
         'summary':'浏览器 HTTP 载体服务。',
         'description':'浏览器 HTTP 载体服务。激活立即监听。',
         'methods':[
-            方法('register(route:WebRoute)->callable','登记具名路由。',[参('route','种类、路径与处理器。')],'拆除器。'),
-            方法('registerUpgrade(route:WebUpgradeRoute)->callable','登记精确路径 HTTP 升级路由。',[参('route','路径与处理器。')],'拆除器。'),
-            方法('registerFallback(handler:callable)->callable','占据回退座位。',[参('handler','未匹配请求的处理器。')],'拆除器。'),
-            方法('collectIndexInjections()->list','收集结构化注入表。',[],'行。'),
+            方法('登记路由(route:WebRoute)->callable','登记具名路由。',[参('route','种类、路径与处理器。')],'拆除器。'),
+            方法('登记升级(route:WebUpgradeRoute)->callable','登记精确路径 HTTP 升级路由。',[参('route','路径与处理器。')],'拆除器。'),
+            方法('登记回退(handler:callable)->callable','占据回退座位。',[参('handler','未匹配请求的处理器。')],'拆除器。'),
+            方法('收集索引注入()->list','收集结构化注入表。',[],'行。'),
             方法('登记页面(路径:str,处理函数:callable)','把一条 pywebbridge 页面路由挂上。页面路由与桥同寿命，没有拆除器。',[参('路径','页面路径。'),参('处理函数','页面处理函数。')]),
             方法('开始接受()','全部路由登记完之后再开线程接请求。重复调用是空操作。',[]),
         ],
@@ -983,7 +984,7 @@ def 参(名,说明):
     },
 ]
 
-def 事件(名,模式,签名,摘要,说明,参数表=None):
+def 事件(名:str,模式:str,签名:str,摘要:str,说明:str,参数表:list|None=None)->dict:
     '组装一条事件契约'
     return {'name':名,'mode':模式,'signature':签名,'summary':摘要,'description':说明,'parameters':[] if 参数表 is None else 参数表}
 
@@ -1066,7 +1067,7 @@ def 事件(名,模式,签名,摘要,说明,参数表=None):
     事件('workspace/session-stop','parallel','\'workspace/session-stop\'(request:SessionActivityRequest)','因调用方以 stopActivity 归档而停止会话的运行中工作。','归档集在派发时已耐久。',[参('request','正在归档的会话。')]),
 ]
 
-def 类型(名,声明):
+def 类型(名:str,声明:str)->dict:
     '组装一条被签名引用的类型声明'
     return {'name':名,'declaration':声明}
 
@@ -1303,7 +1304,7 @@ def 类型(名,声明):
 for 条目 in 类型目录:
     类型名形态[条目['name']]=re.compile(r'\b'+re.escape(条目['name'])+r'\b')
 
-def 引用类型闭包(种子):
+def 引用类型闭包(种子:list)->list:
     '从签名种子收集被引用类型及其传递闭包'
     收录的名字=set()
     前沿=list(种子)
@@ -1325,13 +1326,13 @@ def 引用类型闭包(种子):
         前沿=下一
     return [条目 for 条目 in 类型目录 if 条目['name'] in 收录的名字]
 
-def 上下文属性(键):
+def 上下文属性(键:str)->str:
     '硬依赖访问表达式'
     if 标识形态.search(键) is not None:
         return '上下文.'+键
     return '上下文['+紧凑json编码(键)+']'
 
-def 查询服务目录(键=None,服务表=None):
+def 查询服务目录(键:str|None=None,服务表:list|None=None)->dict:
     '把服务目录投影为压缩目录或一份精确编码契约'
     if 服务表 is None:
         服务表=服务目录
@@ -1370,7 +1371,7 @@ def 查询服务目录(键=None,服务表=None):
         'referencedTypes':引用类型闭包([方法项['signature'] for 方法项 in 服务['methods']]),
     }
 
-def 查询事件目录(名=None,事件表=None):
+def 查询事件目录(名:str|None=None,事件表:list|None=None)->dict:
     '把事件目录投影为压缩目录或一份精确监听契约'
     if 事件表 is None:
         事件表=事件目录

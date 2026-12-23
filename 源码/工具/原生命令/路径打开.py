@@ -1,3 +1,5 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import os,platform,re
 from pathlib import Path,PureWindowsPath
 from . import 运行原生命令
@@ -9,11 +11,11 @@ __all__=[
 
 浏览器文档={'.html','.htm','.xhtml','.svg'}
 
-def 有值(环境值):
+def 有值(环境值:object)->bool:
     '某环境标记是否设为非空值'
     return 环境值 is not None and 环境值!=''
 
-def 是否视窗子系统(内部=None):
+def 是否视窗子系统(内部:dict|None=None)->bool:
     '用进程与内核标记区分 WSL 与桌面 Linux'
     if 内部 is None:
         内部={}
@@ -23,7 +25,7 @@ def 是否视窗子系统(内部=None):
     发行=内部['osRelease'] if 'osRelease' in 内部 else platform.release()
     return 'microsoft' in 发行.lower()
 
-def 苹果https包(属性列表文本):
+def 苹果https包(属性列表文本:str)->str|None:
     '为 https 注册的 macOS 包'
     去掉版本声明=re.sub(r'LSHandlerPreferredVersions\s*=\s*\{[^}]*\};','',属性列表文本)
     块匹配=re.search(r'\{[^{}]*LSHandlerURLScheme\s*=\s*"?https"?;[^{}]*\}',去掉版本声明)
@@ -32,7 +34,7 @@ def 苹果https包(属性列表文本):
     包匹配=re.search(r'LSHandlerRoleAll\s*=\s*"?([\w.-]+)"?;',块匹配.group(0))
     return None if 包匹配 is None else 包匹配.group(1)
 
-def 用浏览器打开(路径,信号,系统,运行,环境):
+def 用浏览器打开(路径:str,信号:object,系统:str,运行:可调用,环境:object)->bool:
     """用默认浏览器打开一份浏览器可渲染文档。
     成功为真"""
     if 系统=='darwin':
@@ -53,17 +55,17 @@ def 用浏览器打开(路径,信号,系统,运行,环境):
         return True
     return False
 
-def 资源管理器目标(视窗路径):
+def 资源管理器目标(视窗路径:str)->str:
     '编码 Explorer 能原样接收的目标'
     文件网址=PureWindowsPath(视窗路径).as_uri()
-    def 解码非ascii(匹配):
+    def 解码非ascii(匹配:object)->str:
         '把一段非 ASCII 百分号转义还原为字面字符'
         from urllib.parse import unquote as 解码百分号
         return 解码百分号(匹配.group(0))
     文件网址=re.sub(r'(?:%[89A-Fa-f][0-9A-Fa-f])+',解码非ascii,文件网址)
     return 文件网址.replace(',','%2C').replace('=','%3D')
 
-def 运行资源管理器(参数列表,信号,运行):
+def 运行资源管理器(参数列表:list,信号:object,运行:可调用):
     '把目标交给 Explorer；退出码 1 视为委托交接'
     try:
         运行('explorer.exe',参数列表,信号)
@@ -71,11 +73,11 @@ def 运行资源管理器(参数列表,信号,运行):
         if 错误.退出码!=1:
             raise 错误
 
-def 打开视窗路径(路径,信号,运行):
+def 打开视窗路径(路径:str,信号:object,运行:可调用):
     '经 Explorer 打开一条 Windows 可解析路径'
     运行资源管理器([资源管理器目标(路径)],信号,运行)
 
-def 打开视窗子系统路径(路径,信号,运行):
+def 打开视窗子系统路径(路径:str,信号:object,运行:可调用):
     '交给 Windows 桌面前先翻译 WSL 路径'
     路径译文=运行('wslpath',['-w',路径],信号)
     视窗路径=re.sub(r'[\r\n]+$','',路径译文['stdout'])
@@ -83,7 +85,7 @@ def 打开视窗子系统路径(路径,信号,运行):
         raise 原生命令结果非法('wslpath 没有返回 Windows 路径')
     打开视窗路径(视窗路径,信号,运行)
 
-def 按意图打开原生路径(路径,信号,意图,内部=None):
+def 按意图打开原生路径(路径:str,信号:object,意图:str,内部:dict|None=None):
     '为请求的打开意图派发一次无 shell 平台命令'
     if 内部 is None:
         内部={}
@@ -113,7 +115,7 @@ def 按意图打开原生路径(路径,信号,意图,内部=None):
         return
     raise 原生命令不支持('本系统不支持原生路径打开器')
 
-def 可打开原生路径(内部=None):
+def 可打开原生路径(内部:dict|None=None)->bool:
     '本宿主上路径交给原生打开器是否大致能到达桌面'
     if 内部 is None:
         内部={}
@@ -125,7 +127,7 @@ def 可打开原生路径(内部=None):
     环境=内部['env'] if 'env' in 内部 else os.environ
     return 是否视窗子系统(内部) or 有值(环境.get('DISPLAY')) or 有值(环境.get('WAYLAND_DISPLAY'))
 
-def 原生文件管理器(内部=None):
+def 原生文件管理器(内部:dict|None=None)->str|None:
     '识别原生文件管理器动作；不支持平台为 None'
     if 内部 is None:
         内部={}
@@ -136,7 +138,7 @@ def 原生文件管理器(内部=None):
         return 'explorer'
     return 'directory' if 系统=='linux' else None
 
-def 揭示原生路径(路径,信号,内部=None):
+def 揭示原生路径(路径:str,信号:object,内部:dict|None=None):
     '在 Finder 或 Explorer 中揭示文件，或在 Linux 默认文件管理器中打开其父目录'
     if 内部 is None:
         内部={}
@@ -164,14 +166,14 @@ def 揭示原生路径(路径,信号,内部=None):
         return
     raise 原生命令不支持('本系统不支持原生文件管理器')
 
-def 打开原生路径(路径,信号,内部=None):
+def 打开原生路径(路径:str,信号:object,内部:dict|None=None):
     '用操作系统默认应用打开文件系统路径'
     按意图打开原生路径(路径,信号,'default',内部)
 
-def 打开原生关联路径(路径,信号,内部=None):
+def 打开原生关联路径(路径:str,信号:object,内部:dict|None=None):
     '按文件类型关联打开路径，含 HTML 与 SVG'
     按意图打开原生路径(路径,信号,'association',内部)
 
-def 打开原生文本文件(路径,信号,内部=None):
+def 打开原生文本文件(路径:str,信号:object,内部:dict|None=None):
     '打开文本文档以供编辑'
     按意图打开原生路径(路径,信号,'text-editor',内部)

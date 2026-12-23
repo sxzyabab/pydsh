@@ -1,4 +1,6 @@
 '模型操作的参数字段表、操作登记与请求准入'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from .校验基元 import (
     字段,非空字符串,任意字符串,标识检查,非负整数检查,检查真,检查假,检查枚举,检查修饰键,检查点击次数,
     检查查询,检查布尔,检查字符串,任意数检查,对象结果,检查对象,检查联合,请求问题消息,参数错误,问题,收到类型,
@@ -27,7 +29,7 @@ __all__=[
     'elementIndex':字段(非负整数检查,期望='number'),
 }
 
-def 坐标字段(相对):
+def 坐标字段(相对:bool)->dict:
     '绝对像素或千分比坐标'
     坐标检查=相对点检查 if 相对 else 点检查
     规格={
@@ -43,7 +45,7 @@ def 坐标字段(相对):
         规格['relative']=字段(检查假,必填=False,期望='boolean',字面=False)
     return 规格
 
-def 拖拽字段(相对):
+def 拖拽字段(相对:bool)->dict:
     '同一窗口内的拖拽端点'
     坐标检查=相对点检查 if 相对 else 点检查
     规格={
@@ -63,7 +65,7 @@ def 拖拽字段(相对):
         规格['relative']=字段(检查假,必填=False,期望='boolean',字面=False)
     return 规格
 
-def 指针字段(基础):
+def 指针字段(基础:dict)->dict:
     '在一份目标上加上可选按钮、次数和修饰键'
     规格=dict(基础)
     规格['mouseButton']=字段(检查枚举(按钮表),必填=False,期望='string')
@@ -71,7 +73,7 @@ def 指针字段(基础):
     规格['modifiers']=字段(检查修饰键,必填=False,期望='array')
     return 规格
 
-def 滚动字段(相对):
+def 滚动字段(相对:bool)->dict:
     '坐标加上两个轴向的行增量'
     规格=坐标字段(相对)
     规格['deltaLinesX']=字段(滚动检查,期望='number')
@@ -80,24 +82,24 @@ def 滚动字段(相对):
 
 操作表={}
 
-def 登记操作(方法,检查):
+def 登记操作(方法:str,检查:可调用):
     '登记一种模型操作的参数检查'
     操作表[方法]=检查
 
-def 空参数(参数,路径):
+def 空参数(参数:object,路径:list)->tuple:
     '没有参数'
     return 对象结果(参数,路径,{})
 
-def 参数检查(字段表):
+def 参数检查(字段表:dict)->可调用:
     '固定对象参数'
-    def 检查(参数,路径):
+    def 检查(参数:object,路径:list)->tuple:
         '检查这一组字段'
         return 对象结果(参数,路径,字段表)
     return 检查
 
-def 联合检查(分支列表):
+def 联合检查(分支列表:list)->可调用:
     '参数是若干对象支之一'
-    def 检查(参数,路径):
+    def 检查(参数:object,路径:list)->tuple:
         '检查联合'
         return 检查联合(参数,路径,分支列表)
     return 检查
@@ -153,7 +155,7 @@ def 联合检查(分支列表):
 登记操作('drag',联合检查([拖拽字段(False),拖拽字段(True)]))
 登记操作('screenshot',参数检查(窗口字段))
 
-def 尝试请求(输入值):
+def 尝试请求(输入值:object)->tuple:
     '校验模型操作。成功时返回收下的对象，失败时返回问题'
     if not isinstance(输入值,dict):
         return False,None,[问题('invalid_type',[],'输入无效：期望 object，收到 '+收到类型(输入值))]
@@ -178,7 +180,7 @@ def 尝试请求(输入值):
         return False,None,问题列表+子问题
     return False,None,问题列表
 
-def 请求(输入值):
+def 请求(输入值:object)->dict:
     '校验并返回模型操作'
     成功,数据,问题列表=尝试请求(输入值)
     if not 成功:

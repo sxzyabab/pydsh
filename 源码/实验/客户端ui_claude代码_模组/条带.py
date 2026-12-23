@@ -1,7 +1,12 @@
 '提示上方的模组条带：当前绘制，按钮点击发回宿主'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import button,div,span,text
 from ...客户端.ui_基础界面组件 import 组件
 from .样式_条带 import 样式模块,所有样式
+if 仅类型检查:
+    from ..claude代码_模组 import 序列化元素
 
 __all__=['条带','节点描述','条带变了']
 
@@ -9,7 +14,7 @@ __all__=['条带','节点描述','条带变了']
 颜色表={'yellow','red','green','cyan','blue','magenta','gray','grey','white','black'}#终端色名
 
 
-def 读取色名(色名):
+def 读取色名(色名:object)->str|None:
     '终端色名。grey 收成 gray。不是色名则不写'
     if not isinstance(色名,str) or 色名 not in 颜色表:
         return None
@@ -18,21 +23,21 @@ def 读取色名(色名):
     return 色名
 
 
-def 读取旗标(标记):
+def 读取旗标(标记:object)->bool|None:
     '只有真才留下，假和缺席都不写属性'
     if 标记 is True:
         return True
     return None
 
 
-def 换算间距(间距值):
+def 换算间距(间距值:object)->str|None:
     '数字按 4 像素一档。布尔不算数字'
     if isinstance(间距值,bool) or not isinstance(间距值,(int,float)):
         return None
     return f'{间距值*4}px'
 
 
-def 写数据(表):
+def 写数据(表:dict)->dict:
     '有值才留下。真写成 true'
     属性={}
     for 属性名,属性值 in 表.items():
@@ -45,12 +50,12 @@ def 写数据(表):
     return 属性
 
 
-def 生成热键文案(热键):
+def 生成热键文案(热键:str)->str:
     '热键只作提示，写成方括号'
     return f'[{热键}]'
 
 
-def 节点描述(节点值,进行中,按下,热键文案):
+def 节点描述(节点值:str|序列化元素,进行中:str|None,按下:可调用,热键文案:可调用)->object:
     '把序列化树的一层译成描述'
     #这一层是字符串时，直接交文本节点
     if isinstance(节点值,str):
@@ -128,13 +133,13 @@ class 条带(组件):
     必需份额=('条带','press')
     __监听事件__=(条带变了,)#任一会话的画面换了就刷新，读自己这一份快照
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只记这一下进行中的动作与失败句'
         super().__init__(属性)
-        自身.进行中=None
-        自身.提示=None
+        自身.进行中:str|None=None
+        自身.提示:str|None=None
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '读这一帧的画面。没有树就交一个空壳'
         画面=自身.属性['条带'].读快照()
         树=None
@@ -158,9 +163,9 @@ class 条带(组件):
             'data-generation':str(代数),
         },*顶层)
 
-    def 按下(自身,动作号):
+    def 按下(自身,动作号:str)->可调用:
         '点一个动作号的回调。失败写在条带下方'
-        def 点击_动作项(事件=None):
+        def 点击_动作项(事件:object|None=None):
             画面=自身.属性['条带'].读快照()
             代数=None if 画面 is None else 画面['generation']
             自身.进行中=动作号

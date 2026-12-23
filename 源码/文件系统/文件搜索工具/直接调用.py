@@ -1,6 +1,11 @@
 '搜索结果溢出前，确认这次顶层调用仍由本工具拥有'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行,工具定义
 
-def 已接受直调值(上下文,工具,执行,结果,决策):
+def 已接受直调值(上下文:上下文,工具:工具定义,执行:工具执行,结果:dict,决策:dict)->object:
     """下游接受了结果、没有改写 content 或 value、调用没有 parent、工具名仍对得上、结果不是错误，且注册表里这个名字还是本工具时，返回规范值。否则返回 None。
     kind、content、value、parent、name、agent、isError 是工具事后策略的线上字段，只在这里读。
     """

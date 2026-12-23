@@ -1,19 +1,21 @@
 '浮层的共用能力（按锚算 CSS 定位、造锚名、夹高度）与直接建在它上面的悬停提示、图像灯箱'
+from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,img,span
+from pywebbridge import JavaScript对象
+from pywebbridge.元素 import button,div,img,span,元素
 from ..组件 import 组件
 from ..原语控件.状态与动效 import 快捷键组
-from ..icons import 图标关闭描边常规
+from ..icons import 描边图标集
 from ..样式_提示泡 import 样式模块,所有样式 as 提示泡样式表
 from ..样式_图像灯箱 import 样式模块 as 灯箱样式模块,所有样式 as 图像灯箱样式表
 
 __all__=[
-    '摆位规格','新锚名','摆位样式','高度上限',
+    '摆位规格','锚名工具',
     '悬停提示','图像灯箱',
 ]
 
-摆位序=0
+方位表=('right','bottom','top')
 
 
 #坐标全部由 CSS 锚点定位算：锚节点挂 anchor-name，浮层用 position-anchor 与 anchor() 取位。
@@ -32,110 +34,130 @@ class 摆位规格:
     只管横向:bool=False#纵向由样式表叠放的浮层只交横向
     已居中:bool=False#样式表已横向居中，这里不再写 translate
 
+    @staticmethod
+    def 高度上限(设计封顶:int,留白:int=24)->str:
+        '设计封顶与视口留白取小。左闭右开地夹住浮层高度'
+        return f'min({设计封顶}px, calc(100dvh - {留白}px))'
 
-def 新锚名(前缀='浮层'):
-    '给这一层浮层造一个不重复的 CSS 锚名'
-    global 摆位序
-    摆位序=摆位序+1
-    return '--dsh-'+前缀+'-'+str(摆位序)
-
-
-def 高度上限(设计封顶,留白=24):
-    '设计封顶与视口留白取小。左闭右开地夹住浮层高度'
-    return f'min({设计封顶}px, calc(100dvh - {留白}px))'
-
-
-def 摆位样式(规格,锚名):
-    '浮层根要写的整份位置。两轴都给，复用节点时才不会和上一轮并存'
-    样式={'position':'fixed','position-anchor':锚名}
-    #右侧用横向锚，其余用上下锚
-    if 规格.锚点侧=='right':
-        if 规格.对齐=='end':
-            样式['right']='anchor(right)'
-        elif 规格.对齐=='center':
-            样式['left']='anchor(center)'
+    def 定位样式(自身,锚名:str)->dict:
+        '浮层根要写的整份位置。两轴都给，复用节点时才不会和上一轮并存'
+        样式={'position':'fixed','position-anchor':锚名}
+        #右侧用横向锚，其余用上下锚
+        if 自身.锚点侧=='right':
+            if 自身.对齐=='end':
+                样式['right']='anchor(right)'
+            elif 自身.对齐=='center':
+                样式['left']='anchor(center)'
+            else:
+                样式['left']='anchor(right)'
+                样式['margin-left']=str(自身.间隙)+'px'
+            if 自身.翻转:
+                样式['position-try-fallbacks']='flip-inline'
         else:
-            样式['left']='anchor(right)'
-            样式['margin-left']=str(规格.间隙)+'px'
-        if 规格.翻转:
-            样式['position-try-fallbacks']='flip-inline'
-    else:
-        if 规格.对齐=='end':
-            样式['right']='anchor(right)'
-        elif 规格.对齐=='center':
-            样式['left']='anchor(center)'
-        else:
-            样式['left']='anchor(left)'
-        if 规格.锚点侧=='top':
-            样式['bottom']='anchor(top)'
-            样式['margin-bottom']=str(规格.间隙)+'px'
-        else:
-            样式['top']='anchor(bottom)'
-            样式['margin-top']=str(规格.间隙)+'px'
-        if 规格.翻转:
-            样式['position-try-fallbacks']='flip-block'
-    横移='-50%' if 规格.对齐=='center' and 规格.已居中 is False else '0'
-    纵移='-50%' if 规格.锚点侧=='right' and 规格.纵向=='center' else '0'
-    if 横移!='0' or 纵移!='0':
-        样式['translate']=横移+' '+纵移
-    if 规格.最大高度 is not None:
-        样式['max-height']=高度上限(规格.最大高度,规格.边距*2)
-    #没写到的边显式 auto
-    if 规格.只管横向 is False:
-        if 'top' not in 样式:
-            样式['top']='auto'
-        if 'bottom' not in 样式:
-            样式['bottom']='auto'
-    if 'left' not in 样式:
-        样式['left']='auto'
-    if 'right' not in 样式:
-        样式['right']='auto'
-    return 样式
+            if 自身.对齐=='end':
+                样式['right']='anchor(right)'
+            elif 自身.对齐=='center':
+                样式['left']='anchor(center)'
+            else:
+                样式['left']='anchor(left)'
+            if 自身.锚点侧=='top':
+                样式['bottom']='anchor(top)'
+                样式['margin-bottom']=str(自身.间隙)+'px'
+            else:
+                样式['top']='anchor(bottom)'
+                样式['margin-top']=str(自身.间隙)+'px'
+            if 自身.翻转:
+                样式['position-try-fallbacks']='flip-block'
+        横移='-50%' if 自身.对齐=='center' and 自身.已居中 is False else '0'
+        纵移='-50%' if 自身.锚点侧=='right' and 自身.纵向=='center' else '0'
+        if 横移!='0' or 纵移!='0':
+            样式['translate']=横移+' '+纵移
+        if 自身.最大高度 is not None:
+            样式['max-height']=自身.高度上限(自身.最大高度,自身.边距*2)
+        #没写到的边显式 auto
+        if 自身.只管横向 is False:
+            if 'top' not in 样式:
+                样式['top']='auto'
+            if 'bottom' not in 样式:
+                样式['bottom']='auto'
+        if 'left' not in 样式:
+            样式['left']='auto'
+        if 'right' not in 样式:
+            样式['right']='auto'
+        return 样式
 
 
-方位表=('right','bottom','top')
+class 锚名工具:
+    '浮层锚名的生成'
+    摆位序=0
+
+    @classmethod
+    def 新锚名(类,前缀:str='浮层')->str:
+        '给这一层浮层造一个不重复的 CSS 锚名'
+        类.摆位序=类.摆位序+1
+        return '--dsh-'+前缀+'-'+str(类.摆位序)
+
+
+@数据类(frozen=True)
+class 悬停提示规格:
+    '一轮悬停提示的只读形状。标签缺席为空串，方位不在表里按 right'
+    标签:str=''
+    快捷键:tuple=()
+    方位:str='right'
+    对齐:str='center'
+    已打开:bool=False
+    禁用:bool=False
+    锚名:str|None=None
+
+    @classmethod
+    def 从份额(类,份额:dict)->悬停提示规格:
+        '外部份额只在这里读一次。标签是函数时当场求值'
+        标签=份额.get('标签')
+        if callable(标签):
+            标签=标签()
+        文='' if 标签 is None else str(标签)
+        原键=份额.get('快捷键')
+        键=tuple(原键) if 原键 is not None else ()
+        方位=份额.get('方位')
+        if 方位 not in 方位表:
+            方位='right'
+        对齐=份额.get('对齐')
+        if 对齐 is None:
+            对齐='center'
+        return 类(
+            标签=文,快捷键=键,方位=方位,对齐=对齐,
+            已打开=份额.get('打开') is True,禁用=份额.get('禁用') is True,
+            锚名=份额.get('锚名'),
+        )
+
+    def 摆位(自身)->dict|None:
+        '锚名缺席时不写位置，交给样式表'
+        if 自身.锚名 is None:
+            return None
+        return 摆位规格(锚点侧=自身.方位,对齐=自身.对齐).定位样式(自身.锚名)
 
 
 class 悬停提示(组件):
     '锚旁弹出的说明。锚名由调用方给，位置由 CSS 锚点算，气泡跟着父级的描述树一起重建'
     __样式表__=提示泡样式表
 
-    def 摆位(自身,方位,对齐):
-        '这一份位置。锚名缺席时不写位置，交给样式表'
-        锚名=自身.属性.get('锚名')
-        if 锚名 is None:
-            return None
-        return 摆位样式(摆位规格(锚点侧=方位,对齐=对齐),锚名)
-
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '一个气泡。收起时靠 data-shown 让样式表隐藏，不能用 hidden，否则量不到尺寸'
-        属性=自身.属性
-        标签=属性.get('标签')
-        if callable(标签):
-            标签=标签()
-        文='' if 标签 is None else str(标签)
-        键=list(属性['快捷键']) if 属性.get('快捷键') is not None else []
-        方位=属性.get('方位')
-        if 方位 not in 方位表:
-            方位='right'
-        对齐=属性.get('对齐')
-        if 对齐 is None:
-            对齐='center'
+        规格=悬停提示规格.从份额(自身.属性)
         子=[]
-        if 文!='':
-            子.append(span({'class':'label','data-dsh-css':样式模块},文))
-        if len(键)>0:
-            子.append(快捷键组(键,'tooltip'))
+        if 规格.标签!='':
+            子.append(span({'class':'label','data-dsh-css':样式模块},规格.标签))
+        if len(规格.快捷键)>0:
+            子.append(快捷键组(list(规格.快捷键),'tooltip'))
         return span({
             'class':'bubble',
             'data-dsh-css':样式模块,
             'role':'tooltip',
-            'data-side':方位,
-            'data-align':对齐,
-            'data-has-shortcut':'true' if len(键)>0 else None,
-            'data-shown':'true' if 属性.get('打开') is True and 属性.get('禁用') is not True else None,
-        },*子,样式=自身.摆位(方位,对齐))
-
+            'data-side':规格.方位,
+            'data-align':规格.对齐,
+            'data-has-shortcut':'true' if len(规格.快捷键)>0 else None,
+            'data-shown':'true' if 规格.已打开 and not 规格.禁用 else None,
+        },*子,样式=规格.摆位())
 
 
 @数据类(frozen=True)
@@ -148,7 +170,7 @@ class 灯箱规格:
     关闭:可调用|None
 
     @classmethod
-    def 从份额(类,份额):
+    def 从份额(类,份额:dict)->灯箱规格:
         '外部份额只在这里读一次。labels 不是 dict 时抛 TypeError'
         地址=份额.get('src')
         替代=份额.get('alt')
@@ -172,7 +194,7 @@ class 图像灯箱(组件):
     '点缩略图后的原图预览。点遮罩或点关闭钮都会关'
     __样式表__=图像灯箱样式表
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '整页遮罩、原图与关闭钮。整棵每轮重建'
         规格=灯箱规格.从份额(自身.属性)
         #三块装进同一层舞台
@@ -194,7 +216,7 @@ class 图像灯箱(组件):
             'data-dsh-css':灯箱样式模块,
             'aria-label':规格.关闭名,
             '被点击时':自身.点击_关闭按钮,
-        },图标关闭描边常规({'size':16}))
+        },描边图标集.关闭描边({'size':16}))
         return div({
             'class':'backdrop',
             'data-dsh-css':灯箱样式模块,
@@ -205,11 +227,11 @@ class 图像灯箱(组件):
             '键按下时':自身.按键,
         },div({'class':'stage','data-dsh-css':灯箱样式模块},蒙,图,钮))
 
-    def 点击_遮罩(自身,_事件=None):
+    def 点击_遮罩(自身,_事件:JavaScript对象|None=None):
         '点击遮罩关闭'
         自身.关闭()
 
-    def 点击_关闭按钮(自身,_事件=None):
+    def 点击_关闭按钮(自身,_事件:JavaScript对象|None=None):
         '点击关闭钮关闭'
         自身.关闭()
 
@@ -219,7 +241,7 @@ class 图像灯箱(组件):
         if 回调 is not None:
             回调()
 
-    def 按键(自身,事件):
+    def 按键(自身,事件:JavaScript对象):
         'Escape 关闭。焦点落进遮罩时这一记按键才到得了这里'
         if 事件.key!='Escape':
             return

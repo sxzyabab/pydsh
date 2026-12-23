@@ -1,8 +1,11 @@
 '''调试端点是挂在主 web 同一端口上的 WSGI 中间件。页面用标准库拼字符串，树坏了也不依赖桥。'''
+from __future__ import annotations
 import json,os,traceback
+from collections.abc import Callable as 可调用
 from datetime import datetime
 from html import escape as 转义
-from .现场 import 调试快照
+from ...基础设施.通用工具 import 重载运算符
+from .现场 import 调试快照,调试现场
 
 __all__=[
     '调试中间件','造页面','状态对象','状态句','读取进程信息','写应答',
@@ -32,7 +35,7 @@ summary{cursor:pointer;font-size:13px;font-weight:600;padding:4px 0;color:#1f293
 .空{color:#9ca3af;font-size:13px}
 '''
 
-def 读取进程信息():
+def 读取进程信息()->dict:
     '这一页所属进程的姿态。热重启时父进程与子进程各看各的'
     角色='子（应用进程）' if os.environ.get('WERKZEUG_RUN_MAIN')=='true' else '父（监视进程）'
     return {
@@ -41,13 +44,13 @@ def 读取进程信息():
         '读取时刻':datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
     }
 
-def 状态对象(快照):
+def 状态对象(快照:调试快照)->dict:
     '给脚本读的全部事实。键一律中文，与页面上一一对应'
     事实={'进程':读取进程信息()}
     事实.update(快照.组字典())
     return 事实
 
-def 状态句(快照):
+def 状态句(快照:调试快照)->str:
     '纯文本自检。不碰树、不碰桥，主页面画不出来时用它确认服务端这一侧是活的'
     事实=状态对象(快照)
     行=['插件调试界面在运行','']
@@ -59,24 +62,24 @@ def 状态句(快照):
     行.append('日志频道: '+str(len(事实['日志']))+' 个')
     return '\n'.join(行)+'\n'
 
-def _文本(值):
+def _文本(值:object)->str:
     '一律转成文本'
     return '' if 值 is None else str(值)
 
-def _段落(标题,正文,类名=''):
+def _段落(标题:str,正文:object,类名:str='')->str:
     '一块：标题加等宽正文。正文为空时整块不要'
     if 正文 is None:
         return ''
     return ('<div class="区"><h2 class="'+类名+'">'+转义(标题)+'</h2>'
         +'<pre class="日">'+转义(_文本(正文))+'</pre></div>')
 
-def _进程区(事实):
+def _进程区(事实:dict)->str:
     '这一页所属进程的姿态'
     行=''.join('<tr><th>'+转义(名)+'</th><td>'+转义(_文本(值))+'</td></tr>'
         for 名,值 in 事实['进程'].items())
     return '<div class="区"><h2>进程</h2><table class="表">'+行+'</table></div>'
 
-def _日志区(事实):
+def _日志区(事实:dict)->str:
     '各频道日志。框架频道排在最前，其余按首次写入顺序'
     日志=事实['日志']
     if len(日志)==0:
@@ -94,7 +97,7 @@ def _日志区(事实):
         '每个频道只保留最近若干条。建树失败时不读日志：那时候树还不可信。</p>'
         +体+'</div>')
 
-def 造页面(事实):
+def 造页面(事实:dict)->str:
     '整页。纯字符串，只用标准库，不碰桥也不碰树'
     段=[_进程区(事实)]
     失败=_段落('建树失败',事实['失败原因'],'错')
@@ -112,7 +115,7 @@ def 造页面(事实):
         '<code>pluginstatus.json</code>。</p>'
         +''.join(段)+'</main></body></html>')
 
-def 写应答(start_response,正文,内容类型,状态='200 OK'):
+def 写应答(start_response:可调用,正文:str,内容类型:str,状态:str='200 OK')->list:
     '写一条完整的 WSGI 应答。头与正文都按字节给'
     体=正文.encode('utf-8')
     start_response(状态,[('Content-Type',内容类型),
@@ -121,12 +124,13 @@ def 写应答(start_response,正文,内容类型,状态='200 OK'):
 
 class 调试中间件:
     '包在桥外。树塌了只要 HTTP 还在就能回答'
-    def __init__(自身,内层,现场):
+    def __init__(自身,内层:可调用,现场:调试现场):
         '记下内层应用与现场'
         自身.内层=内层
         自身.现场=现场
 
-    def __call__(自身,environ,start_response):
+    @重载运算符('()')
+    def 处理请求(自身,environ:dict,start_response:可调用)->list:
         '路径前缀命中就自己应答，否则交给内层。这一页自己崩了也必须回答，不能挂着连接'
         路径=environ.get('PATH_INFO','')
         if 路径!=路径首页 and not 路径.startswith(路径前缀+'/'):

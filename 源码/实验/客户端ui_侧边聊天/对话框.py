@@ -1,13 +1,17 @@
 '侧边聊天的两个对话框：改名与停止并归档。两者都只读控制器上的当前目标'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import div,input,li,span,text,ul
 from ...客户端.ui_基础界面组件 import 按钮,模态,组件
 from .控制器 import 通知变了
 from .样式_侧边聊天 import 样式模块,所有样式
+if 仅类型检查:
+    from .控制器 import 侧边重命名目标,侧边归档确认
 
 __all__=['侧边改名对话框','侧边归档确认框','活动行']
 
 
-def 活动行(条目):
+def 活动行(条目:object)->str:
     '一条将被停止的工作。种类与明细都由宿主给出'
     种类=条目.get('kind') if isinstance(条目,dict) else None
     明细=条目.get('items') or []
@@ -26,7 +30,7 @@ def 活动行(条目):
     return '其它工作：'+列表
 
 
-def 错误行(错误):
+def 错误行(错误:object)->object:
     '一条红色说明。没有错误时也占位，只是藏起来'
     return div({'class':'dialogError','data-dsh-css':样式模块,'role':'alert',
         'hidden':错误==None},text('' if 错误==None else str(错误)))
@@ -38,7 +42,7 @@ class 侧边改名对话框(组件):
     必需份额=('控制器',)
     __监听事件__=(通知变了,)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '草稿从打开时的标题起'
         super().__init__(属性)
         自身.草稿=''
@@ -46,7 +50,7 @@ class 侧边改名对话框(组件):
         自身.错误=None
         自身.已开=None
 
-    def 同步(自身):
+    def 同步(自身)->侧边重命名目标|None:
         '目标换过一次就重置草稿'
         目标=自身.属性['控制器'].读重命名目标()
         if 目标 is 自身.已开:
@@ -83,23 +87,23 @@ class 侧边改名对话框(组件):
             ],
         })
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '对话框自己挂到页面上，这一层不占布局'
         坑=自身.取坑('对话框')
         if 坑==None:
             return span({'style':'display:contents'})
         return span({'style':'display:contents'},坑)
 
-    def 聚焦(自身,事件):
+    def 聚焦(自身,事件:object):
         '选中全文，直接覆盖'
         事件.target.select()
 
-    def 输入时(自身,事件):
+    def 输入时(自身,事件:object):
         '只改草稿，不重画'
         自身.草稿=事件.target.value
         自身.错误=None
 
-    def 按键(自身,事件):
+    def 按键(自身,事件:object):
         '回车提交；组合输入中的回车交给输入法'
         if 事件.key!='Enter' or 事件.isComposing:
             return
@@ -138,14 +142,14 @@ class 侧边归档确认框(组件):
     必需份额=('控制器',)
     __监听事件__=(通知变了,)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '进行中与错误留在实例上'
         super().__init__(属性)
         自身.正在=False
         自身.错误=None
         自身.已开=None
 
-    def 同步(自身):
+    def 同步(自身)->侧边归档确认|None:
         '目标换了就清掉进行中的状态'
         目标=自身.属性['控制器'].读归档确认()
         if 目标 is 自身.已开:
@@ -184,7 +188,7 @@ class 侧边归档确认框(组件):
             ],
         })
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '确认框自己挂到页面上，这一层不占布局'
         坑=自身.取坑('确认框')
         if 坑==None:

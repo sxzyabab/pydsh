@@ -1,8 +1,9 @@
 '把读者请求分到所有者自己的 Connection 和网关。资源记在查看者生命周期上'
+from __future__ import annotations
 import json
 import os
 import sys
-import time
+from .....基础设施.通用工具 import 当前毫秒
 from dataclasses import dataclass as 数据类
 from urllib.parse import unquote,urlsplit,urlunsplit
 from ...查看者通道 import 构造只读拒绝回答,获取查看者请求目标
@@ -40,7 +41,7 @@ class 查看者分派:
 
 顶层文件=('manifest.webmanifest','favicon.svg','favicon-dark.svg')
 
-def 请求的操作标识(信封):
+def 请求的操作标识(信封:object)->str|None:
     '显式 operationId 优先，否则用 rpcId。不读边界'
     请求=获取查看者请求目标(信封)
     显式=None if 请求 is None else 请求.get('operationId')
@@ -53,7 +54,7 @@ def 请求的操作标识(信封):
         return 'rpc:'+关联
     return None
 
-def 请求的关联标识(信封):
+def 请求的关联标识(信封:object)->str|None:
     if not 是记录(信封):
         return None
     关联=信封.get('rpcId')
@@ -61,8 +62,8 @@ def 请求的关联标识(信封):
         return 关联
     return None
 
-def 请求的边界(正文):
-    '安全非负整数。别的写法当成没写'
+def 请求的边界(正文:object)->int|None:
+    '非负整数。别的写法当成没写'
     请求=获取查看者请求目标(正文)
     if 请求 is None:
         return None
@@ -71,14 +72,14 @@ def 请求的边界(正文):
         return None
     return 边界值
 
-def 请求的会话标识(信封):
+def 请求的会话标识(信封:object)->str|None:
     请求=获取查看者请求目标(信封)
     会话=None if 请求 is None else 请求.get('sessionId')
     if isinstance(会话,str) and 会话!='':
         return 会话
     return None
 
-def 请求的地址会话(信封):
+def 请求的地址会话(信封:object)->str|None:
     请求=获取查看者请求目标(信封)
     地址=None if 请求 is None else 请求.get('address')
     if not 是记录(地址) or 地址.get('kind')!='session':
@@ -88,7 +89,7 @@ def 请求的地址会话(信封):
         return 会话
     return None
 
-def 规范化路径(路径):
+def 规范化路径(路径:str)->tuple:
     '去掉 ./ 和查询之外的花样。解析不了就原样转发'
     try:
         分段=urlsplit('http://liveshare.invalid'+路径 if 路径.startswith('/') else 'http://liveshare.invalid/'+路径)
@@ -100,8 +101,8 @@ def 规范化路径(路径):
     端点=分段.path[len('/api/'):] if 分段.path.startswith('/api/') else ''
     return 目标,端点
 
-def 是源图(路径):
-    def 命中(文本):
+def 是源图(路径:str)->bool:
+    def 命中(文本:str)->bool:
         return '.map?' in 文本 or '.map&' in 文本 or 文本.endswith('.map')
     if 命中(路径):
         return True
@@ -110,7 +111,7 @@ def 是源图(路径):
     except Exception:
         return False
 
-def 是页面资源(路径):
+def 是页面资源(路径:str)->bool:
     if 是源图(路径):
         return False
     if 路径=='' or 路径=='index.html' or 路径.startswith('assets/') or 路径.startswith('plugins/'):
@@ -118,7 +119,7 @@ def 是页面资源(路径):
     文件名=路径.split('?',1)[0]
     return 文件名 in 顶层文件
 
-def 去掉清单链接(回答):
+def 去掉清单链接(回答:dict)->dict:
     体=回答.get('body')
     if 回答['status']!=200 or not 是记录(体) or not isinstance(体.get('base64'),str):
         return 回答
@@ -133,10 +134,10 @@ def 去掉清单链接(回答):
         return 回答
     return {'status':200,'body':{'contentType':体.get('contentType'),'base64':base64.b64encode(新文本.encode('utf-8')).decode('ascii')}}
 
-def 调试开着():
+def 调试开着()->bool:
     return os.environ.get('LIVESHARE_DEBUG_READS')=='1'
 
-def 留痕(依赖,消息):
+def 留痕(依赖:object,消息:str):
     '查看者管线里的诊断。宿主上下文在依赖里，没有就只能写标准错误'
     上下文=依赖.get('ctx') if isinstance(依赖,dict) else None
     if 上下文 is not None:
@@ -144,19 +145,19 @@ def 留痕(依赖,消息):
         return
     sys.stderr.write(消息+'\n')
 
-def 创建查看者派发(输入):
+def 创建查看者派发(输入:dict)->查看者分派:
     '分类并回答。分叉调用晚绑定，避开和分叉编排的循环'
     依赖=输入['deps']
     分叉=输入['fork']
     寿命=输入['lifecycle']
 
-    def 会话于(分享标识):
+    def 会话于(分享标识:str)->str|None:
         读取会话=依赖.get('sharedSessionId')
         if 读取会话 is None:
             return None
         return 读取会话(分享标识)
 
-    def 分派调用(路径,正文,分享标识,行动者):
+    def 分派调用(路径:str,正文:object,分享标识:str,行动者:dict)->dict:
         #没有连接或对等就 503
         连接=依赖.get('connection')
         处理=None if 连接 is None else getattr(连接,'createSharedFetchHandler',None)
@@ -173,7 +174,7 @@ def 创建查看者派发(输入):
         请求.method='POST'
         请求.url='http://liveshare.internal'+路径
         请求._正文=原始
-        def json方法(自身=None):
+        def json方法(自身:object=None)->object:
             return json.loads(原始.decode('utf-8'))
         请求.json=json方法
         请求.headers=type('头',(),{'get':lambda 自身,头名,默认=None: 'application/json' if str(头名).lower()=='content-type' else 默认})()
@@ -200,7 +201,7 @@ def 创建查看者派发(输入):
             载荷=正文块 if 正文块 is not None else {'error':'invalid-owner-response'}
         return {'status':状态,'body':载荷}
 
-    def 源写(分享标识,动作,路径,正文,行动者,信号):
+    def 源写(分享标识:str,动作:str,路径:str,正文:object,行动者:dict,信号:object)->dict:
         #没有源会话就是分享不存在
         源=会话于(分享标识)
         if 源 is None:
@@ -250,7 +251,7 @@ def 创建查看者派发(输入):
             return {'status':403,'body':{'error':'source-write-unavailable','message':'这个请求进行时，共享会话不再处于限制中'}}
         return 再看 or 回答
 
-    def 孩子写(分享标识,端点,路径,正文,行动者,信号):
+    def 孩子写(分享标识:str,端点:str,路径:str,正文:object,行动者:dict,信号:object)->dict:
         #分享拒绝，或没有目标会话就直接调用
         拒绝=寿命.分享拒绝(分享标识,行动者)
         if 拒绝 is not None:
@@ -288,7 +289,7 @@ def 创建查看者派发(输入):
             return 拒绝
         return 分派调用(路径,正文,分享标识,行动者)
 
-    def 回答调用(分享标识,路径,正文,行动者,信号):
+    def 回答调用(分享标识:str,路径:str,正文:object,行动者:dict,信号:object)->dict:
         目标,端点=规范化路径(路径)
         if 端点=='session/fork':
             return 分叉().回答分叉(分享标识,目标,正文,行动者)
@@ -316,7 +317,7 @@ def 创建查看者派发(输入):
             return 回答
         return 分叉().带谱系回答(回答,谱系)
 
-    def 打开流(分享标识,标识,端点,载荷,行动者):
+    def 打开流(分享标识:str,标识:object,端点:str,载荷:object,行动者:dict)->dict:
         #分享没了或网关不能开流
         if 会话于(分享标识) is None:
             return {'status':404,'body':{'error':'share-not-found'}}
@@ -353,16 +354,16 @@ def 创建查看者派发(输入):
         帧=流结果 if isinstance(流结果,list) else list(流结果) if hasattr(流结果,'__iter__') and not isinstance(流结果,(str,bytes,dict)) else [流结果]
         if 端点 in ('session/follow','session/control'):
             请求会话=请求的地址会话(载荷) if 端点=='session/follow' else None
-            def 取谱系(目标):
+            def 取谱系(目标:str)->object:
                 '这一帧里某个会话的谱系'
                 return 分叉().谱系于(分享标识,目标,行动者)
             帧=分叉().带谱系帧(帧,端点,请求会话,取谱系)
-        寿命.登记流(查看者流(分享标识,标识,行动者,端点,帧,0,time.time()*1000))
+        寿命.登记流(查看者流(分享标识,标识,行动者,端点,帧,0,当前毫秒()))
         if 调试开着():
             留痕(依赖,'[liveshare] 查看者流已打开 share='+分享标识+' streamId='+str(标识)+' endpoint='+端点)
         return {'status':200,'body':{'opened':True}}
 
-    def 下一帧(分享标识,标识,行动者):
+    def 下一帧(分享标识:str,标识:object,行动者:dict)->dict:
         流=寿命.流于(分享标识,标识)
         if 流 is None or 依赖.get('gateway') is None:
             if 调试开着():
@@ -373,7 +374,7 @@ def 创建查看者派发(输入):
         拒绝=寿命.分享拒绝(分享标识,行动者)
         if 拒绝 is not None:
             return 拒绝
-        object.__setattr__(流,'上次轮询时刻',time.time()*1000)#冻结记录按身份认这一条流
+        object.__setattr__(流,'上次轮询时刻',当前毫秒())#冻结记录按身份认这一条流
         帧列=流.帧表
         下标=流.下标
         if 下标>=len(帧列):
@@ -386,7 +387,7 @@ def 创建查看者派发(输入):
             return 事后 or {'status':404,'body':{'error':'stream-not-found'}}
         return {'status':200,'body':{'values':批}}
 
-    def 回答(分享标识,请求,行动者,信号=None):
+    def 回答(分享标识:str,请求:dict,行动者:dict,信号:object=None)->dict:
         #资源类请求先准备源会话
         寿命.刷新准入(分享标识,信号)
         操作=请求['op']

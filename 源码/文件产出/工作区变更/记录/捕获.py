@@ -1,4 +1,5 @@
 '文件工具编辑前后的整文件捕获：首次变更前与轮次结束时各存一份，按字节 SHA-1 内容寻址'
+from __future__ import annotations
 import os,stat
 from dataclasses import dataclass
 from ....基础设施.通用工具 import 摘要十六进制
@@ -14,13 +15,13 @@ class 捕获记录:
     文件:str=None
     二进制:bool=False
 
-def 是否不存在错误(错误):
+def 是否不存在错误(错误:Exception)->bool:
     '文件系统错误是否表示路径不存在'
     if isinstance(错误,FileNotFoundError):
         return True
     return isinstance(错误,OSError) and 错误.errno==2
 
-def 捕获文件(绝对路径,目录,最大字节):
+def 捕获文件(绝对路径:str,目录:str,最大字节:int)->捕获记录|None:
     '把路径当前内容存进内容寻址目录；最多读 maxBytes+1；非缺失且非普通文件返回 None'
     #打不开时，只有路径不存在才记成缺失
     try:
@@ -60,17 +61,17 @@ def 捕获文件(绝对路径,目录,最大字节):
     二进制=0 in 字节[0:二进制探测字节]
     return 捕获记录('file',文件,二进制)
 
-def 相同捕获(左侧,右侧):
+def 相同捕获(左侧:捕获记录,右侧:捕获记录)->bool:
     '两侧是否已知内容相同；超限侧永不匹配'
     if 左侧.种类=='absent' or 右侧.种类=='absent':
         return 左侧.种类==右侧.种类
     return 左侧.种类=='file' and 右侧.种类=='file' and 左侧.文件==右侧.文件
 
-def 文本路径(路径值):
+def 文本路径(路径值:object)->str|None:
     '非空白字符串，否则 None'
     return 路径值 if isinstance(路径值,str) and 路径值.strip()!='' else None
 
-def 变更路径(名称,参数):
+def 变更路径(名称:str,参数:object)->str|None:
     'write/edit/变更型 str_replace_editor 将改的模型侧路径；其余返回 None'
     if not isinstance(参数,dict):
         return None

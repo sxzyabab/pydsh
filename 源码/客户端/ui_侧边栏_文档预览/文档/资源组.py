@@ -1,13 +1,16 @@
 '一个预览标签依赖的文件资源。成员元数据变了就通知正文'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+
 class 资源组:
     '转发成员元数据变化'
-    def __init__(自身,资源,已变):
+    def __init__(自身,资源:object,已变:可调用):
         '资源是共享文件源。已变把所属预览标成过期'
         自身.资源=资源
         自身.已变=已变
         自身.成员={}
 
-    def 添加(自身,地址):
+    def 添加(自身,地址:str):
         '订阅一次。初次元数据当作后来变化的基线'
         if 地址 in 自身.成员:
             return
@@ -35,7 +38,7 @@ class 资源组:
         自身.成员[地址]=源.订(观察)
         观察()
 
-    def 设置(自身,地址列表):
+    def 设置(自身,地址列表:list):
         '放开当前文档里没有的依赖'
         保留=set(地址列表)
         for 地址 in 保留:

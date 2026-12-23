@@ -1,8 +1,9 @@
 '收起时，对话标题角上的打开按钮'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,span
-from ...ui_基础界面组件 import 图标左栏16
-from ...ui_基础界面组件 import 悬停提示,新锚名
+from ...ui_基础界面组件 import 具名图标
+from ...ui_基础界面组件 import 悬停提示,锚名工具
 from ...ui_基础界面组件 import 组件
 from ...ui_通用设置 import 快捷键变了
 from ..状态.存储 import 页签变了
@@ -21,7 +22,7 @@ class 展开规格:
     无障碍:str|None=None
 
 
-def 读展开规格(属性):
+def 读展开规格(属性:object)->展开规格:
     '外部协议只在这里读一次。sidebar.right.toggle 的键会接到提示后面。'
     if type(属性) is not dict:
         raise TypeError('展开按钮份额必须是 dict')
@@ -54,14 +55,14 @@ class 展开按钮(组件):
     必需份额=('会话标识','存储','快捷键')
     __监听事件__=(页签变了,快捷键变了)#存储或快捷键变了就重算
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只记份额、这一轮的规格与锚名'
         super().__init__(属性)
         自身.规格=读展开规格(自身.属性)
-        自身.锚名=新锚名('右栏展开')#按钮和气泡共用
+        自身.锚名=锚名工具.新锚名('右栏展开')#按钮和气泡共用
         自身.悬停中=False#停在按钮上才显示说明
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '收起时才挂说明气泡'
         规格=读展开规格(自身.属性)
         if 规格.展开:
@@ -73,24 +74,24 @@ class 展开按钮(组件):
             '打开':自身.悬停中,
         }),)
 
-    def 进入(自身,事件=None):
+    def 进入(自身,事件:object=None):
         '指针停到按钮上'
         if 自身.悬停中:
             return
         自身.悬停中=True
         自身.刷新()
 
-    def 离开(自身,事件=None):
+    def 离开(自身,事件:object=None):
         '指针离开按钮'
         if 自身.悬停中 is not True:
             return
         自身.悬停中=False
         自身.刷新()
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '按钮与它的说明。外层只为把说明摆在按钮旁边，不占布局'
         规格=读展开规格(自身.属性)
-        图=图标左栏16({'class':'icon'})
+        图=具名图标.左栏16({'class':'icon'})
         图.属性['data-dsh-css']=样式模块
         钮=button({
             'type':'button',
@@ -107,7 +108,7 @@ class 展开按钮(组件):
         },图,样式={'anchor-name':自身.锚名})
         return span({'style':'display:contents'},钮,自身.取坑('提示'))
 
-    def 展开(自身,_事件=None):
+    def 展开(自身,_事件:object=None):
         '展开这一会话'
         规格=读展开规格(自身.属性)
         存储=规格.存储

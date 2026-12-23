@@ -1,14 +1,16 @@
 '会话列表用的变更请求状态。第一条流开始，最后一条流结束'
+from __future__ import annotations
 import hashlib
 import queue
 import threading
-from ....存储.存储域 import 定义域
+from collections.abc import Callable as 可调用
+from ....存储.存储域 import 域声明,域表
 from ....内核.智能体循环 import 中止错误
 __all__=['变更请求状态域','计算存储键','变更请求状态']
 
 class 状态模式:
     '列表状态的字段。不合格就抛'
-    def parse(自身,状态值):
+    def parse(自身,状态值:object)->dict:
         '校验并返回原对象'
         if not isinstance(状态值,dict):
             raise ValueError('state')
@@ -32,21 +34,21 @@ class 状态模式:
         return 状态值
 
 
-变更请求状态域=定义域({
-    'name':'forge_panel_change_requests',
-    'version':1,
-    'layout':'per-record',
-    'invalidRecords':'backup-and-skip',
-    'tables':{'states':{'valueSchema':状态模式()}},
-})
+变更请求状态域=域声明(
+    名称='forge_panel_change_requests',
+    版本=1,
+    表声明项=(('states',域表(状态模式())),),
+    布局='per-record',
+    坏记录策略='backup-and-skip',
+)
 
 
-def 计算存储键(网址):
+def 计算存储键(网址:str)->str:
     '网址的 SHA-256，当作存储键'
     return hashlib.sha256(网址.encode('utf-8')).hexdigest()
 
 
-def 提取列表状态(快照,网址):
+def 提取列表状态(快照:dict,网址:str)->dict:
     '从完整快照里取出列表要的字段'
     return {
         'url':网址,
@@ -60,7 +62,7 @@ def 提取列表状态(快照,网址):
     }
 
 
-def 判断状态相同(左侧,右侧):
+def 判断状态相同(左侧:dict|None,右侧:dict)->bool:
     '列表字段都一样就不必再写、再推'
     if 左侧 is None:
         return False
@@ -69,7 +71,7 @@ def 判断状态相同(左侧,右侧):
 
 class 读者:
     '一条流还没被取走的变更，按网址合并'
-    def __init__(自身,允许,信号):
+    def __init__(自身,允许:可调用,信号:object):
         '记下准入和结束信号'
         自身.允许=允许
         自身.信号=信号
@@ -78,7 +80,7 @@ class 读者:
         自身.结束了=False
         自身.互斥锁=threading.Lock()
 
-    def 推入(自身,状态):
+    def 推入(自身,状态:dict):
         '记下这一网址的最新状态，并叫醒读取方'
         with 自身.互斥锁:
             if 自身.结束了:
@@ -93,7 +95,7 @@ class 读者:
             自身.待定.clear()
             自身.队列.put(None)
 
-    def 获取帧(自身):
+    def 获取帧(自身)->dict|None:
         '取出一批变更。结束时 None'
         while not 自身.结束了:
             try:
@@ -113,7 +115,7 @@ class 读者:
 
 class 一轮:
     '一次运行：已存状态、谁绑定了什么，以及轮询'
-    def __init__(自身,来源,读者表,存储):
+    def __init__(自身,来源:dict,读者表:set,存储:dict):
         '先装上已存状态，再订阅绑定变化'
         自身.来源=来源
         自身.读者表=读者表
@@ -131,14 +133,14 @@ class 一轮:
             自身.状态表[状态['url']]=状态
         自身.停止绑定=来源['onBindings'](自身._绑定到来)
 
-    def _绑定到来(自身,标识,网址表):
+    def _绑定到来(自身,标识:str,网址表:list):
         '启动期间先攒着，列表读完后再盖上去'
         if 自身.正在启动:
             自身.启动绑定[标识]=网址表
         else:
             自身._绑定(标识,网址表)
 
-    def 开始(自身,信号):
+    def 开始(自身,信号:object):
         '列出会话。列举期间来的绑定盖过初始快照'
         列出=自身.来源['sessions'](信号)
         更新=自身.启动绑定
@@ -158,7 +160,7 @@ class 一轮:
             del 自身.状态表[网址]
             自身._写入(lambda 删除键=计算存储键(网址):自身.存储['table'].pop(删除键,None))
 
-    def 列出可见状态(自身,允许):
+    def 列出可见状态(自身,允许:可调用)->list:
         '这个读取方能看见的、已经知道的状态'
         结果=[]
         for 网址,标识表 in 自身.会话于.items():
@@ -182,7 +184,7 @@ class 一轮:
             完成门.wait()
         自身.存储['close']()
 
-    def _绑定(自身,标识,网址表):
+    def _绑定(自身,标识:str,网址表:list):
         '一个会话的可见绑定变了。没人绑了就停轮询'
         下一=set(网址表)
         先前=自身.网址于.get(标识,set())
@@ -213,7 +215,7 @@ class 一轮:
                         读者.推入(状态)
             自身._轮询(网址,标识表)
 
-    def _轮询(自身,网址,标识表):
+    def _轮询(自身,网址:str,标识表:set):
         '订阅一个已绑定的变更请求。标识表在轮询之后仍然活着'
         if 网址 in 自身.轮询:
             return
@@ -221,7 +223,7 @@ class 一轮:
         if 引用 is None:
             return
 
-        def 监听(更新):
+        def 监听(更新:object):
             '失败留着上一次成功的状态'
             if isinstance(更新,dict) and 'failure' in 更新:
                 return
@@ -229,7 +231,7 @@ class 一轮:
 
         自身.轮询[网址]=自身.来源['watch'](引用,监听)
 
-    def _落定(自身,网址,标识表,状态):
+    def _落定(自身,网址:str,标识表:set,状态:dict):
         '写入内存和存储，并推给看得到这个会话的读取方'
         if 自身.已停 or 判断状态相同(自身.状态表.get(网址),状态):
             return
@@ -242,7 +244,7 @@ class 一轮:
             if any(读者.允许(标识) for 标识 in 标识表):
                 读者.推入(状态)
 
-    def _写入(自身,操作):
+    def _写入(自身,操作:可调用):
         '耐久写入失败只报告，状态仍留在内存里'
         完成门=threading.Event()
         with 自身.互斥锁:
@@ -264,7 +266,7 @@ class 一轮:
 
 class 变更请求状态:
     '所有流共用一次运行。最后一条流结束时停轮询并关存储'
-    def __init__(自身,来源):
+    def __init__(自身,来源:dict):
         '记下列举、订阅和存储从哪来'
         自身.来源=来源
         自身.读者=set()
@@ -274,7 +276,7 @@ class 变更请求状态:
         自身.停止中=threading.Event()
         自身.停止中.set()
 
-    def 流出状态(自身,允许,信号):
+    def 流出状态(自身,允许:可调用,信号:object):
         '先给出已知状态，再给出变化。枢纽拆除时结束'
         if 自身.已拆除:
             return
@@ -306,7 +308,7 @@ class 变更请求状态:
             读者.结束()
         自身._停止运行()
 
-    def _确保运行(自身):
+    def _确保运行(自身)->一轮|None:
         '第一条流打开存储并列出会话。后来的流等同一次启动'
         with 自身.互斥锁:
             if 自身.运行 is not None:
@@ -320,7 +322,7 @@ class 变更请求状态:
             raise 盒子['错误']
         return 盒子['运行']
 
-    def _启动(自身,盒子):
+    def _启动(自身,盒子:dict):
         '等上一轮关完存储，再打开并列出'
         自身.停止中.wait()
         存储=None

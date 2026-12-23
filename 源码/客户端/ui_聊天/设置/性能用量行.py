@@ -1,3 +1,4 @@
+from __future__ import annotations
 from pywebbridge.元素 import span
 from ...ui_基础界面组件 import 组件
 from .偏好行 import 偏好行
@@ -13,7 +14,7 @@ class 性能用量行(组件):
     必需份额=('性能用量',)
     __监听事件__=(性能用量变了,)#详细程度变化时换这一行
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '那一行偏好'
         属性=自身.属性
         模式=属性['性能用量'].读快照()
@@ -30,10 +31,10 @@ class 性能用量行(组件):
             'onSelect':自身.选中,
         }),)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '不占布局，只放那一行'
         return span({'style':'display:contents'},自身.取坑('行'))
 
-    def 选中(自身,详细程度):
+    def 选中(自身,详细程度:object):
         '改详细程度'
         自身.属性['setPerformanceUsage'](详细程度)

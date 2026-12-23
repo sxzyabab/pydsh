@@ -1,4 +1,5 @@
 '用户气泡上方的分享来源。只选 source 带合法 share-viewer 的用户行'
+from __future__ import annotations
 from pywebbridge.元素 import span,text
 from ....客户端.ui_基础界面组件 import 组件
 from ..样式_用户来源 import 样式模块,所有样式
@@ -6,7 +7,7 @@ from ..样式_用户来源 import 样式模块,所有样式
 __all__=['分享查看者作者','共享会话来源']
 
 
-def 分享查看者作者(来源):
+def 分享查看者作者(来源:object)->str|None:
     '不是 share-viewer 就没有作者'
     if not isinstance(来源,dict):
         return None
@@ -19,7 +20,7 @@ def 分享查看者作者(来源):
     return 行动者['subjectId']
 
 
-def 来源文(属性):
+def 来源文(属性:dict)->str:
     '用词典里的 inputOrigin.sharedSession'
     主体=属性.get('subjectId') or 属性.get('value') or ''
     译函数=属性.get('t')
@@ -32,6 +33,6 @@ class 共享会话来源(组件):
     '主体过长就省略，不撑宽气泡'
     __样式表__=所有样式
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '按当前份额写来源文字'
         return span({'class':'origin','data-dsh-css':样式模块},text(来源文(自身.属性)))

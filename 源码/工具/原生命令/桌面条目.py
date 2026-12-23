@@ -1,7 +1,8 @@
 '共享的 XDG 桌面条目字段与图标查找'
+from __future__ import annotations
 import os
 
-def 桌面条目字段(文本):
+def 桌面条目字段(文本:str)->dict:
     '读取主桌面条目节，不解释可执行命令'
     主节=False
     字段={}
@@ -17,7 +18,7 @@ def 桌面条目字段(文本):
             字段[修剪[:分隔].strip()]=修剪[分隔+1:].strip()
     return 字段
 
-def 桌面数据目录(家目录,环境):
+def 桌面数据目录(家目录:str,环境:object)->list:
     '按桌面优先级解析 XDG 应用与图标根'
     数据家=环境.get('XDG_DATA_HOME')
     if 数据家 is None or 数据家=='':
@@ -27,7 +28,7 @@ def 桌面数据目录(家目录,环境):
         系统目录='/usr/local/share:/usr/share'
     return [数据家]+[数据目录段 for 数据目录段 in 系统目录.split(':') if 数据目录段]
 
-def 读取图标(路径):
+def 读取图标(路径:str)->dict|None:
     '读取已安装的 PNG 或 SVG 图标；缺席路径与目录没有像素'
     if 路径.endswith('.png'):
         内容类型='image/png'
@@ -43,7 +44,7 @@ def 读取图标(路径):
     except OSError:
         return None
 
-def 桌面应用程序图标(名称,目录列表):
+def 桌面应用程序图标(名称:str,目录列表:list)->dict|None:
     '解析绝对图标路径或已安装的 hicolor/pixmaps 图标名'
     if os.path.isabs(名称):
         return 读取图标(名称)

@@ -1,4 +1,5 @@
 '通用设置那一列，子槽 settings.general.item 自己管理条目'
+from __future__ import annotations
 from pywebbridge.元素 import div
 from ..ui_基础界面组件 import 组件
 from .样式_通用分区 import 样式模块,所有样式
@@ -13,7 +14,7 @@ class 常规条目分区(组件):
     __样式表__=所有样式
     必需份额=('renderSlot',)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '一列。子槽出口是页面节点，直接放进这棵树；没有条目时是空列'
         槽=自身.属性['renderSlot'](子槽名,{})
         属性={'class':'section','data-dsh-css':样式模块}

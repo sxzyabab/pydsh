@@ -1,6 +1,7 @@
 '选取和定位用的高亮框。框在对话外面，不改对话节点'
+from __future__ import annotations
 
-def 可见聊天矩形(元素):
+def 可见聊天矩形(元素:object)->dict|None:
     '和滚动口、输入席以上的对话区域求交。完全在外面就没有矩形'
     矩形=元素.getBoundingClientRect()
     窗口=元素.ownerDocument.defaultView#元素所属的页面，句柄自带连接
@@ -27,7 +28,7 @@ def 可见聊天矩形(元素):
         return None
     return {'left':左界,'top':上界,'width':右界-左界,'height':下界-上界}
 
-def 放置聊天高亮(覆盖,元素):
+def 放置聊天高亮(覆盖:object,元素:object)->bool:
     '把检查器自己的固定层放到可见矩形上，不改对话盒子'
     矩形=可见聊天矩形(元素)
     if 矩形 is None:

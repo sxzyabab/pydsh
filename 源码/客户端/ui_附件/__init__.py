@@ -1,4 +1,6 @@
 '浏览器附件插件：撰写栏条目，以及可以单独换掉的图片库'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from . import 标注列表
 from . import 撰写附件
 from . import 消息图席
@@ -14,6 +16,8 @@ from . import (
     样式_消息图,
     样式_撰写附件,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '标注列表','撰写附件','消息图席',
@@ -26,7 +30,7 @@ class 附件界面插件:
     '登记撰写附件，以及共用图库和各处图片槽'
     依赖=['slots']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         自身.上下文=上下文
         自身.配置值=配置值
 
@@ -37,7 +41,7 @@ class 附件界面插件:
             'scope':'root',
         },消息图席.消息图内容)
 
-        def 登记撰写():
+        def 登记撰写()->object:
             '输入区附件槽出现后登记撰写附件'
             return 上下文.slots.register({
                 'name':'conversation.input.attachments',
@@ -45,9 +49,9 @@ class 附件界面插件:
 
         上下文.slots.inject('conversation.input.attachments',登记撰写)
 
-        def 登记图片(名):
+        def 登记图片(名:str)->object:
             '这一处图片槽出现后登记消息图席'
-            def 放入():
+            def 放入()->object:
                 '优先级 100，让官方图库盖过空位'
                 return 上下文.slots.register({
                     'name':名,

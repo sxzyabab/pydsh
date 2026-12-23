@@ -1,27 +1,32 @@
 '官方 DeepSeek 请求的顶层扩展字段注册表。提供方按字段准备一份值，接纳是请求被接受后要跑的回调'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from copy import deepcopy as 深复制
 from json import dumps as 编码json
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.cordis import 服务
 from ...依赖.工具 import 聚合错误
 from .异常 import 扩展错误
-from ..llm_deepseek.线路.请求扩展 import 扩展准备结果
+from ..llm_deepseek import 扩展准备结果
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
-__all__=['扩展错误','官方请求扩展注册表','默认']
+__all__=['扩展错误','官方请求扩展注册表']
 
 class 官方请求扩展注册表(服务):
     '每个顶层字段只允许一个提供方'
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '以 deepseekLlmApiExtensions 名安装'
         super().__init__(上下文,'deepseekLlmApiExtensions')
         自身.提供方表={}
         自身.警告过的字段=set()
 
-    def 注册字段(自身,字段,提供方):
+    def 注册字段(自身,字段:object,提供方:object)->object:
         '副作用寿命内独占字段，重复则拒绝'
         字段名=str(字段)
         if 字段名=='' or 字段名.strip()!=字段名:
             raise 扩展错误('字段名必须是去掉首尾空白的非空字符串')
-        def 占用字段():
+        def 占用字段()->可调用:
             '占字段，拆除时释放'
             if 字段名 in 自身.提供方表:
                 raise 扩展错误(f'字段 {编码json(字段名,ensure_ascii=False)} 已经注册')
@@ -33,7 +38,7 @@ class 官方请求扩展注册表(服务):
         标签='deepseekLlmApiExtensions.register('+编码json(字段名,ensure_ascii=False)+')'
         return 自身.ctx.副作用(占用字段,标签)
 
-    def 准备(自身,请求):
+    def 准备(自身,请求:dict)->扩展准备结果:
         '准备失败的字段省略。请求为 dict'
         准备结果=[]
         for 字段,提供方 in list(自身.提供方表.items()):
@@ -85,5 +90,4 @@ class 官方请求扩展注册表(服务):
             return None
         return 扩展准备结果(字段表,接纳字段)
 
-默认=官方请求扩展注册表
 default=官方请求扩展注册表

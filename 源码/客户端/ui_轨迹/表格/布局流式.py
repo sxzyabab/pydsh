@@ -1,49 +1,69 @@
-from .布局生成 import 派生轨迹布局#当前布局
+'把变化中的 in-flight 助手格接到已定稿布局上'
+from __future__ import annotations
+from ..支撑.轨迹记录 import 账本组,账本轮次
+from ..支撑.轨迹节点 import 轨迹快照,助手流式
+from .布局生成 import 轨迹布局生成,轨迹布局输入
 
-__all__=['追加轨迹流式布局']
+__all__=['流式布局']
 
-def 追加轨迹流式布局(轮次列表,流式,最后下标):
-    '把变化中的 in-flight 助手单元格接到已定稿布局上'
-    if 流式 is None:
-        return 轮次列表
-    部分=派生轨迹布局({'nodes':[],'partial':流式,'runningCalls':[]})
-    if len(部分)==0:
-        return 轮次列表
-    流式轮=部分[0]
-    流过={
-        'turn':流式轮['turn'],
-        'groups':[{
-            'title':组['title'],
-            **({'description':组['description']} if 'description' in 组 else {}),
-            'cells':[{**格,'index':格['index']+最后下标} for 格 in 组['cells']],
-        } for 组 in 流式轮['groups']],
-    }
-    回合下标=-1
-    for 位,轮次 in enumerate(轮次列表):
-        if 轮次['turn']==流过['turn']:
-            回合下标=位
-            break
-    #同一回合按组标题合并，流式 callId 盖过已定稿的同名调用；没有该回合就接到末尾
-    if 回合下标==-1:
-        return list(轮次列表)+[流过]
-    当前=轮次列表[回合下标]
-    组列表=list(当前['groups'])
-    for 流组 in 流过['groups']:
-        组下标=-1
-        for 位,组 in enumerate(组列表):
-            if 组['title']==流组['title']:
-                组下标=位
-                break
-        if 组下标==-1:
-            组列表.append(流组)
-            continue
-        组=组列表[组下标]
-        流式调用=set(格['callId'] for 格 in 流组['cells'] if 格.get('callId') is not None)
-        组列表[组下标]={
-            'title':流组['title'],
-            **({'description':流组['description']} if 'description' in 流组 else {}),
-            'cells':[格 for 格 in 组['cells'] if not 格.get('requestOnly') and (格.get('callId') is None or 格['callId'] not in 流式调用)]+流组['cells'],
-        }
-    更新=list(轮次列表)
-    更新[回合下标]={'turn':当前['turn'],'groups':组列表}
-    return 更新
+
+class 流式布局:
+    '把这一轮流式格按组标题并进已定稿布局'
+    @staticmethod
+    def 追加(轮次列:tuple,流式:助手流式|None,最后下标:int)->tuple:
+        '把变化中的 in-flight 助手格接到已定稿布局上'
+        if 流式 is None:
+            return 轮次列
+        部分=轨迹布局生成.派生(轨迹布局输入(快照=轨迹快照(流式=流式)))
+        if len(部分)==0:
+            return 轮次列
+        流过=流式布局.右移(部分[0],最后下标)
+        位=流式布局.找轮次(轮次列,流过.回合)
+        if 位 is None:
+            return tuple(轮次列)+(流过,)
+        当前=轮次列[位]
+        更新=list(轮次列)
+        更新[位]=账本轮次(回合=当前.回合,组列=流式布局.并组(当前.组列,流过.组列))
+        return tuple(更新)
+
+    @staticmethod
+    def 右移(轮次:账本轮次,偏移:int)->账本轮次:
+        '整轮格序号右移，接在已定稿布局之后'
+        组列=[]
+        for 组 in 轮次.组列:
+            组列.append(账本组(
+                标题=组.标题,
+                格列=tuple(格.换序号(格.序号+偏移) for 格 in 组.格列),
+            ))
+        return 账本轮次(回合=轮次.回合,组列=tuple(组列))
+
+    @staticmethod
+    def 找轮次(轮次列:tuple|list,回合:object)->int|None:
+        '同一回合在已定稿布局里的位置；没有则 None'
+        for 位,轮次 in enumerate(轮次列):
+            if 轮次.回合==回合:
+                return 位
+        return None
+
+    @staticmethod
+    def 找组(组列:tuple|list,标题:str)->int|None:
+        '按标题找组的位置；没有则 None'
+        for 位,组 in enumerate(组列):
+            if 组.标题==标题:
+                return 位
+        return None
+
+    @staticmethod
+    def 并组(旧组列:tuple,流组列:tuple)->tuple:
+        '同标题的组并在一起，流式调用盖过已定稿的同名调用'
+        组列=list(旧组列)
+        for 流组 in 流组列:
+            位=流式布局.找组(组列,流组.标题)
+            if 位 is None:
+                组列.append(流组)
+                continue
+            旧组=组列[位]
+            流式调用=set(格.调用标识 for 格 in 流组.格列 if 格.调用标识 is not None)
+            留下=[格 for 格 in 旧组.格列 if not 格.只请求 and (格.调用标识 is None or 格.调用标识 not in 流式调用)]
+            组列[位]=账本组(标题=流组.标题,格列=tuple(留下)+流组.格列)
+        return tuple(组列)

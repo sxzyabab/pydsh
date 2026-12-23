@@ -1,24 +1,28 @@
-from ...模型后端.llm import 默认 as 语言模型运行时
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from ...模型后端.llm import 语言模型运行时
 from ...内核.会话 import 会话存储
-from ...会话.会话投影 import 默认 as 会话投影注册表
+from ...会话.会话投影 import 会话投影注册表
 from ...内核.系统提示词 import 系统提示词
 from ...内核.工具 import 工具运行时
 from ...内核 import 工具注册表_原生 as 原生执行器
 from ...内核 import 工具注册表_ptc as 代码执行器
 from ...文件系统.本地文件系统 import 本地文件系统#目录测试要用的文件系统
-from ...会话.工作目录 import 默认 as 工作目录服务#真实目录所有者
+from ...会话.工作目录 import 工作目录插件 as 工作目录服务#真实目录所有者
 from ...内核.智能体 import 智能体注册表
 from ...内核.智能体循环 import 智能体循环
 from .收件箱 import 收件箱桩,占位收件箱
 from .模型 import 模型桩
 from .工作目录夹具 import 目录桩
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '挂载智能体循环测试依赖','测试架','挂载智能体循环测试架',
     '收件箱桩','占位收件箱','模型桩','目录桩','测试工具包插件',
 ]
 
-def 挂载智能体循环测试依赖(上下文,选项=None):
+def 挂载智能体循环测试依赖(上下文:上下文,选项:dict|None=None):
     """为 AgentLoop 测试挂载标准先决服务。
 
     故意不挂载 AgentLoop、也不注册适配器，使测试保留加载顺序与待测拓扑的控制权。
@@ -49,11 +53,11 @@ def 挂载智能体循环测试依赖(上下文,选项=None):
 
 class 测试架:
     '已挂上的生产循环。创建智能体，并认领它的收件箱'
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '上下文已经挂上智能体循环'
         自身.上下文=上下文
 
-    def 创建(自身,标识,选项=None,元=None):
+    def 创建(自身,标识:object,选项:dict|None=None,元:dict|None=None)->object:
         '创建这个上下文拥有的生产智能体和新会话'
         if 选项 is None:
             选项={}
@@ -61,11 +65,11 @@ class 测试架:
             元={}
         return 自身.上下文.agentLoop.创建(标识,选项,元)
 
-    def 领取(自身,智能体,目标,轮次):
+    def 领取(自身,智能体:object,目标:object,轮次:object)->object:
         '经生产循环认领待处理消息'
         return 智能体.inbox.领取(目标,轮次)
 
-def 挂载智能体循环测试架(上下文):
+def 挂载智能体循环测试架(上下文:上下文)->测试架:
     '挂上空的生产循环，返回测试架。先决服务要先挂好'
     上下文.启动插件(智能体循环,{'agents':[]})
     return 测试架(上下文)
@@ -74,7 +78,7 @@ class 测试工具包插件:
     '挂载先决服务（测试工具包通常由 harness 直接调用挂载函数）'
     依赖=[]
 
-    def __init__(自身,上下文,选项=None):
+    def __init__(自身,上下文:上下文,选项:dict|None=None):
         '记下上下文与选项'
         自身.上下文=上下文
         自身.选项=选项

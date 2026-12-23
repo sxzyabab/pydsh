@@ -1,7 +1,10 @@
 '面向模型的 grep：用 ripgrep 正则搜索文件内容；打包 ripgrep 缺失时走 Python 本地回退'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 import json,os,re
 from dataclasses import dataclass
-from ...内核.工具 import 定义工具
+from ...内核.工具 import 工具定义工具
 from ...工具.输出保留 import 条目保留器,文本保留器
 from .异常 import 搜索失败,搜索参数非法,搜索模式非法,搜索工具错误,收成搜索失败
 from .呈现 import 限制元字节,搜索视图自元
@@ -15,6 +18,10 @@ from .搜索管道 import (
     版本库目录,
 )
 from .直接调用 import 已接受直调值
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行
+    from ...工具输出.溢出 import 溢出引用
 
 检索最大命中数=250
 检索最大行字节=2000
@@ -52,7 +59,7 @@ class 检索保留:
     看见条数:int
     留下:int
 
-def 解析检索参数(参数):
+def 解析检索参数(参数:dict)->检索参数:
     'pattern 必须非空，空白仍是合法正则。include 必须是一条正向 glob：不得空白、不得以 ! 开头，花括号外不得有逗号。'
     模式=参数['pattern']
     if len(模式)==0:
@@ -76,7 +83,7 @@ def 解析检索参数(参数):
                 raise 搜索参数非法('include 只能是一条通配，不能用逗号分开写。多个名字请写成 {a,b}')
     return 检索参数(模式,路径,包含)
 
-def 构造检索命令(参数):
+def 构造检索命令(参数:检索参数)->list:
     """固定的 rg --json argv。--regexp 与 --glob 用 --flag=value，path 放在 -- 之后，避免被当成旗标。没有 shell。
     """
     部件=['--json','--regexp='+参数.模式]
@@ -87,7 +94,7 @@ def 构造检索命令(参数):
         部件.append(参数.路径)
     return 部件
 
-def 解析检索命中(标准输出):
+def 解析检索命中(标准输出:str)->list:
     '按 rg --json 的 NDJSON 收成命中，只留 type=match。畸形输出抛搜索失败。'
     命中列表=[]
     for 行 in 标准输出.split('\n'):
@@ -132,7 +139,7 @@ def 解析检索命中(标准输出):
         raise 搜索失败('grep 收到了畸形的 ripgrep --json 输出（一条匹配记录既没有行文本也没有 bytes）')
     return 命中列表
 
-def 本地收集检索命中(上下文,执行上下文,参数):
+def 本地收集检索命中(上下文:上下文,执行上下文:工具执行,参数:检索参数)->list:
     '没有打包 ripgrep 时用 Python re 搜索本地文件，保持单行命中、二进制跳过和相对路径展示'
     工作目录=当前工作目录(上下文,执行上下文)
     目标文本='.' if 参数.路径 is None else 参数.路径
@@ -188,7 +195,7 @@ def 本地收集检索命中(上下文,执行上下文,参数):
             行号+=1
     return 命中列表
 
-def 收集检索命中(上下文,执行上下文,参数,上限):
+def 收集检索命中(上下文:上下文,执行上下文:工具执行,参数:检索参数,上限:检索上限)->list:
     """拉起打包的 rg --json。退出码 0 表示有命中，1 表示零命中，都算成功；其余退出码由执行ripgrep抛出。
     打包程序不存在时走 Python 本地回退。命中路径改成工作目录相对。
     """
@@ -210,26 +217,26 @@ def 收集检索命中(上下文,执行上下文,参数,上限):
         for 原始 in 解析检索命中(运行.标准输出)
     ]
 
-def 预览行(行,最大字节):
+def 预览行(行:str,最大字节:int)->str:
     """把一行预览限制到 maxBytes 个 UTF-8 字节。截断时在末尾加上 (line truncated)。完整行仍在被搜索的文件里。
     """
-    保留器=文本保留器({'kind':'head','maxBytes':最大字节})
-    保留器.推入(行)
+    保留器=文本保留器(前缀字节=最大字节)
+    保留器 << 行
     留下=保留器.收尾()
-    if 留下['truncated']:
-        return 留下['text']+'（行已截断）'
-    return 留下['text']
+    if 留下.已截断:
+        return 留下.文本+'（行已截断）'
+    return 留下.文本
 
-def 保留检索命中(命中列表,最大命中数,最大行字节):
+def 保留检索命中(命中列表:list,最大命中数:int,最大行字节:int)->检索保留:
     """留下前 maxMatches 条，每行先收成预览。渲染和卡片用同一份保留。
     """
-    保留器=条目保留器({'maxItems':最大命中数})
+    保留器=条目保留器(最大命中数)
     for 命中 in 命中列表:
-        保留器.推入(检索命中(命中.路径,命中.行号,预览行(命中.行文本,最大行字节)))
+        保留器 << 检索命中(命中.路径,命中.行号,预览行(命中.行文本,最大行字节))
     快照=保留器.收尾()
-    return 检索保留(快照['items'],快照['truncated'],快照['seen'],快照['kept'])
+    return 检索保留(list(快照.条目),快照.已截断,快照.看见条数,快照.留下条数)
 
-def 按文件排版(命中列表):
+def 按文件排版(命中列表:list)->str:
     """按文件首次出现的顺序排版：一行路径，然后每条命中一行 Line N: text。文件之间空一行。
     """
     按文件={}
@@ -246,7 +253,7 @@ def 按文件排版(命中列表):
         段列表.append(路径+'\n'+'\n'.join(行列表))
     return '\n\n'.join(段列表)
 
-def 排版检索(保留,溢出引用=None):
+def 排版检索(保留:检索保留,溢出引用:溢出引用|None=None)->str:
     """零命中写 No matches found。未截断写 Found N match 或 matches。截断写 Found 留下 of 看见 matches，并附溢出定位或收窄说明。
     """
     if 保留.看见条数==0:
@@ -264,17 +271,17 @@ def 排版检索(保留,溢出引用=None):
         恢复='完整结果未能保存；请收窄 pattern、path 或 include 以查看更多。'
     return 标题+'\n\n'+正文+'\n\n('+恢复+')'
 
-def 应用检索工具(上下文,上限,启用=True):
+def 应用检索工具(上下文:上下文,上限:检索上限,启用:bool=True):
     """登记 grep 工具、系统提示，以及超额时把完整结果溢出保存。
     matches、path、lineNumber、line、type、text 只在本函数里进出工具协议。禁用时仍登记工具，调用返回明确错误。
     """
-    def 读命中(结果值):
+    def 读命中(结果值:dict)->list:
         'matches 缺席或为 null 时当空列表'
         if 'matches' not in 结果值 or 结果值['matches'] is None:
             return []
         return [检索命中(命中项['path'],命中项['lineNumber'],命中项['line']) for 命中项 in 结果值['matches']]
 
-    def 段落文本(上下文元):
+    def 段落文本(上下文元:dict)->str:
         '当前作用域看不见 grep 或已禁用时不写这段提示'
         作用域=上下文元['scope'] if 'scope' in 上下文元 else None
         if not 启用 or 上下文.tools.获取('grep',作用域) is None:
@@ -284,11 +291,11 @@ def 应用检索工具(上下文,上限,启用=True):
             提示文+=' 需要周围上下文时，对命中文件使用 read。'
         return 提示文
 
-    def 渲染(参数,结果值):
+    def 渲染(参数:dict,结果值:dict)->list:
         '按上限把命中排成模型看见的文本'
         return [{'type':'text','text':排版检索(保留检索命中(读命中(结果值),上限.最大命中数,上限.最大行字节))}]
 
-    def 呈现元(参数,结果值):
+    def 呈现元(参数:dict,结果值:dict)->dict:
         '按文件分组投影搜索卡片，再把序列化大小压进 maxMetaBytes'
         保留=保留检索命中(读命中(结果值),上限.最大命中数,上限.最大行字节)
         按文件={}
@@ -307,7 +314,7 @@ def 应用检索工具(上下文,上限,启用=True):
             'total':保留.看见条数,
         },上限.最大元字节)
 
-    def 执行(参数,执行上下文):
+    def 执行(参数:dict,执行上下文:工具执行)->dict:
         '校验入参后收集命中，再写成工具结果'
         try:
             if not 启用:
@@ -317,7 +324,7 @@ def 应用检索工具(上下文,上限,启用=True):
         except 搜索工具错误 as 错误:
             收成搜索失败(错误)
 
-    def 呈现检索调用(参数):
+    def 呈现检索调用(参数:dict)->dict:
         '调用中的搜索卡片，标题带上 pattern、path 和 include'
         何处=('，位于 '+参数['path']) if 'path' in 参数 else ''
         过滤=(' ('+参数['include']+')') if 'include' in 参数 else ''
@@ -328,7 +335,7 @@ def 应用检索工具(上下文,上限,启用=True):
             'rawInput':参数['pattern'],
         }
 
-    def 呈现检索结果(参数,结果):
+    def 呈现检索结果(参数:dict,结果:dict)->dict|None:
         '完成后从 meta 投影搜索卡片。不是 matches 形态则不投影'
         if 'isError' in 结果 and 结果['isError']:
             return None
@@ -337,7 +344,7 @@ def 应用检索工具(上下文,上限,启用=True):
             return None
         return 视图
 
-    def 事后溢出(派发对象,执行,结果,下一步):
+    def 事后溢出(派发对象:object,执行:工具执行,结果:dict,下一步:可调用)->dict:
         '命中超过内联上限时，把全部预览存出去，并换成带定位的内联页'
         决策=下一步()
         结果值=已接受直调值(上下文,工具,执行,结果,决策)
@@ -370,7 +377,7 @@ def 应用检索工具(上下文,上限,启用=True):
         'order':上下文.systemPrompt.获取段落顺序('TOOL_GREP'),
         'text':段落文本,
     })
-    工具=定义工具({
+    工具=工具定义工具.定义工具({
         'name':'grep',
         'description':'用 ripgrep 正则表达式搜索文件内容。返回带行号的匹配行，并按文件分组。'
             +'内联返回前 '+str(上限.最大命中数)+' 条匹配；达到上限时会说明完整匹配列表存在何处。'

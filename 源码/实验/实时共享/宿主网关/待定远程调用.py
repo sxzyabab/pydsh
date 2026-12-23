@@ -1,6 +1,7 @@
 '用工人签发的令牌关联进程间请求。中继重连后复用数字 id 也不会撞上'
-import time
+from __future__ import annotations
 import uuid
+from ....基础设施.通用工具 import 当前毫秒
 __all__=['待定远程调用']
 
 class 待定远程调用:
@@ -10,9 +11,9 @@ class 待定远程调用:
         自身.令牌表={}
         自身.所有者表={}
 
-    def 添加(自身,分享标识,标识,所有者):
+    def 添加(自身,分享标识:str,标识:object,所有者:object)->dict:
         '登记一条请求并签发新的进程间令牌'
-        请求={'token':str(uuid.uuid4()),'shareId':分享标识,'id':标识,'owner':所有者,'since':int(time.time()*1000)}
+        请求={'token':str(uuid.uuid4()),'shareId':分享标识,'id':标识,'owner':所有者,'since':当前毫秒()}
         标识表=自身.所有者表.get(所有者)
         if 标识表 is None:
             标识表={}
@@ -23,14 +24,14 @@ class 待定远程调用:
         自身.令牌表[请求['token']]=请求
         return 请求
 
-    def 取走(自身,回答):
+    def 取走(自身,回答:dict)->dict|None:
         '令牌、分享和中继 id 全部对上才拿走。过期或不匹配的回答没有请求'
         请求=自身.令牌表.get(回答['token'])
         if 请求 is None or 请求['shareId']!=回答['shareId'] or 请求['id']!=回答['id']:
             return None
         return 自身.取消(请求['owner'],请求['id'])
 
-    def 取消(自身,所有者,标识):
+    def 取消(自身,所有者:object,标识:object)->dict|None:
         '去掉这一条套接字上的请求。已经结算过就没有'
         标识表=自身.所有者表.get(所有者)
         if 标识表 is None:
@@ -44,7 +45,7 @@ class 待定远程调用:
             del 自身.所有者表[所有者]
         return 请求
 
-    def 清空(自身,所有者):
+    def 清空(自身,所有者:object)->list:
         '套接字关掉时拿走它上面的全部请求'
         标识表=自身.所有者表.get(所有者)
         if 标识表 is None:

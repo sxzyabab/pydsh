@@ -1,5 +1,6 @@
 '合并请求状态的 GraphQL 文档，以及把节点收成快照'
-from ...代码托管 import 托管不可用
+from __future__ import annotations
+from ...代码托管 import 托管失败,托管不可用
 from ..支撑.网址 import 头像网址,解析议题网址
 
 __all__=[
@@ -38,18 +39,18 @@ __all__=[
 未检查=frozenset(('UNCHECKED','CANNOT_BE_MERGED_RECHECK'))
 等待中=frozenset(('UNREVIEWED','REVIEW_STARTED'))
 
-def 状态查询(数量):
+def 状态查询(数量:int)->str:
     '一条查询读若干合并请求，别名 m<序号>'
     声明=['$jobs: Int!']+[f'$p{序号}: ID!, $i{序号}: String!' for 序号 in range(数量)]
     选=['m'+str(序号)+': project(fullPath: $p'+str(序号)+') { mergeRequestsFfOnlyEnabled mergeRequest(iid: $i'+str(序号)+') { ...MergeRequestStatus } }' for 序号 in range(数量)]
     return 'query('+ ', '.join(声明)+') {\n  '+'\n  '.join(选)+'\n}\n'+合并请求片段
 
-def 需要合并检查(节点):
+def 需要合并检查(节点:dict)->bool:
     'GitLab 自变更后还没重算冲突时为真'
     枚举=节点.get('mergeStatusEnum')
     return 枚举 is not None and 枚举 in 未检查
 
-def 合并方式(仅快进,节点):
+def 合并方式(仅快进:bool,节点:dict)->list:
     '项目快进设置与压缩设置决定可用方式'
     基础='rebase' if 仅快进 else 'merge'
     if 节点.get('squashReadOnly'):
@@ -58,7 +59,7 @@ def 合并方式(仅快进,节点):
         return ['squash',基础]
     return [基础,'squash']
 
-def 评审结论(节点,状态):
+def 评审结论(节点:dict,状态:str)->str:
     '请求改动优先，其次已批准，再是需要批准'
     for 评审人 in (节点.get('reviewers') or {}).get('nodes') or []:
         交互=评审人.get('mergeRequestInteraction') or {}
@@ -70,7 +71,7 @@ def 评审结论(节点,状态):
         return 'review-required'
     return 'none'
 
-def 结论词(状态):
+def 结论词(状态:str)->str|None:
     '评审人状态收成结论'
     if 状态=='APPROVED':
         return 'approved'
@@ -82,14 +83,14 @@ def 结论词(状态):
         return 'dismissed'
     return None
 
-def 评审人列表(节点,宿主):
+def 评审人列表(节点:dict,宿主:str)->list:
     '先评审人后批准人，排除作者'
     作者=None
     if 节点.get('author') is not None:
         作者=节点['author']['username'].lower()
     结果=[]
     见过=set()
-    def 加入(登录,条目):
+    def 加入(登录:str,条目:dict):
         键=登录.lower()
         if 键==作者 or 键 in 见过:
             return
@@ -118,7 +119,7 @@ def 评审人列表(节点,宿主):
         })
     return 结果
 
-def 作业状态(作业):
+def 作业状态(作业:dict)->str:
     '作业状态收成检查状态'
     状态=作业.get('status')
     if 状态=='SUCCESS':
@@ -133,7 +134,7 @@ def 作业状态(作业):
         return 'skipped' if 作业.get('allowFailure') else 'pending'
     return 'pending'
 
-def 做成检查(宿主,作业,重跑):
+def 做成检查(宿主:str,作业:dict,重跑:object)->dict:
     '一个作业收成检查项'
     路径=作业.get('webPath')
     阶段=作业.get('stage')
@@ -147,7 +148,7 @@ def 做成检查(宿主,作业,重跑):
         'rerun':重跑,
     }
 
-def 检查总览(状态):
+def 检查总览(状态:str|None)->str:
     '流水线状态收成总览'
     if 状态 is None:
         return 'none'
@@ -157,7 +158,7 @@ def 检查总览(状态):
         return 'failure'
     return 'pending'
 
-def 做成快照(部件):
+def 做成快照(部件:dict)->dict|托管失败:
     '把合并请求节点收成快照；没有 diffRefs 则不可用'
     #没有 diff 就不可用；状态收成 open、closed 或 merged
     引用=部件['ref']
@@ -231,7 +232,7 @@ def 做成快照(部件):
         结果['baseSha']=差异引用['baseSha']
     return 结果
 
-def 关闭议题列表(体,上限):
+def 关闭议题列表(体:object,上限:int)->dict|None:
     'REST closes_issues；结构不对返回 None'
     if not isinstance(体,list):
         return None

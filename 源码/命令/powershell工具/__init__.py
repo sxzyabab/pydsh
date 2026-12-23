@@ -1,19 +1,27 @@
 '面向模型的 PowerShell 消费方。后台进程交给任务收集器，沙箱升级是批准后盖到常驻政策上的更宽模式'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 import math,os
 from dataclasses import replace as 替换
 from ...基础设施.通用工具 import 紧凑json编码
 from ...依赖.schemastery import 布尔字段
-from ...内核.工具 import 定义工具
+from ...内核.工具 import 工具定义工具
 from ..命令 import (
-    解析退出状态,读前台结果,后台结果,渲染前台结果,
+    解析退出状态,前台结果,后台结果,渲染前台结果,命令请求,
     收成进程结果,创建进程作业,构建进程源列表,
 )
+from ...沙盒.沙盒策略 import 政策解析请求
 from ...沙盒.沙盒 import (
     升级目标,
     批准升级,
     校验升级参数,
 )
 from .异常 import 命令工具错误,收成沙箱失败,沙箱失败类型
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.工具 import 工具执行
+    from ...沙盒.沙盒策略 import 沙箱政策
+    from ..命令 import 后台进程句柄
 
 __all__=['powershell工具插件','配置']
 
@@ -25,7 +33,7 @@ __all__=['powershell工具插件','配置']
     'jobId':{'type':'string','required':True},
 }
 
-def 校验命令参数(参数):
+def 校验命令参数(参数:dict):
     '已解析工具参数；校验 ParameterSchemaSpec 没有的值约束'
     #command 与 description 必须是非空字符串
     if len(参数['command'].strip())==0:
@@ -38,7 +46,7 @@ def 校验命令参数(参数):
         raise 命令工具错误('非法 timeoutMs：需要正数，实际为 '+紧凑json编码(超时))
     校验升级参数(参数['sandbox_permissions'] if 'sandbox_permissions' in 参数 else None,参数['justification'] if 'justification' in 参数 else None)
 
-def 拼命令描述(启用后台,升级模式):
+def 拼命令描述(启用后台:bool,升级模式:list)->str:
     '按组合拼面向模型的 pwsh 工具描述；升级目标非空时追加 Windows 沙箱语言模式与同轮升级指引'
     #后台开关决定要不要告诉模型 job_output
     if 启用后台 is True:
@@ -81,7 +89,7 @@ def 拼命令描述(启用后台,升级模式):
         +'被拒绝的升级对该命令是最终的 —— 停下来说明，不要绕过'
         +'它 —— 但这不禁止之后尝试或升级其他命令。')
 
-def 解析工作目录(模型工作目录,当前目录):
+def 解析工作目录(模型工作目录:str|None,当前目录:str|None)->str|None:
     '未给 workdir 时用当前目录；相对路径按当前目录收成绝对路径'
     if 模型工作目录 is None:
         return 当前目录
@@ -89,16 +97,19 @@ def 解析工作目录(模型工作目录,当前目录):
         return os.path.normpath(os.path.join(当前目录,模型工作目录))
     return 模型工作目录
 
-def 规范前台结果(结果):
-    '执行器按原键交出的结局，收成前台结果'
-    return 读前台结果(结果)
+def 规范前台结果(结果:object)->前台结果:
+    '执行器交出的进程结果，收成前台结果'
+    return 前台结果(
+        结果.退出码,结果.信号,结果.已超时,结果.已中止,结果.超时毫秒,
+        结果.标准输出,结果.标准错误,结果.沙箱,
+    )
 
 class powershell工具插件:
     '注册面向模型的 pwsh 工具、系统提示词段落，以及按组合广告的后台/升级参数面'
     依赖=['tools','shell','systemPrompt','shellEnv','workingDirectory']
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -116,16 +127,13 @@ class powershell工具插件:
         沙箱政策服务=None if 默认模式 is None else 上下文.获取服务('sandboxPolicy',False)
         if 默认模式 is not None and 沙箱政策服务 is None:
             raise 命令工具错误('tool-pwsh：已挂载的 bash 执行器会隔离，但缺少 ctx.sandboxPolicy','TOOL_CONTEXT_UNAVAILABLE','ToolContextUnavailableError')
-        def 解析沙箱政策(执行):
+        def 解析沙箱政策(执行:工具执行)->沙箱政策|None:
             '挂上隔离执行器时，解析本次调用的完整常驻政策'
             if 沙箱政策服务 is None:
                 return None
-            请求={}
             智能体=执行.智能体
-            if 智能体 is not None:
-                请求['session']=智能体.session
-            return 沙箱政策服务.解析(请求)
-        def 审批沙箱升级(模式,理由,执行,常驻政策):
+            return 沙箱政策服务.解析(政策解析请求(None if 智能体 is None else 智能体.session))
+        def 审批沙箱升级(模式:str,理由:str,执行:工具执行,常驻政策:沙箱政策)->str:
             '在任何东西执行之前，经审批层解析沙箱升级请求'
             if len(升级模式)==0:
                 raise 命令工具错误('本组合没有可升级的沙箱执行器，不能使用 sandbox_permissions')
@@ -170,17 +178,17 @@ class powershell工具插件:
                 'type':'string',
                 'description':'与 sandbox_permissions 一起必填：给用户的一句话，说明为什么这条命令需要更宽的访问。',
             }
-        def 渲染(参数,值):
+        def 渲染(参数:dict,值:dict)->list:
             '后台只报任务号；前台渲染运行结果。值是工具系统存下的原键字典'
             if 值['kind']=='background':
                 文本='已启动后台任务 '+str(值['jobId'])
             else:
-                文本=渲染前台结果(读前台结果(值),升级模式)
+                文本=渲染前台结果(前台结果.从原始(值),升级模式)
             return [{'type':'text','text':文本}]
-        def 呈现元数据(_参数,值):
+        def 呈现元数据(_参数:dict,值:dict)->dict:
             '回放当前目录'
             return {'cwd':值.get('cwd')}
-        def 执行(参数,执行上下文):
+        def 执行(参数:dict,执行上下文:工具执行)->dict:
             '校验后前台运行或登记后台任务。沙箱领域失败换成工具结果上的码'
             try:
                 #先校验，再解析政策；两边都给了才走升级审批
@@ -200,18 +208,13 @@ class powershell工具插件:
                 if 智能体 is None:
                     会话目录=None
                 else:
-                    会话目录=上下文.workingDirectory.ensure(智能体)
+                    会话目录=上下文.workingDirectory.确保目录(智能体)
                 工作目录=解析工作目录(参数['workdir'] if 'workdir' in 参数 else None,会话目录)
-                请求={
-                    'command':参数['command'],
-                    'dshEnv':上下文.shellEnv.收集(执行上下文),
-                }
-                if 工作目录 is not None:
-                    请求['workdir']=工作目录
-                if 'timeoutMs' in 参数 and 参数['timeoutMs'] is not None:
-                    请求['timeoutMs']=参数['timeoutMs']
-                if 政策 is not None:
-                    请求['sandboxPolicy']=政策
+                超时毫秒=参数['timeoutMs'] if 'timeoutMs' in 参数 and 参数['timeoutMs'] is not None else None
+                请求=命令请求(
+                    参数['command'],工作目录,超时毫秒,None,政策,None,None,None,
+                    上下文.shellEnv.收集(执行上下文),
+                )
                 #要后台就等任务服务启动，否则前台运行
                 if 'run_in_background' in 参数 and 参数['run_in_background'] is True:
                     if 启用后台 is not True:
@@ -220,23 +223,23 @@ class powershell工具插件:
                     if 任务服务 is None:
                         raise 命令工具错误('后台任务不可用：请加载 @deepseek-ai/dsh-jobs 与 @deepseek-ai/dsh-tool-jobs')
                     进程盒={'进程':None}
-                    def 获取进程():
+                    def 获取进程()->后台进程句柄|None:
                         '后台任务拉取当前进程的收集流'
                         return 进程盒['进程']
-                    def 拉起():
+                    def 拉起()->后台进程句柄:
                         '准入后启动。沙箱失败在离开本工具前换成带码的结果'
                         try:
                             进程盒['进程']=上下文.shell.启动(上下文.shell.解析(请求))
                             return 进程盒['进程']
                         except 沙箱失败类型 as 错误:
                             收成沙箱失败(错误)
-                    def 投影(后台进程):
+                    def 投影(后台进程:后台进程句柄)->dict:
                         '映射为任务结局。运行器没起来时换成带码的结果'
                         try:
                             return 收成进程结果(后台进程,升级模式)
                         except 沙箱失败类型 as 错误:
                             收成沙箱失败(错误)
-                    def 任务体(_句柄):
+                    def 任务体(_句柄:object)->dict:
                         '准入后把 pwsh 进程交给进程作业'
                         return 创建进程作业(拉起,投影)
                     启动参数={
@@ -249,12 +252,12 @@ class powershell工具插件:
                     if 智能体 is not None:
                         启动参数['owner']=智能体.id
                     编号=任务服务.启动(启动参数)
-                    return 后台结果(编号).成字典()
+                    return 后台结果(编号).转字典()
                 结果=上下文.shell.运行(上下文.shell.解析(请求))
-                return 规范前台结果(结果).成字典()
+                return 规范前台结果(结果).转字典()
             except 沙箱失败类型 as 错误:
                 收成沙箱失败(错误)
-        def 呈现调用(参数):
+        def 呈现调用(参数:dict)->dict:
             '后台确认不带终端退出状态；通用卡片镜像 bash 工具的后台呈现'
             if 'run_in_background' in 参数 and 参数['run_in_background'] is True:
                 return {
@@ -272,7 +275,7 @@ class powershell工具插件:
             if 'workdir' in 参数 and 参数['workdir'] is not None:
                 卡片['cwd']=参数['workdir']
             return 卡片
-        def 呈现结果(参数,结果):
+        def 呈现结果(参数:dict,结果:dict)->dict|None:
             '已完成前台输出呈现为终端；后台确认与执行错误用通用围栏输出'
             if 'content' not in 结果:
                 return None
@@ -295,7 +298,7 @@ class powershell工具插件:
                 卡片['exitCode']=解析.退出码
             return 卡片
         #输出是后台任务号或前台结果二选一
-        上下文.tools.登记(定义工具({
+        上下文.tools.登记(工具定义工具.定义工具({
             'name':'pwsh',
             'description':拼命令描述(启用后台,升级模式),
             'parameters':参数表,

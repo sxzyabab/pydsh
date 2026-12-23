@@ -1,23 +1,31 @@
 '''设置提供方负责登记、解析和串行写入，子类负责加载文档和持久化用户节。解析叠层是模式缺省，再叠基线，再叠用户节。'''
+from __future__ import annotations
 import copy
 import math
 import re
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from threading import RLock as 可重入锁类#同一线程里的观察者回写不能把自己锁死
+from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.cordis import 服务
 from ...依赖.schemastery import 字典字段
 from ...依赖.cordis import 纤程状态
-from . import 数据架构,脱敏,异常
+from . import (
+    异常,
+    脱敏,
+    数据架构,
+)
 from .异常 import 设置错误,设置冲突错误
 from .脱敏 import 脱敏密钥,计算脱敏
 from .数据架构 import 转成朴素配置,提取易变表单,投影表单,是否易变路径
+if 仅类型检查:
+    from ...依赖.cordis import 上下文,纤程
 
 __all__=[
     '设置提供方','设置命名空间','json深度相等','安装设置段',
-    '命名空间变化事件',
+    '命名空间变化事件','命名空间描述','设置段钩子','页面策略',
     '脱敏密钥','转成朴素配置','提取易变表单','投影表单','是否易变路径',
     '设置错误','设置冲突错误',
-    '数据架构','脱敏','异常',
 ]
 
 命名空间形态='^[a-z][a-z0-9-]*$'
@@ -48,8 +56,8 @@ class 设置观察者:
 
 @数据类(frozen=True)
 class 页面策略:
-    '某纤程的自动页面策略。呈现仍是调用方交来的字典'
-    呈现:dict
+    '某纤程的自动页面策略。自动生成缺席时按真'
+    自动生成:bool|None=None
 
 @数据类(frozen=True)
 class 命名空间描述:
@@ -60,11 +68,11 @@ class 命名空间描述:
     当前值:object
     修订:int
     生效:object
-    基线:object=_未写
-    用户:object=_未写
-    密钥:object=_未写
+    基线:object=None
+    用户:object=None
+    密钥:object=None
 
-    def 成字典(自身):
+    def 转字典(自身)->dict:
         '设置控制器按 ns、value、revision、base、user、secrets 读'
         结果={
             'ns':自身.命名空间,
@@ -73,21 +81,21 @@ class 命名空间描述:
             'value':自身.当前值,
             'revision':自身.修订,
             'applies':自身.生效,}
-        if 自身.基线 is not _未写:
+        if 自身.基线 is not None:
             结果['base']=自身.基线
-        if 自身.用户 is not _未写:
+        if 自身.用户 is not None:
             结果['user']=自身.用户
-        if 自身.密钥 is not _未写:
-            结果['secrets']=[一项.成字典() for 一项 in 自身.密钥]
+        if 自身.密钥 is not None:
+            结果['secrets']=[一项.转字典() for 一项 in 自身.密钥]
         return 结果
 
-def 设置命名空间(短名):
+def 设置命名空间(短名:str)->str:
     '设置命名空间必须是小写短名，和插件短名同一套'
     if not isinstance(短名,str) or 命名空间模式.fullmatch(短名) is None:
         raise 设置错误(f'设置命名空间 "{短名}" 必须是小写字母开头，后面只含小写字母、数字或连字符')
     return 短名
 
-def json深度相等(左份,右份):
+def json深度相等(左份:object,右份:object)->bool:
     'JSON 数据的深等。标量还要比类型，所以 1 和 1.0 不相等'
     if 左份 is 右份:
         return True
@@ -107,11 +115,11 @@ def json深度相等(左份,右份):
             return False
     return True
 
-def 是否普通对象(输入值):
+def 是否普通对象(输入值:object)->bool:
     '纯 dict。列表、子类实例和 None 都不是'
     return type(输入值) is dict
 
-def 应用路径操作(段落,操作):
+def 应用路径操作(段落:dict,操作:dict)->dict:
     '在一份已经分开的节上做一次 set 或 unset，返回新节'
     路径=操作['path'] if 'path' in 操作 else None
     动词=操作['op']
@@ -141,17 +149,17 @@ def 应用路径操作(段落,操作):
     下一[路径首段]=应用路径操作(孩子,{'op':动词,'path':其余,'value':操作['value'] if 'value' in 操作 else None})
     return 下一
 
-def 描述拒绝(输入值):
+def 描述拒绝(输入值:object)->str:
     '写进错误说明的类型名'
     if type(输入值) is dict or type(输入值) is list:
         return '非纯对象'
     return type(输入值).__name__
 
-def 克隆JSON形(根,拒绝):
+def 克隆JSON形(根:object,拒绝:可调用)->object:
     '拷贝一份可持久化的 JSON。环、非有限数和其他类型在入口拒绝'
     访问中=set()
 
-    def 克隆值(节点值,路径):
+    def 克隆值(节点值:object,路径:str)->object:
         if 节点值 is None or isinstance(节点值,str) or isinstance(节点值,bool):
             return 节点值
         if isinstance(节点值,(int,float)) and not isinstance(节点值,bool):
@@ -180,7 +188,7 @@ def 克隆JSON形(根,拒绝):
 
     return 克隆值(根,'$')
 
-def 合并对象(下层,上层):
+def 合并对象(下层:dict,上层:dict)->dict:
     '两边都是普通对象时逐键合并。数组和其他值整段换成上层'
     合并=dict(下层)
     for 字段键,上层值 in 上层.items():
@@ -191,7 +199,7 @@ def 合并对象(下层,上层):
             合并[字段键]=上层值
     return 合并
 
-def 叠层(基线,段落):
+def 叠层(基线:object,段落:object)->object:
     '没有用户节就留下基线。有用户节时，基线不是普通对象就整段换成用户节'
     if 段落 is None:
         return 基线
@@ -199,24 +207,24 @@ def 叠层(基线,段落):
         return 段落
     return 合并对象(基线,段落)
 
-def 是否卸载中(上下文):
+def 是否卸载中(上下文:上下文)->bool:
     '消费方自己的纤程正在拆，或已经拆完'
     状态=上下文.纤程.状态
     return 状态==纤程卸载中 or 状态==纤程已拆除
 
 class 设置作用域:
     '一个已登记命名空间的所有者句柄'
-    def __init__(自身,提供方,命名空间,登记):
+    def __init__(自身,提供方:设置提供方,命名空间:str,登记:命名空间登记):
         '记下提供方、名字和登记记录'
         自身._提供方=提供方
         自身._命名空间=命名空间
         自身._登记=登记
 
-    def get(自身):
+    def 获取解析值(自身)->object:
         '当前解析值：模式缺省，然后基线，然后用户层'
         return 自身._登记.解析值
 
-    def watch(自身,回调):
+    def 观察解析值(自身,回调:可调用)->可调用:
         '观察已提交的解析值。返回摘掉自己的函数'
         观察者=设置观察者(回调,True)
         自身._登记.观察者列表.append(观察者)
@@ -229,17 +237,17 @@ class 设置作用域:
 
         return 拆除
 
-    def update(自身,补丁):
+    def 合并用户节(自身,补丁:object):
         '把补丁合并进用户层'
-        return 自身._提供方.update(自身._命名空间,补丁)
+        return 自身._提供方.合并用户节(自身._命名空间,补丁)
 
-    def replace(自身,段落):
+    def 替换用户节(自身,段落:object):
         '整节换成这份用户节'
-        return 自身._提供方.replace(自身._命名空间,段落)
+        return 自身._提供方.替换用户节(自身._命名空间,段落)
 
 class 设置提供方(服务):
     '设置服务。子类提供加载文档和持久化用户节。基类负责登记、解析和串行写入'
-    def __init__(自身,上下文,配置=None):
+    def __init__(自身,上下文:上下文,配置:object|None=None):
         '登记为 settings。配置不参与，写入不由配置开关'
         super().__init__(上下文,'settings')
         自身._登记表={}
@@ -249,23 +257,23 @@ class 设置提供方(服务):
         自身._已停=False
         自身.__dict__[服务.初始化]=自身._初始化
 
-    def configure(自身,呈现,拥有者=None):
+    def 登记页面策略(自身,策略:页面策略,拥有者:纤程|None=None)->可调用:
         '登记调用方实例的自动页面策略，返回摘掉它的拆除器'
         纤程=拥有者 if 拥有者 is not None else 自身.所属上下文.纤程
-        先前=自身._呈现表.get(纤程)
-        写入=页面策略(dict(呈现))
+        先前=自身._呈现表[纤程] if 纤程 in 自身._呈现表 else None
+        写入=策略
         自身._呈现表[纤程]=写入
 
         def 拆除():
             '只拆自己写进去的那一份'
-            if 自身._呈现表.get(纤程) is 写入:
+            if 纤程 in 自身._呈现表 and 自身._呈现表[纤程] is 写入:
                 if 先前 is None:
                     自身._呈现表.pop(纤程,None)
                 else:
                     自身._呈现表[纤程]=先前
         return 拆除
 
-    def 是否已停(自身):
+    def 是否已停(自身)->bool:
         '拆除之后不再接受新的写入'
         return 自身._已停
 
@@ -277,28 +285,28 @@ class 设置提供方(服务):
         自身.发布文档(自身.加载文档())
 
     @property
-    def writable(自身):
-        '进程内能不能把 update 落到存储'
-        raise NotImplementedError('设置提供方必须实现 writable')
+    def 可写(自身)->bool:
+        '进程内能不能把合并用户节落到存储'
+        raise NotImplementedError('设置提供方必须实现可写')
 
     @property
     def 文档路径(自身):
         '用户可编辑文档的路径。不是文件时为空'
         return None
 
-    def prepareDocument(自身):
+    def 准备文档(自身):
         '给外部编辑器准备文档，默认就是文档路径'
         return 自身.文档路径
 
-    def 加载文档(自身):
+    def 加载文档(自身)->dict:
         '读出命名空间到原始节的文档'
         raise NotImplementedError('设置提供方必须实现加载文档')
 
-    def 持久化用户节(自身,命名空间,段落):
+    def 持久化用户节(自身,命名空间:str,段落:dict):
         '把一个命名空间的用户节写入存储'
         raise NotImplementedError('设置提供方必须实现持久化用户节')
 
-    def 登记命名空间(自身,命名空间,模式对象,选项=None):
+    def 登记命名空间(自身,命名空间:str,模式对象:object,选项:dict|None=None)->设置作用域:
         '登记模式并返回作用域。字段表收成字典字段；登记挂在调用方纤程上，纤程拆除就摘掉'
         if isinstance(模式对象,dict):
             模式对象=字典字段(字典结构=模式对象)
@@ -323,7 +331,7 @@ class 设置提供方(服务):
             选项['owner'] if 'owner' in 选项 and 选项['owner'] is not None else 自身.所属上下文.纤程,#自动页面策略按拥有者查
         )
 
-        def 挂上():
+        def 挂上()->可调用:
             自身._登记表[命名空间]=登记
             自身.ctx.广播(命名空间变化事件,命名空间)
 
@@ -336,23 +344,20 @@ class 设置提供方(服务):
         自身.ctx.副作用(挂上,'settings.register('+repr(str(命名空间))+')')
         return 设置作用域(自身,命名空间,登记)
 
-    def 自动生成页(自身,登记):
+    def 自动生成页(自身,登记:命名空间登记)->bool:
         '该实例有没有开自动生成设置页。configure 没登记过就按缺省真'
         拥有纤程=登记.拥有纤程
         if 拥有纤程 is None:
             return True
-        写入=自身._呈现表.get(拥有纤程)
+        写入=自身._呈现表[拥有纤程] if 拥有纤程 in 自身._呈现表 else None
         if 写入 is None:
             return True
-        自动=写入.呈现.get('auto')
+        自动=写入.自动生成
         return True if 自动 is None else 自动 is True
 
-    def describe(自身,选项=None):
+    def 描述命名空间(自身,要脱敏:bool=False)->list:
         '每个已登记命名空间的描述。redactSecrets 为真时剥掉标了密钥的值'
         #逐个登记拼出描述；不要脱敏就直接收下
-        if 选项 is None:
-            选项={}
-        要脱敏=选项.get('redactSecrets') is True
         结果=[]
         for 登记 in 自身._登记表.values():
             try:
@@ -362,9 +367,9 @@ class 设置提供方(服务):
             基线=None if 登记.基线 is None else copy.deepcopy(登记.基线)
             分离用户=None if 用户 is None else copy.deepcopy(用户)
             值=登记.解析值
-            基线出=_未写 if 基线 is None else 基线
-            用户出=_未写 if 分离用户 is None else 分离用户
-            密钥出=_未写
+            基线出=基线
+            用户出=分离用户
+            密钥出=None
             if 要脱敏:
                 #redactSecrets 为真时按模式剥掉密钥
                 模式对象=登记.模式
@@ -385,25 +390,25 @@ class 设置提供方(服务):
                 基线出,
                 用户出,
                 密钥出,
-            ).成字典())
+            ))
         return 结果
 
-    def get(自身,命名空间):
+    def 获取解析值(自身,命名空间:str)->object|None:
         '已登记则返回解析值，否则为空'
         登记=自身._登记表[命名空间] if 命名空间 in 自身._登记表 else None
         if 登记 is None:
             return None
         return 登记.解析值
 
-    def update(自身,命名空间,补丁,期望修订=None):
+    def 合并用户节(自身,命名空间:str,补丁:object,期望修订:int|None=None):
         '把补丁合并进用户层'
         return 自身.写入用户节(命名空间,补丁,'merge',期望修订)
 
-    def replace(自身,命名空间,段落,期望修订=None):
+    def 替换用户节(自身,命名空间:str,段落:object,期望修订:int|None=None):
         '整节替换用户节'
         return 自身.写入用户节(命名空间,段落,'replace',期望修订)
 
-    def mutate(自身,命名空间,操作列表,期望修订=None):
+    def 按路径改写(自身,命名空间:str,操作列表:list,期望修订:int|None=None):
         '按路径改用户节'
         if not isinstance(操作列表,list):
             raise 设置错误(f'设置改写 "{命名空间}" 必须是路径操作列表')
@@ -415,7 +420,7 @@ class 设置提供方(服务):
                 raise 设置错误(f'设置改写 "{命名空间}" 的路径必须是字符串列表')
         return 自身.写入用户节(命名空间,操作列表,'mutate',期望修订)
 
-    def 写入用户节(自身,命名空间,输入,模式,期望修订=None):
+    def 写入用户节(自身,命名空间:str,输入:object,模式:str,期望修订:int|None=None):
         '校验后排进该命名空间的串行写链'
         #先定动词；未登记、已拆除或还不能落盘就拒绝
         if 模式=='merge':
@@ -429,7 +434,7 @@ class 设置提供方(服务):
             raise 设置错误(f'设置命名空间 "{命名空间}" 未登记')
         if 自身.是否已停():
             raise 设置错误(f'设置服务已拆除，不能写入 "{命名空间}"')
-        if not 自身.writable:
+        if not 自身.可写:
             raise 设置错误(f'设置还没上线：不能保存 "{命名空间}"，持久化写回未实现')
         if 模式=='mutate':
             载荷={'ops':输入}
@@ -438,7 +443,7 @@ class 设置提供方(服务):
                 raise 设置错误(f'设置 {动词} "{命名空间}" 必须是普通对象')
             载荷=输入
         #环、非有限数和其他类型在克隆入口拒绝
-        def 拒绝(标签,路径):
+        def 拒绝(标签:str,路径:str)->设置错误:
             return 设置错误(f'设置 {动词} "{命名空间}" 只能包含 JSON 数据（在 {路径} 发现{标签}）')
 
         快照=克隆JSON形(载荷,拒绝)
@@ -468,7 +473,7 @@ class 设置提供方(服务):
                 自身.推进修订(登记,当前,段落)
                 自身.提交解析值(登记,下一,'update')
 
-    def 发布文档(自身,文档,来源='provider'):
+    def 发布文档(自身,文档:dict,来源:str='provider'):
         '换上存储里的整份文档，再按命名空间重新解析'
         之前={}
         for 登记 in list(自身._登记表.values()):
@@ -484,10 +489,11 @@ class 设置提供方(服务):
                 自身.ctx.日志.警告('设置：命名空间 "%s" 的存档节无效，保留上一份可用值',登记.命名空间)
                 自身.ctx.日志.警告(错误)
                 continue
-            自身.推进修订(登记,之前.get(登记.命名空间),自身.获取用户节(登记.命名空间))
+            先前节=之前[登记.命名空间] if 登记.命名空间 in 之前 else None
+            自身.推进修订(登记,先前节,自身.获取用户节(登记.命名空间))
             自身.提交解析值(登记,下一,来源)
 
-    def 获取用户节(自身,命名空间):
+    def 获取用户节(自身,命名空间:str)->dict|None:
         '原始用户节。缺席为空，不是普通对象就拒绝'
         if 命名空间 not in 自身._文档:
             return None
@@ -496,7 +502,7 @@ class 设置提供方(服务):
             raise 设置错误(f'设置节 "{命名空间}" 必须是普通对象')
         return 段落
 
-    def 解析叠层(自身,模式对象,基线,段落,校验=None):
+    def 解析叠层(自身,模式对象:object,基线:object,段落:object,校验:可调用|None=None)->object:
         '模式缺省，然后基线，然后用户层。校验通过才交出叠好的值'
         叠成=叠层(基线,段落)
         模式对象.校验数据(叠成)
@@ -504,14 +510,14 @@ class 设置提供方(服务):
             校验(叠成)
         return 叠成
 
-    def 推进修订(自身,登记,之前,之后):
+    def 推进修订(自身,登记:命名空间登记,之前:object,之后:object):
         '原始节变了才把修订加一，并广播 document-updated'
         if json深度相等(之前,之后):
             return
         登记.修订=登记.修订+1
         自身.ctx.广播('settings/document-updated',登记.命名空间,登记.修订)
 
-    def 提交解析值(自身,登记,下一,来源):
+    def 提交解析值(自身,登记:命名空间登记,下一:object,上一:object,来源:str):
         '解析值变了才替换、通知观察者，并广播 settings/updated'
         上一=登记.解析值
         if json深度相等(下一,上一):
@@ -526,45 +532,52 @@ class 设置提供方(服务):
                 自身.警告观察失败(登记.命名空间,错误)
         自身.ctx.广播('settings/updated',登记.命名空间,下一,上一,来源)
 
-    def 警告观察失败(自身,命名空间,错误):
+    def 警告观察失败(自身,命名空间:str,错误:Exception):
         '一个观察者失败不影响其余观察者'
         自身.ctx.日志.警告('设置：命名空间 "%s" 的观察者失败',命名空间)
         自身.ctx.日志.警告(错误)
 
-def 安装设置段(上下文,命名空间,模式对象,入口,钩子):
+@数据类
+class 设置段钩子:
+    '安装设置段时调用方交出的三个回调'
+    设读取源:object
+    变更时:object
+    校验:object=None
+
+
+def 安装设置段(上下文:上下文,命名空间:str,模式对象:object,入口:object,钩子:设置段钩子):
     '有 settings 时用组合入口当基线登记，并把读取源指到作用域。服务卸下就回到入口'
-    def 读取入口():
+    def 读取入口()->object:
         return 入口
 
     def 拆除():
         if 是否卸载中(上下文):
             return
-        钩子['setSource'](读取入口)
-        钩子['onChange']()
+        钩子.设读取源(读取入口)
+        钩子.变更时()
 
-    def 返回拆除器():
+    def 返回拆除器()->可调用:
         return 拆除
 
-    def 接线(子上下文):
+    def 接线(子上下文:上下文):
         选项={'base':入口,'owner':上下文.纤程}
-        校验=钩子['validate'] if 'validate' in 钩子 else None
-        if 校验 is not None:
-            选项['validate']=校验
+        if 钩子.校验 is not None:
+            选项['validate']=钩子.校验
         作用域=子上下文.settings.登记命名空间(命名空间,模式对象,选项)
 
-        def 读取作用域值():
-            return 作用域.get()
+        def 读取作用域值()->object:
+            return 作用域.获取解析值()
 
-        钩子['setSource'](读取作用域值)
+        钩子.设读取源(读取作用域值)
         子上下文.副作用(返回拆除器)
-        钩子['onChange']()
+        钩子.变更时()
 
-        def 响应变更(下一=None,上一=None):
+        def 响应变更(下一:object|None=None,上一:object|None=None):
             if 是否卸载中(上下文):
                 return
-            钩子['onChange']()
+            钩子.变更时()
 
-        作用域.watch(响应变更)
+        作用域.观察解析值(响应变更)
 
     上下文.依赖启动(['settings'],接线)
 

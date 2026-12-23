@@ -1,12 +1,14 @@
 '统计页签：滚动表格、更早历史，以及页脚开关'
-import time
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from ...基础设施.通用工具 import 当前毫秒
 from pywebbridge.元素 import button,div,span,table,tbody,tfoot
 from ...客户端.ui_基础界面组件 import 图像灯箱
 from ...客户端.ui_基础界面组件 import Markdown文本
 from ...客户端.ui_基础界面组件 import 分段控件
 from ...客户端.ui_基础界面组件 import 开关
 from ...客户端.ui_基础界面组件 import 组件
-from ...工具.线程调度 import 排期,排间隔#秒表、图片预览与复制反馈的定时走进程内定时堆
+from ...工具.线程调度 import 线程调度器#秒表、图片预览与复制反馈的定时走进程内定时堆
 from .合计 import 投影合计
 from .快照构建 import 空统计快照,统计变了
 from .汇总 import 回合上下文,汇总合计
@@ -24,14 +26,14 @@ __all__=['统计视图']
 
 class 控件标签(span):
     '页脚一行控件的标签'
-    def __init__(自身,文本):
+    def __init__(自身,文本:str):
         '只有文字不同'
         super().__init__({'class':'controlLabel','data-dsh-css':样式模块},文本)
 
 
 class 工具钮(button):
     '页脚和更早一页的普通按钮'
-    def __init__(自身,文本,按下):
+    def __init__(自身,文本:str,按下:可调用):
         '动作由调用方给'
         super().__init__({
             'class':'button',
@@ -50,13 +52,13 @@ class 统计视图(组件):
     )
     __监听事件__=(统计变了,)
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '只存本地状态，节点全由 渲染 造'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
         自身.视图=建视图状态()
-        自身.现在=time.time()*1000
+        自身.现在=当前毫秒()
         自身.定时=None
         自身.分页=滚动分页(自身.属性,自身.刷新,自身.当前轮次取)
         自身.当前轮次=[]
@@ -66,39 +68,39 @@ class 统计视图(组件):
         自身.复制反馈={}
         自身.复制定时={}
 
-    def 读统计(自身):
+    def 读统计(自身)->object:
         '读当前快照'
         return 自身.属性['统计'].读快照()
 
-    def 当前轮次取(自身):
+    def 当前轮次取(自身)->list:
         '分页读这一轮已画的轮次'
         return 自身.当前轮次
 
-    def 轮次开着(自身,回合号,最新):
+    def 轮次开着(自身,回合号:object,最新:object)->bool:
         '显式状态优先，否则用当前模式'
         显式=自身.视图['openTurns'].get(回合号)
         if 显式 is None:
             return 默认展开(自身.视图['mode'],回合号,最新)
         return 显式 is True
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '整页根。统计表自己的滚动区在根内，页脚开关在下面'
         #有进行中的步就每秒跳一次钟
         快照=自身.读统计() or 空统计快照
-        轮次=list(快照.get('turns') or [])
-        最新=None if len(轮次)==0 else 轮次[-1].get('turn')
+        轮次=list(快照.轮次)
+        最新=None if len(轮次)==0 else 轮次[-1].回合
         自身.当前轮次=轮次
         视图=自身.视图
         全开=len(轮次)>0 and all(
-            自身.轮次开着(回合.get('turn'),最新) for 回合 in 轮次
+            自身.轮次开着(回合.回合,最新) for 回合 in 轮次
         )
         有进行=any(
-            时间在跑(回合) or any(时间在跑(步骤) for 步骤 in 回合.get('steps') or [])
+            时间在跑(回合.成度量()) or any(时间在跑(步骤.成度量()) for 步骤 in 回合.步骤)
             for 回合 in 轮次
         )
         if 有进行 and 自身.定时 == None:
-            自身.现在=time.time()*1000
-            自身.定时=排间隔(1000,自身.跳动)
+            自身.现在=当前毫秒()
+            自身.定时=线程调度器.排间隔(1000,自身.跳动)
         if not 有进行:
             自身.停时钟()
         #合计优先用宿主投影，没有再加已加载的窗口
@@ -118,13 +120,13 @@ class 统计视图(组件):
             for 回合 in 轮次:
                 上下文档=回合上下文(回合,视图['contextMode'])
                 if 是数(先前) and 是数(上下文档) and 上下文档!=先前:
-                    轮增量[回合.get('turn')]=上下文档-先前
+                    轮增量[回合.回合]=上下文档-先前
                 if 是数(上下文档):
                     先前=上下文档
         #按最长墙钟当刻度，再画出每一轮
         轮刻度=0
         for 回合 in 轮次:
-            跨度值=总跨度(回合,自身.现在)
+            跨度值=总跨度(回合.成度量(),自身.现在)
             if 跨度值 is not None and 跨度值>轮刻度:
                 轮刻度=跨度值
         可悬停=自身.悬停可用()
@@ -133,7 +135,7 @@ class 统计视图(组件):
         列组,表头=填表头()
         表体行=[]
         for 回合 in 轮次:
-            回合号=回合.get('turn')
+            回合号=回合.回合
             状态=自身.步状态(回合号)
             交互=自身.造交互(回合号,最新,可悬停,可复制)
             增量=None
@@ -186,7 +188,7 @@ class 统计视图(组件):
             'data-conversation-composer-overlay':'',
         },*根子)
 
-    def 造更早(自身):
+    def 造更早(自身)->object:
         '表格上方的更早历史控件'
         if 自身.分页.正在加载:
             子=[span(
@@ -205,11 +207,11 @@ class 统计视图(组件):
             )]
         return div({'class':'older','data-dsh-css':样式模块},*子)
 
-    def 造工具栏(自身,轮数,快照,全开):
+    def 造工具栏(自身,轮数:int,快照:object,全开:bool)->object:
         '摘要、页脚开关、口径与展开全部'
         控件子=[]
 
-        def 开关一行(标签,标识):
+        def 开关一行(标签:str,标识:str):
             '页脚一个开关：标签在前，开关的坑在后'
             控件子.append(控件标签(标签))
             坑=自身.取坑(标识)
@@ -228,7 +230,7 @@ class 统计视图(组件):
         控件=div({'class':'controls','data-dsh-css':样式模块},*控件子)
         摘要=span(
             {'class':'summary','data-dsh-css':样式模块},
-            f'{轮数} 轮 · {快照.get("stepCount") or 0} 步',
+            f'{轮数} 轮 · {快照.步数} 步',
         )
         if 轮数>0:
             全钮=工具钮(
@@ -242,36 +244,36 @@ class 统计视图(组件):
             )
         return div({'class':'toolbar','data-dsh-css':样式模块},摘要,控件,全钮)
 
-    def 收集回答坑(自身,轮次,最新):
+    def 收集回答坑(自身,轮次:list,最新:object)->dict:
         '已展开步骤的回答挂载点。子组件的坑由渲染器先建好，这里只取'
         表={}
         for 回合 in 轮次:
-            回合号=回合.get('turn')
+            回合号=回合.回合
             if not 自身.轮次开着(回合号,最新):
                 continue
             状态=自身.步状态(回合号)
             for 步骤 in 步骤切片(回合,状态)['shown']:
-                if (状态.get('open') or {}).get(步骤.get('step')) is not True:
+                if (状态.get('open') or {}).get(步骤.步骤) is not True:
                     continue
-                if not isinstance(步骤.get('answerBody'),str):
+                if not isinstance(步骤.回答正文,str):
                     continue
-                键=f'{回合号}:{步骤.get("step")}'
+                键=f'{回合号}:{步骤.步骤}'
                 坑=自身.取坑(键)
                 if 坑 != None:
                     表[键]=坑
         return 表
 
-    def 灯箱标识(自身):
+    def 灯箱标识(自身)->str:
         '灯箱子组件的标识。换了图就是新的一份'
         if 自身.灯箱 is None:
             return '灯箱'
         return '灯箱 '+str(自身.灯箱['src'])
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '页脚控件、展开步骤的回答正文和打开中的图片灯箱'
         快照=自身.读统计() or 空统计快照
-        轮次=list(快照.get('turns') or [])
-        最新=None if len(轮次)==0 else 轮次[-1].get('turn')
+        轮次=list(快照.轮次)
+        最新=None if len(轮次)==0 else 轮次[-1].回合
         视图=自身.视图
         #页脚开关和上下文口径
         项=[
@@ -304,17 +306,17 @@ class 统计视图(组件):
         ]
         #已展开且有回答正文的步骤各挂一块 Markdown
         for 回合 in 轮次:
-            回合号=回合.get('turn')
+            回合号=回合.回合
             if not 自身.轮次开着(回合号,最新):
                 continue
             状态=自身.步状态(回合号)
             for 步骤 in 步骤切片(回合,状态)['shown']:
-                if (状态.get('open') or {}).get(步骤.get('step')) is not True:
+                if (状态.get('open') or {}).get(步骤.步骤) is not True:
                     continue
-                正文=步骤.get('answerBody')
+                正文=步骤.回答正文
                 if not isinstance(正文,str):
                     continue
-                键=f'{回合号}:{步骤.get("step")}'
+                键=f'{回合号}:{步骤.步骤}'
                 项.append((键,Markdown文本,{
                     'text':正文,
                     'codeLabels':{
@@ -337,9 +339,9 @@ class 统计视图(组件):
             }))
         return tuple(项)
 
-    def 改开关(自身,标识):
+    def 改开关(自身,标识:str)->可调用:
         '每个页脚开关一个只认自己的回调'
-        def 变更(下一):
+        def 变更(下一:object):
             '开关给出下一态'
             if 标识=='合计开关':
                 自身.改视图({'showTotals':下一 is True})
@@ -349,18 +351,18 @@ class 统计视图(组件):
                 自身.改视图({'showContextDelta':下一 is True})
         return 变更
 
-    def 改口径(自身,下一):
+    def 改口径(自身,下一:str):
         '换上下文口径'
         自身.改视图({'contextMode':下一})
 
-    def 改视图(自身,补丁):
+    def 改视图(自身,补丁:dict):
         '合并页脚和展开状态后刷新'
         下一视图=dict(自身.视图)
         下一视图.update(补丁)
         自身.视图=下一视图
         自身.刷新()
 
-    def 切换轮次(自身,回合号,最新):
+    def 切换轮次(自身,回合号:object,最新:object):
         '点一轮：在默认展开之上翻转'
         开=自身.视图['openTurns'].get(回合号)
         if 开 is None:
@@ -369,15 +371,15 @@ class 统计视图(组件):
         展开表[回合号]=not 开
         自身.改视图({'openTurns':展开表})
 
-    def 切换全部(自身,全开):
+    def 切换全部(自身,全开:bool):
         '展开全部或折叠全部，并忘掉逐轮覆盖'
         自身.改视图({'openTurns':{},'mode':'none' if 全开 else 'all'})
 
-    def 步状态(自身,回合号):
+    def 步状态(自身,回合号:object)->dict:
         '这一轮的步骤展开、筛选和换行'
         return 自身.视图['stepViews'].get(回合号) or 空步视图
 
-    def 改步(自身,回合号,补丁):
+    def 改步(自身,回合号:object,补丁:dict):
         '合并这一轮的步骤视图'
         状态=dict(自身.步状态(回合号))
         状态.update(补丁)
@@ -389,44 +391,44 @@ class 统计视图(组件):
         步骤视图表[回合号]=状态
         自身.改视图({'stepViews':步骤视图表})
 
-    def 切换详情(自身,回合号,步号):
+    def 切换详情(自身,回合号:object,步号:object):
         '展开或收起这一步的工具详情'
         状态=自身.步状态(回合号)
         展开格=dict(状态.get('open') or {})
         展开格[步号]=展开格.get(步号) is not True
         自身.改步(回合号,{'open':展开格})
 
-    def 绑定切详情(自身,回合号):
+    def 绑定切详情(自身,回合号:object)->可调用:
         '每一轮一个只认步号的回调'
-        def 切(步号):
+        def 切(步号:object):
             '切到这一步'
             自身.切换详情(回合号,步号)
         return 切
 
-    def 绑定改步(自身,回合号):
+    def 绑定改步(自身,回合号:object)->可调用:
         '每一轮一个只认补丁的回调'
-        def 改(补丁):
+        def 改(补丁:dict):
             '合并到这一轮'
             自身.改步(回合号,补丁)
         return 改
 
-    def 绑定切换(自身,回合号,最新):
+    def 绑定切换(自身,回合号:object,最新:object)->可调用:
         '每一轮一个只认自己的展开回调'
-        def 点击_行(事件=None):
+        def 点击_行(事件:object|None=None):
             '点整行或行首按钮'
             if 事件 != None and hasattr(事件,'stopPropagation'):
                 事件.stopPropagation()
             自身.切换轮次(回合号,最新)
         return 点击_行
 
-    def 绑定切换全部(自身,全开):
+    def 绑定切换全部(自身,全开:bool)->可调用:
         '页脚展开全部或折叠全部'
-        def 点击_页脚按钮(事件=None):
+        def 点击_页脚按钮(事件:object|None=None):
             '点页脚按钮'
             自身.切换全部(全开)
         return 点击_页脚按钮
 
-    def 造交互(自身,回合号,最新,可悬停,可复制):
+    def 造交互(自身,回合号:object,最新:object,可悬停:bool,可复制:bool)->dict:
         '这一轮的全部回调与图片状态'
         状态=自身.图片状态(回合号)
         切换=自身.绑定切换(回合号,最新)
@@ -439,11 +441,11 @@ class 统计视图(组件):
             '悬停离开'
             自身.延后预览(回合号,False)
 
-        def 点击_图片丸(附件,名):
+        def 点击_图片丸(附件:object,名:str):
             '点击_缩略图片丸看第一张'
             自身.打开图片(回合号,附件,名)
 
-        def 点击_缩略图(地址,名):
+        def 点击_缩略图(地址:object,名:str):
             '点缩略图看大图'
             自身.灯箱={'src':地址,'alt':名}
             自身.刷新()
@@ -468,7 +470,7 @@ class 统计视图(组件):
             '复制反馈':自身.复制反馈文字,
         }
 
-    def 图片状态(自身,回合号):
+    def 图片状态(自身,回合号:object)->dict:
         '一轮的加载状态与预览开合'
         状态=自身.图片状态.get(回合号)
         if 状态 == None:
@@ -476,7 +478,7 @@ class 统计视图(组件):
             自身.图片状态[回合号]=状态
         return 状态
 
-    def 延后预览(自身,回合号,开):
+    def 延后预览(自身,回合号:object,开:bool):
         '悬停进出都晚一点落定，给指针穿过间隙留时间'
         自身.取消图片定时()
 
@@ -488,7 +490,7 @@ class 统计视图(组件):
                 状态['预览开']=开
                 自身.刷新()
 
-        自身.图片定时=排期(图片预览延迟,到点)
+        自身.图片定时=线程调度器.排期(图片预览延迟,到点)
 
     def 取消图片定时(自身):
         '撤销上一颗悬停计时'
@@ -497,7 +499,7 @@ class 统计视图(组件):
         自身.图片定时()
         自身.图片定时=None
 
-    def 打开图片(自身,回合号,附件,名):
+    def 打开图片(自身,回合号:object,附件:object,名:str):
         '取到地址就开大图，取不到留一个失败态'
         状态=自身.图片状态(回合号)
         状态['状']='loading'
@@ -517,7 +519,7 @@ class 统计视图(组件):
         自身.灯箱=None
         自身.刷新()
 
-    def 复制(自身,键,文本):
+    def 复制(自身,键:object,文本:str):
         '写剪贴板并按结果给一次反馈'
         成功=自身.属性['页面能力'].写剪贴板(文本)
         自身.复制反馈[键]='已复制' if 成功 else '复制失败'
@@ -531,18 +533,18 @@ class 统计视图(组件):
             自身.复制反馈.pop(键,None)
             自身.刷新()
 
-        自身.复制定时[键]=排期(复制反馈毫秒,复位)
+        自身.复制定时[键]=线程调度器.排期(复制反馈毫秒,复位)
         自身.刷新()
 
-    def 复制反馈文字(自身,键):
+    def 复制反馈文字(自身,键:object)->str:
         '复制按钮这一轮的文案'
         return 自身.复制反馈.get(键,'复制')
 
-    def 悬停可用(自身):
+    def 悬停可用(自身)->bool:
         '触摸设备不挂悬停预览'
         return 自身.属性['页面能力'].媒体查询命中('(hover: hover)') is True
 
-    def 剪贴板可用(自身):
+    def 剪贴板可用(自身)->bool:
         '宿主没有剪贴板接口时不画复制按钮'
         #原来为了问一句「有没有剪贴板」，先把 页面能力.会话._窗口 整个掏出来。
         #问一句话就把窗户拆走，这门面是给谁看的。已斩，走门面。
@@ -557,7 +559,7 @@ class 统计视图(组件):
 
     def 跳动(自身):
         '进行中的条每秒用一次当前时间'
-        自身.现在=time.time()*1000
+        自身.现在=当前毫秒()
         自身.刷新()
 
     def 拆除(自身):

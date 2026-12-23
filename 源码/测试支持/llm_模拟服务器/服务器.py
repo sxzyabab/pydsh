@@ -3,7 +3,9 @@
 放在这里而不是包根，是因为 命令行.py 与 入口.py 都要从本模块取符号；
 实现住在包根时，包根导入它们会撞上「包根还没定义完」的真回边。
 '''
+from __future__ import annotations
 import json,os,threading,time
+from collections.abc import Callable as 可调用
 from http.server import BaseHTTPRequestHandler as 基处理器,ThreadingHTTPServer as 线程HTTP服务器
 from ...基础设施.通用工具 import 紧凑json编码
 from .异常 import 模拟服务器错误
@@ -32,19 +34,21 @@ __all__=[
 具体行为集=frozenset(名 for 名 in 模拟LLM行为名表 if 名!='random')
 
 
-def 有界整数(名称,值,最小,最大):
+def 有界整数(名称:str,值:object,最小:int,最大:int|None=None)->int:
     '校验有界整数'
-    if not isinstance(值,int) or isinstance(值,bool) or 值<最小 or 值>最大:
+    if not isinstance(值,int) or isinstance(值,bool) or 值<最小 or (最大 is not None and 值>最大):
+        if 最大 is None:
+            raise 模拟服务器错误(f'llm-mock-server：{名称} 必须是至少 {最小} 的整数')
         raise 模拟服务器错误(f'llm-mock-server：{名称} 必须是 {最小} 到 {最大} 之间的整数')
     return 值
 
 
-def 解析选项(选项):
+def 解析选项(选项:dict)->dict:
     '解析并校验服务器选项'
     # 数值先卡在端口、分片和定时器允许的范围内
     主机=选项.get('host') or '127.0.0.1'
     端口=有界整数('port',选项.get('port',0),0,65_535)
-    分片大小=有界整数('chunkSize',选项.get('chunkSize',8),1,2**53-1)
+    分片大小=有界整数('chunkSize',选项.get('chunkSize',8),1)
     分片延迟=有界整数('chunkDelayMs',选项.get('chunkDelayMs',25),0,模拟LLM定时器延迟上限毫秒)
     断开延迟=有界整数('disconnectDelayMs',选项.get('disconnectDelayMs',10),0,模拟LLM定时器延迟上限毫秒)
     重试等待=有界整数('retryAfterMs',选项.get('retryAfterMs',1_000),1,模拟LLM定时器延迟上限毫秒)
@@ -106,7 +110,7 @@ def 解析选项(选项):
     return 已解析
 
 
-def 发出(选项,事件):
+def 发出(选项:dict,事件:dict):
     '通知观察者；观察者失败不改线上行为'
     if 'onEvent' not in 选项:
         return
@@ -117,13 +121,13 @@ def 发出(选项,事件):
         return
 
 
-def 切分文本(文本,码点数):
+def 切分文本(文本:str,码点数:int)->list:
     '按 Unicode 码点切分文本'
     码点列表=list(文本)
     return [''.join(码点列表[索引:索引+码点数]) for 索引 in range(0,len(码点列表),码点数)]
 
 
-def 结束记录(选项,记录,结局):
+def 结束记录(选项:dict,记录:dict,结局:str):
     '写入结局并发出 result 事件'
     if 记录.get('outcome') is not None:
         return
@@ -134,19 +138,19 @@ def 结束记录(选项,记录,结局):
     })
 
 
-def 写入SSE(记录,写出,载荷):
+def 写入SSE(记录:dict,写出:可调用,载荷:object):
     '写一条 data 事件'
     正文=载荷 if isinstance(载荷,str) else 紧凑json编码(载荷)
     写出(f'data: {正文}\n\n'.encode('utf-8'))
     记录['chunksSent']+=1
 
 
-def 写入完成哨兵(记录,写出):
+def 写入完成哨兵(记录:dict,写出:可调用):
     '写结束哨兵'
     写入SSE(记录,写出,'[DONE]')
 
 
-def 终止分片(原因,输出令牌):
+def 终止分片(原因:str,输出令牌:int)->dict:
     '构造终止分片载荷'
     return {
         'choices':[{'index':0,'delta':{'content':''},'finish_reason':原因}],
@@ -154,10 +158,10 @@ def 终止分片(原因,输出令牌):
     }
 
 
-def 带种子随机(种子):
+def 带种子随机(种子:int)->可调用:
     '返回 [0,1) 随机函数'
     状态=[种子&0xffffffff]
-    def 抽():
+    def 抽()->float:
         '一步混合'
         状态[0]=(状态[0]+0x6d2b79f5)&0xffffffff
         混合=状态[0]
@@ -167,7 +171,7 @@ def 带种子随机(种子):
     return 抽
 
 
-def 按权重抽行为(权重表,随机):
+def 按权重抽行为(权重表:list,随机:可调用)->str:
     '按相对权重抽取具体行为'
     总=sum(项[1] for 项 in 权重表)
     抽签=随机()*总
@@ -178,7 +182,7 @@ def 按权重抽行为(权重表,随机):
     return 权重表[-1][0]
 
 
-def 工具调用分片(选项):
+def 工具调用分片(选项:dict)->list:
     '构造两段工具调用增量'
     中点=max(1,len(选项['toolArguments'])//2)
     return [
@@ -192,7 +196,7 @@ def 工具调用分片(选项):
     ]
 
 
-def 启动模拟LLM服务器(选项):
+def 启动模拟LLM服务器(选项:dict)->dict:
     '启动本地 chat-completions 服务器，每个已接受请求消费一个配置行为'
     已解析=解析选项(选项)
     请求列表=[]
@@ -200,7 +204,7 @@ def 启动模拟LLM服务器(选项):
     游标=[0]
     活动连接=set()
 
-    def 选行为():
+    def 选行为()->dict:
         '消费脚本并解析具体行为'
         索引=游标[0]
         游标[0]=索引+1
@@ -214,7 +218,7 @@ def 启动模拟LLM服务器(选项):
 
     class 处理器(基处理器):
         '处理单个 HTTP 请求'
-        def log_message(自身,_格式,*_参数):
+        def log_message(自身,_格式:object,*_参数:object):
             '抑制默认访问日志'
             return
 
@@ -228,7 +232,7 @@ def 启动模拟LLM服务器(选项):
             自身.send_header('Allow','POST')
             自身.end_headers()
 
-        def _写头(自身,状态,头表=None,内容类型=None):
+        def _写头(自身,状态:int,头表:dict|None=None,内容类型:str|None=None):
             '写状态与头'
             自身.send_response(状态)
             if 内容类型 is not None:
@@ -237,16 +241,16 @@ def 启动模拟LLM服务器(选项):
                 自身.send_header(键,值)
             自身.end_headers()
 
-        def _开SSE(自身,内容类型='text/event-stream; charset=utf-8'):
+        def _开SSE(自身,内容类型:str='text/event-stream; charset=utf-8'):
             '写 SSE 头'
             自身._写头(200,{'Cache-Control':'no-cache','Connection':'keep-alive'},内容类型)
 
-        def _写出(自身,数据):
+        def _写出(自身,数据:bytes):
             '写响应体'
             自身.wfile.write(数据)
             自身.wfile.flush()
 
-        def _HTTP错误(自身,记录,状态,消息,码,类型名='mock_error'):
+        def _HTTP错误(自身,记录:dict,状态:int,消息:str,码:str,类型名:str='mock_error'):
             '写 JSON 错误并结束记录'
             头表={'Content-Type':'application/json'}
             if 记录['behavior']=='rate_limit':
@@ -258,21 +262,21 @@ def 启动模拟LLM服务器(选项):
             自身._写出(正文.encode('utf-8'))
             结束记录(已解析,记录,'completed')
 
-        def _流文本(自身,记录,文本,延迟毫秒):
+        def _流文本(自身,记录:dict,文本:str,延迟毫秒:int):
             '流式发出文本'
             for 片 in 切分文本(文本,已解析['chunkSize']):
                 写入SSE(记录,自身._写出,{'choices':[{'index':0,'delta':{'content':片},'finish_reason':None}]})
                 if 延迟毫秒>0:
                     time.sleep(延迟毫秒/1000)
 
-        def _完成文本(自身,记录,原因,延迟毫秒):
+        def _完成文本(自身,记录:dict,原因:str,延迟毫秒:int):
             '完成文本流并结束'
             自身._流文本(记录,已解析['successText'],延迟毫秒)
             写入SSE(记录,自身._写出,终止分片(原因,len(list(已解析['successText']))))
             写入完成哨兵(记录,自身._写出)
             结束记录(已解析,记录,'completed')
 
-        def _断开(自身,记录):
+        def _断开(自身,记录:dict):
             '延迟后销毁连接'
             if 已解析['disconnectDelayMs']>0:
                 time.sleep(已解析['disconnectDelayMs']/1000)
@@ -283,7 +287,7 @@ def 启动模拟LLM服务器(选项):
             except Exception:
                 return
 
-        def _执行行为(自身,记录):
+        def _执行行为(自身,记录:dict):
             '按行为分支执行'
             # 脚本耗尽或连接重置时，响应头还没写就结束
             行为=记录['behavior']

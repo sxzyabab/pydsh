@@ -1,11 +1,16 @@
 '发现页的索引源、查询结果和详情读取'
+from __future__ import annotations
 import json
 import re
 import threading
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from urllib.parse import quote,urljoin
 from ....启动.插件装载 import npmmirror注册表
 from ..发现.呈现 import 已声明查询,初始查询
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['页大小','详情键','发现状态','发现存储','详情状态','详情存储','发现控制','发现变了','详情变了']
 
@@ -20,7 +25,7 @@ __all__=['页大小','详情键','发现状态','发现存储','详情状态','�
     'editing':False,'draft':'','saving':False,'sourceFailure':None,'confirm':None,
 }
 
-def 详情键(请求):
+def 详情键(请求:dict)->str:
     '索引、包名、版本和是否 npm，合成这一次读取的键'
     体={'url':请求['url'],'name':请求['name'],'version':请求['version'],'npm':请求.get('npm') is True}
     return json.dumps(体,ensure_ascii=False,separators=(',',':'))
@@ -45,7 +50,7 @@ class 源不可保存:
 
 class 源其他:
     '其余保存失败。说明来自宿主消息'
-    def __init__(自身,说明):
+    def __init__(自身,说明:object):
         自身.说明=说明
 
 class 详情展示过大:
@@ -74,13 +79,13 @@ _详情展示={
     'invalid':详情展示无效,
 }
 
-def 列表失败种类(失败):
+def 列表失败种类(失败:object)->object:
     '宿主错误码进页面后按处置归类'
     if isinstance(失败,dict) and 失败.get('code')=='plugin-market/invalid-index':
         return 索引无效()
     return 索引取失败()
 
-def 源失败种类(失败):
+def 源失败种类(失败:object)->object:
     '宿主错误码进页面后按处置归类'
     if not isinstance(失败,dict):
         return 源其他('')
@@ -94,7 +99,7 @@ def 源失败种类(失败):
         return 源不可保存()
     return 源其他(失败.get('message') or '')
 
-def 详情失败种类(失败):
+def 详情失败种类(失败:object)->object:
     '宿主错误码进页面后按处置归类'
     if isinstance(失败,dict) and 失败.get('code')=='plugin-market/detail-unavailable':
         细节=失败.get('details') or {}
@@ -114,16 +119,16 @@ class 发现存储:
     '发现页状态的唯一所有者。变化用 context 广播'
     事件名=发现变了
 
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '从初始状态开始'
         自身.上下文=上下文
         自身.状态=发现状态(dict(初始状态))
 
-    def 读快照(自身):
+    def 读快照(自身)->dict:
         '当前状态'
         return 自身.状态.当前
 
-    def 设(自身,下一):
+    def 设(自身,下一:dict):
         '换一份状态'
         自身.状态.当前=下一
         自身.上下文.广播(自身.事件名)
@@ -139,16 +144,16 @@ class 详情存储:
     '详情结果表的唯一所有者。变化用 context 广播'
     事件名=详情变了
 
-    def __init__(自身,上下文):
+    def __init__(自身,上下文:上下文):
         '从空表开始'
         自身.上下文=上下文
         自身.状态=详情状态({})
 
-    def 读快照(自身):
+    def 读快照(自身)->dict:
         '当前结果表'
         return 自身.状态.结果表
 
-    def 设(自身,表):
+    def 设(自身,表:dict):
         '换一份表'
         自身.状态.结果表=表
         自身.上下文.广播(自身.事件名)
@@ -156,7 +161,7 @@ class 详情存储:
 
 class 发现控制:
     '一个客户端上的索引读取和索引源编辑'
-    def __init__(自身,上下文,取基址):
+    def __init__(自身,上下文:上下文,取基址:可调用):
         '记下远程和页面基址。卸载后不再发布迟到的结果'
         自身.上下文=上下文
         自身.取基址=取基址
@@ -179,24 +184,24 @@ class 发现控制:
         '停止发布'
         自身.已拆除=True
 
-    def 状态(自身):
+    def 状态(自身)->dict:
         '当前发现快照'
         return 自身.存储.读快照()
 
-    def 打补丁(自身,部分):
+    def 打补丁(自身,部分:dict):
         '在锁里合并下一态'
         with 自身.锁:
             当前=dict(自身.存储.读快照())
             当前.update(部分)
             自身.存储.设(当前)
 
-    def 起线程(自身,函数,*位置参数):
+    def 起线程(自身,函数:可调用,*位置参数:object):
         '远程读取不占界面线程'
         线=threading.Thread(target=函数,args=位置参数)
         线.daemon=True
         线.start()
 
-    def 询问(自身,请求):
+    def 询问(自身,请求:可调用)->dict:
         '远程结果保持 ok/value。抛出的错误收成失败应答'
         try:
             应答=请求()
@@ -206,7 +211,7 @@ class 发现控制:
             return 应答
         return {'ok':True,'value':应答}
 
-    def 面(自身):
+    def 面(自身)->dict:
         '标签页与浮层对话框拿到的两个存储、快照读法与动作'
         return {
             '发现存储':自身.存储,
@@ -229,7 +234,7 @@ class 发现控制:
             'clearConfirm':自身.清确认,
         }
 
-    def 请求确认(自身,条目,版本):
+    def 请求确认(自身,条目:object,版本:object):
         '记下待确认的安装目标。确认对话框在浮层上读同一份状态'
         自身.打补丁({'confirm':{'entry':条目,'version':版本}})
 
@@ -246,14 +251,14 @@ class 发现控制:
         '失败后再读索引源'
         自身.起线程(自身.读索引)
 
-    def 选择(自身,网址):
+    def 选择(自身,网址:object):
         '换一个索引，并从初始查询读第一页'
         if 自身.状态().get('selected')==网址:
             return
         自身.打补丁({'selected':网址})
         自身.起线程(自身.加载,网址,初始查询,页大小,False)
 
-    def 搜索(自身,查询):
+    def 搜索(自身,查询:dict):
         '替换当前索引的查询并读第一页'
         列表=自身.状态().get('listing')
         if 列表 is not None:
@@ -278,7 +283,7 @@ class 发现控制:
         状态=自身.状态()
         自身.打补丁({'editing':状态.get('editing') is not True,'sourceFailure':None})
 
-    def 编辑草稿(自身,文本):
+    def 编辑草稿(自身,文本:str):
         '改草稿并清掉保存失败'
         自身.打补丁({'draft':文本,'sourceFailure':None})
 
@@ -294,7 +299,7 @@ class 发现控制:
         网址列.append(草稿)
         自身.起线程(自身.保存源,网址列,True)
 
-    def 移除源(自身,网址):
+    def 移除源(自身,网址:object):
         '从列表里去掉这个索引源'
         网址列=[]
         for 索引 in 自身.状态().get('indexes') or []:
@@ -302,17 +307,17 @@ class 发现控制:
                 网址列.append(索引['url'])
         自身.起线程(自身.保存源,网址列,False)
 
-    def 加载详情(自身,请求):
+    def 加载详情(自身,请求:dict):
         '这一键还没有结果才读'
         键=详情键(请求)
         if 键 not in 自身.详情.读快照():
             自身.起线程(自身.读详情,请求,False)
 
-    def 重试详情(自身,请求):
+    def 重试详情(自身,请求:dict):
         '要求 Host 重新读，不拿缓存'
         自身.起线程(自身.读详情,请求,True)
 
-    def 详情图(自身,文档,目的):
+    def 详情图(自身,文档:object,目的:str)->str|None:
         '绝对地址、协议相对地址和片段不改写。其余走 Host 的详情文件路由'
         if 绝对目的.match(目的):
             return None
@@ -338,14 +343,14 @@ class 发现控制:
         计数=条数 if 条数>页大小 else 页大小
         自身.起线程(自身.加载,列表['url'],列表['query'],计数,False)
 
-    def 发布详情(自身,详情键名,状态):
+    def 发布详情(自身,详情键名:str,状态:dict):
         '写下这一键的详情态'
         with 自身.锁:
             下一=dict(自身.详情.读快照())
             下一[详情键名]=状态
             自身.详情.设(下一)
 
-    def 读详情(自身,请求,刷新=False):
+    def 读详情(自身,请求:dict,刷新:bool=False):
         'npm 版本先问注册表比较。npmmirror 最快时带上 npmFileSources'
         # 序号加一，先发布加载中
         键=详情键(请求)
@@ -355,7 +360,7 @@ class 发现控制:
             自身.详情读[键]=读次
         自身.发布详情(键,{'status':'loading'})
         市场=自身.上下文.pluginMarket
-        def 仍是当前():
+        def 仍是当前()->bool:
             '重置或更新的读取会换掉序号'
             return 自身.已拆除 is not True and 自身.详情读.get(键)==读次
         npm文件源=[]
@@ -372,7 +377,7 @@ class 发现控制:
             if 最快==npmmirror注册表:
                 npm文件源=['npmmirror']
         选项={'refresh':刷新 is True,'npmFileSources':npm文件源}
-        def 请求详情():
+        def 请求详情()->object:
             '读这一版本的详情文档'
             return 市场.读条目详情(请求['url'],请求['name'],请求['version'],'zh',选项)
         应答=自身.询问(请求详情)
@@ -393,7 +398,7 @@ class 发现控制:
             闲=自身.存储.读快照().get('status')=='idle'
         if 闲:
             自身.打补丁({'status':'loading'})
-        def 请求列表():
+        def 请求列表()->object:
             '列出已配置的索引源'
             return 自身.上下文.pluginMarket.列出索引()
         应答=自身.询问(请求列表)
@@ -427,7 +432,7 @@ class 发现控制:
         elif 选中!=(自身.状态().get('listing') or {}).get('url'):
             自身.加载(选中,初始查询,页大小,False)
 
-    def 加载(自身,网址,查询,计数,刷新):
+    def 加载(自身,网址:object,查询:dict,计数:int,刷新:bool):
         '按 Host 接受的页大小凑够条数。文档被替换时整表重读一次'
         # 同一地址先留着已有条目
         with 自身.锁:
@@ -443,7 +448,7 @@ class 发现控制:
         自身.打补丁({'listing':{
             'url':网址,'query':查询,'status':'loading','value':保留,'answered':已答,'failure':None,
         }})
-        def 失败态(种类):
+        def 失败态(种类:object)->dict:
             '记下重试动作，并给出错误列表态'
             def 再跑():
                 '再读这一次查询'
@@ -540,7 +545,7 @@ class 发现控制:
         就绪['failure']=None
         自身.结算(网址,就绪,{'ok':True,'value':合并})
 
-    def 翻页(自身,网址,查询,偏移,上限,取于,刷新):
+    def 翻页(自身,网址:object,查询:dict,偏移:int,上限:int,取于:object,刷新:bool)->dict:
         '把查询收成 Host 的搜索参数'
         体={'sort':查询['sort'],'offset':偏移,'limit':上限}
         if 查询['text'].strip()!='':
@@ -553,12 +558,12 @@ class 发现控制:
             体['fetchedAt']=取于
         if 刷新:
             体['refresh']=True
-        def 请求():
+        def 请求()->object:
             '搜索这一页'
             return 自身.上下文.pluginMarket.搜索(网址,体)
         return 自身.询问(请求)
 
-    def 结算(自身,网址,列表,应答):
+    def 结算(自身,网址:object,列表:dict,应答:dict):
         '发布列表，并把这一次读到的标题或错误写回索引源'
         索引列=[]
         for 索引 in 自身.状态().get('indexes') or []:
@@ -580,10 +585,10 @@ class 发现控制:
             索引列.append(下一)
         自身.打补丁({'listing':列表,'indexes':索引列})
 
-    def 保存源(自身,网址列,正在添加):
+    def 保存源(自身,网址列:list,正在添加:bool):
         '保存失败时留下原因并取消“选中新源”'
         自身.打补丁({'saving':True,'sourceFailure':None})
-        def 请求():
+        def 请求()->object:
             '写回索引源列表'
             return 自身.上下文.pluginMarket.设置索引(网址列)
         应答=自身.询问(请求)

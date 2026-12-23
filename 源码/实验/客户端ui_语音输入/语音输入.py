@@ -1,24 +1,28 @@
 '点按录音。识别文字仍写回原来的会话草稿'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import div,span#采集行与不占布局的壳
 from pywebbridge.元素.SVG import svg
 from ...客户端.ui_基础界面组件 import 组件
 from ...客户端.ui_基础界面组件 import 按钮,按钮所有样式#麦克风、停止、取消
-from ...客户端.ui_基础界面组件 import 摆位规格,摆位样式,新锚名#听写说明按 CSS 锚点贴在按钮上
+from ...客户端.ui_基础界面组件 import 摆位规格,锚名工具#听写说明按 CSS 锚点贴在按钮上
 from ...客户端.ui_基础界面组件 import 状态点标记,状态点所有样式#进行中
 from ...客户端.ui_基础界面组件 import 提示泡样式模块 as 提示泡模块,提示泡样式表 as 提示泡样式
 from ...客户端.ui_基础界面组件 import (
-    图标关闭描边常规,
-    图标停止填充常规,
+    描边图标集,
     path,
     rect,
 )#关闭和停止
-from ...工具.线程调度 import 排期#到达最长时长的停止定时走进程内定时堆
+from ...工具.线程调度 import 线程调度器#到达最长时长的停止定时走进程内定时堆
 from .音频 import 逐项,音频base64#设备列表和 base64
 from .就绪度 import 就绪变了#共享就绪广播
 from .故障文本 import 失败文本
 from .波形图 import 波形图
 from .语音输入安装对话框 import 语音输入安装对话框#还不能录时的引导
 from .样式_语音输入 import 样式模块,所有样式 as 语音输入所有样式
+from ...实验.api_语音转写 import 控制器转写请求
+if 仅类型检查:
+    from .就绪度 import 就绪状态
 
 __all__=['语音输入','拆录音','麦克风图标']
 
@@ -27,7 +31,7 @@ __all__=['语音输入','拆录音','麦克风图标']
 所有样式=(*语音输入所有样式,*按钮所有样式,*状态点所有样式,*提示泡样式)#本包加三颗原语的样式
 
 
-def 读取字段(对象,字段名,默认=None):
+def 读取字段(对象:object,字段名:str,默认:object=None)->object:
     '字典用键，对象用同名属性'
     if 对象 is None:
         return 默认
@@ -36,7 +40,7 @@ def 读取字段(对象,字段名,默认=None):
     return getattr(对象,字段名,默认)
 
 
-def 拆录音(采集):
+def 拆录音(采集:object):
     '关闭失败不得盖住识别结果'
     try:
         采集.拆除()
@@ -44,7 +48,7 @@ def 拆录音(采集):
         关闭错误=None
 
 
-def 听写气泡(锚名,打开):
+def 听写气泡(锚名:str,打开:bool)->object:
     '听写说明。位置按锚名算，显隐交给 data-shown，收起时也不能用 hidden 否则量不到尺寸'
     return span({
         'class':'bubble',
@@ -54,12 +58,12 @@ def 听写气泡(锚名,打开):
         'data-align':'center',
         'data-shown':'true' if 打开 else None,
     },span({'class':'label','data-dsh-css':提示泡模块},'听写'),
-        样式=摆位样式(摆位规格(锚点侧='top',对齐='center'),锚名))
+        样式=摆位规格(锚点侧='top',对齐='center').定位样式(锚名))
 
 
 class 麦克风图标(svg):
     '按上游麦克风路径画出常规描边。共享图标集里没有这一只'
-    def __init__(自身,边长):
+    def __init__(自身,边长:object):
         '描边宽固定 1，尺寸由调用方给'
         描边宽=1
         super().__init__({
@@ -92,7 +96,7 @@ class 语音输入(组件):
     必需份额=('就绪','createRecording','transcribe')
     __监听事件__=(就绪变了,)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只存阶段与采集状态，折叠按钮、波形与引导都是描述或子组件'
         super().__init__(属性)
         自身.阶段='idle'#idle、requesting、recording、transcribing、feedback
@@ -107,38 +111,39 @@ class 语音输入(组件):
         自身.上次回调=None#onActiveChange 换了要再通知
         自身.已通知活动=False#卸下时补一次 false
         自身.悬停=False#听写说明开着
-        自身.提示锚名=新锚名('听写')#锚名一次算定，按钮与气泡写同一个字符串
+        自身.提示锚名=锚名工具.新锚名('听写')#锚名一次算定，按钮与气泡写同一个字符串
         自身.已听页面=False#页面监听只挂一次
         自身.失焦句柄=自身.失焦#摘监听要用同一个对象
 
-    def 读就绪(自身):
+    def 读就绪(自身)->就绪状态:
         '读共享就绪快照'
         return 自身.属性['就绪'].读快照()
 
-    def 找提供方(自身,目录):
+    def 找提供方(自身,目录:object)->object:
         '按当前选择找出提供方'
-        if isinstance(目录,dict) is False:
+        if 目录 is None:
             return None
-        标识=读取字段(目录.get('selection'),'providerId')
-        for 提供方项 in 逐项(目录.get('providers')):
-            if 读取字段(提供方项,'id')==标识:
+        标识=目录.选择.提供方标识
+        for 提供方项 in 目录.提供方:
+            if 提供方项.标识==标识:
                 return 提供方项
         return None
 
-    def 窗口(自身):
+    def 窗口(自身)->object:
         '页面窗口。采集工厂与可见性都只从这一处取'
         #原来从 页面能力.会话._窗口 里掏，门面不是这么用的。改声明 需要真节点，拿框架给的窗口份额。
         return 自身.属性['window']
 
-    def 可用(自身,就绪):
+    def 可用(自身,就绪:就绪状态|None)->bool:
         '已连接，且所选提供方处于可录阶段'
         if 就绪 is None or 就绪.已连接 is not True:
             return False
-        阶段=读取字段(读取字段(
-            自身.找提供方(就绪.目录),'preparation'),'phase')
-        return 阶段 in 可用阶段
+        提供方=自身.找提供方(就绪.目录)
+        if 提供方 is None:
+            return False
+        return 提供方.准备.阶段 in 可用阶段
 
-    def 反馈(自身,文本):
+    def 反馈(自身,文本:str):
         '在工具栏里显示一句说明'
         自身.消息=文本
         自身.阶段='feedback'
@@ -190,37 +195,37 @@ class 语音输入(组件):
         能力.摘页面事件('keydown',自身.按下逃逸)
         自身.窗口().removeEventListener('blur',自身.失焦句柄)
 
-    def 失焦(自身,事件=None):
+    def 失焦(自身,事件:object=None):
         '正在录音时窗口失焦就取消'
         if 自身.当前 is not None and 自身.当前.get('phase')=='recording':
             自身.取消()
 
-    def 可见变化(自身,事件=None):
+    def 可见变化(自身,事件:object=None):
         '页面隐藏时，除了正在识别，都取消'
         if (自身.窗口().document.hidden and 自身.当前 is not None and
                 自身.当前.get('phase')!='transcribing'):
             自身.取消()
 
-    def 按下逃逸(自身,事件):
+    def 按下逃逸(自身,事件:object):
         '有进行中的采集时，Escape 取消并阻止默认'
         if 读取字段(事件,'key')=='Escape' and 自身.当前 is not None:
             if hasattr(事件,'preventDefault'):
                 事件.preventDefault()
             自身.取消()
 
-    def 按下麦克风(自身,事件=None):
+    def 按下麦克风(自身,事件:object=None):
         '按下时不要抢走草稿里的光标'
         if hasattr(事件,'preventDefault'):
             事件.preventDefault()
 
-    def 进入(自身,事件=None):
+    def 进入(自身,事件:object=None):
         '指针停在麦克风上'
         if 自身.悬停:
             return
         自身.悬停=True
         自身.刷新()
 
-    def 离开(自身,事件=None):
+    def 离开(自身,事件:object=None):
         '指针离开麦克风'
         if not 自身.悬停:
             return
@@ -236,7 +241,7 @@ class 语音输入(组件):
         自身.引导开=False
         自身.刷新()
 
-    def 采集出错(自身,失败,轮次,活动):
+    def 采集出错(自身,失败:object,轮次:int,活动:dict):
         '录音中途失败。已经在识别或换了轮次就忽略'
         if (轮次!=自身.代 or 自身.当前 is not 活动 or
                 活动.get('phase')=='transcribing'):
@@ -267,24 +272,17 @@ class 语音输入(组件):
                 自身.反馈('录音超过服务限制，请缩短录音后重试。')
                 return
             选择=活动['selection']
-            if isinstance(选择,dict):
-                请求=dict(选择)
-            else:
-                请求={
-                    'providerId':读取字段(选择,'providerId'),
-                    'language':读取字段(选择,'language'),
-                }
-            请求['audioBase64']=音频base64(音频)
+            请求=控制器转写请求(音频base64(音频),选择.提供方标识,选择.语言)
             #识别失败留给反馈，不让它掉进外层的停录失败
             try:
                 结果=自身.属性['transcribe'](请求)
             except Exception as 错误:
-                消息=str(getattr(错误,'message',None) or 错误)
+                消息=str(错误)
                 自身.反馈('语音识别失败：'+消息)
                 return
             if 轮次!=自身.代:
                 return
-            文字=读取字段(结果,'text','')
+            文字=结果.文本
             if 文字 is None:
                 文字=''
             if 文字=='':
@@ -327,9 +325,9 @@ class 语音输入(组件):
         活动={
             'capture':自身.属性['createRecording'](自身.窗口()),
             'span':跨度,
-            'selection':读取字段(目录,'selection'),
-            'maxDurationSeconds':读取字段(目录,'maxDurationSeconds'),
-            'maxAudioBytes':读取字段(目录,'maxAudioBytes'),
+            'selection':目录.选择,
+            'maxDurationSeconds':目录.最大时长秒,
+            'maxAudioBytes':目录.最大音频字节,
             'phase':'requesting',
             '计时':None,
         }
@@ -340,7 +338,7 @@ class 语音输入(组件):
         自身.悬停=False
         自身.刷新()
 
-        def 出错(失败):
+        def 出错(失败:object):
             '采集中途失败'
             自身.采集出错(失败,轮次,活动)
 
@@ -357,7 +355,7 @@ class 语音输入(组件):
                 '到达最长时长就停止并识别'
                 自身.结束()
 
-            活动['计时']=排期(活动['maxDurationSeconds']*1000,到时)
+            活动['计时']=线程调度器.排期(活动['maxDurationSeconds']*1000,到时)
         except Exception as 失败:
             拆录音(活动['capture'])
             if 轮次==自身.代:
@@ -396,7 +394,7 @@ class 语音输入(组件):
             打开()
         自身.刷新()
 
-    def 通知展开(自身,展开):
+    def 通知展开(自身,展开:bool):
         '展开态变了就告诉输入栏'
         回调=自身.属性.get('onActiveChange')
         if 自身.上次展开 is 展开 and 自身.上次回调 is 回调:
@@ -407,11 +405,11 @@ class 语音输入(组件):
         if callable(回调):
             回调(展开)
 
-    def 对话框标识(自身):
+    def 对话框标识(自身)->str:
         '打开态进标识：子组件不跟父级刷新，换标识才重建'
         return '对话框:'+('开' if 自身.引导开 else '关')
 
-    def 本轮可用(自身):
+    def 本轮可用(自身)->tuple:
         '这一轮的就绪与可用。可用时收掉引导模态，两个入口读到的必须是同一份'
         自身.同步会话()
         就绪=自身.读就绪()
@@ -420,7 +418,7 @@ class 语音输入(组件):
             自身.引导开=False
         return 就绪,可用
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '折叠时是一枚麦克风，展开时是采集行。引导模态由渲染器安放'
         就绪,可用=自身.本轮可用()
         自身.挂页面监听()
@@ -431,7 +429,7 @@ class 语音输入(组件):
             子.append(坑)
         return span({'style':'display:contents'},*子)
 
-    def 造触发锚(自身,可用):
+    def 造触发锚(自身,可用:bool)->object:
         '折叠态：麦克风钮与贴在它上面的听写说明'
         禁用=自身.属性.get('locked') is True
         钮属性={'aria-label':'开始录音' if 可用 else '打开语音输入引导',
@@ -452,17 +450,17 @@ class 语音输入(组件):
             听写气泡(自身.提示锚名,自身.悬停 and 可用),
         )
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '录音时一颗波形；引导模态按这一轮的状态声明'
         就绪,可用=自身.本轮可用()
         声明=[]
         if 自身.阶段=='recording':
             采集=None if 自身.当前 is None else 自身.当前.get('capture')
             声明.append(('波形',波形图,{'recording':采集,'label':'正在录音…'}))
-        提供方=自身.找提供方(读取字段(就绪,'目录'))
-        要安装=(读取字段(就绪,'已连接') is True and
-            读取字段(提供方,'location')=='host-local' and
-            读取字段(读取字段(提供方,'preparation'),'phase')=='unprepared')
+        提供方=自身.找提供方(就绪.目录)
+        要安装=(就绪.已连接 is True and 提供方 is not None and
+            提供方.位置=='host-local' and
+            提供方.准备.阶段=='unprepared')
         声明.append((自身.对话框标识(),语音输入安装对话框,{
             'open':自身.引导开 and 可用 is False,
             'needsInstallation':要安装,
@@ -471,11 +469,11 @@ class 语音输入(组件):
         }))
         return tuple(声明)
 
-    def 造采集行(自身,就绪):
+    def 造采集行(自身,就绪:就绪状态)->object:
         '展开态：取消、波形或说明，以及停止与重试'
         关闭名='丢弃识别文字' if 自身.待插入!='' else '取消'
         行子=[按钮(
-            子节点=图标关闭描边常规({'size':14}),
+            子节点=描边图标集.关闭描边({'size':14}),
             尺寸='sm',
             附加类='roundButton',
             无障碍名=关闭名,
@@ -495,8 +493,7 @@ class 语音输入(组件):
                 句子='请允许使用麦克风…'
             else:
                 提供方=自身.找提供方(就绪.目录)
-                if 读取字段(读取字段(
-                        提供方,'preparation'),'phase')=='waking':
+                if 提供方 is not None and 提供方.准备.阶段=='waking':
                     句子='唤醒中…'
                 else:
                     句子='识别中…'
@@ -508,7 +505,7 @@ class 语音输入(组件):
             },*文子))
         if 自身.阶段=='recording':
             行子.append(按钮(
-                子节点=图标停止填充常规({'size':14}),
+                子节点=描边图标集.停止填充({'size':14}),
                 尺寸='sm',
                 附加类='roundButton',
                 无障碍名='停止并识别',

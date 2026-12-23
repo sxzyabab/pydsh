@@ -1,7 +1,13 @@
 '设置面板上的邀请状态。凭据只留在内存，结算或卸载后丢掉'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import time
 from dataclasses import dataclass as 数据类
 from threading import Timer as 定时器
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from . import 远程连接
 
 __all__=['远程连接控制器','连接状态','变化事件']
 
@@ -21,7 +27,7 @@ class 连接状态:
 
 class 远程连接控制器:
     '拥有当前邀请轮询，忽略被顶替的回复'
-    def __init__(自身,远程,上下文):
+    def __init__(自身,远程:远程连接,上下文:上下文):
         '远程是宿主的 remoteConnection 服务'
         自身.远程=远程
         自身.上下文=上下文
@@ -33,7 +39,7 @@ class 远程连接控制器:
         自身.过期定时=None
         自身.在途=set()
 
-    def 读快照(自身):
+    def 读快照(自身)->连接状态:
         '当前状态。两次变化之间是同一个对象'
         return 自身.状态
 
@@ -96,10 +102,10 @@ class 远程连接控制器:
         自身.状态.保留细节=False
         自身.上下文.广播(变化事件)
 
-    def _忙(自身):
+    def _忙(自身)->bool:
         return 自身.状态.阶段 in ('creating','cancelling')
 
-    def _开始(自身):
+    def _开始(自身)->int:
         if 自身.轮询定时 is not None:
             自身.轮询定时.cancel()
             自身.轮询定时=None
@@ -109,14 +115,14 @@ class 远程连接控制器:
         自身.世代+=1
         return 自身.世代
 
-    def _当前(自身,世代):
+    def _当前(自身,世代:int)->bool:
         return 自身.活着 and 世代==自身.世代
 
-    def _跟踪(自身,动作):
+    def _跟踪(自身,动作:可调用):
         '动作是无参函数。远端错误由动作自己落成失败态，这里不再兜一层，免得把缺陷也吞掉'
         动作()
 
-    def _失败(自身,世代,错误键):
+    def _失败(自身,世代:int,错误键:str):
         if not 自身._当前(世代):
             return
         自身.状态.阶段='error'
@@ -124,7 +130,7 @@ class 远程连接控制器:
         自身.状态.保留细节=False
         自身.上下文.广播(变化事件)
 
-    def _跑创建(自身,世代,轮询间隔):
+    def _跑创建(自身,世代:int,轮询间隔:int):
         try:
             结果=自身.远程.create()
         except Exception:
@@ -147,7 +153,7 @@ class 远程连接控制器:
         自身.上下文.广播(变化事件)
         自身._安排(世代,轮询间隔)
 
-    def _跑取消(自身,世代,票):
+    def _跑取消(自身,世代:int,票:dict):
         try:
             结果=自身.远程.cancel(票['id'])
         except Exception:
@@ -164,7 +170,7 @@ class 远程连接控制器:
         自身.状态.保留细节=False
         自身.上下文.广播(变化事件)
 
-    def _读取(自身,世代):
+    def _读取(自身,世代:int):
         票=自身.状态.邀请票据
         try:
             结果=自身.远程.status(None if 票 is None else 票.get('id'))
@@ -199,10 +205,10 @@ class 远程连接控制器:
         else:
             自身._安排(世代,值.get('pollIntervalMs') or 1000)
 
-    def _剩余秒(自身):
+    def _剩余秒(自身)->int:
         return max(0,int((自身.截止-time.monotonic()*1000+999)//1000))
 
-    def _安排(自身,世代,轮询间隔):
+    def _安排(自身,世代:int,轮询间隔:int):
         剩余=自身.截止-time.monotonic()*1000
         if 剩余<=0:
             自身.状态.邀请票据=None

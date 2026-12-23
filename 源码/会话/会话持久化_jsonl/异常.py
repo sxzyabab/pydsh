@@ -1,4 +1,5 @@
 'JSONL 会话持久化失败与格式辅助失败'
+from __future__ import annotations
 from ..会话持久化 import 持久化错误#持久化错误基类
 
 __all__=[#仅中文公开名
@@ -7,7 +8,7 @@ __all__=[#仅中文公开名
 
 class 会话已有写主错误(持久化错误):
     '另一持有者仍占锁时'
-    def __init__(自身,标识):
+    def __init__(自身,标识:str):
         '记下被争用的会话身份'
         自身.id=标识
         super().__init__(f'会话 {标识!s} 已被另一个写者持有')

@@ -1,10 +1,14 @@
 '智能体团队界面插件：登记命令回执、共享任务分区、模式开关与关闭确认'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from . import 关闭确认
 from . import 命令回执
 from . import 任务板
 from . import 模式开关
 from . import 槽位
 from . import 状态
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '智能体团队界面插件',
@@ -17,7 +21,7 @@ class 智能体团队界面插件:
     '在会话里展示智能体团队的任务板与模式开关'
     依赖=['slots','sessions','agents','agentTeams']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:dict|None=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -28,7 +32,7 @@ class 智能体团队界面插件:
         关闭请求=状态.关闭请求源(上下文)
         切换器=状态.团队切换器(上下文)
 
-        def 登记回执():
+        def 登记回执()->object:
             '命令回执按命令名 team 挂进命令视图'
             return 上下文.slots.register({
                 'name':槽位.槽名命令视图,
@@ -37,13 +41,13 @@ class 智能体团队界面插件:
 
         上下文.slots.inject(槽位.槽名命令视图,登记回执)
 
-        def 登记分区():
+        def 登记分区()->object:
             '共享任务分区。标题由面板从 label 取'
-            def 标题():
+            def 标题()->str:
                 '分区标题'
                 return '共享任务'
 
-            def 注入(会话标识,*位置参数):
+            def 注入(会话标识:object,*位置参数:object)->dict:
                 '分区体按这一场会话读投影'
                 return {'会话面':上下文.sessions}
 
@@ -57,9 +61,9 @@ class 智能体团队界面插件:
 
         上下文.slots.inject(槽位.槽名分区,登记分区)
 
-        def 登记开关():
+        def 登记开关()->object:
             '撰写器尾部的团队开关'
-            def 注入(会话标识,*位置参数):
+            def 注入(会话标识:object,*位置参数:object)->dict:
                 '开关、关闭请求与保存都按服务对象读'
                 return {
                     '会话面':上下文.sessions,
@@ -75,9 +79,9 @@ class 智能体团队界面插件:
 
         上下文.slots.inject(槽位.槽名输入右,登记开关)
 
-        def 登记确认():
+        def 登记确认()->object:
             '整页浮层上的关闭确认。请求带着会话标识，不依赖开关还在不在'
-            def 注入(*位置参数):
+            def 注入(*位置参数:object)->dict:
                 '确认与保存都按服务对象读'
                 return {'关闭请求':关闭请求,'切换器':切换器}
 

@@ -1,5 +1,6 @@
 '''发往 DeepSeek 语音识别接口的一次请求，以及它结果的分类。
 诊断带状态与服务端消息，不含凭据与录音正文。'''
+from __future__ import annotations
 import json
 from dataclasses import dataclass as 数据类
 from http import client as 超文本
@@ -70,7 +71,7 @@ class 读取结果:
     超限:bool
     超时:bool
 
-def 打开识别(调用):
+def 打开识别(调用:识别调用)->识别文本 |凭证被拒 |请求失败:
     '''发出请求并按状态与正文分类；四种结果各自成类，调用方按类型分派。
     3xx 不跟随：接口没有重定向语义，跟过去只会把录音发给不知道的地方。'''
     #超时既是连接与单次读取的上限，期限则从发请求前算起，覆盖读完正文
@@ -133,7 +134,7 @@ def 打开识别(调用):
         )
     return 分类结果(状态码,读出.正文)
 
-def 读取正文(响应,上限,截止毫秒):
+def 读取正文(响应:object,上限:int,截止毫秒:int)->读取结果:
     '有界读取响应正文；超过上限或过了期限立刻停下，由调用方报成一次失败'
     片列表=[]
     合计=0
@@ -150,7 +151,7 @@ def 读取正文(响应,上限,截止毫秒):
             return 读取结果(正文='',超限=True,超时=False)
         片列表.append(片)
 
-def 分类结果(状态码,正文原始):
+def 分类结果(状态码:int,正文原始:str)->识别文本 |请求失败:
     '按状态码与 JSON 正文分类；网关页、截断正文与不合形状的正文都不算服务端答复'
     try:
         载荷=json.loads(正文原始)
@@ -172,7 +173,7 @@ def 分类结果(状态码,正文原始):
         return 请求失败(失败类=状态码失败表[状态码],诊断=诊断)
     return 请求失败(失败类=语音转写深求错误,诊断=诊断)
 
-def 读取服务消息(载荷):
+def 读取服务消息(载荷:object)->str|None:
     '取出 error.message 并截到保留码元数；形状不对就答不出消息'
     if not isinstance(载荷,dict):
         return None
@@ -187,7 +188,7 @@ def 读取服务消息(载荷):
         return 编码[:消息保留码元数*2].decode('utf-16-le','ignore')
     return 消息文本
 
-def 描述传输错误(错误):
+def 描述传输错误(错误:object)->str:
     '把传输失败连同它的成因写成一行；外层包装消息常常本身没有信息'
     if not isinstance(错误,Exception):
         return str(错误)

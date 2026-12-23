@@ -1,29 +1,90 @@
 '''回合用量面板：图标行上的用量胶囊，点开后在正文里弹出明细'''
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,dd,div,dl,dt,span,text
-from ....ui_基础界面组件 import 图标数据16
+from ....ui_基础界面组件 import 具名图标
 from ....ui_基础界面组件 import 组件
-from ....ui_基础界面组件 import 新锚名,摆位样式,摆位规格
-from .令牌格式 import 格式化令牌,格式化精确令牌,格式化缓存命中百分比
+from ....ui_基础界面组件 import 锚名工具,摆位规格
+from .令牌格式 import 令牌格式
 from ..样式_回合用量面板 import 样式模块,所有样式 as 用量样式
 from ..样式_统计对话框 import 所有样式 as 对话框样式
 
 __all__=[
-    '回合用量面板','紧凑计数','精确计数',
-    '用量行','用量规格','读用量规格','所有样式',
+    '回合用量面板',
+    '用量行','用量规格','用量规格读取','所有样式',
 ]
 
 所有样式=[*用量样式,*对话框样式]
 
 
-def 紧凑计数(值):
-    '紧凑数字再套上 tok'
-    return 格式化令牌(值)+' tok'
+class 用量规格读取:
+    '回合用量份额的归一'
+    @staticmethod
+    def 紧凑计数(值:int|float)->str:
+        '紧凑数字再套上 tok'
+        return 令牌格式.格式化令牌(值)+' tok'
 
+    @staticmethod
+    def 精确计数(值:object)->str:
+        '精确分组再套上 tok'
+        return 令牌格式.格式化精确令牌(值)+' tok'
 
-def 精确计数(值):
-    '精确分组再套上 tok'
-    return 格式化精确令牌(值)+' tok'
+    @staticmethod
+    def 读用量规格(属性:dict)->用量规格:
+        '份额只在这里读一次，渲染只读字段'
+        #总量、输出和未缓存先收成整数，缺席按零
+        用量=属性['usage'] if 'usage' in 属性 and type(属性['usage']) is dict else {}
+        原总=用量['totalTokens'] if 'totalTokens' in 用量 else None
+        原出=用量['outputTokens'] if 'outputTokens' in 用量 else None
+        总=int(原总) if type(原总) is int or type(原总) is float else 0
+        出=int(原出) if type(原出) is int or type(原出) is float else 0
+        原未缓存=用量['uncachedInputTokens'] if 'uncachedInputTokens' in 用量 else None
+        未缓存=(
+            int(原未缓存)
+            if type(原未缓存) is int or type(原未缓存) is float
+            else 0
+        )
+        #有缓存读取才算命中率，分母是总量减去输出
+        缓存读=用量['cacheReadTokens'] if 'cacheReadTokens' in 用量 else None
+        缓存写=用量['cacheWriteTokens'] if 'cacheWriteTokens' in 用量 else None
+        推理=用量['reasoningTokens'] if 'reasoningTokens' in 用量 else None
+        缓存=None
+        if 缓存读 is not None:
+            缓存=令牌格式.格式化缓存命中百分比(缓存读,总-出,1)
+
+        #路线按提供方/模型拼成一行
+        原路线=用量['routes'] if 'routes' in 用量 else None
+        线路=[]
+        if type(原路线) is list:
+            for 条 in 原路线:
+                if type(条) is not dict:
+                    continue
+                提供=条['provider'] if 'provider' in 条 else None
+                模型=条['model'] if 'model' in 条 else None
+                线路.append(str(提供)+'/'+str(模型))
+        路线=', '.join(线路)
+        #有值才增行；推理记在输出的备注里
+        行=[]
+        if 路线!='':
+            行.append(用量行(名称='提供方 / 模型',展示文字=路线,类名='route'))
+        if 缓存 is not None:
+            行.append(用量行(名称='缓存命中',展示文字=str(缓存)+'%'))
+        行.append(用量行(名称='未缓存输入',展示文字=用量规格读取.精确计数(未缓存)))
+        if 缓存读 is not None:
+            行.append(用量行(名称='缓存读取',展示文字=用量规格读取.精确计数(缓存读)))
+        if 缓存写 is not None:
+            行.append(用量行(名称='缓存写入',展示文字=用量规格读取.精确计数(缓存写)))
+        备注=None
+        if 推理 is not None:
+            备注='（其中推理 '+用量规格读取.精确计数(推理)+'）'
+        行.append(用量行(名称='输出',展示文字=用量规格读取.精确计数(出),备注=备注))
+        return 用量规格(
+            总量=用量规格读取.紧凑计数(总),
+            精确总量=用量规格读取.精确计数(总),
+            路线=路线,
+            缓存=缓存,
+            行表=tuple(行),
+        )
 
 
 @数据类(frozen=True)
@@ -45,78 +106,21 @@ class 用量规格:
     行表:tuple=()
 
 
-def 读用量规格(属性):
-    '份额只在这里读一次，渲染只读字段'
-    #总量、输出和未缓存先收成整数，缺席按零
-    用量=属性['usage'] if 'usage' in 属性 and type(属性['usage']) is dict else {}
-    原总=用量['totalTokens'] if 'totalTokens' in 用量 else None
-    原出=用量['outputTokens'] if 'outputTokens' in 用量 else None
-    总=int(原总) if type(原总) is int or type(原总) is float else 0
-    出=int(原出) if type(原出) is int or type(原出) is float else 0
-    原未缓存=用量['uncachedInputTokens'] if 'uncachedInputTokens' in 用量 else None
-    未缓存=(
-        int(原未缓存)
-        if type(原未缓存) is int or type(原未缓存) is float
-        else 0
-    )
-    #有缓存读取才算命中率，分母是总量减去输出
-    缓存读=用量['cacheReadTokens'] if 'cacheReadTokens' in 用量 else None
-    缓存写=用量['cacheWriteTokens'] if 'cacheWriteTokens' in 用量 else None
-    推理=用量['reasoningTokens'] if 'reasoningTokens' in 用量 else None
-    缓存=None
-    if 缓存读 is not None:
-        缓存=格式化缓存命中百分比(缓存读,总-出,1)
-
-    #路线按提供方/模型拼成一行
-    原路线=用量['routes'] if 'routes' in 用量 else None
-    线路=[]
-    if type(原路线) is list:
-        for 条 in 原路线:
-            if type(条) is not dict:
-                continue
-            提供=条['provider'] if 'provider' in 条 else None
-            模型=条['model'] if 'model' in 条 else None
-            线路.append(str(提供)+'/'+str(模型))
-    路线=', '.join(线路)
-    #有值才增行；推理记在输出的备注里
-    行=[]
-    if 路线!='':
-        行.append(用量行(名称='提供方 / 模型',展示文字=路线,类名='route'))
-    if 缓存 is not None:
-        行.append(用量行(名称='缓存命中',展示文字=str(缓存)+'%'))
-    行.append(用量行(名称='未缓存输入',展示文字=精确计数(未缓存)))
-    if 缓存读 is not None:
-        行.append(用量行(名称='缓存读取',展示文字=精确计数(缓存读)))
-    if 缓存写 is not None:
-        行.append(用量行(名称='缓存写入',展示文字=精确计数(缓存写)))
-    备注=None
-    if 推理 is not None:
-        备注='（其中推理 '+精确计数(推理)+'）'
-    行.append(用量行(名称='输出',展示文字=精确计数(出),备注=备注))
-    return 用量规格(
-        总量=紧凑计数(总),
-        精确总量=精确计数(总),
-        路线=路线,
-        缓存=缓存,
-        行表=tuple(行),
-    )
-
-
 class 回合用量面板(组件):
     '图标行上的用量胶囊。点开后在正文里弹出明细'
     __样式表__=所有样式
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '份额只归一一次，开关留到实例上。锚名一次定下，跨轮不变'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
         自身.打开=False
-        自身.锚名=新锚名('usage')
+        自身.锚名=锚名工具.新锚名('usage')
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '触发器留在行里，打开时才挂明细。位置由 CSS 锚点算，不量尺寸'
-        规格=读用量规格(自身.属性)
+        规格=用量规格读取.读用量规格(自身.属性)
         钮=button({
             'type':'button',
             'class':'trigger',
@@ -126,7 +130,7 @@ class 回合用量面板(组件):
             'aria-label':'用量 '+规格.总量,
             '被点击时':自身.切换,
         },
-            图标数据16({}),
+            具名图标.数据16({}),
             span({'class':'label','data-dsh-css':样式模块},
                 text('用量 '+规格.总量)))
         属性={'class':'root','data-dsh-css':样式模块,'style':'anchor-name:'+自身.锚名}
@@ -134,10 +138,10 @@ class 回合用量面板(组件):
             return span(属性,钮)
         return span(属性,钮,自身.计算面板(规格))
 
-    def 计算面板(自身,规格):
+    def 计算面板(自身,规格:用量规格)->object:
         '标题、分隔线与明细表'
         题子=[
-            图标数据16({}),
+            具名图标.数据16({}),
             span({'class':'titleLabel','data-dsh-css':样式模块},
                 text('本轮用量')),
             span({'class':'titleValue','data-dsh-css':样式模块},
@@ -175,10 +179,10 @@ class 回合用量面板(组件):
                 'class':'details',
                 'data-dsh-css':样式模块,
                 'data-turn-usage-details':'',
-            },*表子),样式=摆位样式(
-                摆位规格(锚点侧='top',对齐='center'),自身.锚名))
+            },*表子),样式=摆位规格(
+                锚点侧='top',对齐='center').定位样式(自身.锚名))
 
-    def 切换(自身,事件=None):
+    def 切换(自身,事件:object=None):
         '开关明细'
         自身.打开=not 自身.打开
         自身.刷新()

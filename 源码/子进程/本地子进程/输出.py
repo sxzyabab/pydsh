@@ -1,8 +1,12 @@
 '有界输出尾与私有溢出文件，供进程提供方共用'
+from __future__ import annotations
 import atexit,os,tempfile
 from collections import deque as 双端队列
+from dataclasses import dataclass as 数据类
 from threading import Lock as 互斥锁
 from secrets import token_hex
+from ...基础设施.通用工具 import 重载运算符
+from ..子进程.类型 import 一次读取,一路收集
 
 __all__=('准备受管进程绑定','输出收集器')
 
@@ -10,7 +14,7 @@ __all__=('准备受管进程绑定','输出收集器')
 默认溢出目录=None
 溢出锁=互斥锁()
 
-def 私有溢出目录():
+def 私有溢出目录()->str:
     '默认溢出位置：OS tmpdir 下按进程私有的目录，惰性创建'
     global 默认溢出目录
     with 溢出锁:
@@ -33,17 +37,22 @@ def 退出时摘空溢出目录():
 
 atexit.register(退出时摘空溢出目录)
 
-def 准备受管进程绑定(内部=None):
+@数据类(frozen=True)
+class 受管进程绑定:
+    '启动前准备好的溢出目录'
+    溢出目录:str
+
+def 准备受管进程绑定(内部:dict|None=None)->受管进程绑定:
     '在启动受管原生进程前准备可失败的输出存储'
     if 内部 is None:
         内部={}
     if 'spillDir' in 内部 and 内部['spillDir'] is not None:
-        return {'spillDir':内部['spillDir']}
-    return {'spillDir':私有溢出目录()}
+        return 受管进程绑定(内部['spillDir'])
+    return 受管进程绑定(私有溢出目录())
 
 class 输出收集器:
     '用有界内存尾收集一路流；有溢出上限时第一次溢出就创建溢出文件'
-    def __init__(自身,最大字节,最大溢出字节,标签,溢出目录):
+    def __init__(自身,最大字节:int,最大溢出字节:int|None,标签:str,溢出目录:str):
         '构造有界收集器'
         自身.块列表=双端队列()#丢头是 O(1)
         自身.字节=0
@@ -58,7 +67,8 @@ class 输出收集器:
         自身.溢出目录=溢出目录
         自身.锁=互斥锁()
 
-    def 推入(自身,数据块):
+    @重载运算符('<<')
+    def 推入(自身,数据块:object):
         '吞下一块流数据，计入整路流总量并维护内存尾与溢出'
         if isinstance(数据块,str):
             数据块=数据块.encode('utf-8')
@@ -83,7 +93,7 @@ class 输出收集器:
                     自身.字节-=超额
                 自身.已丢=True
 
-    def 全部溢出(自身,数据块):
+    def 全部溢出(自身,数据块:bytes):
         '惰性打开溢出文件并追加本块；此前各块只在第一次补写'
         global 溢出计数
         if 自身.最大溢出字节 is not None and 自身.总量>自身.最大溢出字节:
@@ -117,19 +127,17 @@ class 输出收集器:
             except OSError:
                 pass
 
-    def 自偏移读取(自身,起始字节):
+    def 自偏移读取(自身,起始字节:int)->一次读取:
         '按整路流字节坐标做增量读取：返回自起始字节起推入的全部内容'
         with 自身.锁:
             窗口起点=自身.总量-自身.字节
             缓冲=b''.join(自身.块列表)
             有损=起始字节<窗口起点
             切片=缓冲 if 有损 else 缓冲[起始字节-窗口起点:]#有损就交整段尾
-            结果={'text':切片.decode('utf-8','replace'),'nextOffset':自身.总量,'lossy':有损}
-            if 自身.溢出文件 is not None:
-                结果['spillPath']=自身.溢出文件
-            return 结果
+            溢出路径=自身.溢出文件
+            return 一次读取(切片.decode('utf-8','replace'),自身.总量,有损,溢出路径)
 
-    def 快照(自身):
+    def 快照(自身)->dict:
         '拷贝保留的原始尾及其在完整观察流中的位置'
         with 自身.锁:
             return {'bytes':b''.join(自身.块列表),'totalBytes':自身.总量}
@@ -145,11 +153,8 @@ class 输出收集器:
                 自身.溢出文件=None
             自身.溢出fd=None
 
-    def 结算(自身):
+    def 结算(自身)->一路收集:
         '封上溢出文件并返回最终输出'
         自身.封上()
         with 自身.锁:
-            结果={'text':b''.join(自身.块列表).decode('utf-8','replace'),'truncated':自身.已丢}
-            if 自身.溢出文件 is not None:
-                结果['spillPath']=自身.溢出文件
-            return 结果
+            return 一路收集(b''.join(自身.块列表).decode('utf-8','replace'),自身.已丢,自身.溢出文件)

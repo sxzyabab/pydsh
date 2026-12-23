@@ -1,35 +1,50 @@
 'TUI 应用的事件面：订阅、主循环、队列抽取与阻塞项同步'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import time
 from ..模型.状态推导 import 状态推导
 from .应用常量 import 轮询秒, 响铃间隔, 最大重绘间隔
 from .审批 import 审批浮层
 from .提问 import 提问浮层
+if 仅类型检查:
+    from 依赖.cordis import 上下文
+    from 内核.会话 import 会话,会话事件
+    from ..模型.对话视图 import 对话视图
 
 __all__=['应用事件面']
 
 class 应用事件面:
     '订阅、主循环与队列处理'
 
-    def 订阅(自身,上下文):
+    def 订阅(自身,上下文:上下文):
         '挂会话事件、助手流、审批瀑布与工作区变更'
-        def 收事件(派发对象,会话,事件):
+
+        def 收事件(派发对象:object,会话:会话,事件:会话事件):
+            '只收本进程有视图的会话，标题事件例外'
             号=getattr(会话,'id',None)
             if 号 is None:
                 return
-            if 号 not in 自身.视图表 and 事件.get('type')!='session/title':
+            if 号 not in 自身.视图表 and 事件.类型!='session/title':
                 return
             自身.队列.append(('事件',号,事件))
-        def 收帧(派发对象,载荷):
+
+        def 收帧(派发对象:object,载荷:dict):
+            '助手流帧只收有视图的会话'
             会话号=getattr(getattr(载荷.get('agent'),'session',None),'id',None)
             if 会话号 in 自身.视图表:
                 自身.队列.append(('帧',会话号,载荷['frame']))
-        def 收审批(派发对象,请求,下一步):
+
+        def 收审批(派发对象:object,请求:dict,下一步:可调用)->object:
             '别的会话交给下一步，本会话先登记'
             if 请求['agent'].session.id not in 自身.视图表:
                 return 下一步()
             return 自身.审批台.登记(请求)
-        def 列表变(*_位置参数):
+
+        def 列表变(*_位置参数:object):
+            '工作区变更让左栏下一帧重读'
             自身._上次会话刷新=0.0
+
         自身.退订.append(上下文.监听('session/event',收事件))
         自身.退订.append(上下文.监听('agent/assistant-stream',收帧))
         自身.退订.append(上下文.监听('approval/request',收审批))
@@ -41,7 +56,7 @@ class 应用事件面:
             停()
         自身.退订=[]
 
-    def 跑(自身,上下文):
+    def 跑(自身,上下文:上下文):
         '进备用屏跑主循环，退出时恢复终端'
         自身.终端.探测()
         自身.终端.进入()
@@ -65,7 +80,7 @@ class 应用事件面:
             自身.收件箱.全部放()
             自身.终端.退出()
 
-    def _回灌(自身,视图):
+    def _回灌(自身,视图:对话视图):
         '从会话日志折最近若干轮'
         会话=视图.智能体.session
         视图.转录.回灌(会话.snapshotEvents(0,会话.seq))
@@ -78,9 +93,9 @@ class 应用事件面:
             视图.状态.已读()
         视图.上次总高=视图.表.总高(视图.转录.块列表)
         for 事件 in reversed(视图.转录.事件列表):
-            if 事件.get('type')!='session/title':
+            if 事件.类型!='session/title':
                 continue
-            标题=(事件.get('data') or {}).get('title')
+            标题=(事件.数据 or {}).get('title')
             if 标题:
                 视图.标题=str(标题)
                 自身._标题缓存[会话.id]=str(标题)
@@ -92,12 +107,12 @@ class 应用事件面:
         while len(自身.队列)>0:
             种类,号,载荷=自身.队列.popleft()
             新标题=None
-            if 种类=='事件' and 载荷.get('type')=='session/title':
-                新标题=(载荷.get('data') or {}).get('title')
+            if 种类=='事件' and 载荷.类型=='session/title':
+                新标题=(载荷.数据 or {}).get('title')
                 if 新标题:
                     自身._标题缓存[号]=str(新标题)
                     自身._上次会话刷新=0.0
-            elif 种类=='事件' and 载荷.get('type')=='user/message':
+            elif 种类=='事件' and 载荷.类型=='user/message':
                 自身._上次会话刷新=0.0
             视图=自身.视图表.get(号)
             if 视图 is None:

@@ -1,6 +1,11 @@
-'一个（托管会话，轮次）一条活动，作为 im/activity 发出。来源是助手流的分块、会话日志的轮次与工具事件、'
-'错误文本与空闲兜底；子智能体的会话在这里被忽略，渲染器从会话日志看它们'
+'一个（托管会话，轮次）一条活动，作为 im/activity 发出。来源是助手流的分块、会话日志的轮次与工具事件、错误文本与空闲兜底；子智能体的会话在这里被忽略，渲染器从会话日志看它们'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import threading
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ...内核.会话 import 会话事件
 from ...基础设施.通用工具 import 当前毫秒
 
 __all__=['活动追踪器','活动预览字符数']
@@ -11,7 +16,7 @@ __all__=['活动追踪器','活动预览字符数']
 class 活动追踪器:
     '为每个托管会话的每一轮发出一条 im/activity'
 
-    def __init__(自身,上下文,托管,触发器):
+    def __init__(自身,上下文:上下文,托管:可调用,触发器:可调用):
         '托管与触发器是会话宿主的两个查询'
         自身.上下文=上下文
         自身.托管=托管
@@ -28,49 +33,49 @@ class 活动追踪器:
         上下文.监听('agent/status',自身.状态)
         上下文.监听('agent/disposed',自身.智能体已拆除)
 
-    def 当前(自身,会话标识):
+    def 当前(自身,会话标识:str)->dict|None:
         '一个会话最近（或正在）的一轮活动快照；没跟踪过就是 None'
         with 自身.锁:
             轮次=自身.轮次表.get(会话标识)
         return None if 轮次 is None else 快照(轮次)
 
-    def 运行中(自身,会话标识):
+    def 运行中(自身,会话标识:str)->bool:
         '会话当前是否有一轮在跑'
         with 自身.锁:
             轮次=自身.轮次表.get(会话标识)
             return 轮次 is not None and 轮次['status']=='running'
 
-    def 会话事件(自身,派发对象,会话,事件):
+    def 会话事件(自身,派发对象:object,会话:object,事件:会话事件):
         '一条托管会话的日志事件（轮次边界与工具调用）'
-        种类=事件['type']
+        种类=事件.类型
         if 种类=='turn/start':
-            自身.打开(会话['id'],事件['data']['turn'])
+            自身.打开(会话['id'],事件.数据['turn'])
             return
         if 种类=='turn/end':
-            自身.结算(会话['id'],事件['data']['turn'],事件['data']['reason'])
+            自身.结算(会话['id'],事件.数据['turn'],事件.数据['reason'])
             return
         if 种类=='tool/call':
-            轮次=自身.打开(会话['id'],事件['data']['turn'])
+            轮次=自身.打开(会话['id'],事件.数据['turn'])
             if 轮次 is None:
                 return
             with 自身.锁:
                 轮次['segments'].append({
                     'kind':'tool',
-                    'callId':事件['data']['callId'],
-                    'name':事件['data']['name'],
-                    'args':预览(事件['data']['arguments']),
+                    'callId':事件.数据['callId'],
+                    'name':事件.数据['name'],
+                    'args':预览(事件.数据['arguments']),
                     'status':'running',
                 })
             自身.发出(轮次,'tool')
             return
         if 种类!='tool/result':
             return
-        轮次=自身.打开(会话['id'],事件['data']['turn'])
+        轮次=自身.打开(会话['id'],事件.数据['turn'])
         if 轮次 is not None:
-            自身.记录结果(轮次,事件['data']['message'].get('toolCallId'),事件['data']['message'].get('content') or [],
-                事件['data']['message'].get('isError') is True)
+            自身.记录结果(轮次,事件.数据['message'].get('toolCallId'),事件.数据['message'].get('content') or [],
+                事件.数据['message'].get('isError') is True)
 
-    def 流帧(自身,派发对象,载荷):
+    def 流帧(自身,派发对象:object,载荷:dict):
         '一条在线的助手帧。只有 start 带轮次，分块属于会话已经开的那一轮'
         帧=载荷['frame']
         会话标识=载荷['agent']['session']['id']
@@ -89,7 +94,7 @@ class 活动追踪器:
         elif 分块['type']=='reasoning-delta':
             自身.追加(轮次,'reasoning',分块['text'])
 
-    def 失败(自身,派发对象,载荷):
+    def 失败(自身,派发对象:object,载荷:dict):
         '记下出错那一轮的失败文本；状态由它的 turn/end 原因落定'
         会话标识=载荷['agent']['session']['id']
         with 自身.锁:
@@ -98,7 +103,7 @@ class 活动追踪器:
                 return
             轮次['error']=str(载荷['error'])
 
-    def 状态(自身,派发对象,载荷):
+    def 状态(自身,派发对象:object,载荷:dict):
         '兜底：托管会话在轮次还开着时进了空闲，说明没记到 turn/end'
         if 载荷['status']!='idle':
             return
@@ -108,12 +113,12 @@ class 活动追踪器:
             if 轮次 is not None and 轮次['status']=='running':
                 自身.结束(轮次,'done')
 
-    def 智能体已拆除(自身,派发对象,载荷):
+    def 智能体已拆除(自身,派发对象:object,载荷:dict):
         '智能体拆掉后不再保留它的轮次'
         with 自身.锁:
             自身.轮次表.pop(载荷['agent']['session']['id'],None)
 
-    def 追加(自身,轮次,种类,增量):
+    def 追加(自身,轮次:dict,种类:str,增量:str):
         '把一段文本或推理增量并进最后一个同种片段'
         if len(增量)==0:
             return
@@ -125,7 +130,7 @@ class 活动追踪器:
                 片段表.append({'kind':种类,'text':增量})
         自身.发出(轮次,'delta')
 
-    def 记录结果(自身,轮次,callId,内容,是错误):
+    def 记录结果(自身,轮次:dict,callId:object,内容:list,是错误:bool):
         '落定一次工具调用的片段'
         with 自身.锁:
             下标=-1
@@ -143,7 +148,7 @@ class 活动追踪器:
             轮次['segments'][下标]=新
         自身.发出(轮次,'tool')
 
-    def 打开(自身,会话标识,轮次号):
+    def 打开(自身,会话标识:str,轮次号:object)->dict|None:
         '托管会话的这一轮，第一次见到时打开并宣布'
         记录=自身.托管(会话标识)
         if 记录 is None:
@@ -170,7 +175,7 @@ class 活动追踪器:
         自身.发出(新轮次,'start')
         return 新轮次
 
-    def 结算(自身,会话标识,轮次号,原因):
+    def 结算(自身,会话标识:str,轮次号:object,原因:dict):
         '按日志记下的原因落定这一轮'
         with 自身.锁:
             轮次=自身.轮次表.get(会话标识)
@@ -186,7 +191,7 @@ class 活动追踪器:
                 状态='done'
             自身.结束(轮次,状态)
 
-    def 结束(自身,轮次,状态):
+    def 结束(自身,轮次:dict,状态:str):
         '标记结束并只发一次收尾'
         with 自身.锁:
             if 轮次['status']!='running':
@@ -194,7 +199,7 @@ class 活动追踪器:
             轮次['status']=状态
         自身.发出(轮次,'end')
 
-    def 发出(自身,轮次,变化):
+    def 发出(自身,轮次:dict,变化:str):
         '发一份活动快照'
         with 自身.锁:
             轮次['updatedAt']=当前毫秒()
@@ -202,7 +207,7 @@ class 活动追踪器:
         自身.上下文.广播('im/activity',值,变化)
 
 
-def 快照(轮次):
+def 快照(轮次:dict)->dict:
     '一轮的不可变视图：片段是拷贝，已发出的片段再也不改'
     值={
         'session':轮次['session'],
@@ -219,7 +224,7 @@ def 快照(轮次):
     return 值
 
 
-def 预览(值):
+def 预览(值:object)->str:
     '一次工具参数或结果的有界预览'
     文本=值 if isinstance(值,str) else str(值)
     if len(文本)<=活动预览字符数:
@@ -227,7 +232,7 @@ def 预览(值):
     return 文本[:活动预览字符数]+'…'
 
 
-def 内容文本(内容):
+def 内容文本(内容:list)->str:
     '一个工具结果消息里的文本块拼起来'
     片段=[]
     for 块 in 内容:

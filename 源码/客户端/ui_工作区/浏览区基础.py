@@ -1,4 +1,6 @@
 '浏览区共用的水位、查询净化、骨架、视图选项菜单与空会话'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from pywebbridge.元素 import button,div,span
 from ..ui_基础界面组件 import 菜单
@@ -6,6 +8,9 @@ from ..ui_基础界面组件 import 图标
 from ..ui_基础界面组件 import 组件
 from .存储 import 浏览状态变了
 from .样式_浏览区 import 样式模块,所有样式
+if 仅类型检查:
+    from pywebbridge import JavaScript对象
+    from pywebbridge.元素 import 元素
 
 __all__=[
     '搜索等待毫秒','搜索上限码元','水位基数','水位自动上限',
@@ -50,7 +55,7 @@ class 会话拖状态:
     ('only','仅显示已归档','archive-20'))
 
 
-def 净化查询(值):
+def 净化查询(值:str)->str:
     '去掉空字符，并按 UTF-16 码元截到协议上限'
     文=值.replace('\0','')
     if len(文)<=搜索上限码元:
@@ -63,7 +68,7 @@ def 净化查询(值):
     return 文[:尾]
 
 
-def 水位行(会话列,水位):
+def 水位行(会话列:list,水位:int|float)->水位切片:
     '空白都留，非空白只留水位条'
     计数=0
     行=[]
@@ -77,7 +82,7 @@ def 水位行(会话列,水位):
     return 水位切片(可见行=行,隐藏数=len(会话列)-len(行))
 
 
-def 所需水位(会话列,当前,揭示号):
+def 所需水位(会话列:list,当前:object,揭示号:object)->int:
     '进行中、有待处理、完成未读、当前或要揭示的行，把水位抬到它'
     下标=0
     需要=0
@@ -95,7 +100,7 @@ def 所需水位(会话列,当前,揭示号):
     return 需要
 
 
-def 会话拖顺序(顺序,行列表,拖,落在):
+def 会话拖顺序(顺序:list,行列表:list,拖:会话拖状态,落在:拖落点)->list|None:
     '在完整账本里移动，藏着的成员留在原位。不能落就返回 None'
     # 找到源和落点，空白、置顶不同或账本里没有就放弃
     源=None
@@ -135,7 +140,7 @@ def 会话拖顺序(顺序,行列表,拖,落在):
     return 下一
 
 
-def 骨架行():
+def 骨架行()->元素:
     '一行骨架：圆点和两条灰条。整行一次描述'
     return div({'class':'skeletonRow','data-dsh-css':样式模块,'aria-hidden':'true'},
         span({'data-dsh-css':样式模块,'class':'skeletonDot'}),
@@ -146,7 +151,7 @@ def 骨架行():
     )
 
 
-def 一列骨架(条数):
+def 一列骨架(条数:int)->list:
     '若干行骨架'
     return [骨架行() for _ in range(条数)]
 
@@ -157,14 +162,14 @@ class 视图选项菜单(组件):
     __监听事件__=(浏览状态变了,)
     必需份额=('存储',)
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '开合留在实例上'
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
         自身.开=False
 
-    def 计算锚钮(自身):
+    def 计算锚钮(自身)->元素:
         '视图选项的图标钮。菜单开着时它是菜单的锚'
         return button({
             'type':'button','class':'iconButton wide','data-dsh-css':样式模块,
@@ -186,7 +191,7 @@ class 视图选项菜单(组件):
             'compact':True,
         })
 
-    def 条目(自身):
+    def 条目(自身)->list:
         '视图选项的三段条目。选中项由存储快照决定'
         查看=自身.属性['存储'].读快照()
         选中=[查看.分组,查看.排序,'筛选:'+查看.归档筛选]
@@ -206,12 +211,12 @@ class 视图选项菜单(组件):
                 条['selected']=True
         return 行
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '关着时就是那一颗锚钮，开着时锚钮随菜单根走'
         坑=自身.取坑('菜单')
         return 自身.计算锚钮() if 坑 is None else 坑
 
-    def 切换(自身,_事件=None):
+    def 切换(自身,_事件:JavaScript对象|None=None):
         '打开或关掉'
         自身.开=自身.开 is not True
         自身.刷新()
@@ -223,7 +228,7 @@ class 视图选项菜单(组件):
         自身.开=False
         自身.刷新()
 
-    def 选(自身,标识):
+    def 选(自身,标识:str):
         '写存储并关掉'
         存储=自身.属性['存储']
         if 标识 in ('workspace','workspace-tree','flat'):
@@ -240,7 +245,7 @@ class 空会话(组件):
     __样式表__=所有样式
     必需份额=('仅归档','离开归档')
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '图标、一句说明和可选的回去按钮'
         仅归档=自身.属性['仅归档'] is True
         子=[图标('archive-20' if 仅归档 else 'queue-14',{'size':24})]
@@ -254,6 +259,6 @@ class 空会话(组件):
             'class':'emptyState','data-dsh-css':样式模块,'data-row-key':'empty',
         },*子)
 
-    def 离开归档(自身,_事件=None):
+    def 离开归档(自身,_事件:JavaScript对象|None=None):
         '回到默认筛选'
         自身.属性['离开归档']()

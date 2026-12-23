@@ -1,12 +1,16 @@
 '本树 workspaceFiles：用 sessions 拼作用域，再直接 stat'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from .异常 import 远程错误
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '解析工作区文件作用域','读取文件状态',
 ]
 
 
-def 解析工作区文件作用域(上下文,会话标识):
+def 解析工作区文件作用域(上下文:上下文,会话标识:str)->dict|None:
     '用 sessions 的头，或 sessionPersistence 的冷头，拼出 stat 要的作用域'
     会话库=上下文.获取服务('sessions')
     存活=会话库.获取(会话标识)
@@ -20,21 +24,21 @@ def 解析工作区文件作用域(上下文,会话标识):
     if 'cwd' in 头 and 头['cwd'] is not None:
         根=头['cwd']
     else:
-        根=上下文.获取服务('sandboxPolicy').workspaceRoot#部署回落根
+        根=上下文.获取服务('sandboxPolicy').工作区根#部署回落根
     return {'sessionId':会话标识,'workspaceRoot':根}
 
 
-def 读取文件状态(上下文,会话标识,路径,信号):
+def 读取文件状态(上下文:上下文,会话标识:str,路径:str,信号:object)->dict:
     '直接 stat。失败收成 ok 为假的帧'
     作用域=解析工作区文件作用域(上下文,会话标识)
     if 作用域 is None:
         return {'ok':False,'error':远程错误(
             'workspace-file/unknown-workspace',
-            '会话 "'+str(会话标识)+'" 没有工作区文件范围',
+            f'会话 "{会话标识}" 没有工作区文件范围',
             {'sessionId':会话标识},
         )}
     try:
-        值=上下文.获取服务('workspaceFiles').stat(作用域,路径,None)
+        值=上下文.获取服务('workspaceFiles').读取状态(作用域,路径,None)
     except BaseException as 错误:
         if isinstance(错误,远程错误):
             return {'ok':False,'error':错误}

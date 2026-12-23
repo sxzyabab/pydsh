@@ -1,11 +1,16 @@
 '标签条：标签、槽、加号、分割钮、嵌入方铬与次键菜单'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
+from collections.abc import Callable as 可调用
 from pywebbridge.元素 import button,div
 from ...ui_基础界面组件 import 组件
 from ...ui_基础界面组件 import 图标
 from .标签标题 import 标签标题
 from .标签菜单 import 标签菜单,菜单遮罩,收条目
 from .渲染 import 停靠变了,图形,路径,类名,提示球,所有样式,样式模块
+if 仅类型检查:
+    from pywebbridge import 元素,JavaScript对象
 
 __all__=['标签条','加号锚名','分割锚名']
 
@@ -15,12 +20,12 @@ __all__=['标签条','加号锚名','分割锚名']
 分割锚前缀='--dsh-dockkit-split-'
 
 
-def 加号锚名(窗格标识):
+def 加号锚名(窗格标识:str)->str:
     '这一格加号的 CSS 锚名'
     return 加号锚前缀+窗格标识
 
 
-def 分割锚名(窗格标识):
+def 分割锚名(窗格标识:str)->str:
     '这一格分割钮的 CSS 锚名'
     return 分割锚前缀+窗格标识
 
@@ -40,7 +45,7 @@ class 标签规格:
 
 class 标签(div):
     '标签本体。可关时右端多一颗关闭钮，不能关时整枚画成安静态'
-    def __init__(自身,规格):
+    def __init__(自身,规格:标签规格):
         子=[标签标题(规格.标题,None)]
         if 规格.可关:
             锚名=关闭锚前缀+规格.标识
@@ -77,7 +82,7 @@ class 标签(div):
 
 class 加号按钮(div):
     '条带末尾的加号，说明句贴在自己下面。按下不冒泡，免得变成窗格聚焦'
-    def __init__(自身,窗格标识,标签表,点击):
+    def __init__(自身,窗格标识:str,标签表:dict,点击:可调用):
         '锚名按窗格标识定，说明就是加标签的文案'
         锚名=加号锚名(窗格标识)
         super().__init__({'class':'dockTipHost','data-dsh-css':样式模块},
@@ -95,7 +100,7 @@ class 加号按钮(div):
 
 class 分割按钮(div):
     '条带末尾的分割钮。被挡住时画成禁用并写明原因'
-    def __init__(自身,窗格标识,标签表,阻断,点击):
+    def __init__(自身,窗格标识:str,标签表:dict,阻断:str|None,点击:可调用):
         '阻断为额度不足或宽度不够时画成禁用，缺席表示这一格能切'
         锚名=分割锚名(窗格标识)
         if 阻断=='budget':
@@ -132,12 +137,12 @@ class 标签条(组件):
     __样式表__=所有样式
     __监听事件__=(停靠变了,)#布局快照变了就换这一条；菜单开合同样走一次自己的刷新
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只记份额与开着的菜单'
         super().__init__(属性)
         自身.菜单标签=None
 
-    def 渲染(自身):
+    def 渲染(自身)->元素:
         '标签按这一轮的标签序长出来，右端是加号、填充、分割与嵌入方铬'
         状态=自身.属性['state']
         窗格=自身.属性['pane']
@@ -194,11 +199,11 @@ class 标签条(组件):
             'data-window-drag':'' if len(状态['floats'])==0 else None,
         },*条子)
 
-    def 计算标签动作(自身,状态,窗格,标识,回调):
+    def 计算标签动作(自身,状态:dict,窗格:dict,标识:str,回调:dict)->dict:
         '一枚标签这一轮的回调。方向键换选中，回车与空格才聚焦'
         窗格标识=窗格['id']
 
-        def 按下(事件):
+        def 按下(事件:JavaScript对象):
             '主按是拖拽的起点，次键留给菜单'
             if 事件.button==2:
                 return
@@ -211,12 +216,12 @@ class 标签条(组件):
                 return
             回调['onFocusTab'](标识)
 
-        def 点击_标签(事件):
+        def 点击_标签(事件:JavaScript对象):
             '松开在标签上才聚焦。拖到别处不会点到这里'
             事件.stopPropagation()
             激活()
 
-        def 按键(事件):
+        def 按键(事件:JavaScript对象):
             '方向键与首尾键换选中。回车和空格也选中'
             if 事件.target is not 事件.currentTarget:
                 return
@@ -247,17 +252,17 @@ class 标签条(组件):
                 事件.preventDefault()
                 激活()
 
-        def 次键(事件):
+        def 次键(事件:JavaScript对象):
             '次键打开或关掉这张的菜单'
             事件.preventDefault()
             自身.菜单标签=None if 自身.菜单标签==标识 else 标识
             自身.刷新()
 
-        def 关闭按下(事件):
+        def 关闭按下(事件:JavaScript对象):
             '关闭钮自己的按下不能变成拖拽'
             事件.stopPropagation()
 
-        def 关闭(事件):
+        def 关闭(事件:JavaScript对象):
             '关闭钮'
             事件.stopPropagation()
             回调['onCloseTab'](标识)
@@ -265,23 +270,23 @@ class 标签条(组件):
         return {'按下':按下,'关闭按下':关闭按下,'点击':点击_标签,'按键':按键,
             '次键':次键,'关闭':关闭}
 
-    def 加号点击(自身,窗格标识):
+    def 加号点击(自身,窗格标识:str)->可调用:
         '加号这一轮的处理函数。按下不冒泡，免得变成窗格聚焦'
-        def 点击(事件):
+        def 点击(事件:JavaScript对象):
             '条带末尾的加号'
             事件.stopPropagation()
             自身.属性['callbacks']['onAddTab'](窗格标识)
         return 点击
 
-    def 分割点击(自身,窗格标识):
+    def 分割点击(自身,窗格标识:str)->可调用:
         '分割钮这一轮的处理函数'
-        def 点击(事件):
+        def 点击(事件:JavaScript对象):
             '切开这块窗格'
             事件.stopPropagation()
             自身.属性['callbacks']['onSplitPane'](窗格标识)
         return 点击
 
-    def 组装菜单件(自身,状态,回调,标签序):
+    def 组装菜单件(自身,状态:dict,回调:dict,标签序:list)->标签菜单|None:
         '菜单只贴在它那张标签下面。同一时刻一条条带只有一份'
         标识=自身.菜单标签
         if 标识 == None or 标识 not in 标签序:

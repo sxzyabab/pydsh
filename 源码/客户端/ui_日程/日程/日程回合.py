@@ -1,4 +1,5 @@
 '把本回合里落定的 schedule_create 记到回合数据上'
+from __future__ import annotations
 from ..异常 import 日程错误
 from .日程创建模型 import 日程创建卡模型
 
@@ -14,13 +15,13 @@ __all__=['创建工具','日程回合定义']
     'buildLocationData':None,
 }
 
-def 是追加表面(事件):
+def 是追加表面(事件:dict)->bool:
     '工具结果是追加进表面尾部，而不是替换副本'
     if 事件.get('type') not in 表面类型:
         return False
     return 事件.get('surfaceOp')=='append'
 
-def 匹配(事件):
+def 匹配(事件:dict)->dict|None:
     '回合开始、工具调用、追加的工具结果才进这一条'
     类型=事件.get('type')
     数据=事件.get('data') if isinstance(事件.get('data'),dict) else {}
@@ -32,14 +33,14 @@ def 匹配(事件):
         return {'id':str(数据.get('turn')),'role':'update'}
     return None
 
-def 开始(_上下文,匹配项):
+def 开始(_上下文:dict,匹配项:dict)->dict:
     '只接受 turn/start'
     事件=匹配项['event']
     if 事件.get('type')!='turn/start':
         raise 日程错误('日程创建的起点必须是 turn/start')
     return {'turn':事件['data']['turn'],'calls':{},'created':[]}
 
-def 更新(上下文,匹配项):
+def 更新(上下文:dict,匹配项:dict)->dict:
     '配对调用头。只有完整的 schedule_create 结果才记进回合'
     #调用头先记下名字、参数原文和序号
     事件=匹配项['event']
@@ -72,11 +73,11 @@ def 更新(上下文,匹配项):
         'isError':False,
         'subCalls':[],
     }
-    if 日程创建卡模型(节点,创建工具)['task'] is None:
+    if 日程创建卡模型.读(节点,创建工具).任务 is None:
         return 状态
     return {**状态,'created':[*状态['created'],节点]}
 
-def 建立位置数据(上下文,范围,先前):
+def 建立位置数据(上下文:dict,范围:str,先前:object)->dict|None:
     '只往回合上发布。内容和上次一样就沿用那一份'
     状态=上下文.get('state')
     if 范围!='turn' or 状态 is None:

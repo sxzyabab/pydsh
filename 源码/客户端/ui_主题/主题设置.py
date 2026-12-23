@@ -1,6 +1,12 @@
+from __future__ import annotations
 import re
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
-from ...依赖.schemastery import 枚举字段,整数字段,字符串字段
+from typing import TYPE_CHECKING as 仅类型检查
+from ...依赖.schemastery import 枚举字段,整数字段,字符串字段,字段 as 模式字段
+from ...配置.配置 import 页面策略
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '主题偏好表','主题设置命名空间','主题偏好字段','字号字段','默认偏好',
@@ -53,11 +59,11 @@ class 字号档:
 }
 去掉字体名杂质=re.compile('["\'\\\\<>\x00-\x1f\x7f]')
 
-def 字体族变量(角色):
+def 字体族变量(角色:str)->str:
     '该角色的字体列表写到这个 CSS 变量，排在内置栈前面'
     return '--dsh-font-family-'+角色
 
-def 字号模式(规格):
+def 字号模式(规格:字号档)->整数字段:
     '该角色字号的整数 px 模式'
     return 整数字段(最小=规格.最小,最大=规格.最大,默认值=规格.默认)
 
@@ -71,14 +77,14 @@ def 字号模式(规格):
     字体族字段['terminal']:字符串字段(默认值=''),
 }
 
-def 是否字号(角色,像素):
+def 是否字号(角色:str,像素:object)->bool:
     '该角色范围内的整数 px 才接受'
     if isinstance(像素,bool) or not isinstance(像素,int):
         return False
     规格=字号规格[角色]
     return 像素>=规格.最小 and 像素<=规格.最大
 
-def 规范化字体族(值):
+def 规范化字体族(值:str)->str:
     '逗号分隔；去掉引号与控制字符；非通用族加重引号。没有名字时返回空串'
     名表=[]
     for 名 in 值.split(','):
@@ -92,7 +98,7 @@ def 规范化字体族(值):
             名表.append('"'+名+'"')
     return ', '.join(名表)
 
-def 易失(字段):
+def 易失(字段:模式字段)->模式字段:
     '标记该字段运行中可更新'
     字段.meta={'volatile':True}
     return 字段
@@ -112,18 +118,18 @@ class 主题设置插件:
     依赖=[]
     Config=配置
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        def 接线(子上下文):
+        def 接线(子上下文:上下文):
             '有 settings 时关掉自动呈现'
-            def 挂():
+            def 挂()->可调用:
                 'auto:false 绑到本纤程'
-                return 子上下文.settings.configure({'auto':False},上下文.纤程)
+                return 子上下文.settings.登记页面策略(页面策略(False),上下文.纤程)
             子上下文.副作用(挂)
         上下文.依赖启动(['settings'],接线)
 

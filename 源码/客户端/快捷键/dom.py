@@ -1,12 +1,17 @@
 '主文档键盘适配器。局部控件在窗口冒泡前仲裁'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import re
-from ...工具.线程调度 import 排微任务#捕获后等冒泡的零延迟，进程内唯一实现
+from ...工具.线程调度 import 线程调度器#捕获后等冒泡的零延迟，进程内唯一实现
 from ..ui_基础界面组件 import 模态选择器#对话框与菜单
-from ..ui_基础界面组件 import 观察合成
+from ..ui_基础界面组件 import 合成观察
+if 仅类型检查:
+    from .注册表 import 快捷键注册表
 
 __all__=['探测环境','安装键盘']
 
-def 探测环境(文档,导航):
+def 探测环境(文档:object,导航:object)->dict:
     '检测访问设备，而不是服务器操作系统'
     根元素=文档.documentElement
     桌面标记=根元素.getAttribute('data-platform')#没有这个属性时是 None
@@ -28,21 +33,21 @@ def 探测环境(文档,导航):
     标签='desktop' if 桌面标记 is not None else 'web'#预加载写过标记就是桌面
     return {'runtime':标签,'platform':平台}
 
-def 安装键盘(窗口,快捷键,固定=None,原生=False):
+def 安装键盘(窗口:object,快捷键:快捷键注册表,固定:可调用|None=None,原生:bool=False)->可调用:
     '安装输入法组合跟踪，并在局部处理器之后做应用分发'
     文档=窗口.document
-    组合=观察合成(文档)
+    组合=合成观察.观察(文档)
     待定=False#捕获后等冒泡
     取消待定=None
     死键=False#Dead 键残留
     上次模态=None#上一记按键时的最上层模态，用来判断模态有没有换
 
-    def 重置(事件=None):
+    def 重置(事件:object=None):
         '使固定序列失效。作为监听时浏览器会传入事件'
         if 固定 is not None:
             固定({'type':'reset'})
 
-    def 失焦(事件=None):
+    def 失焦(事件:object=None):
         '窗口失焦时清掉死键并重置固定序列'
         nonlocal 死键
         死键=False
@@ -55,7 +60,7 @@ def 安装键盘(窗口,快捷键,固定=None,原生=False):
             取消待定()
             取消待定=None
 
-    def 捕获(事件=None):
+    def 捕获(事件:object=None):
         '捕获阶段安排一次零延迟重置'
         nonlocal 待定,取消待定
         if 待定:
@@ -68,9 +73,9 @@ def 安装键盘(窗口,快捷键,固定=None,原生=False):
             待定=False
             取消待定=None
             重置()
-        取消待定=排微任务(到期)#进程内排期，不碰页面定时器
+        取消待定=线程调度器.排微任务(到期)#进程内排期，不碰页面定时器
 
-    def 按下(事件):
+    def 按下(事件:object):
         '冒泡阶段把键交给固定序列，再按需分发可编辑命令'
         nonlocal 待定,死键,上次模态
         取消零延迟()

@@ -1,4 +1,5 @@
 '样式描述的读取与 :global 外壳剥离。把 .module.css 原文变成能直接插进页面的声明'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from functools import cache as 缓存
 
@@ -13,13 +14,13 @@ class 样式声明:
 
 
 @缓存
-def 读取文件(路径名):
+def 读取文件(路径名:str)->str:
     '样式文件原文。同一个文件只读一次盘'
     with open(路径名,encoding='utf-8') as 句柄:
         return 句柄.read()
 
 
-def 读取样式(描述):
+def 读取样式(描述:dict)->样式声明:
     '把一份样式描述收成 样式声明。描述是 dict：样式类型 只认 css字符串 与 css文件'
     类型=描述['样式类型']
     内容=描述['内容']
@@ -32,7 +33,7 @@ def 读取样式(描述):
     return 样式声明(标识=描述['ID'],文本=去掉全局包装(原文))
 
 
-def 收样式描述表(描述表):
+def 收样式描述表(描述表:list|tuple|None)->tuple:
     '把组件交上来的描述表收成 样式声明 元组。None 与空表都收成空元组'
     if 描述表 is None:
         return ()
@@ -42,7 +43,7 @@ def 收样式描述表(描述表):
     return tuple(结果)
 
 
-def 去掉全局包装(原文):
+def 去掉全局包装(原文:str)->str:
     '拆掉 :global(...) 外壳，留下里面的选择器'
     出=[]
     下标=0

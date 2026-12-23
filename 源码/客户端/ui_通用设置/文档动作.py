@@ -1,10 +1,14 @@
 '设置动作里的「打开配置文件」按钮。元数据确认有文档之后才显示'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import div,span
 from ..ui_基础界面组件 import 按钮
 from ..ui_基础界面组件 import 组件
 from .文档存储 import 文档变了
 from .样式_文档动作 import 样式模块,所有样式
+if 仅类型检查:
+    from .文档存储 import 文档状态
 
 __all__=['文档动作','文档动作规格','读文档动作规格','所有样式']
 
@@ -17,7 +21,7 @@ class 文档动作规格:
     错误:object|None
 
 
-def 读文档动作规格(快照):
+def 读文档动作规格(快照:文档状态)->文档动作规格:
     '''文档存储给的快照只在这里读一次。
     status 只有 ready 才显示按钮，
     unavailable 不显示错误，其余状态有错误时显示错误原文。
@@ -39,12 +43,12 @@ class 文档动作(组件):
     必需份额=('文档存储',)
     __监听事件__=(文档变了,)
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '换过的控制器只加载一次'
         super().__init__(属性)
         自身.控制器=None
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '未就绪时不占位。错误只显示无法打开配置文件'
         控制器=自身.属性['文档存储']
         if 控制器 is not 自身.控制器:
@@ -78,6 +82,6 @@ class 文档动作(组件):
         ))
         return div({'class':'action','data-dsh-css':样式模块},*子)
 
-    def 点击_打开按钮(自身,_事件=None):
+    def 点击_打开按钮(自身,_事件:object=None):
         '打开宿主配置文件'
         自身.属性['文档存储'].打开()

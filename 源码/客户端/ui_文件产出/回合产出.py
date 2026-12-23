@@ -1,6 +1,7 @@
 '一轮里产出的文件、已呈现文件和改动宣告'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json
-from ...内核.会话 import 是否追加表面事件
 from ...工具.工作区路径 import 是否绝对工作区路径
 from .异常 import 文件产出错误
 from .改动 import 是否改动事件
@@ -12,7 +13,7 @@ __all__=[
 ]
 
 
-def 收口产出(数据,序号=None):
+def 收口产出(数据:object,序号:object=None)->list:
     '按首次出现顺序。没写过则为空。序号缺省不过滤更晚结算'
     if 数据 is None:
         return []
@@ -28,7 +29,7 @@ def 收口产出(数据,序号=None):
     return 路径表
 
 
-def 选出产出文件(所有者):
+def 选出产出文件(所有者:dict)->list|None:
     '没有产出则 None'
     数据=所有者['turn']['data']
     交付=数据.get('deliverables')
@@ -38,7 +39,7 @@ def 选出产出文件(所有者):
     return 路径表
 
 
-def 匹配(事件):
+def 匹配(事件:dict)->dict|None:
     'turn/start 开节点。调用、已呈现、改动和追加的工具结果是更新'
     类型=事件['type']
     if 类型=='turn/start':
@@ -53,12 +54,12 @@ def 匹配(事件):
         if 是否改动事件(事件['data']):
             return {'id':str(事件['data']['turn']),'role':'update'}
         return None
-    if 类型=='tool/result' and 是否追加表面事件(事件):
+    if 类型=='tool/result' and 事件.get('surfaceOp')=='append':
         return {'id':str(事件['data']['turn']),'role':'update'}
     return None
 
 
-def 起始(上下文,匹配结果):
+def 起始(上下文:object,匹配结果:dict)->dict:
     '开节点必须是 turn/start'
     if 匹配结果['event']['type']!='turn/start':
         raise 文件产出错误('deliverables start requires turn/start')
@@ -69,7 +70,7 @@ def 起始(上下文,匹配结果):
     }
 
 
-def 更新(上下文,匹配结果):
+def 更新(上下文:dict,匹配结果:dict)->dict:
     '调用记下变更路径。成功结果追加。已呈现和改动写入'
     状态=上下文['state']
     事件=匹配结果['event']
@@ -180,7 +181,7 @@ def 更新(上下文,匹配结果):
     return {**状态,'produced':[*状态['produced'],记下]}
 
 
-def 建位置数据(上下文,范围,先前=None):
+def 建位置数据(上下文:dict,范围:object,先前:object=None)->dict|None:
     '非回合范围或尚无状态则 None。未变则复用先前'
     状态=上下文.get('state')
     if 范围!='turn' or 状态 is None:
@@ -220,7 +221,7 @@ def 建位置数据(上下文,范围,先前=None):
 }
 
 
-def 收口改动(所有者):
+def 收口改动(所有者:dict)->object|None:
     '宿主没记录则为 None'
     数据=所有者['turn']['data']
     交付=数据.get('deliverables')
@@ -229,7 +230,7 @@ def 收口改动(所有者):
     return 交付.get('changes')
 
 
-def 收口已呈现(所有者):
+def 收口已呈现(所有者:dict)->list:
     '收口回复之前，每个路径留最后一次声明'
     数据=所有者['turn']['data']
     已呈现=[]
@@ -245,12 +246,12 @@ def 收口已呈现(所有者):
     return list(按路径.values())
 
 
-def 产出文件提及(路径表,打开文件,标签,操作=None):
+def 产出文件提及(路径表:list,打开文件:可调用,标签:可调用,操作:list|None=None)->dict:
     '行内代码对上唯一路径才可打开'
     if 操作 is None:
         操作=[]
 
-    def 解析(值):
+    def 解析(值:object)->dict|None:
         '精确路径或末段只能对上一个目标'
         命中=set()
         for 路径 in 路径表:

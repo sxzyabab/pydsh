@@ -1,7 +1,8 @@
 '对生成模式做默认值字面校验，不求值也不调用任何回调'
+from __future__ import annotations
 __all__=['浅校验']
 
-def 浅校验(模式,值):
+def 浅校验(模式:object,值:object)->bool:
     '对生成模式做默认值字面校验'
     #布尔模式直接成否；const、anyOf、not 先于类型判断。
     if 模式 is True:

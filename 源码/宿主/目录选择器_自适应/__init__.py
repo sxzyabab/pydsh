@@ -1,9 +1,14 @@
 '启动时采样一次本机事实，把 native 或 browse 的后端和界面挂进加载器。页面由 pywebbridge 画'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import os,sys
 from ...工具.启动环境 import 取启动环境,经ssh拉起
 from . import 探测,解析
 from .探测 import 能否执行,有Linux选择器二进制
-from .解析 import 解析目录选择后端
+from .解析 import 解析目录选择后端,选择事实
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=[
     '目录选择器_自适应插件',
@@ -27,21 +32,22 @@ class 目录选择器_自适应插件:
     '按启动时一次采样把后端和界面挂进同一棵加载器。失败或卸载时倒序摘掉这两条'
     依赖=['加载器']
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文:上下文,配置值:object=None):
         '记下上下文与原始配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        后端=解析目录选择后端({
-            'platform':sys.platform,
-            'ssh':经ssh拉起(取启动环境(上下文)),
-            'env':os.environ,
-            'linuxChooser':有Linux选择器二进制(os.environ.get('PATH'),能否执行),
-        })
+        路径值=os.environ['PATH'] if 'PATH' in os.environ else None
+        后端=解析目录选择后端(选择事实(
+            sys.platform,
+            经ssh拉起(取启动环境(上下文)),
+            os.environ,
+            有Linux选择器二进制(路径值,能否执行),
+        ))
 
-        def 挂载():
+        def 挂载()->可调用:
             '先后端后界面挂进加载器。中途失败则倒序卸掉已经挂上的条目'
             加载器=上下文.加载器
             标识列表=[]

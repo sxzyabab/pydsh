@@ -1,11 +1,12 @@
 '日期行用的 14 像素日历轮廓。共享图标集里没有这枚'
+from __future__ import annotations
 from ...ui_基础界面组件 import path,rect,svg
 
 __all__=['日历图标']
 
 class 日历图标(svg):
     '一像素描边的日历。颜色走 currentColor。纯静态'
-    def __init__(自身,类名=None):
+    def __init__(自身,类名:str|None=None):
         '外框与两条横线，直接在构造时拼好'
         属性={
             'width':'14',

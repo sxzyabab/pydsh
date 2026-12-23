@@ -1,4 +1,5 @@
 '这一页被明确授予的那一档。读不到就停在 view'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
 __all__=['会话模式','查看者能力','读会话模式','读查看者能力']
 
@@ -14,7 +15,7 @@ class 查看者能力:
     未确认:bool=False
 
 
-def 读文本(来源,字段名):
+def 读文本(来源:object,字段名:str)->str|None:
     '非空字符串才算数'
     if not isinstance(来源,dict):
         return None
@@ -24,7 +25,7 @@ def 读文本(来源,字段名):
     return None
 
 
-def 读会话模式(原文):
+def 读会话模式(原文:object)->str|None:
     'fork-readonly 归到 view。不认识的档没有'
     if 原文=='fork-readonly':
         return 'view'
@@ -33,7 +34,7 @@ def 读会话模式(原文):
     return None
 
 
-def 读模式(能力):
+def 读模式(能力:object)->查看者能力:
     '没有 sessionMode 的旧宿主停在 view。不认识的档也停在 view'
     分叉=能力.get('fork') if isinstance(能力,dict) else None
     分叉记录=分叉 if isinstance(分叉,dict) else None
@@ -50,7 +51,7 @@ def 读模式(能力):
     return 结果
 
 
-def 读查看者能力(上下文):
+def 读查看者能力(上下文:object)->查看者能力:
     '读不了的回答带着未确认，档仍是 view'
     if not isinstance(上下文,dict) or not isinstance(上下文.get('capabilities'),dict):
         return 查看者能力(未确认=True)

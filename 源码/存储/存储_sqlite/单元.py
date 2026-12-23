@@ -1,10 +1,15 @@
 '一个已打开的 SQLite 键值单元。值列是 JSON 文本，批量删除和版本改戳放在同一个事务里'
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
 import json
 from dataclasses import dataclass as 数据类
 from ...基础设施.通用工具 import 紧凑json编码
 from ..存储 import 介质格式错误,状态未知错误
 from ..存储 import 键值单元,单元快照
 from .结构 import 记录表名
+if 仅类型检查:
+    from ..存储 import 键值单元描述符
 __all__=['SqliteKv单元']
 
 @数据类
@@ -16,7 +21,7 @@ class 表语句:
 
 class SqliteKv单元(键值单元):
     '连接属于后端，这里不关闭它。写顺序由调用方保证'
-    def __init__(自身,连接,描述符,已存版本,关闭回调,确保可用,记回滚失败):
+    def __init__(自身,连接:object,描述符:键值单元描述符,已存版本:int,关闭回调:可调用,确保可用:可调用,记回滚失败:可调用):
         super().__init__(描述符,关闭回调)
         自身._连接=连接
         自身._确保可用=确保可用
@@ -38,7 +43,7 @@ class SqliteKv单元(键值单元):
             自身._全局写入=None
             自身._全局读取=None
 
-    def 全部读出(自身):
+    def 全部读出(自身)->单元快照:
         '读出全部声明表和全局槽'
         自身._断言打开()
         表={}
@@ -54,22 +59,22 @@ class SqliteKv单元(键值单元):
                 全局=自身._解析值(行[0],'全局槽')
         return 单元快照(表,全局)
 
-    def 写记录(自身,表,键,值):
+    def 写记录(自身,表:str,键:str,值:object):
         '覆盖一条记录'
         自身._断言打开()
         语句=自身._语句(表).写入
-        def 操作():
+        def 操作()->int:
             游标=自身._连接.execute(语句,(键,紧凑json编码(值)))
             return 游标.rowcount
         自身._写入(操作,成批=False)
 
-    def 删记录(自身,表,键列表):
+    def 删记录(自身,表:str,键列表:list):
         '一个事务里删掉一批。空列表在确认表存在后直接返回，不开始事务'
         自身._断言打开()
         语句=自身._语句(表).删除
         if len(键列表)==0:
             return
-        def 操作():
+        def 操作()->int:
             改动数=0
             for 键 in dict.fromkeys(键列表):
                 游标=自身._连接.execute(语句,(键,))
@@ -78,18 +83,18 @@ class SqliteKv单元(键值单元):
             return 改动数
         自身._写入(操作,成批=True)
 
-    def 写全局(自身,值):
+    def 写全局(自身,值:object):
         '写入全局槽'
         自身._断言打开()
         if 自身._全局写入 is None:
             raise 介质格式错误(f"单元 '{自身.描述符.名称}' 未声明全局槽")
         语句=自身._全局写入
-        def 操作():
+        def 操作()->int:
             游标=自身._连接.execute(语句,(自身.描述符.名称,紧凑json编码(值)))
             return 游标.rowcount
         自身._写入(操作,成批=False)
 
-    def _解析值(自身,文本,槽):
+    def _解析值(自身,文本:str,槽:str)->object:
         try:
             return json.loads(文本)
         except json.JSONDecodeError as 错误:
@@ -102,12 +107,12 @@ class SqliteKv单元(键值单元):
         super()._断言打开()
         自身._确保可用()
 
-    def _语句(自身,表):
+    def _语句(自身,表:str)->表语句:
         if 表 not in 自身._sql:
             raise 介质格式错误(f"单元 '{自身.描述符.名称}' 未声明表 '{表}'")
         return 自身._sql[表]
 
-    def _写入(自身,操作,成批):
+    def _写入(自身,操作:可调用,成批:bool):
         '不需要改版本戳的单条写入直接执行。批量删除，或还盖着旧版本时，数据和版本戳同一个事务提交'
         if not 自身._需要盖戳 and not 成批:
             操作()

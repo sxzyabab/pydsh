@@ -1,9 +1,15 @@
 '已认证原始字节上传路由。校验之后一律回 200 的 JSON'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from urllib.parse import parse_qs as 解析查询,urlsplit as 解析网址
 from ...基础设施.通用工具 import 紧凑json编码
 from ...宿主.web服务器 import 桥接响应
 from ...工具.标识构造 import 标识构造
 from .协议 import 文件上传路径
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from . import 文件上传服务
 
 __all__=['登记上传路由','处理文件上传http']
 
@@ -12,7 +18,7 @@ __all__=['登记上传路由','处理文件上传http']
 本机地址=('::1','[::1]')
 
 
-def 是否本机(请求):
+def 是否本机(请求:object)->bool:
     '''这次请求是不是从本机回环地址发起的。
 
     这是准入的占位实现。上游这条路由挂在已认证的 Connection 上，
@@ -25,7 +31,7 @@ def 是否本机(请求):
     return 地址 in 本机地址 or 地址.startswith('127.')
 
 
-def 失败应答(码,说明,状态=200):
+def 失败应答(码:str,说明:str,状态:int=200)->桥接响应:
     '一条失败结果。状态 200 表示请求本身通过校验、失败在业务侧'
     return 桥接响应(
         紧凑json编码({'ok':False,'error':{'code':码,'message':说明,'details':{}}}),
@@ -34,7 +40,7 @@ def 失败应答(码,说明,状态=200):
     )
 
 
-def 正文分片(请求):
+def 正文分片(请求:object):
     '按顺序交出请求体块，不把整包拼在内存里。正文为空时一块都不交'
     流=请求._瓶.stream
     while True:
@@ -44,20 +50,20 @@ def 正文分片(请求):
         yield 块
 
 
-def 读查询(请求,键):
+def 读查询(请求:object,键:str)->str:
     '查询里的第一个值。没有就是空串'
     参数=解析查询(解析网址(请求.url).query,keep_blank_values=True)
     值=参数.get(键) or []
     return 值[0] if len(值)>0 else ''
 
 
-def 内容媒体类型(请求):
+def 内容媒体类型(请求:object)->str:
     '去掉参数后的小写媒体类型'
     原文=请求.headers.get('content-type') or ''
     return 原文.split(';',1)[0].strip().lower()
 
 
-def 处理文件上传http(服务,请求):
+def 处理文件上传http(服务:文件上传服务,请求:object)->桥接响应:
     '''处理一次原始字节上传。
 
     上游还接受 mediaType 查询参数把正文当提示图像暂存，本仓附件后端没有
@@ -84,12 +90,12 @@ def 处理文件上传http(服务,请求):
     return 桥接响应(紧凑json编码({'ok':True,'value':值}),200,回应头)
 
 
-def 登记上传路由(上下文,服务):
+def 登记上传路由(上下文:上下文,服务:文件上传服务)->可调用:
     '把上传路由挂到网页服务上。返回拆除器，随登记它的纤程一起卸'
-    def 处理(请求):
+    def 处理(请求:object)->桥接响应:
         '把这次请求交给文件上传服务'
         return 处理文件上传http(服务,请求)
-    return 上下文.webServer.register({
+    return 上下文.webServer.登记路由({
         'kind':'exact',
         'path':文件上传路径,
         'fetch':处理,

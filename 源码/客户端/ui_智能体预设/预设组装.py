@@ -1,11 +1,15 @@
 '只读展示一份预设的组装'
+from __future__ import annotations
 from dataclasses import dataclass as 数据类
+from typing import TYPE_CHECKING as 仅类型检查
 from pywebbridge.元素 import div,pre,span
-from ..ui_基础界面组件 import 图标加载描边常规
+from ..ui_基础界面组件 import 描边图标集
 from ..ui_基础界面组件 import 组件
 from .浮层 import 浮层,浮层样式表,查看器面板类
 from . import 预设名册
 from .样式_预设分区 import 样式模块,所有样式 as 查看器样式表
+if 仅类型检查:
+    from .分区状态 import 分区快照
 
 __all__=[
     '样式模块标识','样式模块','查看器样式表','所有样式','查看说明','查看说明实例','预设查看器',
@@ -35,7 +39,7 @@ class 预设查看器(组件):
     __样式表__=所有样式
     __监听事件__=(分区快照变了,)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '打开时给整棵浮层，面板变体用 浮层.查看器面板类；关闭时返回空壳'
         分区快照=自身.属性['分区存储'].读快照()
         标识=分区快照.查看标识
@@ -51,16 +55,16 @@ class 预设查看器(组件):
             标题=标识
         return 浮层(标题,自身.计算内容(分区快照),自身.关闭,查看器面板类)
 
-    def 关闭(自身,_事件=None):
+    def 关闭(自身,_事件:object=None):
         '交给分区存储关掉'
         自身.属性['关闭查看']()
 
-    def 计算内容(自身,分区快照):
+    def 计算内容(自身,分区快照:分区快照)->object:
         '读取中转圈、失败给说明、读到就给正文'
         状态=分区快照.查看状态
         if 状态=='读取中':
             内容=div({'class':'loading','data-dsh-css':样式模块,'role':'status'},
-                图标加载描边常规({'size':16}),查看说明实例.读取中)
+                描边图标集.加载描边({'size':16}),查看说明实例.读取中)
         elif 状态=='失败':
             说明=分区快照.查看失败
             if 说明=='':

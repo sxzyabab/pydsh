@@ -1,4 +1,5 @@
 'create_personalized_page 的正文：整张卡片每轮算成一棵'
+from __future__ import annotations
 from pywebbridge.元素 import (
     div,
     footer,
@@ -11,9 +12,9 @@ from pywebbridge.元素 import (
     textarea,
 )
 from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式表
-from ..ui_基础界面组件 import 新锚名
+from ..ui_基础界面组件 import 锚名工具
 from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 图标警告16
+from ..ui_基础界面组件 import 具名图标
 from .位置选择 import 位置选择
 from .卡片行为 import 卡片行为,下一编号
 from .样式_卡片 import 所有样式,样式模块
@@ -25,13 +26,13 @@ __all__=['页面卡片正文','状态句','阶段段','样式模块','所有样�
 
 class 状态句(p):
     '卡片里的一句状态。失败用 alert'
-    def __init__(自身,文本,角色):
+    def __init__(自身,文本:str,角色:str):
         super().__init__({'class':'status','data-dsh-css':样式模块,'role':角色},文本)
 
 
 class 阶段段(span):
     '卡片头的阶段格。data-phase 留给样式按阶段上色'
-    def __init__(自身,文本,阶段):
+    def __init__(自身,文本:str,阶段:str):
         super().__init__({
             'class':'phase',
             'data-dsh-css':样式模块,
@@ -45,7 +46,7 @@ class 页面卡片正文(卡片行为, 组件):
     __样式表__=(*所有样式,*按钮样式表)
     __监听事件__=(创建说明变了,)
 
-    def __init__(自身,属性=None,**关键字参数):
+    def __init__(自身,属性:object=None,**关键字参数:object):
         '只存本地状态。整棵在 渲染 里一次算完'
         合并=dict(属性) if isinstance(属性,dict) else {}
         合并.update(关键字参数)
@@ -58,9 +59,9 @@ class 页面卡片正文(卡片行为, 组件):
         自身.位置展开=False
         自身.信息标识=下一编号('creation-info')
         自身.自定义标识=下一编号('creation-custom')
-        自身.位置锚名=新锚名('位置选择')
+        自身.位置锚名=锚名工具.新锚名('位置选择')
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '预填折叠体。展开状态归它自己，卡片每轮不重新造它'
         列=[]
         预填=自身.预填文()
@@ -73,7 +74,7 @@ class 页面卡片正文(卡片行为, 组件):
             }))
         return tuple(列)
 
-    def 预填文(自身):
+    def 预填文(自身)->str|None:
         '提案里的预填原文。没有就不画这一段'
         详情=自身.当前详情()
         if not isinstance(详情,dict):
@@ -81,7 +82,7 @@ class 页面卡片正文(卡片行为, 组件):
         初始=详情.get('initialContent')
         return 初始 if isinstance(初始,str) else None
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '标题头、消耗说明与正文。详情不合法时只留框架给的摘要'
         # 详情不合法时只留摘要
         摘要=自身.属性.get('summary')
@@ -151,7 +152,7 @@ class 页面卡片正文(卡片行为, 组件):
         根子.append(div({'class':'body','data-dsh-css':样式模块},*体子))
         return div({'data-dsh-css':样式模块},*根子)
 
-    def 位置说明(自身,数据):
+    def 位置说明(自身,数据:object)->str:
         '阶段说明里的位置名。已记录的自定义说明优先'
         位置文='右侧栏'
         if 自身.当前槽()=='page':
@@ -162,7 +163,7 @@ class 页面卡片正文(卡片行为, 组件):
             位置文=str(数据['customLocation'])
         return 位置文
 
-    def 计算说明(自身,数据):
+    def 计算说明(自身,数据:object)->object:
         '创建方式、token 消耗与撤销后源码去向'
         说明子=[
             p({},'用创造模式制作新页面，可随时移除'),
@@ -178,12 +179,12 @@ class 页面卡片正文(卡片行为, 组件):
             'role':'note',
         },*说明子)
 
-    def 计算头(自身,阶段,说明开):
+    def 计算头(自身,阶段:object,说明开:bool)->list:
         '标题、消耗说明的开关，以及当前阶段那句话'
         # 标题和消耗说明的开关
         信息文='创建方式与 token 消耗'
         信息按钮=按钮(
-            图标=图标警告16({'size':14}),
+            图标=具名图标.警告16({'size':14}),
             变体='ghost',尺寸='sm',附加类='infoButton',
             无障碍名=信息文,
             额外属性={
@@ -218,7 +219,7 @@ class 页面卡片正文(卡片行为, 组件):
             头子.append(阶段段('结果待确认，请重试',阶段))
         return 头子
 
-    def 计算预填(自身):
+    def 计算预填(自身)->object:
         '预填内容的标题与折叠体。折叠体是子组件，自己的展开状态跨轮留住'
         子=[span({'class':'contentLabel','data-dsh-css':样式模块},'预填内容')]
         折叠坑=自身.取坑('预填')
@@ -226,7 +227,7 @@ class 页面卡片正文(卡片行为, 组件):
             子.append(折叠坑)
         return div({'class':'content','data-dsh-css':样式模块},*子)
 
-    def 计算创建区(自身,决定,处理中,位置,手写):
+    def 计算创建区(自身,决定:dict|None,处理中:bool,位置:object,手写:str)->object:
         '位置选择、自定义说明与暂不需要加创建。决定缺席时是首次创建，否则是重试'
         # 位置选择，自定义时再加说明框
         控件子=[div({'class':'locationRow','data-dsh-css':样式模块},
@@ -274,7 +275,7 @@ class 页面卡片正文(卡片行为, 组件):
             )))
         return div({'class':'controls','data-dsh-css':样式模块},*控件子)
 
-    def 计算保留区(自身,处理中,阶段):
+    def 计算保留区(自身,处理中:bool,阶段:object)->object:
         '已安装或已保留时的撤销，以及尚未保留时的保留'
         动作子=[按钮(
             子节点='撤销',

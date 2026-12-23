@@ -1,3 +1,5 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING as 仅类型检查
 from .表格正文 import 表格正文
 from . import (
     xls,
@@ -11,17 +13,19 @@ from . import (
     语法解析,
     转换,
 )
+if 仅类型检查:
+    from ....依赖.cordis import 上下文
 
 __all__=['登记']
 
 实现键='@deepseek-ai/dsh-client-ui-sidebar-documentpreview/excel'
 
-def 登记(上下文,上限):
+def 登记(上下文:上下文,上限:dict):
     '登记浏览器表格预览及其寿命所属槽'
-    def 标题():
+    def 标题()->str:
         '实现名。是表格'
         return '表格'
-    def 登记类型():
+    def 登记类型()->object:
         return 上下文.documentPreviews.register({
             'id':实现键,
             'extensions':['xlsx','xls','csv','tsv'],
@@ -32,9 +36,9 @@ def 登记(上下文,上限):
             'wrap':False,
         })
     上下文.副作用(登记类型)
-    def 挂正文():
-        def 登记正文():
-            def 注入(*位置参数):
+    def 挂正文()->object:
+        def 登记正文()->object:
+            def 注入(*位置参数:object)->dict:
                 '把解析上限交给表格正文'
                 return {'limits':上限}
             return 上下文.slots.register({

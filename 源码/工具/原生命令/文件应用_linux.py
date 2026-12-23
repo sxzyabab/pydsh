@@ -1,8 +1,10 @@
 'GIO 查询的 Linux 文件关联，配合共享 XDG 元数据与图标查找'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import os,re
 from .桌面条目 import 桌面应用程序图标,桌面数据目录,桌面条目字段
 
-def 桌面文件(根目录,标识,目录=None):
+def 桌面文件(根目录:str,标识:str,目录:str|None=None)->str|None:
     '查找桌面 id，含从嵌套应用目录派生的 id'
     if 目录 is None:
         目录=根目录
@@ -26,7 +28,7 @@ def 桌面文件(根目录,标识,目录=None):
                 return 找到
     return None
 
-def 发行版文件应用程序(路径,信号,运行,环境):
+def 发行版文件应用程序(路径:str,信号:object,运行:可调用,环境:object)->list:
     '从 GIO 查询全部已注册文件处理程序，不执行桌面条目命令文本'
     信息=运行('gio',['info','-a','standard::content-type',路径],信号)
     媒体类型匹配=re.search(r'standard::content-type:\s*(\S+)',信息['stdout'])

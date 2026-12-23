@@ -1,4 +1,7 @@
 '后台浏览器上传。Blob、页面字节流和页面字节留在页面直接传，只有本进程字节编码后在进程内交给上传服务'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 from .异常 import 文件上传错误
 import base64
 import json
@@ -9,8 +12,11 @@ from pywebbridge import JavaScript对象
 from ...依赖.cordis import 服务
 from ..ui_入口 import 发起页,页面拆除时执行#上传属于发起的那一页
 from .协议 import 文件上传路由#文档相对上传路径
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
+    from ..ui_入口 import 页面
 
-def 浏览器类名(值):
+def 浏览器类名(值:object)->str|None:
     '页面对象的 constructor.name。普通 Python 值没有'
     if type(值) is not JavaScript对象:#不是页面对象。桥对象的 isinstance 会读 __class__，那是一次远程往返
         return None
@@ -22,7 +28,7 @@ def 浏览器类名(值):
         return None
     return 名称
 
-def 是否记录(值):
+def 是否记录(值:object)->bool:
     '非空且不是数组的对象'
     return isinstance(值,dict)
 
@@ -79,25 +85,25 @@ _工作体脚本=(
 
 class 文件上传运行时(服务):
     '每次上传使用启动前选定的一个后台载体'
-    def __init__(自身,上下文,配置=None):
+    def __init__(自身,上下文:上下文,配置:object=None):
         '没有页面钩子就用 Worker，有钩子就用页面自己的 fetch'
         super().__init__(上下文,'fileUpload')
         自身._载体表=weakref.WeakKeyDictionary()#页面对象到这一页的上传载体。键就是页面本身，页面死后条目自动消失
 
         def 装页面接入():
             '每页到达时定下这一页的上传载体'
-            from ..ui_渲染器 import 挂接上页面
-            挂接上页面(上下文,自身.接上页面,'file-upload: 页面接上')
+            from ..ui_渲染器 import 挂载工具
+            挂载工具.挂接上页面(上下文,自身.接上页面,'file-upload: 页面接上')
         装页面接入()
 
-        def 订离开():
+        def 订离开()->可调用:
             '页面注销时丢掉它的载体'
-            def 走(页面):
+            def 走(页面:页面):
                 自身._载体表.pop(页面,None)
             return 页面拆除时执行(走)
         上下文.副作用(订离开,'file-upload: page carriers')
 
-    def 接上页面(自身,页面):
+    def 接上页面(自身,页面:页面|None):
         '挂载后选定 Worker 或页面 fetch'
         if 页面 is None:
             raise 文件上传错误('调用方没有传入页面')
@@ -105,7 +111,7 @@ class 文件上传运行时(服务):
         钩子=窗口['__DSH_FILE_UPLOAD__']#启动前注入的钩子
         if 钩子 == None:
             #这一页没有启动钩子，上传走 Worker
-            def 投递(请求):
+            def 投递(请求:dict)->dict:
                 '为这一次上传开一个 Worker，等它回传后关掉'
                 #脚本地址只用一次；流式正文要把所有权转给 Worker
                 工作者类=窗口['Worker']
@@ -119,7 +125,7 @@ class 文件上传运行时(服务):
                 完成=threading.Event()
                 盒子={'值':None,'错误':None,'已结算':False}
                 锁=threading.Lock()
-                def 结束(落实):
+                def 结束(落实:可调用):
                     '关掉 Worker 并记下这一次的结果'
                     with 锁:
                         if 盒子['已结算']:
@@ -128,7 +134,7 @@ class 文件上传运行时(服务):
                     落实()
                     完成.set()
                 #回传只结算一次，进度在结算前转给观察者
-                def 收到(事件):
+                def 收到(事件:object):
                     '转发进度，或在完成和失败时结算'
                     输出=事件['data'] if isinstance(事件,dict) else 事件.data
                     if not isinstance(输出,dict):
@@ -148,7 +154,7 @@ class 文件上传运行时(服务):
                         def 拒绝():
                             盒子['错误']=RuntimeError(输出['message'])
                         结束(拒绝)
-                def 工作失败(事件):
+                def 工作失败(事件:object):
                     'Worker 自己报错'
                     消息=None
                     if isinstance(事件,dict):
@@ -176,7 +182,7 @@ class 文件上传运行时(服务):
         else:
             #页面注入了 fetch，文档相对地址交给那个钩子
             自定义fetch=钩子['fetch'] if type(钩子) is dict else 钩子.fetch
-            def 投递(请求):
+            def 投递(请求:dict)->dict:
                 '把文档相对地址交给页面自己的 fetch'
                 初始化={'method':'POST','body':请求['body']}
                 if 'headers' in 请求 and 请求['headers'] is not None:
@@ -188,7 +194,7 @@ class 文件上传运行时(服务):
                 return {'status':响应.status,'body':文本}
             自身._载体表[页面]={'post':投递}
 
-    def 投递(自身,请求):
+    def 投递(自身,请求:dict)->dict:
         '用发起这一条调用的页的载体发出一次请求体'
         页面=发起页()
         项=None if 页面 is None else 自身._载体表.get(页面)
@@ -198,7 +204,7 @@ class 文件上传运行时(服务):
             raise RuntimeError('文件上传没有发起页面')
         return 项['post'](请求)
 
-    def 上传(自身,会话标识,数据,名=None,信号=None,进度回调=None):
+    def 上传(自身,会话标识:object,数据:object,名:str|None=None,信号:object=None,进度回调:可调用|None=None)->dict:
         '为一个会话存储一个文件。页面里的字节、Blob 和流由后台载体直接传，本进程字节编码后交给上传服务'
         精确=isinstance(数据,(bytes,bytearray,memoryview))#只有本进程字节要读进 Python
         if not 精确:
@@ -226,8 +232,7 @@ class 文件上传运行时(服务):
             凭证=结果值.get('receiptId') if 是否记录(结果值) else None
             if (not 是否记录(结果值) or not isinstance(凭证,str) or not 是否记录(文件)
                     or not isinstance(文件.get('attachmentId'),str) or not isinstance(文件.get('name'),str)
-                    or isinstance(字节数,bool) or not isinstance(字节数,int) or 字节数<0
-                    or 字节数>9007199254740991):#字节数上限是 JS 安全整数
+                    or isinstance(字节数,bool) or not isinstance(字节数,int) or 字节数<0):
                 raise TypeError('文件上传传输返回了无效回执')
             return {'ok':True,'value':{'receiptId':凭证,'file':{'attachmentId':文件['attachmentId'],'name':文件['name'],'bytes':字节数}}}
         #本进程字节编成规范 base64 后交给上传服务

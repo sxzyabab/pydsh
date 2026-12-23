@@ -1,15 +1,15 @@
 '快捷键速查的界面描述：对话框根、内容、命令行与页脚'
+from __future__ import annotations
 from pywebbridge.元素 import (
     button,div,footer,h2,h3,header,input,li,p,section,span,ul,
 )
-from ..ui_基础界面组件 import 图标关闭描边常规
-from ..ui_基础界面组件 import 按名排序
-from ..ui_基础界面组件 import 拼对话框
+from ..ui_基础界面组件 import 名次匹配
+from ..ui_基础界面组件 import 描边图标集
 from .图标 import 快捷键图标
 from .样式_参考 import 样式模块
-from .快捷键规格 import 画矢量,键帽,搜索路径,刷新路径,组名
+from .快捷键规格 import 矢量图形,键帽,搜索路径,刷新路径,组名
 from .快捷键规格 import 读目录列,读配置表,排序列
-from .快捷键规格 import 读快捷键速查规格,速查外壳
+from .快捷键规格 import 读快捷键速查规格,速查外壳,快捷键速查规格
 
 __all__=['速查渲染']
 
@@ -20,7 +20,7 @@ __all__=['速查渲染']
 class 速查渲染:
     '快捷键速查的界面描述。只读这一轮的数据，不持有状态'
 
-    def 读份额(自身):
+    def 读份额(自身)->tuple:
         '这一轮的四个快照与派生计数'
         规格=读快捷键速查规格(自身.属性)
         状态=规格.存储.读快照()
@@ -33,25 +33,25 @@ class 速查渲染:
         已改=0 if 档案项 is None else len(档案项)
         return 规格,状态,目录,固定,配置状态,配置修订,已改
 
-    def 正打开(自身):
+    def 正打开(自身)->bool:
         '开合只看存储快照'
         规格=读快捷键速查规格(自身.属性)
         状态=规格.存储.读快照()
         return 状态.打开 is True
 
-    def 计算根(自身,内容,追加块,吐司坑):
+    def 计算根(自身,内容:object,追加块:list,吐司坑:object)->object:
         '整页遮罩根。关着时隐藏，空根不会挡住页面'
         属性={'class':'root','data-dsh-css':样式模块}
         if 自身.正打开() is not True:
             属性['hidden']=True
             return div(属性)
-        块=list(拼对话框(速查外壳,自身.点击_关闭按钮,内容))
+        块=list(速查外壳.拼对话框(自身.点击_关闭按钮,内容))
         块.extend(追加块)
         if 吐司坑 is not None:
             块.append(吐司坑)
         return div(属性,*块)
 
-    def 计算内容(自身,规格,状态,目录,固定,配置状态,已改,忙,目标标识,编辑坑):
+    def 计算内容(自身,规格:快捷键速查规格,状态:object,目录:list,固定:list,配置状态:object,已改:int,忙:bool,目标标识:object,编辑坑:object)->object:
         '标题、搜索、列表与页脚'
         头子=[h2({'class':'title','data-dsh-css':样式模块},'快捷键'),
             button({
@@ -60,7 +60,7 @@ class 速查渲染:
                 'type':'button',
                 'aria-label':'关闭快捷键',
                 '被点击时':自身.点击_关闭按钮,
-            },图标关闭描边常规({'size':14}))]
+            },描边图标集.关闭描边({'size':14}))]
         if 忙:
             头子[1]['disabled']=True
         查询=自身.搜索词(状态)
@@ -69,7 +69,7 @@ class 速查渲染:
             'data-dsh-css':样式模块,
             'role':'search',
             'aria-label':'搜索快捷键',
-        },画矢量(搜索路径,'searchIcon',14,14,'0 0 14 14',False),input({
+        },矢量图形(搜索路径,'searchIcon',14,14,'0 0 14 14',False),input({
             'class':'search',
             'data-dsh-css':样式模块,
             'type':'search',
@@ -87,7 +87,7 @@ class 速查渲染:
             'data-dsh-css':样式模块,
             'type':'button',
             '被点击时':自身.点击_恢复全部按钮,
-        },画矢量(刷新路径,None,12,12,'0 0 16 16',True),'恢复全部默认')
+        },矢量图形(刷新路径,None,12,12,'0 0 16 16',True),'恢复全部默认')
         if not 可恢复:
             恢复['disabled']=True
         if 已改>0:
@@ -112,7 +112,7 @@ class 速查渲染:
             页脚,
         )
 
-    def 计算列表(自身,目录,固定,配置状态,已改,查询,目标标识,编辑坑):
+    def 计算列表(自身,目录:list,固定:list,配置状态:object,已改:int,查询:str,目标标识:object,编辑坑:object)->list:
         '按组和搜索结果画命令行。正在编辑的那一行放编辑器的坑'
         条目=[]
         for 行 in 目录:
@@ -143,7 +143,7 @@ class 速查渲染:
         for 行 in 条目:
             for 名 in 行['names']:
                 扁平.append({'name':名,'label':行['label'],'row':行})
-        排序=按名排序(扁平,查询)
+        排序=名次匹配.按名排序(扁平,查询)
         匹配=[]
         见过=set()
         for 项 in 排序:
@@ -182,7 +182,7 @@ class 速查渲染:
             },'没有匹配的快捷键'))
         return 区列表
 
-    def 计算行(自身,行条目,配置状态,目标标识,编辑坑):
+    def 计算行(自身,行条目:dict,配置状态:object,目标标识:object,编辑坑:object)->object:
         '一条命令行。可改的行带编辑按钮，正在编辑的行留一个格子'
         正在编=目标标识 is not None and 目标标识==行条目['id']
         项子=[]
@@ -234,7 +234,7 @@ class 速查渲染:
             },键帽(行条目['keys'],'fixedKeyBadge')))
         return li({'data-dsh-css':样式模块,'class':'row'},*项子)
 
-    def 搜索词(自身,状态):
+    def 搜索词(自身,状态:object)->str:
         '这一轮的查询。快照缺席时是空串'
         if 状态 is None:
             return ''

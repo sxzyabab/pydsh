@@ -1,6 +1,7 @@
 '用 div 与 span 画有界屏幕。整棵描述每轮重算，滚动位置归零是已认的代价'
+from __future__ import annotations
 from pywebbridge.元素 import div,span,textarea#屏幕、片段、隐藏输入
-from ..ui_基础界面组件 import 解析ansi行#一行切成带样式的片段
+from ..ui_基础界面组件 import ansi解析器#一行切成带样式的片段
 from .转义解析 import 屏幕缓冲,按键序列,样式键表#行缓冲、键序列、样式键
 from .样式_终端体 import 样式模块,所有样式
 
@@ -15,7 +16,7 @@ class 终端屏幕:
         自身.模型=None
         自身.上次修订=0
 
-    def 同步(自身,状态,模型):
+    def 同步(自身,状态:dict,模型:object):
         '换模型并吃这一帧。画失败也要确认，否则输出线程永远等'
         自身.换上模型(模型)
         try:
@@ -23,7 +24,7 @@ class 终端屏幕:
         finally:
             自身.确认这一帧(状态,模型)
 
-    def 换上模型(自身,模型):
+    def 换上模型(自身,模型:object):
         '换成另一路终端时丢掉旧缓冲'
         if 自身.模型 is 模型:
             return
@@ -31,7 +32,7 @@ class 终端屏幕:
         自身.缓冲=屏幕缓冲()
         自身.上次修订=0
 
-    def 铺这一帧(自身,状态):
+    def 铺这一帧(自身,状态:dict):
         '修订往前走才吃。快照换整屏，输出只追加'
         if 'render' not in 状态:
             return
@@ -45,7 +46,7 @@ class 终端屏幕:
         elif 帧['type']=='output':
             自身.缓冲.追加(帧['data'])
 
-    def 确认这一帧(自身,状态,模型):
+    def 确认这一帧(自身,状态:dict,模型:object):
         '这一帧交给模型确认后，它才放下一帧'
         if 'render' not in 状态:
             return
@@ -56,9 +57,9 @@ class 终端屏幕:
         自身.模型=None
         自身.缓冲=屏幕缓冲()
 
-    def 计算行描述(自身,文本,带光标):
+    def 计算行描述(自身,文本:str,带光标:bool)->object:
         '一行按解析ansi行切成 span。带光标时把光标块放进这一行末尾'
-        段列=解析ansi行(文本)[0]
+        段列=ansi解析器.解析行(文本)[0]
         子=[]
         for 片段 in 段列:
             原始样式=片段['style']
@@ -80,7 +81,7 @@ class 终端屏幕:
             }))
         return div({'class':'line','data-dsh-css':样式模块},*子)
 
-    def 计算描述(自身,状态,可见,标签):
+    def 计算描述(自身,状态:dict,可见:bool,标签:str)->object:
         '屏幕、行盒与隐藏输入框。键盘监听写在属性里，滚动位置不在这里恢复'
         可写=状态['writable']
         行列表=自身.缓冲.当前行()
@@ -119,7 +120,7 @@ class 终端屏幕:
             样式=样式,
         )
 
-    def 按下按键(自身,事件):
+    def 按下按键(自身,事件:object):
         '固定键和 Ctrl 组合直接发序列，可打印键留给输入事件'
         序列=按键序列(事件)
         if 序列 is None:
@@ -127,7 +128,7 @@ class 终端屏幕:
         事件.preventDefault()
         自身.发送(序列)
 
-    def 收下输入(自身,事件):
+    def 收下输入(自身,事件:object):
         '输入框里的文字一次发出后清空'
         框=事件.currentTarget
         文本=框.value
@@ -135,7 +136,7 @@ class 终端屏幕:
         if 文本!='':
             自身.发送(文本)
 
-    def 发送(自身,文本):
+    def 发送(自身,文本:str):
         '输入只在本路可写时交给模型'
         if 自身.模型 is None:
             return

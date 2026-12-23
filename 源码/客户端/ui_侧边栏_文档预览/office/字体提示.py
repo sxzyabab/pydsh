@@ -1,4 +1,5 @@
 '缺字体提示与它的详情面板'
+from __future__ import annotations
 from pywebbridge.元素 import button,div,span,text
 from ...ui_基础界面组件 import 组件
 from ...ui_侧边栏_右侧 import 页签变了
@@ -7,7 +8,7 @@ from .存储 import 办公存储变了
 __all__=['字体提示','字体提示条','新建字体提示条','字体动作','新建字体动作']
 
 
-def 字体提示(属性):
+def 字体提示(属性:dict)->dict|None:
     '展示缺字体；关闭仅对本源版本在本组件仍挂载期间生效'
     字体=属性.get('fonts')
     if 字体 is None or len(字体)==0:
@@ -25,17 +26,17 @@ def 字体提示(属性):
     }
 
 
-def 新建字体提示条(属性):
+def 新建字体提示条(属性:dict)->object:
     '调用点入口：只按属性交回组件实例'
     return 字体提示条(属性)
 
 
-def _动作键齐(属性):
+def _动作键齐(属性:dict)->bool:
     '内容和页签、存储都在才画'
     return 'content' in 属性 and '页签' in 属性 and '存储' in 属性
 
 
-def 新建字体动作(属性):
+def 新建字体动作(属性:dict)->object:
     '调用点入口：只按属性交回组件实例'
     return 字体动作(属性)
 
@@ -43,24 +44,24 @@ def 新建字体动作(属性):
 class 字体提示条(组件):
     '缺字体横幅与详情；关闭只在本组件仍挂载时生效'
 
-    def __init__(自身,属性):
+    def __init__(自身,属性:dict):
         '只记关闭版本与详情开合'
         super().__init__(属性)
         自身.已关版本=None
         自身.详情开=False
 
-    def 切换详情(自身,事件=None):
+    def 切换详情(自身,事件:object=None):
         '打开或收起字体名单'
         自身.详情开=not 自身.详情开
         自身.刷新()
 
-    def 关闭(自身,事件=None):
+    def 关闭(自身,事件:object=None):
         '只隐藏当前源版本'
         自身.已关版本=自身.属性.get('sourceVersion')
         自身.详情开=False
         自身.刷新()
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '横幅在前，详情在后。藏着的那一块保留节点只加 hidden'
         模型=字体提示(自身.属性)
         藏=模型 is None or 自身.已关版本==自身.属性.get('sourceVersion')
@@ -93,7 +94,7 @@ class 字体动作(组件):
     __监听事件__=(页签变了,办公存储变了)#页签或 Office 转换状态变了就重算
     必需份额=('页签','存储')
 
-    def 持有文件(自身):
+    def 持有文件(自身)->dict|None:
         '本标签这一修订的转换结果。对不上则 None'
         内容=自身.属性.get('content')
         取标签=自身.属性.get('页签')
@@ -108,17 +109,17 @@ class 字体动作(组件):
             return None
         return 持有['file']
 
-    def 条材料(自身):
+    def 条材料(自身)->dict:
         '这一轮交给提示条的缺字体与源版本'
         文件=自身.持有文件()
         if 文件 is None:
             return {'fonts':[],'sourceVersion':None}
         return {'fonts':文件.get('missingFonts',[]),'sourceVersion':文件.get('version')}
 
-    def 子组件(自身):
+    def 子组件(自身)->tuple:
         '提示条占一坑'
         return (('条',字体提示条,自身.条材料()),)
 
-    def 渲染(自身):
+    def 渲染(自身)->object:
         '提示条的坑'
         return div({},自身.取坑('条'))

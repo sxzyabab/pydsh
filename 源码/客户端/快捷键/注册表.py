@@ -1,6 +1,9 @@
 '命令注册、规范化默认绑定与同步分发'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
-from ...工具.线程调度 import 排微任务#合并同一轮里的多次重算
+from typing import TYPE_CHECKING as 仅类型检查
+from ...工具.线程调度 import 线程调度器#合并同一轮里的多次重算
 from .异常 import 快捷键错误,抛出重复快捷键命令
 from .协议 import (
     绑定问题,
@@ -13,6 +16,8 @@ from .协议 import (
     呈现绑定,
     解析快捷键默认,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 __all__=['注册表状态','快捷键注册表']
 
@@ -26,7 +31,7 @@ class 注册表状态:
 
 class 快捷键注册表:
     '应用命令注册表。适配器拥有监听器，功能插件拥有动作'
-    def __init__(自身,上下文,运行时,平台,配置=None):
+    def __init__(自身,上下文:上下文,运行时:str,平台:str,配置:dict|None=None):
         '播种目录与配置。状态长在注册表上，变化走 context 广播'
         自身.上下文=上下文
         自身.runtime=运行时
@@ -42,31 +47,31 @@ class 快捷键注册表:
         自身.刷新已排=False#合并窗口是否已经排上
         自身.待刷新配置=None#这一轮里最后一次显式给出的配置
 
-    def 读状态(自身):
+    def 读状态(自身)->注册表状态:
         '目录与配置的联合快照。两次变化之间是同一个对象'
         return 自身.状态
 
-    def 读目录(自身):
+    def 读目录(自身)->list:
         '当前可编辑目录行'
         return 自身.状态.目录
 
-    def 读配置(自身):
+    def 读配置(自身)->dict:
         '当前已接受配置'
         return 自身.状态.配置
 
-    def 读固定目录(自身):
+    def 读固定目录(自身)->list:
         '当前固定目录行'
         return 自身.固定目录
 
-    def 订状态(自身,监听):
+    def 订状态(自身,监听:可调用)->可调用:
         '把 shortcuts/changed 转成无参回调，交回退订'
-        def 变化(*_忽略):
+        def 变化(*_忽略:object):
             监听()
         return 自身.上下文.监听('shortcuts/changed',变化)
 
-    def 订固定目录(自身,监听):
+    def 订固定目录(自身,监听:可调用)->可调用:
         '固定目录与目录同一次广播，交回退订'
-        def 变化(*_忽略):
+        def 变化(*_忽略:object):
             监听()
         return 自身.上下文.监听('shortcuts/changed',变化)
 
@@ -74,7 +79,7 @@ class 快捷键注册表:
         '一次重算广播一次'
         自身.上下文.广播('shortcuts/changed')
 
-    def definitions(自身):
+    def definitions(自身)->list:
         '供存储校验的可序列化活跃目录，不含回调与本地化标签'
         表=[]
         for 命令 in 自身.命令表.values():
@@ -83,7 +88,7 @@ class 快捷键注册表:
             表.append({'id':命令['id'],'defaults':{},'fixed':命令['bindings']})
         return 表
 
-    def registerFixed(自身,命令):
+    def registerFixed(自身,命令:dict)->可调用:
         '注册只读输入动作，其键不可分配给可编辑命令'
         标识=命令['id']
         if 标识 in 自身.固定表 or 标识 in 自身.命令表:
@@ -115,14 +120,14 @@ class 快捷键注册表:
             })
         自身.固定目录=行表
 
-    def configure(自身,配置):
+    def configure(自身,配置:dict):
         '原子发布已接受偏好与全部派生标签'
         当前=自身.读配置()
         if 配置['revision']==当前['revision'] and 配置['status']==当前['status'] and 配置['error']==当前['error']:
             return
         自身.请求刷新(配置)
 
-    def register(自身,命令):
+    def register(自身,命令:dict)->可调用:
         '在检查各平台与壳的默认后原子注册'
         标识=命令['id']
         if 标识 in 自身.命令表 or 标识 in 自身.固定表:
@@ -156,14 +161,14 @@ class 快捷键注册表:
 
         return 拆除
 
-    def 请求刷新(自身,配置=None):
+    def 请求刷新(自身,配置:dict|None=None):
         '同一轮里的多次登记只重算一次。目录与固定目录各发一次，不逐条发'
         if 配置 is not None:#显式配置以最后一次为准
             自身.待刷新配置=配置
         if 自身.刷新已排:
             return
         自身.刷新已排=True
-        排微任务(自身.执行刷新)
+        线程调度器.排微任务(自身.执行刷新)
 
     def 执行刷新(自身):
         '合并窗口到点，按这一轮最后的配置重算一次'
@@ -172,7 +177,7 @@ class 快捷键注册表:
         自身.待刷新配置=None
         自身.refreshLabels(配置)
 
-    def refreshLabels(自身,配置=None):
+    def refreshLabels(自身,配置:dict|None=None):
         '偏好、命令或语言变化时重算有效绑定'
         if 配置 is None:
             配置=自身.读配置()
@@ -204,7 +209,7 @@ class 快捷键注册表:
         自身.刷新固定标签()
         自身.变了()
 
-    def invoke(自身,标识,上下文):
+    def invoke(自身,标识:str,上下文:dict):
         '调用原生菜单选择，独立于可选键绑定'
         命令=自身.命令表.get(标识)
         if 命令 is None:
@@ -216,7 +221,7 @@ class 快捷键注册表:
         if 结果['status']=='handled':
             结果['run']()
 
-    def dispatch(自身,手势,上下文,消费):
+    def dispatch(自身,手势:dict,上下文:dict,消费:可调用)->dict:
         'Windows 与 macOS 桌面绑定覆盖局部区域和模态，与配置来源无关'
         if 手势['defaultPrevented'] or 手势['composing']:
             return {'status':'pass'}

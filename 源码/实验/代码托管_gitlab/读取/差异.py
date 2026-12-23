@@ -1,9 +1,14 @@
 '合并请求差异版本与两次提交比较'
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
 import re
 from difflib import unified_diff
 from urllib.parse import quote
-from ...代码托管 import 托管过大,托管已变,托管不可用
+from ...代码托管 import 托管失败,托管过大,托管已变,托管不可用
 from ..支撑.网址 import 核对项目,合并请求路径
+if 仅类型检查:
+    from ..提供方与接口.接口 import gitlab接口
 
 __all__=[
     '是提交','最新版本','版本补丁','比较补丁','版本文件差异',
@@ -12,11 +17,11 @@ __all__=[
 
 提交正则=re.compile(r'^(?:[0-9a-f]{40}|[0-9a-f]{64})$',re.I)
 
-def 是提交(值):
+def 是提交(值:object)->bool:
     '完整 40 或 64 位十六进制提交名'
     return isinstance(值,str) and 提交正则.fullmatch(值) is not None
 
-def 最新版本(接口,引用,头提交,信号=None):
+def 最新版本(接口:gitlab接口,引用:dict,头提交:str,信号:object=None)->dict|托管失败:
     '最新差异版本且头等于期望提交；否则 stale 或失败'
     读=接口.rest(引用['repository']['host'],合并请求路径(引用)+'/versions?per_page=1',信号)
     if not 读['ok']:
@@ -33,7 +38,7 @@ def 最新版本(接口,引用,头提交,信号=None):
         return 托管已变('合并请求的 head 已从 '+头提交+' 变为 '+头)
     return 最新
 
-def 文本补丁(旧名,新名,之前,之后):
+def 文本补丁(旧名:str,新名:str,之前:str,之后:str)->str:
     '两边文本收成带 ---/+++/hunk 的统一差异'
     行表=list(unified_diff(
         之前.splitlines(keepends=True),
@@ -44,7 +49,7 @@ def 文本补丁(旧名,新名,之前,之后):
         return '--- '+旧名+'\n+++ '+新名+'\n'
     return ''.join(行表)
 
-def 比较文本(文件,基址,头,读文本):
+def 比较文本(文件:dict,基址:str,头:str,读文本:可调用)->str|托管失败:
     '折叠或过大的空差异用两端文本再比'
     之前='' if 文件.get('new_file') else 读文本(基址,文件['old_path'])
     if not isinstance(之前,str):
@@ -58,14 +63,14 @@ def 比较文本(文件,基址,头,读文本):
         return 'Binary files '+旧名+' and '+新名+' differ\n'
     return 文本补丁(旧名,新名,之前,之后)
 
-def 文件差异体(文件,基址,头,读文本):
+def 文件差异体(文件:dict,基址:str,头:str,读文本:可调用)->str|托管失败:
     'GitLab 给出的差异，或折叠时再比文本'
     差异=文件.get('diff') or ''
     if 差异=='' and (文件.get('collapsed') or 文件.get('too_large')):
         return 比较文本(文件,基址,头,读文本)
     return 差异
 
-def 组装(文件表,基址,头,读文本):
+def 组装(文件表:list,基址:str,头:str,读文本:可调用)->str|托管失败:
     '按路径排序拼成一份统一补丁'
     有序=sorted(文件表,key=lambda 项:(项.get('old_path') or '')+'\0'+(项.get('new_path') or ''))
     部分=[]
@@ -89,7 +94,7 @@ def 组装(文件表,基址,头,读文本):
         部分.append('\n'.join(头行)+'\n'+体)
     return ''.join(部分)
 
-def 版本补丁(接口,引用,版本,读文本,信号=None):
+def 版本补丁(接口:gitlab接口,引用:dict,版本:dict,读文本:可调用,信号:object=None)->str|托管失败:
     '读一个差异版本的统一补丁'
     大小=版本.get('real_size')
     if isinstance(大小,str) and 大小.endswith('+'):
@@ -102,7 +107,7 @@ def 版本补丁(接口,引用,版本,读文本,信号=None):
         return 托管不可用('GitLab 对差异版本的响应不符合预期')
     return 组装(体['diffs'],版本['base_commit_sha'],版本['head_commit_sha'],读文本)
 
-def 比较补丁(接口,引用,基址,头,读文本,信号=None):
+def 比较补丁(接口:gitlab接口,引用:dict,基址:str,头:str,读文本:可调用,信号:object=None)->str|托管失败:
     '项目内两次提交的统一补丁'
     项目=quote(核对项目(引用),safe='')
     读=接口.rest(
@@ -119,7 +124,7 @@ def 比较补丁(接口,引用,基址,头,读文本,信号=None):
         return 托管过大('GitLab stopped comparing '+基址+' with '+头)
     return 组装(体['diffs'],基址,头,读文本)
 
-def 版本文件差异(接口,引用,版本号,读文本,信号=None):
+def 版本文件差异(接口:gitlab接口,引用:dict,版本号:object,读文本:可调用,信号:object=None)->list|None:
     '一个差异版本的逐文件差异；失败返回 None'
     读=接口.rest(引用['repository']['host'],合并请求路径(引用)+'/versions/'+str(版本号)+'?unidiff=true',信号)
     if not 读['ok'] or not isinstance(读.get('body'),dict):
@@ -140,7 +145,7 @@ def 版本文件差异(接口,引用,版本号,读文本,信号=None):
         文件.append({'oldPath':项['old_path'],'newPath':项['new_path'],'diff':差异})
     return 文件
 
-def 合并基址(接口,引用,基址,头,信号=None):
+def 合并基址(接口:gitlab接口,引用:dict,基址:str,头:str,信号:object=None)->str|托管失败:
     '两次提交的合并基址'
     项目=quote(核对项目(引用),safe='')
     读=接口.rest(
@@ -155,7 +160,7 @@ def 合并基址(接口,引用,基址,头,信号=None):
         return 体['id']
     return 托管不可用('GitLab 没有给出完整的合并基提交')
 
-def 文件文本(接口,引用,提交,路径,信号=None):
+def 文件文本(接口:gitlab接口,引用:dict,提交:str,路径:str,信号:object=None)->str|托管失败:
     '某次提交上的文件原文'
     项目=quote(核对项目(引用),safe='')
     return 接口.rest文本(

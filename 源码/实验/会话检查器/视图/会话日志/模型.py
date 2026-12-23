@@ -1,6 +1,10 @@
 '按会话窗口增量投影原始行，助手流的子行不丢增量'
-
-from .....模型后端.llm import 展开助手流#耐久流拆回带时增量
+from __future__ import annotations
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查
+from .....模型后端.llm import 助手流工具#耐久流拆回带时增量
+if 仅类型检查:
+    from .....依赖.cordis import 上下文
 from ..表格模型 import 检查器记录源
 from .分组 import 会话日志分组
 from .流 import 助手日志流
@@ -9,7 +13,7 @@ from .流 import 助手日志流
 
 class 会话日志模型:
     '会话自己的日志投影。构造时就订事件窗，变化用广播通知'
-    def __init__(自身,上下文,事件窗,寿命):
+    def __init__(自身,上下文:上下文,事件窗:object,寿命:上下文):
         '先收下当前窗口，再订后续追加。寿命是会话作用域，用来拆订阅'
         自身.上下文=上下文
         自身.事件窗=事件窗
@@ -35,15 +39,15 @@ class 会话日志模型:
             自身.拆除()
         寿命.副作用(拆,'session-inspector: log model')#跟着会话走
 
-    def 读快照(自身):
+    def 读快照(自身)->list:
         '当前表格顺序。单元格内容在各自的记录源里'
         return 自身.行列表
 
-    def 变了(自身,键=None):
+    def 变了(自身,键:str|None=None):
         '一次写入广播一次。键给记录源过滤用'
         自身.上下文.广播(日志模型变了,自身,键)
 
-    def 聊天锚(自身,行键):
+    def 聊天锚(自身,行键:str)->dict|None:
         '选中行对应的原始事件。子行再带上那一块增量'
         自身.接受(自身.事件窗.读快照())
         根账=None
@@ -62,13 +66,13 @@ class 会话日志模型:
             定位锚['chunk']=记录['value']
         return 定位锚
 
-    def 选取(自身,目标):
+    def 选取(自身,目标:dict)->str|None:
         '在已加载日志里找被点中的对话对象，不造新记录'
         当前窗=自身.事件窗.读快照()
         自身.接受(当前窗)
         条目列表=当前窗.entries
 
-        def 同一步(条目):
+        def 同一步(条目:dict)->bool:
             '回合必须相同。点了步骤时步骤也要相同'
             数据=条目['event'].get('data') if isinstance(条目.get('event'),dict) else None
             if not isinstance(数据,dict) or 目标.get('turn') is None:
@@ -146,9 +150,9 @@ class 会话日志模型:
                     return 记录行['key']
         return 行键
 
-    def 订(自身,监听):
+    def 订(自身,监听:可调用)->object:
         '行记录源按本模型的变化通知。订阅挂在模型自己的广播上'
-        def 变化(模型,键=None):
+        def 变化(模型:object,键:str|None=None):
             '只收本模型的广播'
             if 模型 is 自身:
                 监听()
@@ -160,32 +164,32 @@ class 会话日志模型:
             自身.断开()
         自身.断开=None
 
-    def 行记录(自身,行键):
+    def 行记录(自身,行键:str)->检查器记录源:
         '行键的记录源。第一次要看时造一个，读值和事件都绑在这一行'
         if 行键 not in 自身.记录:
             自身.记录[行键]=None
         源=自身.记录源.get(行键)
         if 源 is None:
-            def 读值():
+            def 读值()->object:
                 '这一行的当前记录'
                 return 自身.记录.get(行键)
-            def 订源(监听):
+            def 订源(监听:可调用)->object:
                 '这一行变了才通知'
                 return 自身.订记录(行键,监听)
             源=检查器记录源(读值,订源)
             自身.记录源[行键]=源
         return 源
 
-    def 订记录(自身,行键,监听):
+    def 订记录(自身,行键:str,监听:可调用)->object:
         '按行键过滤同一模型的事件'
-        def 变化(模型,键=None):
+        def 变化(模型:object,键:str|None=None):
             if 模型 is not 自身:
                 return
             if 键 is None or 键==行键:
                 监听()
         return 自身.上下文.监听(日志模型变了,变化)
 
-    def 放入(自身,行键,记录):
+    def 放入(自身,行键:str,记录:dict):
         '值的身份没变就不替换快照'
         自身.行记录(行键)
         当前=自身.记录.get(行键)
@@ -194,7 +198,7 @@ class 会话日志模型:
             if 自身.接受中 is False:#整窗还在收时等一次广播
                 自身.变了(行键)
 
-    def 接受(自身,当前窗):
+    def 接受(自身,当前窗:object):
         '修订没变就跳过。连续追加只加新条目，否则整窗重放'
         if 当前窗.revision==自身.修订:
             return
@@ -228,7 +232,7 @@ class 会话日志模型:
         自身.接受中=False
         自身.变了()
 
-    def 修剪(自身,行列表):
+    def 修剪(自身,行列表:list):
         '窗口里不再有的行清掉记录，结算映射也只留还在的根'
         留下=set(记录行['key'] for 记录行 in 行列表)
         for 序号,行键 in list(自身.已结算根.items()):
@@ -239,7 +243,7 @@ class 会话日志模型:
                 del 自身.记录[行键]
                 自身.记录源.pop(行键,None)
 
-    def 加根(自身,行键,条目,行列表,助手流=None):
+    def 加根(自身,行键:str,条目:dict,行列表:list,助手流:助手日志流|None=None)->dict:
         '在分组里放一根，并记下它在行列表里的位置'
         记录行=自身.分组.追加({'key':行键,'depth':0},条目['event'])
         根账={'row':记录行,'entry':条目,'stream':助手流,'ordinal':len(自身.根列表),'offset':len(行列表)}
@@ -247,7 +251,7 @@ class 会话日志模型:
         行列表.append(记录行)
         return 根账
 
-    def 加条目(自身,条目,行列表):
+    def 加条目(自身,条目:dict,行列表:list):
         '活动尝试合成一行，耐久助手再展开子增量'
         #还在活动时，行键用尝试号，增量挂在这一行下面
         if 条目.get('type')=='transient':
@@ -287,7 +291,7 @@ class 会话日志模型:
             紧凑流=数据.get('stream')
             增量=None if 紧凑流 is None else 自身.流缓存.get(id(紧凑流))
             if 增量 is None:
-                增量=展开助手流(紧凑流 or [])
+                增量=助手流工具.展开助手流(紧凑流 or [])
                 if 紧凑流 is not None:
                     自身.流缓存[id(紧凑流)]=增量
             for 一项 in 增量:
@@ -295,10 +299,10 @@ class 会话日志模型:
         else:
             自身.加根(行键,条目,行列表)
 
-    def 加块(自身,根账,行列表,时间,增量块,位置):
+    def 加块(自身,根账:dict,行列表:list,时间:object,增量块:dict,位置:str)->int:
         '把一块插到助手根下面，并后移后面的根'
         助手流=根账['stream']
-        结果=助手流.追加(增量块)
+        结果=助手流 << 增量块
         记录行=dict(结果['row'])
         记录行['depth']=记录行['depth']+根账['row']['depth']
         行列表.insert(根账['offset']+1+结果['position'],记录行)
@@ -320,4 +324,4 @@ class 会话日志模型:
                 自身.记录[键]=下一
                 if 自身.接受中 is False:#整窗还在收时等一次广播
                     自身.变了(键)
-        return 助手流.长度
+        return len(助手流)

@@ -1,3 +1,5 @@
+from __future__ import annotations
+from collections.abc import Callable as 可调用
 import json
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import parse_qs,urlparse
@@ -6,15 +8,15 @@ from .异常 import 语音输入错误
 
 __all__=['启动识别服务器']
 
-def 启动识别服务器(令牌,最大音频字节,转写):
+def 启动识别服务器(令牌:str,最大音频字节:int,转写:可调用)->dict:
     '绑定临时环回监听；模型加载完成后再公布就绪'
     期望=('Bearer '+令牌).encode('utf-8')
     class 处理(BaseHTTPRequestHandler):
         '私有认证转写入口'
-        def log_message(自身,*位置参数):
+        def log_message(自身,*位置参数:object):
             '不向 stderr 打访问日志'
             return
-        def 回复(自身,状态,应答值):
+        def 回复(自身,状态:int,应答值:dict):
             'JSON 应答'
             应答体=json.dumps(应答值).encode('utf-8')
             自身.send_response(状态)

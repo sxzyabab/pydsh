@@ -37,6 +37,7 @@ class 任务投影:
     进度:str|None=None
     细节:str|None=None
     结束毫秒:int|None=None
+    附着:bool=False#前台调用方仍在等待时为 True，转入后台名册后为 False
 
     @classmethod
     def 从原始(类,快照:dict)->任务投影:
@@ -53,6 +54,7 @@ class 任务投影:
             快照['progress'] if 'progress' in 快照 else None,
             快照['detail'] if 'detail' in 快照 else None,
             快照['finishedAt'] if 'finishedAt' in 快照 else None,
+            快照['attached'] is True if 'attached' in 快照 else False,
         )
 
     def 转字典(自身)->dict:
@@ -69,6 +71,8 @@ class 任务投影:
             结果['owner']=自身.所有者
         if 自身.输出上限字节 is not None:
             结果['outputLimitBytes']=自身.输出上限字节
+        if 自身.附着:#附着时写出该标记，读方据此把任务挡在名册之外
+            结果['attached']=True
         if 自身.进度 is not None:
             结果['progress']=自身.进度
         if 自身.细节 is not None:

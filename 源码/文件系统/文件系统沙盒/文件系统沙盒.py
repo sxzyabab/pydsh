@@ -1,7 +1,7 @@
 '沙箱强制文件系统：变更前做策略围栏'
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
-from ..本地文件系统 import 本地文件系统,配置模式
+from ..本地文件系统 import 本地文件系统,本地文件系统配置
 from ..文件系统 import 沙箱拒绝
 from ...沙盒.沙盒 import 可写根
 from .包含 import 是否路径位于下
@@ -18,9 +18,9 @@ __all__=['沙箱文件系统']
 class 沙箱文件系统(本地文件系统):
     '写入前按沙盒策略围栏；默认模式经 sandboxMode 暴露。'
     依赖=['sandboxPolicy']
-    Config=配置模式
+    Config=本地文件系统配置
 
-    def __init__(自身,上下文:上下文,配置对象:dict):
+    def __init__(自身,上下文:上下文,配置对象:本地文件系统配置):
         '模式与 workspace-write 回退根不在此保存，每次调用由沙盒策略解析。'
         super().__init__(上下文,配置对象)
         自身.默认模式=上下文.sandboxPolicy.默认模式

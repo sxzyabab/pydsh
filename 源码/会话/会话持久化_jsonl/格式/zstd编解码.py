@@ -1,7 +1,6 @@
 'JSONL 持久化后端的 Zstandard 帧原语'
 from __future__ import annotations
-from io import BytesIO
-import zstandard as zstd
+from compression import zstd#标准库 Zstandard 绑定，3.14 起随 CPython 提供
 from dataclasses import dataclass as 数据类
 from ..异常 import 会话文件错误
 
@@ -18,7 +17,6 @@ class 帧区间:
     起点:int
     终点:int
 
-
 @数据类(frozen=True)
 class 帧扫描结果:
     '完整帧列表。撕裂起点缺席表示缓冲停在帧边界上'
@@ -34,16 +32,14 @@ class 帧工具:
         '压缩一条可独立解码且带校验和的 Zstandard 帧'
         if isinstance(明文,str):
             明文=明文.encode('utf-8')
-        压缩器=zstd.ZstdCompressor(write_checksum=True)#带校验和
-        return 压缩器.compress(明文)
+        选项={zstd.CompressionParameter.checksum_flag:1}#帧尾四字节 XXHash64，解压时由库校验
+        return zstd.compress(明文,options=选项)
 
     @staticmethod
     def 解压帧(载荷:bytes)->bytes:
         '解压完整帧并校验；多帧拼接时读尽全部明文'
-        解压器=zstd.ZstdDecompressor()
         try:
-            with 解压器.stream_reader(BytesIO(载荷)) as 阅读器:
-                return 阅读器.read()
+            return zstd.decompress(载荷)
         except zstd.ZstdError as 错误:
             raise 会话文件错误('Zstandard 会话日志损坏：帧校验失败') from 错误
 
@@ -113,18 +109,14 @@ class 帧工具:
             输入=输入.encode('utf-8')
         解压器=zstd.ZstdDecompressor()
         块列表=[]
-        try:
-            with 解压器.stream_reader(BytesIO(输入)) as 阅读器:
-                while True:
-                    try:
-                        明文块=阅读器.read(65536)
-                    except zstd.ZstdError:#不完整帧/校验未完成
-                        break
-                    if not 明文块:
-                        break
-                    块列表.append(明文块)
-        except zstd.ZstdError:#开流即失败
-            return b''.join(块列表)
+        偏移=0
+        #分块喂入：撕裂落在末块时，前面各块解出的明文仍要留下
+        while 偏移<len(输入) and not 解压器.eof:
+            try:
+                块列表.append(解压器.decompress(输入[偏移:偏移+65536]))
+            except zstd.ZstdError:#末块缺字节或校验不过，停在这里，保住已解出的部分
+                break
+            偏移+=65536
         return b''.join(块列表)
 
     @staticmethod
@@ -138,4 +130,3 @@ class 帧工具:
                 raise 会话文件错误(
                     f'损坏的 Zstandard 会话日志：字节 {压缩帧.起点} 处的帧未通过校验') from 错误
         return 明文列表
-

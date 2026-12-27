@@ -87,7 +87,7 @@ class 提示准入工具:
             elif isinstance(内容块,dict) and 'type' in 内容块 and 内容块['type']=='file':
                 结果.append({'type':'file','attachment':内容块['attachment']})
             elif isinstance(内容块,dict) and 'type' in 内容块 and 内容块['type']=='image':
-                结果.append({'type':'image','attachment':引用列表[游标].组字典()})
+                结果.append({'type':'image','attachment':引用列表[游标].转字典()})
                 游标+=1
             else:
                 结果.append(内容块)

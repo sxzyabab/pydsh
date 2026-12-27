@@ -12,7 +12,7 @@ __all__=[
 官方npm主机='registry.npmjs.org'
 
 #拒码对应的中文句。操作错误与不兼容由各自的分支先说，其余码各一句
-拒码句={
+拒码句=frozendict({
     'management-required':'插件管理所需，不能停用或卸载',
     'unaddressable':'当前 profile 的 patch 无法唯一定位这一项',
     'unknown-plugin':'找不到该插件',
@@ -24,16 +24,16 @@ __all__=[
     'stop-profile':'这个 profile 没有启用 HMR，正在使用的包要停止后用 dsh plugin 卸载',
     'bundle-in-use':'其他配置仍在使用这个组合包的组件，请先停用它们',
     'stale-approval':'待允许的安装脚本列表已变化，请重新安装以刷新',
-}
+})
 
 #重启原因的中文句。Host 没给原因时仍要求重启
-重启原因句={
+重启原因句=frozendict({
     'no-hmr':'这个 profile 只在启动时应用更改。',
     'package-moved':'已安装的插件包解析到了另一个目录，或者更改替换了 DSH 安装自带的包。从其他位置安装前请先卸载。',
     'host-module':'更改涉及 DSH 自身已加载的模块。',
     'unmanaged-plugin':'更改涉及一个不受插件列表管理的插件。',
     'module-comparison':'DSH 无法将已加载的插件与磁盘上的文件进行比较。',
-}
+})
 
 
 @数据类(frozen=True)

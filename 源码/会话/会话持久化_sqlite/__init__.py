@@ -1,13 +1,14 @@
 'SQLite 会话持久化服务：把协调器接上段存储，写路径与租约全部复用本地实现'
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
+import os
 from ..会话持久化 import 会话持久化,持久化协调器,会话快照
-from ..会话持久化 import 持久化错误,会话持久化未找到错误,会话已存在错误
+from ..会话持久化 import 持久化错误,会话持久化未找到错误,会话已存在错误,会话删除不支持错误
 from ..会话持久化 import 会话持久化修订
 from ..会话持久化_jsonl import 会话写租约
 from ..会话持久化_jsonl import 产物路径工具
 from ..会话持久化_jsonl import jsonl写者登记#写者登记与物理介质无关
-from .配置 import 配置,sqlite持久化配置,包名
+from .配置 import sqlite持久化配置,包名
 from .编解码 import 物化创建头
 from .存储 import sqlite存储
 from .句柄 import sqlite会话句柄
@@ -17,19 +18,17 @@ if 仅类型检查:
     from ..会话持久化_jsonl import 会话写租约
     from ..会话持久化 import 撕裂标记 as 撕裂标记类型
 
-__all__=['包名','配置','sqlite会话持久化','sqlite持久化配置','会话持久化_sqlite插件']
+__all__=['包名','sqlite会话持久化','sqlite持久化配置','会话持久化_sqlite插件']
 
 
 class sqlite会话持久化(会话持久化):
     '事件按段存进一个 SQLite 库；租约与协调器沿用 JSONL 后端的那一套'
 
-    def __init__(自身,上下文:上下文,配置值:sqlite持久化配置|dict|None):
+    def __init__(自身,上下文:上下文,配置值:sqlite持久化配置):
         '按配置登记存储、写者登记与协调器'
         super().__init__(上下文)
-        if not isinstance(配置值,sqlite持久化配置):
-            配置值=配置.校验数据(配置值)
         自身.数据库路径=配置值.数据库路径
-        自身.旧根=配置值.旧根
+        自身.旧根=配置值.旧根 if 配置值.旧根 is not None else os.path.dirname(配置值.数据库路径)
         自身._存储=sqlite存储(配置值.数据库路径,配置值.每帧事件数,'none')
         自身.写者登记=jsonl写者登记('session-persistence-sqlite')
         自身.协调器=持久化协调器(上下文,自身.造后端(),{
@@ -154,6 +153,14 @@ class sqlite会话持久化(会话持久化):
         '列举快照。信号只影响调用方，SQLite 列举本身是同步的'
         return 自身.列出()
 
+    def 能力(自身)->dict:
+        'SQLite 后端不提供会话删除'
+        return {'delete':False}
+
+    def 预留删除(自身,标识:str,选项:dict|None=None)->object:
+        '报告不支持删除时，预留一律拒绝'
+        raise 会话删除不支持错误(标识)
+
     def 定位(自身,会话头:dict)->dict:
         'SQLite 没有每会话独立产物，返回库文件'
         return {'kind':'sqlite','path':自身.数据库路径}
@@ -185,18 +192,17 @@ class sqlite会话持久化(会话持久化):
 class 会话持久化_sqlite插件:
     '挂上 SQLite 持久化服务'
     依赖=['sessions']#与其它后端一样只依赖会话运行时
-    Config=配置
+    Config=sqlite持久化配置
 
-    def __init__(自身,上下文:上下文,配置值:sqlite持久化配置|dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:sqlite持久化配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        配置值=自身.配置值
         if 上下文.获取服务('sessionPersistence',False) is not None:
             raise 持久化错误('session-persistence-sqlite: 已经有别的后端占用了 sessionPersistence')
-        sqlite会话持久化(上下文,配置值)
+        sqlite会话持久化(上下文,自身.配置值)
 
 default=会话持久化_sqlite插件

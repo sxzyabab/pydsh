@@ -64,13 +64,13 @@ class 工作目录上下文插件:
             return 装配
 
         #登记：必需条目在抑制运行时上下文时仍留下，监听器前置以抢在其余监听器之前确保目录
-        上下文.systemPrompt.上下文({
-            'name':上下文名,
-            'order':上下文.systemPrompt.获取上下文顺序('WORKING_DIRECTORY'),
-            'required':True,#抑制运行时上下文时仍应留下
-            'interpolate':False,#路径按字面量，不插值
-            'text':生成目录文本,
-        })
+        上下文.systemPrompt.上下文(
+            上下文名,
+            上下文.systemPrompt.获取上下文顺序('WORKING_DIRECTORY'),
+            生成目录文本,
+            插值=False,#路径按字面量，不插值
+            必需=True,#抑制运行时上下文时仍应留下
+        )
         上下文.监听('system-prompt/assemble',处理组装,{'前置':True})#先确保目录再让后续监听器看见
 
 default=工作目录上下文插件

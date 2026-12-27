@@ -5,7 +5,7 @@ import random,threading,time,uuid
 from dataclasses import dataclass as 数据类
 from typing import TYPE_CHECKING as 仅类型检查
 from ...基础设施.通用工具 import 紧凑json编码,是否正有限数
-from ..llm import 始终重试政策,普通重试政策
+from ..llm import 始终重试政策,普通重试政策,错误结束,中止结束
 from . import (
     标识构造,
     异常,
@@ -13,16 +13,19 @@ from . import (
 from .标识构造 import 重试身份
 from .异常 import 重试错误
 from ...会话.会话投影 import 投影定义
+from pydantic import BaseModel,ConfigDict
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=(
-    '配置',
     'llm_retry插件',
     '重试身份','重试错误',
 )
 
-配置={}#本插件不收配置；政策写在各提供方配置里
+
+class 重试配置(BaseModel):
+    '本插件不收配置；政策写在各提供方配置里'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
 
 ################################ 下游结局 ################################
 
@@ -159,13 +162,16 @@ class 请求恢复:
     def 处理(自身,载荷:dict,下一步:可调用)->object:
         '''交回 {"kind":"retry"} 让循环重试；交回下一步() 的决策表示委托下游；
         交回 None 表示本插件不恢复，循环按这次失败收场'''
+        结束=载荷['reason']
+        if not isinstance(结束,(错误结束,中止结束)):#成功的尝试不归本插件管
+            return 下一步()
         政策=载荷['retryPolicy'] if 'retryPolicy' in 载荷 else None
         if 政策 is None:
             return 下一步()
         if 自身.上下文.纤程.编号 is None:
             return None
-        提供方=载荷['provider']
-        失败=载荷['failure']
+        提供方=载荷['config']['provider']
+        失败=结束.转字典()
         #始终政策先问下游；下游已经要重试就直接返回，抛错则按自己的退避继续
         if isinstance(政策,始终重试政策):
             下游=请求恢复.接住下游(下一步)
@@ -195,7 +201,10 @@ class 请求恢复:
         延迟毫秒=请求恢复.选择等待毫秒(政策,失败,重试序号)
         if 延迟毫秒 is None:
             return 下一步()
-        return 请求恢复.记录并等待重试(载荷,政策,政策键,重试序号,链身份,延迟毫秒)
+        return 请求恢复.记录并等待重试(
+            载荷['agent'],载荷['turn'],载荷['step'],提供方,失败,
+            政策,政策键,重试序号,链身份,延迟毫秒,
+        )
 
     @staticmethod
     def 接住下游(下一步:可调用)->下游决策|下游错误:
@@ -228,12 +237,8 @@ class 请求恢复:
         return min(指数退避*抖动,政策.最大延迟毫秒)
 
     @staticmethod
-    def 记录并等待重试(载荷:dict,政策:普通重试政策|始终重试政策,政策键:str,重试序号:int,链身份:str,延迟毫秒:int|float)->dict:
+    def 记录并等待重试(智能体:object,轮次号:int,步骤号:int,提供方:str,失败:dict,政策:普通重试政策|始终重试政策,政策键:str,重试序号:int,链身份:str,延迟毫秒:int|float)->dict:
         '先落日志再等待，等完再记 retry-started。两份载荷都是落盘记录，键序与上游一致'
-        轮次号=载荷['turn']
-        步骤号=载荷['step']
-        提供方=载荷['provider']
-        失败=载荷['failure']
         #普通模式多带 maxRetries；始终模式不写，读方据此分辨
         if isinstance(政策,普通重试政策):
             事件数据={
@@ -260,7 +265,7 @@ class 请求恢复:
                 'delayMs':延迟毫秒,
                 'failure':失败,
             }
-        会话=载荷['agent'].session
+        会话=智能体.session
         会话.追加('llm/retry',事件数据)
         time.sleep(延迟毫秒/1000.0)
         会话.追加('llm/retry-started',{
@@ -273,33 +278,25 @@ class 请求恢复:
 class llm_retry插件:
     '挂上请求错误恢复。次数记在 llmRetry 投影里，不倒查日志'
     依赖=['agents','sessionProjections']
-    Config=配置
+    Config=重试配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '构造时只暂存上下文和配置，投影留到初始化再登记'
+    def __init__(自身,上下文:上下文,配置值:重试配置):
+        '构造时只暂存上下文，投影留到初始化再登记'
         自身.上下文=上下文
-        自身.配置值=配置值
 
     def 初始化(自身):
-        '拒绝插件自己的政策，登记投影，再装上监听与拆除寿命'
+        '登记投影，再装上监听与拆除寿命'
         上下文=自身.上下文
-        配置值={} if 自身.配置值 is None else 自身.配置值
-        #本插件不接收政策；出现任何键都说明写错了位置
-        if len(配置值)>0:
-            键名=next(iter(配置值))
-            if 键名=='retryPolicy':
-                raise 重试错误('llm-retry: retryPolicy 应写在各提供方配置下')
-            raise 重试错误(f'llm-retry: 未知键 "{键名}"')
         上下文.sessionProjections.登记(重试投影.定义())
         活动恢复=活动恢复表()
         恢复=请求恢复(上下文)
 
-        def 监听请求错误(派发对象:object,载荷:dict,下一步:可调用)->object:
+        def 监听请求结束(派发对象:object,载荷:dict,下一步:可调用)->object:
             '跑这一次恢复，并记入还在跑的集合'
             return 活动恢复.执行(恢复,载荷,下一步)
 
-        #请求错误从这里进恢复
-        去掉监听=上下文.监听('agent/request-error',监听请求错误)
+        #请求结束从这里进恢复
+        去掉监听=上下文.监听('agent/request-finish',监听请求结束)
 
         def 拆除重试监听():
             '摘监听后等排空。本线程正在恢复时不等自己；交回 None，不抛错'

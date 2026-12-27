@@ -10,7 +10,7 @@ from .样式_查看者分享路径 import 样式模块,所有样式
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
-__all__=['查看者分享路径插件','基名','分享路径定义','查看者分享路径正文']
+__all__=['查看者分享路径插件','基名','登记分享路径页签','查看者分享路径正文']
 
 分享路径标识='@deepseek-ai/dsh-experimental-liveshare/viewer-share-path'
 分享路径种类='liveshare-share-path'
@@ -29,15 +29,14 @@ def 基名(地址:object)->str:
         return 末段
 
 
-def 分享路径定义()->dict:
+def 登记分享路径页签(标签表:object)->object:
     'builtin 档认下 dsh-resource://file/**'
-    return {
-        'id':分享路径标识,
-        'kind':分享路径种类,
-        'patterns':['dsh-resource://file/**'],
-        'priority':'builtin',
-        'title':基名,
-    }
+    return 标签表.登记(
+        分享路径标识,
+        分享路径种类,
+        基名,
+        模式表=('dsh-resource://file/**',),
+    )
 
 
 def 页签内容标识(属性:dict)->str:
@@ -67,7 +66,7 @@ class 查看者分享路径插件:
         上下文=自身.上下文
         def 登记类型()->object:
             '注册这一页自己的页签种类'
-            return 上下文.sidebarRightTabs.register(分享路径定义())
+            return 登记分享路径页签(上下文.sidebarRightTabs)
 
         def 登记槽()->object:
             '正文挂在右侧页签槽'

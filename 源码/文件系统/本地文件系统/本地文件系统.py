@@ -7,7 +7,7 @@ import sys
 import threading
 from dataclasses import dataclass
 from urllib.request import pathname2url
-from ...依赖.schemastery import 字符串字段,数字字段
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from ...基础设施.通用工具 import utf8字节数
 from ..文件系统 import (
     文件系统,路径不存在,不是普通文件,版本过期,尚未观察,
@@ -24,18 +24,25 @@ if 仅类型检查:
 
 默认diff基准最大字节=10*1024*1024
 最大diff基准字节=sys.maxsize
-配置模式={
-    'cwd':字符串字段(默认值=os.getcwd()),
-    'diffBasisMaxBytes':数字字段(默认值=默认diff基准最大字节),
-}
 
-__all__=['本地文件系统','配置模式','本地文件系统错误']
+__all__=['本地文件系统','本地文件系统配置','本地文件系统错误']
 
-@dataclass(frozen=True)
-class 本地配置:
-    '构造时从配置读出的工作目录和 diff 基准上限'
-    工作目录:str
-    diff基准最大字节:int
+
+class 本地文件系统配置(BaseModel):
+    '本地文件系统的配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    工作目录:str=Field(default_factory=os.getcwd,alias='cwd',description='相对路径解析用的工作目录')
+    diff基准最大字节:int=Field(
+        默认diff基准最大字节,alias='diffBasisMaxBytes',gt=0,le=最大diff基准字节,
+        description='diff 基准文本的字节上限')
+
+    @field_validator('diff基准最大字节',mode='before')
+    @classmethod
+    def 收整值浮点(类,待验:object)->object:
+        '整数值的浮点也收成整数'
+        if isinstance(待验,float) and 待验.is_integer():
+            return int(待验)
+        return 待验
 
 @dataclass
 class 锁表条目:
@@ -45,20 +52,12 @@ class 锁表条目:
 
 class 本地文件系统(文件系统):
     '宿主后端；相对路径用 cwd，diff 上限不超过 sys.maxsize。'
-    Config=配置模式
+    Config=本地文件系统配置
 
-    def __init__(自身,ctx:上下文,配置:dict):
-        '读配置，校验 diff 基准上限，准备按目标键串行的锁表'
+    def __init__(自身,ctx:上下文,配置:本地文件系统配置):
+        '读配置，准备按目标键串行的锁表'
         super().__init__(ctx)
-        工作目录=配置['cwd']
-        上限=配置['diffBasisMaxBytes']
-        if isinstance(上限,bool):
-            raise 本地文件系统错误(f'fs-local：diffBasisMaxBytes 必须是不超过 {最大diff基准字节} 的正整数')
-        if isinstance(上限,float) and 上限.is_integer():
-            上限=int(上限)
-        if not isinstance(上限,int) or 上限<=0 or 上限>最大diff基准字节:
-            raise 本地文件系统错误(f'fs-local：diffBasisMaxBytes 必须是不超过 {最大diff基准字节} 的正整数')
-        自身.配置=本地配置(工作目录,上限)
+        自身.配置=配置
         自身.锁表={}
         自身.锁表锁=threading.Lock()
 
@@ -180,7 +179,6 @@ class 本地文件系统(文件系统):
             文件读写.原子写入工具.原子写文件(
                 本地.路径,
                 内容,
-                既有.权限 if 既有 is not None else None,
                 本地.展示 if type(期望) is 仅新建意图 else None,
             )
             return 写结局(
@@ -208,7 +206,7 @@ class 本地文件系统(文件系统):
             编后=文件读写.编辑工具.应用字面量编辑(
                 原始.内容,编辑.旧串,编辑.新串,编辑.全部替换,本地.展示,
             )
-            文件读写.原子写入工具.原子写文件(本地.路径,文件读写.行尾工具.恢复(编后,原始.行尾),既有.权限)
+            文件读写.原子写入工具.原子写文件(本地.路径,文件读写.行尾工具.恢复(编后,原始.行尾))
             return 编辑结局(自身.写后版本(本地),原始.内容,编后)
         return 自身.带锁(本地.路径,操作)
 

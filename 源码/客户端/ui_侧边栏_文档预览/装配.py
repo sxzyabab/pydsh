@@ -1,7 +1,7 @@
 '浏览器半：把 text 登记成右侧侧栏标签类型'
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
-from .配置 import 配置
+from .配置 import 预览配置
 from ...工具.工作区路径 import 解析文件地址
 from .状态.定义 import 文本预览种类,文本预览标识,基名
 from .状态.存储 import 文本存储
@@ -45,19 +45,17 @@ __all__=[
 class 侧边栏文档预览界面插件:
     '登记类型、正文与标签页标题，并挂各格式渲染器。上限用本插件配置'
     依赖=['slots','sidebarRightTabs','workspaceFiles','sessions','sessionPersistence','sandboxPolicy','configForms','resources']
+    Config=预览配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:预览配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
-        #进来的配置先收成缓存上限，注册表跟插件一起拆
+        #上限随插件配置进来，注册表跟插件一起拆
         上下文=自身.上下文
-        配置值=自身.配置值
-        if 配置值 is None:
-            配置值={}
-        上限=配置(配置值)
+        上限=自身.配置值
         预览表=文档预览注册表(上下文)
         def 提供注册表()->object:
             '交出 documentPreviews。返回值是拆除器'
@@ -74,14 +72,14 @@ class 侧边栏文档预览界面插件:
             return isinstance(解析,dict) and 解析.get('scope')=='session'
         def 登记类型()->object:
             '登记 text 类型。优先级是回落'
-            return 上下文.sidebarRightTabs.register({
-                'id':文本预览标识,
-                'kind':文本预览种类,
-                'patterns':['dsh-resource://file/[\\s\\S]+'],
-                'priority':'fallback',
-                'canOpen':能否打开,
-                'title':标题名,
-            })
+            return 上下文.sidebarRightTabs.register(
+                文本预览标识,
+                文本预览种类,
+                标题名,
+                优先='fallback',
+                模式表=('dsh-resource://file/[\\s\\S]+',),
+                可打开=能否打开,
+            )
         上下文.副作用(登记类型,'ui-sidebar-documentpreview: text type')
 
         #会话拆掉时表里不能留下这一份预览状态
@@ -161,7 +159,7 @@ class 侧边栏文档预览界面插件:
         登记图像(上下文)
         登记pdf(上下文)
         登记代码(上下文)
-        登记Office(上下文,上限['office'])
-        登记表格(上下文,上限['excel'])
+        登记Office(上下文,上限.办公)
+        登记表格(上下文,上限.表格)
 
 default=侧边栏文档预览界面插件

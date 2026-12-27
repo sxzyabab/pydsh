@@ -1,0 +1,8 @@
+[
+    {"name": "listdir", "arguments": {"path": "."}},
+    {"name": "listdir", "arguments": {"path": "源码"}},
+    {"name": "listdir", "arguments": {"path": "文档"}},
+    {"name": "read", "arguments": {"file_path": "README.md"}},
+    {"name": "read", "arguments": {"file_path": "pyproject.toml"}},
+    {"name": "glob", "arguments": {"pattern": "源码/*/*/__init__.py"}}
+]

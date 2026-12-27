@@ -8,17 +8,6 @@ from dataclasses import dataclass as 数据类
 创建结果字段=('path','branch','baseCommit','repositoryRoot')
 
 @数据类(frozen=True)
-class 工作树配置:
-    '校验后的工作树服务配置'
-    目录:str
-    名称前缀:str
-    git命令:str
-    python命令:str
-    超时毫秒:int
-    宽限毫秒:int
-    输出字节:int
-
-@数据类(frozen=True)
 class 创建规格:
     '一次创建用的分支名与起点修订'
     分支:str

@@ -1,42 +1,38 @@
 'SQLite 存储后端：一个库文件放下所有被路由过来的单元'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Literal
 from collections.abc import Callable as 可调用
+from pydantic import BaseModel,ConfigDict,Field
 from ..存储 import 版本不匹配错误
 from ..存储 import 存储后端
 from ..存储 import 存储后端服务键
 from . import 结构,单元
 from .结构 import 打开数据库,记录表名,存储sqlite结构版本
-from ...依赖.schemastery import 字符串字段,字典字段,枚举字段,数据校验错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..存储 import 键值单元描述符,键值单元
 
-#memory 与 off 会丢掉耐久性，不收。合法值只在这一处声明
-日志模式字段=枚举字段('wal','delete','truncate','persist',默认值='wal')
-配置模式=字典字段(字典结构={
-    'path':字符串字段(),
-    'journalMode':日志模式字段,
-})
-配置=配置模式
-
 __all__=[
     '结构','单元',
-    '存储sqlite结构版本','日志模式字段','Sqlite存储后端',
-    '配置','配置模式','存储sqlite插件',
+    '存储sqlite结构版本','sqlite存储配置','Sqlite存储后端','存储sqlite插件',
 ]
+
+
+class sqlite存储配置(BaseModel):
+    'SQLite 后端的配置。path 必填，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    path:str=Field(min_length=1,description='库文件的路径')
+    日志模式:Literal['wal','delete','truncate','persist']=Field(
+        'wal',alias='journalMode',
+        description='日志模式。memory 与 off 会丢掉耐久性，不收')
 
 class Sqlite存储后端(存储后端):
     '拥有一个 sqlite3 连接。回滚失败后，关闭前的读取、写入和打开都拒绝'
-    def __init__(自身,配置值:dict):
-        '配置值来自插件配置。journalMode 在这里用枚举字段核一次，打开数据库不再核'
+    def __init__(自身,配置值:sqlite存储配置):
+        '配置值来自插件配置。日志模式已在模式里核过'
         super().__init__()
         自身.kv=自身
-        日志=配置值['journalMode'] if 'journalMode' in 配置值 else 'wal'
-        #枚举字段.校验数据 会把入参换成父类的空返回，合法值也会被拒。合法值只声明在日志模式字段上
-        if 日志 not in tuple(常量.常量值 for 常量 in 日志模式字段.常量表):
-            raise 数据校验错误(f'journalMode {日志!r} 无效')
-        自身._连接=打开数据库(配置值['path'],日志)
+        自身._连接=打开数据库(配置值.path,配置值.日志模式)
         自身._失败=None
 
     def open(自身,描述符:键值单元描述符)->键值单元:
@@ -91,17 +87,16 @@ class Sqlite存储后端(存储后端):
 class 存储sqlite插件:
     '在存储枢纽上注册 sqlite 后端，并提供对应的生命周期服务'
     依赖=['storage']
-    Config=配置模式
+    Config=sqlite存储配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:sqlite存储配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        配置值=自身.配置值
-        后端=Sqlite存储后端(配置值)
+        后端=Sqlite存储后端(自身.配置值)
         def 副作用()->可调用:
             '拆除时先注销名字，再关介质'
             注销=上下文.storage.backend.register('sqlite',后端)

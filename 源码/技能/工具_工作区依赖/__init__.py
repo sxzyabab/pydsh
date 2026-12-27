@@ -4,20 +4,22 @@ from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from typing import TYPE_CHECKING as 仅类型检查
 from ...基础设施.通用工具 import 紧凑json编码
-from ...依赖.schemastery import 字符串字段
-from ...内核.工具 import 工具定义工具
+from pydantic import BaseModel,ConfigDict,Field
+from ...内核.工具 import 工具参数错误
 from . import 异常
 from .异常 import 工作区依赖错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
 
-__all__=['工具_工作区依赖插件','配置','语法解析主运行时','读取主运行时','工作区依赖路径','解析主运行时','安装主运行时']
+__all__=['工具_工作区依赖插件','工作区依赖配置','语法解析主运行时','读取主运行时','工作区依赖路径','解析主运行时','安装主运行时']
 
-配置={
-    'source':字符串字段(最小长度=1,可空=False),
-    'root':字符串字段(最小长度=1),
-}
+
+class 工作区依赖配置(BaseModel):
+    '工作区依赖工具的配置。source 必填，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    source:str=Field(min_length=1,description='依赖清单所在的绝对目录')
+    root:str|None=Field(None,min_length=1,description='载荷安装的绝对目录')
 
 版本形态=re.compile(r'^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$',re.ASCII)
 平台表=('win32','darwin','linux')
@@ -267,21 +269,18 @@ def 安装主运行时(来源:str,根:str)->工作区依赖路径表:
 class 工具_工作区依赖插件:
     '登记只读路径查询；首次调用准备载荷'
     依赖=['tools']
-    Config=配置
+    Config=工作区依赖配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:工作区依赖配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         'source 与 root 必须是绝对路径；首次调用才准备载荷'
         上下文=自身.上下文
-        配置值=自身.配置值
-        if 配置值 is None:
-            配置值={}
-        来源=配置值['source']
-        根=配置值['root'] if 'root' in 配置值 else None
+        来源=自身.配置值.source
+        根=自身.配置值.root
         if not os.path.isabs(来源) or (根 is not None and not os.path.isabs(根)):
             raise 工作区依赖错误('工作区依赖: source 与 root 必须是绝对路径')
 
@@ -298,10 +297,25 @@ class 工具_工作区依赖插件:
         上下文.副作用(拆除效果)
 
         #登记只读查询；渲染与执行闭包共用上面的准备锁
-        def 渲染(参数:dict,结果值:dict)->list:
+        def 渲染(_参数:object,结果值:dict)->list:
             '缩进 JSON'
             return [{'type':'text','text':json.dumps(结果值,ensure_ascii=False,indent=2,allow_nan=False)}]
-        def 执行(参数:dict,执行上下文:工具执行)->dict:
+
+        def 呈现调用()->dict:
+            '通用读卡片'
+            return {'card':'generic','title':'加载工作区依赖','kind':'read'}
+
+        @上下文.tools.登记(
+            名称='workspace_dependencies',
+            描述='取得捆绑的 Python 和库目录的绝对路径，以及捆绑的 Python 发行版版本。载荷提供时还包括 Node.js 和 pnpm 路径。'
+                +'Python 包含 numpy、pandas、python-docx、python-pptx、openpyxl、Pillow、lxml 和 XlsxWriter。'
+                +'除非用户或工作区指令选择了别的环境，处理 Office 文件时使用这些库。'
+                +'当返回了 Node.js 和 pnpm 路径时，用那个 Node 可执行文件和 pnpm 脚本路径来运行 pnpm。'
+                +'这不会改变 PATH 或包管理器设置。',
+            渲染=渲染,
+            呈现调用=呈现调用,
+        )
+        def 加载依赖(*,执行)->dict:
             '首次调用准备载荷，后来的调用复用同一结果'
             with 锁:
                 if 准备['值'] is None:
@@ -314,29 +328,7 @@ class 工具_工作区依赖插件:
                         准备['值']=None
                         raise
                 return 准备['值'].转字典()
-        def 呈现调用(参数:dict)->dict:
-            '通用读卡片'
-            return {'card':'generic','title':'加载工作区依赖','kind':'read'}
-        上下文.tools.登记(工具定义工具.定义工具({
-            'name':'load_workspace_dependencies',
-            'description':'取得捆绑的 Python 和库目录的绝对路径，以及捆绑的 Python 发行版版本。载荷提供时还包括 Node.js 和 pnpm 路径。Python 包含 numpy、pandas、python-docx、python-pptx、openpyxl、Pillow、lxml 和 XlsxWriter。除非用户或工作区指令选择了别的环境，处理 Office 文件时使用这些库。当返回了 Node.js 和 pnpm 路径时，用那个 Node 可执行文件和 pnpm 脚本路径来运行 pnpm。这不会改变 PATH 或包管理器设置。',
-            'parameters':{},
-            'output':{
-                'schema':{
-                    'type':'object','additionalProperties':False,
-                    'properties':{
-                        'python':{'type':'string','required':True},
-                        'node':{'type':'string','description':'载荷未附带 Node.js 时不出现。'},
-                        'pnpm':{'type':'string','description':'载荷未附带 pnpm 时不出现。'},
-                        'pythonPackages':{'type':'string','required':True},
-                        'nodePackages':{'type':'string','description':'载荷未附带 Node.js 时不出现。'},
-                        'pythonDistributions':{'type':'object','additionalProperties':True,'required':True,'description':'runtime.json 里记录的捆绑发行版名称和版本；不包括用户后来安装的内容。'},
-                    },
-                },
-                'render':渲染,
-            },
-            'execute':执行,
-            'presentCall':呈现调用,
-        }))
+
+        return 加载依赖
 
 default=工具_工作区依赖插件

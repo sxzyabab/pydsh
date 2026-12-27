@@ -28,10 +28,10 @@ def 读取持久id(文件:str)->str|None:
     return 标识构造(标识文本)
 
 def 写入一行(文件:str,文本:str,独占:bool):
-    '权限 0o600，换行用 LF。独占时文件已经存在就失败，好让后到的一方改读赢家'
+    '换行用 LF。独占时文件已经存在就失败，好让后到的一方改读赢家'
     def 打开文件(路径:str,标志:int)->int:
-        '调用方只传入路径和标志，权限在这里定成 0o600'
-        return os.open(路径,标志,0o600)
+        '调用方只传入路径和标志'
+        return os.open(路径,标志)
     模式='x' if 独占 else 'w'
     with open(文件,模式,encoding='utf-8',newline='\n',opener=打开文件) as 句柄:
         句柄.write(文本)

@@ -106,24 +106,20 @@ class mcp账号注册表(服务):
         super().__init__(上下文,'mcpAccounts')
         自身._拥有者上下文=上下文
 
-    def 登记(自身,登记项:dict)->可调用:
+    def 登记(自身,服务器名:str,包名值:str,操作表:list,展示:可调用)->可调用:
         '在连接器账号注册表里挂一份账号，返回拆除器。键是 mcp:<服务器>'
-        服务器名=登记项['server']
-        包名值=登记项['packageName']
         来源=服务器账号(自身._拥有者上下文,服务器名)
-        return 自身._拥有者上下文.connectorAccounts.登记({
-            'key':f'mcp:{服务器名}',
-            'packageName':包名值,
-            'source':{
-                'snapshot':来源.snapshot,
-                'observe':来源.observe,
-                'refresh':来源.refresh,
-                'start':来源.start,
-                'cancel':来源.cancel,
-            },
-            'operations':登记项['operations'],
-            'present':登记项['present'],
-        })
+        return 自身._拥有者上下文.connectorAccounts.登记(
+            f'mcp:{服务器名}',
+            包名值,
+            操作表,
+            展示,
+            来源.snapshot,
+            来源.observe,
+            来源.refresh,
+            来源.start,
+            来源.cancel,
+        )
 
 
 class mcp账号插件:

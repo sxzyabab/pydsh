@@ -3,7 +3,7 @@ from __future__ import annotations
 import errno,hashlib,os,re,uuid
 from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 摘要十六进制,建私有目录
+from ...基础设施.通用工具 import 摘要十六进制
 from ..附件 import 附件标识
 from ..附件 import 附件错误,图像准入错误,附件不存在
 from ..附件 import 图像附件引用,已存储图像,文件附件引用
@@ -90,12 +90,10 @@ def _同步目录(路径:str):
         os.close(描述符)
 
 def _确保耐久目录(路径:str,边界:str):
-    '创建私有目录，并把新建的目录项同步到给定边界'
+    '创建目录，并把新建的目录项同步到给定边界'
     目标=os.path.abspath(路径)
     停止=os.path.abspath(边界)
-    建私有目录(目标)
-    if os.name!='nt':
-        os.chmod(目标,0o700)#umask 之后仍要是只有本用户能进的目录；Windows 上 chmod 没有目录 ACL 语义
+    os.makedirs(目标,exist_ok=True)
     层级=目标
     while 层级!=停止:
         父=os.path.dirname(层级)
@@ -149,12 +147,12 @@ def _准备暂存(根:str)->str:
     return 暂存
 
 def _发布对象(根:str,目标:str,数据:bytes,摘要:str):
-    '暂存、硬链接、核对摘要后把对象标成只读'
+    '暂存、硬链接、核对摘要后发布对象'
     暂存=_准备暂存(根)
     临时=os.path.join(暂存,str(uuid.uuid4()))
     try:
         标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY|(os.O_BINARY if os.name=='nt' else 0)
-        描述符=os.open(临时,标志,0o600)
+        描述符=os.open(临时,标志)
         try:
             已写字节=0
             while 已写字节<len(数据):
@@ -183,7 +181,6 @@ def _链接并耐久(根:str,临时:str,目标:str,摘要:str):
         if _文件摘要(目标)!=摘要:
             raise 附件错误('已存附件未通过完整性校验')
     _删临时(临时)
-    os.chmod(目标,0o400)
     停止=os.path.abspath(根)
     层级=父目录
     while 层级!=停止:
@@ -287,7 +284,6 @@ def _发布别名(根:str,源路径:str,目标:str,摘要:str):
             raise
         if _文件摘要(目标)!=摘要:
             raise 附件错误('已存附件未通过完整性校验')
-    os.chmod(目标,0o400)
     停止=os.path.abspath(根)
     层级=父目录
     while 层级!=停止:
@@ -315,7 +311,7 @@ def 保存文件流原样(根:str,输入:保存文件流附件)->文件附件引
     字节数=0
     try:
         标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY|(os.O_BINARY if os.name=='nt' else 0)
-        描述符=os.open(临时,标志,0o600)
+        描述符=os.open(临时,标志)
         try:
             for 字节块 in 输入.数据:
                 摘要器.update(字节块)

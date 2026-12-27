@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 import os,threading#路径判定、同会话串行
 from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from ...基础设施.通用工具 import 紧凑json编码#模型可见路径的 JSON 引用
 from ...依赖.cordis import 服务
 from ...模型后端.llm import 消息工具#目录变更通知
@@ -14,7 +14,7 @@ if 仅类型检查:
     from ...内核.会话 import 会话,会话事件
 
 包名='@deepseek-ai/dsh-working-directory'
-__all__=['工作目录插件','工作目录错误','工作目录设置']
+__all__=['工作目录插件','工作目录错误','工作目录配置']
 
 class 工作目录错误(Exception):
     '工作目录拒绝的配置、空路径或不存在的目录'
@@ -23,25 +23,20 @@ class 工作目录错误(Exception):
         super().__init__(消息)
         自身.请求路径=请求路径
 
-@数据类
-class 工作目录设置:
-    '省略默认目录时用进程启动目录'
-    默认目录:str=None
+class 工作目录配置(BaseModel):
+    '加载器配置。缺席的默认目录表示用启动目录，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    默认目录:str|None=Field(None,alias='defaultDirectory',description='没有已提交目录时用的绝对路径')
 
-class 工作目录配置:
-    '加载器配置。缺省表示用启动目录'
-    def 校验数据(自身,数据:dict|None=None)->工作目录设置:
-        'None 当成空对象。给出的 defaultDirectory 必须已是绝对路径'
-        if 数据 is None:
-            数据={}
-        if type(数据) is not dict:
-            raise 工作目录错误('工作目录配置必须是对象')
-        if 'defaultDirectory' not in 数据 or 数据['defaultDirectory'] is None:
-            return 工作目录设置(None)
-        目录=数据['defaultDirectory']
-        if type(目录) is not str or not os.path.isabs(目录):
-            raise 工作目录错误('工作目录：defaultDirectory 必须是绝对路径')
-        return 工作目录设置(目录)
+    @field_validator('默认目录')
+    @classmethod
+    def 核对默认目录(类,待验:str|None)->str|None:
+        '给出时必须是绝对路径；相对路径会随进程启动目录漂移'
+        if 待验 is None:
+            return None
+        if not os.path.isabs(待验):
+            raise ValueError('defaultDirectory 必须是绝对路径')
+        return 待验
 
 
 def 校验绝对目录(状态:str|None)->str|None:
@@ -55,12 +50,10 @@ def 校验绝对目录(状态:str|None)->str|None:
 class 工作目录插件(服务):
     '一个会话的有效目录。变更写入会话日志，并通知下一步'
     依赖=['fs','sessionProjections']
-    Config=工作目录配置()
+    Config=工作目录配置
 
-    def __init__(自身,上下文:上下文,配置值:工作目录设置|dict|None):
+    def __init__(自身,上下文:上下文,配置值:工作目录配置):
         '登记投影，拆除时等在途操作结束'
-        if not isinstance(配置值,工作目录设置):
-            配置值=自身.Config.校验数据(配置值)
         super().__init__(上下文,'workingDirectory')
         自身.默认目录=os.getcwd() if 配置值.默认目录 is None else 配置值.默认目录#无记录时的回退
         自身._会话锁表={}#会话 → 锁，强引用保存，禁用弱引用
@@ -88,6 +81,34 @@ class 工作目录插件(服务):
 
         自身.ctx.sessionProjections.登记(投影定义(
             'workingDirectory',1,校验绝对目录,生成初始目录,折叠目录,生成视图目录,校验绝对目录,
+        ))
+
+        def 初态宿主(会话头:object,继承事件数:object)->dict|None:
+            '还没有记录时不跟随任何执行宿主'
+            return None
+
+        def 应用宿主(状态:dict|None,事件:会话事件)->dict|None:
+            '只由 workspace-root/change 里的 host 推进'
+            if 事件.类型!='workspace-root/change':
+                return 状态
+            数据=事件.数据
+            宿主=数据['host'] if 'host' in 数据 else None
+            if 宿主 is None:
+                return None
+            return {'id':宿主['id'],'cwd':宿主['cwd']}
+
+        def 校验宿主(状态:object)->dict|None:
+            '空表示本机；否则必须是 id 与目录都在的对象'
+            if 状态 is None:
+                return None
+            if not isinstance(状态,dict) or 'id' not in 状态 or 'cwd' not in 状态:
+                raise TypeError('执行宿主状态必须是含 id 与 cwd 的对象')
+            if not isinstance(状态['id'],str) or 状态['id']=='':
+                raise ValueError('执行宿主的 id 必须是非空字符串')
+            return 状态
+
+        自身.ctx.sessionProjections.登记(投影定义(
+            'workingDirectoryHost',1,校验宿主,初态宿主,应用宿主,校验宿主,None,
         ))
 
         #拆除时等其它线程离开；正在这次操作里的拆除线程不等自己
@@ -127,6 +148,18 @@ class 工作目录插件(服务):
             '在串行临界区内切换'
             return 自身._切换目录(智能体,路径)
         return 自身._串行执行(智能体,执行切换)
+
+    def 宿主(自身,会话:会话)->dict|None:
+        '读会话最近一次记录的执行宿主与目录。没有记录则是 None'
+        状态=自身.ctx.sessionProjections.状态(会话,'workingDirectoryHost')
+        return None if 状态 is None else {'id':状态['id'],'cwd':状态['cwd']}
+
+    def 设宿主(自身,会话:会话,目录:str|None,宿主:dict|None):
+        '记录一次宿主选择。选本机时只写目录'
+        载荷={'cwd':目录}
+        if 宿主 is not None:
+            载荷['host']={'id':宿主['id'],'cwd':宿主['cwd']}
+        会话.追加('workspace-root/change',载荷)
 
     def _确保目录(自身,智能体:object)->str:
         '目录还在则可能补记；否则提交恢复后的原项目'

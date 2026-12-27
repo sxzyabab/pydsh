@@ -333,7 +333,7 @@ class ansi解析器:
         return 行列表
 
 
-语言扩展名={
+语言扩展名=frozendict({
     'typescript':('ts','tsx','mts','cts'),
     'javascript':('js','jsx','mjs','cjs'),
     'shellscript':('sh','bash','zsh'),
@@ -361,7 +361,7 @@ class ansi解析器:
     'sql':('sql',),
     'xml':('xml','xsd','xsl','xslt'),
     'lua':('lua',),
-}
+})
 
 _扩展语言={}
 for 语言,扩展表 in 语言扩展名.items():

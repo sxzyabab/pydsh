@@ -1,6 +1,7 @@
 '对展示中的思考内容做机器翻译'
-from dataclasses import dataclass as 数据类#配置值对象装饰器
-from ...依赖.工具 import 未传参#配置缺省哨兵
+from __future__ import annotations
+from typing import Any
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from ...依赖.cordis import 服务#服务基类
 from ...配置.配置 import 页面策略
 from ..机器翻译 import 翻译错误,翻译会话未激活,翻译工具#翻译失败类型与文本工具
@@ -16,64 +17,46 @@ from . import (
     样式_思考翻译,
 )#本包全部模块，一个不漏
 
-__all__=['思考翻译控制器','配置']
+__all__=['思考翻译控制器','思考翻译配置']
 
 
-@数据类(frozen=True)
-class 思考翻译配置:
+class 思考翻译配置(BaseModel):
     '提供方与目标语言的原样来源，可能是指向实时设置的易失单元格'
-    提供方:object
-    目标语言:object
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True,arbitrary_types_allowed=True)
+    提供方:Any=Field('bing',alias='provider',description='翻译提供方，可指向实时设置')
+    目标语言:Any=Field('auto',alias='targetLanguage',description='目标语言，auto 跟随界面')
 
+    @field_validator('提供方')
     @classmethod
-    def 从配置数据(类,数据=未传参):
-        '外部配置字典校验并包装一次；缺省展开成 bing 与 auto，易失单元格原样保留'
-        if 数据 is 未传参 or 数据 is None:
-            数据={}
-        if not isinstance(数据,dict):
-            raise ValueError('思考翻译配置必须是对象')
-        if 'provider' not in 数据 or 数据['provider'] is None:
-            提供方='bing'
-        else:
-            提供方=数据['provider']#原单元格或明文
-        if not 翻译偏好.是合法提供方(翻译工具.读取易失(提供方)):
+    def 核对提供方(类,待验:object)->object:
+        '读一次当前明文再核对；易失单元格原样保留'
+        if not 翻译偏好.是合法提供方(翻译工具.读取易失(待验)):
             raise ValueError('翻译提供方必须是 bing、google、deepseek-account 或 deepseek-official')
-        if 'targetLanguage' not in 数据 or 数据['targetLanguage'] is None:
-            目标语言='auto'#缺省跟随界面
-        else:
-            目标语言=数据['targetLanguage']
-        if not 翻译偏好.是合法语言(翻译工具.读取易失(目标语言)):
+        return 待验
+
+    @field_validator('目标语言')
+    @classmethod
+    def 核对语言(类,待验:object)->object:
+        '读一次当前明文再核对；易失单元格原样保留'
+        if not 翻译偏好.是合法语言(翻译工具.读取易失(待验)):
             raise ValueError('目标语言必须是 auto 或语言代码')
-        return 类(提供方=提供方,目标语言=目标语言)
+        return 待验
 
     def 读偏好(自身):
         '按当前明文读出已接受的提供方与目标语言'
         return 翻译偏好(提供方=翻译工具.读取易失(自身.提供方),目标语言=翻译工具.读取易失(自身.目标语言))
 
 
-class 配置模式:
-    '思考翻译提供方与目标语言'
-    def 校验数据(自身,数据=未传参):
-        '缺省展开成 bing 与 auto，并核对当前明文'
-        return 思考翻译配置.从配置数据(数据)
-
-
-配置=配置模式()#加载器 Config
-
-
 class 思考翻译控制器(服务):
     '可选的思考翻译把会话存储交给 translator'
     依赖=['translator','sessionController']#宿主要等的服务
-    Config=配置#框架槽
+    Config=思考翻译配置#框架槽
 
-    def __init__(自身,上下文,配置值=None):
+    def __init__(自身,上下文,配置值:思考翻译配置):
         '登记 cotTranslation，并关掉 settings 自动写入'
         super().__init__(上下文,'cotTranslation')
         自身.上下文=上下文
-        if 配置值 is None:
-            自身.配置=配置.校验数据()#加载器缺席配置时的默认内容
-        else:
-            自身.配置=配置值#加载器已用 配置 模式校验成值对象
+        自身.配置=配置值#加载器已用 配置 模式校验成值对象
         def 关闭设置自动(设置上下文,子配置=None):
             '本纤程关闭 settings 自动写入'
             def 挂配置():

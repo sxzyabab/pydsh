@@ -7,7 +7,7 @@ from queue import Queue as 队列
 from threading import Event as 事件
 from ...依赖.工具 import 聚合错误
 from ...依赖.cordis import 服务
-from .配置模式 import 配置模式#部署限额与可选壳剖面
+from .配置模式 import 终端控制器配置#部署限额与可选壳剖面
 from .命令解释器 import 发现命令解释器,解析命令解释器
 from .浏览器终端 import 浏览器终端
 from .保持 import 终端保持
@@ -60,12 +60,12 @@ class 终端附着:
 class 终端控制器插件(服务):
     '类型化远程控制短暂的、属于会话的终端进程'
     依赖=['subprocess','sandboxPolicy','workingDirectory']
-    Config=配置模式()#框架槽
+    Config=终端控制器配置#框架槽
 
-    def __init__(自身,上下文:上下文,配置值:dict|None):
-        '挂上进程拆除。配置已经过校验'
+    def __init__(自身,上下文:上下文,配置值:终端控制器配置):
+        '挂上进程拆除'
         super().__init__(上下文,'terminalController')
-        自身.配置值=配置值
+        自身.配置值=配置值.转策略()
         自身.拥有者={}
 
         def 拆除效果()->可调用:

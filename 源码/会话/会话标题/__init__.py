@@ -7,6 +7,7 @@ from dataclasses import dataclass as 数据类
 from ...依赖.cordis import 服务
 from ...依赖.cordis import 纤程状态
 from ...模型后端.llm import 调用配置工具
+from pydantic import BaseModel,ConfigDict,Field,model_validator
 from ...工具.值 import 解析数据类,字段
 from ..会话投影 import 投影定义
 from . import (
@@ -177,39 +178,20 @@ class 标题快照:
         return None
 
 ################################ 配置 ################################
-@解析数据类(错误=会话标题错误)
-class 会话标题配置:
-    '回退标题的词数和字节，以及最终标题的字节上限。配置键 fallbackMaxWords、fallbackMaxBytes、maxTitleBytes 在解析时读入'
-    回退最大词数:int=字段(键名='fallbackMaxWords',最小值=1,默认值=8)
-    回退最大字节:int=字段(键名='fallbackMaxBytes',最小值=1,默认值=80)
-    最大标题字节:int=字段(键名='maxTitleBytes',最小值=1,默认值=200)
+@数据类(frozen=True)
+class 会话标题配置(BaseModel):
+    '回退标题的词数和字节，以及最终标题的字节上限。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    回退最大词数:int=Field(8,alias='fallbackMaxWords',ge=1,description='回退标题的词数上限')
+    回退最大字节:int=Field(80,alias='fallbackMaxBytes',ge=1,description='回退标题的字节上限')
+    最大标题字节:int=Field(200,alias='maxTitleBytes',ge=1,description='最终标题的字节上限')
 
-    def __post_init__(自身):
+    @model_validator(mode='after')
+    def 核对字节(自身)->会话标题配置:
         '回退标题字节不能超过最终标题上限'
         if 自身.回退最大字节>自身.最大标题字节:
-            raise 会话标题错误('fallbackMaxBytes 不能超过 maxTitleBytes')
-
-class 会话标题配置模式:
-    '缺省是 8 个词、80 字节回退、200 字节标题'
-    def 校验数据(自身,数据:dict|None=None)->会话标题配置:
-        '缺省当空对象。三项都必须是正整数，回退不能长过标题上限'
-        if 数据 is None:
-            return 会话标题配置()
-        if type(数据) is not dict:
-            raise 会话标题错误('session-title: 配置必须是对象')
-        有效数据={}
-        for 键名 in ('fallbackMaxWords','fallbackMaxBytes','maxTitleBytes'):
-            if 键名 in 数据 and 数据[键名] is not None:
-                原始值=数据[键名]
-                if isinstance(原始值,bool) or type(原始值) is not int:
-                    raise 会话标题错误(f'session-title: {键名} 必须是正整数')
-                有效数据[键名]=原始值
-        try:
-            return 会话标题配置.解析(有效数据)
-        except 会话标题错误 as 错误:
-            raise 会话标题错误('session-title: '+str(错误)) from None
-
-配置模式=会话标题配置模式()
+            raise ValueError('fallbackMaxBytes 不能超过 maxTitleBytes')
+        return 自身
 
 ################################ 提供方登记 ################################
 class 标题提供方:
@@ -451,11 +433,9 @@ def 折叠会话标题(事件列表:tuple|list)->dict|None:
 ################################ 服务 ################################
 class 会话标题插件(服务):
     '日志驱动标题与可选提供方'
-    def __init__(自身,上下文:上下文,配置值:会话标题配置|dict|None):
+    def __init__(自身,上下文:上下文,配置值:会话标题配置):
         '以 sessionTitle 名安装服务'
         super().__init__(上下文,'sessionTitle')
-        if not isinstance(配置值,会话标题配置):
-            配置值=配置模式.校验数据(配置值)
         自身._配置=配置值
         自身._登记=None
         自身._工作=标题工作表()
@@ -784,6 +764,6 @@ class 会话标题插件(服务):
             等待.set()
 
 会话标题插件.依赖=['sessions','sessionProjections']
-会话标题插件.Config=配置模式
+会话标题插件.Config=会话标题配置
 会话标题插件.name='session-title'
 default=会话标题插件

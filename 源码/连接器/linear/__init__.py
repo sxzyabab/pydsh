@@ -1,8 +1,7 @@
 '登记 Linear 托管 MCP，并在插件页显示账号'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 文案
+from typing import TYPE_CHECKING as 仅类型检查,Literal
+from pydantic import BaseModel,ConfigDict,Field
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -24,25 +23,11 @@ __all__=['linear插件']
 )
 
 
-@数据类(frozen=True)
-class 线性配置:
-    'Linear MCP 端点与工具加载方式'
-    地址:str
-    加载:str
-
-
-def 校验配置(数据:object=None)->线性配置:
-    if 数据 is None:
-        数据={}
-    if type(数据) is not dict:
-        raise TypeError('linear 配置必须是对象')
-    地址=数据['url'] if 'url' in 数据 else 默认地址
-    加载=数据['toolLoading'] if 'toolLoading' in 数据 else 'on-demand'
-    if not isinstance(地址,str) or len(地址.strip())==0:
-        raise ValueError('linear：url 不得为空')
-    if 加载 not in ('eager','on-demand'):
-        raise ValueError('linear：toolLoading 必须是 eager 或 on-demand')
-    return 线性配置(地址,加载)
+class 线性配置(BaseModel):
+    'Linear MCP 端点与工具加载方式。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    地址:str=Field(默认地址,alias='url',min_length=1,description='Linear MCP 端点')
+    加载:Literal['eager','on-demand']=Field('on-demand',alias='toolLoading',description='eager 或 on-demand')
 
 
 def 展示账号(视图:dict)->dict:
@@ -138,36 +123,36 @@ def 展示账号(视图:dict)->dict:
 class linear插件:
     '登记 MCP 服务器、系统提示引导，以及插件页账号'
     依赖=['mcpManager','systemPrompt']
-    Config=校验配置
+    Config=线性配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:线性配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        部署=校验配置(自身.配置值)
+        部署=自身.配置值
         上下文.mcpManager.登记(服务器名,{
             'transport':'streamable-http',
             'url':部署.地址,
             'oauth':{'credentialKey':凭据键},
             'toolLoading':部署.加载,
         })
-        上下文.systemPrompt.段落({
-            'name':服务器名,
-            'order':上下文.systemPrompt.获取段落顺序('MCP_SERVERS'),
-            'text':引导,
-        })
+        上下文.systemPrompt.段落(
+            服务器名,
+            上下文.systemPrompt.获取段落顺序('MCP_SERVERS'),
+            引导,
+        )
         def 挂账号(作用域:上下文):
             '账号注册表在时挂上 Linear 账号'
             def 装()->object:
-                return 作用域.mcpAccounts.登记({
-                    'server':服务器名,
-                    'packageName':'@deepseek-ai/dsh-linear',
-                    'operations':操作表,
-                    'present':展示账号,
-                })
+                return 作用域.mcpAccounts.登记(
+                    服务器名,
+                    '@deepseek-ai/dsh-linear',
+                    操作表,
+                    展示账号,
+                )
             作用域.副作用(装,'linear: Plugins page account')
         上下文.inject(['mcpAccounts'],挂账号)
 

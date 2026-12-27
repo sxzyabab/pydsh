@@ -2,7 +2,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 from collections.abc import Callable as 可调用
-from ...依赖.schemastery import 字典字段,字符串字段
+from pydantic import BaseModel,ConfigDict,Field
 from ..存储 import 存储后端服务键
 from . import 异常,规范,域,事件
 from .异常 import 域错误,域介质不支持错误,域已打开错误
@@ -11,26 +11,27 @@ from .域 import 域实现
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-配置模式=字典字段(字典结构={
-    'backend':字符串字段(),
-    'routes':字典字段(键值结构=(字符串字段(),字符串字段()),默认值={}),
-})
+class 存储域配置(BaseModel):
+    '默认后端与逐域路由。backend 必填，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    backend:str=Field(min_length=1,description='默认后端名')
+    routes:dict[str,str]=Field(default_factory=dict,description='域名到后端名的路由')
 
 __all__=[
     '异常','规范','域','事件',
     '域错误','域表','域声明','全局槽','域设施',
-    '配置模式','存储域插件',
+    '存储域配置','存储域插件',
 ]
 
 
 class 域设施:
     '按路由打开已声明的域。每个域名同时只能打开一次'
 
-    def __init__(自身,上下文:上下文,配置:dict):
+    def __init__(自身,上下文:上下文,配置:存储域配置):
         '记下上下文、默认后端与逐域路由'
         自身._上下文=上下文
-        自身._默认后端=配置['backend']
-        自身._路由=配置['routes'] if 'routes' in 配置 else {}
+        自身._默认后端=配置.backend
+        自身._路由=配置.routes
         自身._域={}
         自身._预留=set()
 
@@ -101,10 +102,10 @@ class 域设施:
 class 存储域插件:
     '等路由到的后端就绪后，把域形态挂到存储枢纽'
     依赖=['storage']
-    Config=配置模式
+    Config=存储域配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:存储域配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
@@ -112,8 +113,7 @@ class 存储域插件:
         '按配置里出现的后端名等依赖，就绪后挂域形态并提供 storageDomain'
         上下文=自身.上下文
         配置=自身.配置值
-        路由=配置['routes'] if 'routes' in 配置 else {}
-        后端列表=list({配置['backend'],*路由.values()})
+        后端列表=list({配置.backend,*配置.routes.values()})
         后端服务=[存储后端服务键(名称) for 名称 in 后端列表]
 
         def 安装(域上下文:上下文):

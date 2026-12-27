@@ -288,7 +288,7 @@ class 分叉注册表:
                 'forks':[孩子字典(记录项) for 记录项 in 孩子.values()],
                 'operations':[操作字典(记录项) for 记录项 in 操作.values()],
             }
-            原子替换工具.原子写文件(自身.文件,json.dumps(文档,ensure_ascii=False,indent=2),{'mode':0o600})
+            原子替换工具.原子写文件(自身.文件,json.dumps(文档,ensure_ascii=False,indent=2))
         写锁工具.带文件锁(自身.文件,在锁内)
 
     def _留住(自身,差量:注册表差量):

@@ -1,11 +1,11 @@
 '沙箱政策服务：部署回落、显式附加目录，以及按会话解析的唯一所有者'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Literal
 from dataclasses import dataclass as 数据类
 import os
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from ...基础设施.通用工具 import 紧凑json编码
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 字符串字段,枚举字段,列表字段
 from ...会话.会话投影 import 投影定义
 from .会话模式 import (
     沙盒模式表,
@@ -34,30 +34,27 @@ class 政策解析请求:
     会话:object=None
     模式:str|None=None
 
-@数据类(frozen=True)
-class 沙盒策略配置:
-    '部署默认模式、回落工作区根与显式附加目录'
-    模式:str
-    工作区根:str|None
-    附加可写根:tuple
+class 沙盒策略配置(BaseModel):
+    '部署默认模式、回落工作区根与显式附加目录。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    模式:Literal['read-only','workspace-write','danger-full-access']=Field(
+        'read-only',alias='mode',description='部署默认的文件政策')
+    工作区根:str|None=Field(None,alias='workspaceRoot',description='workspace-write 的工作区根')
+    附加可写根:tuple[str,...]=Field((),alias='additionalWritableRoots',description='显式附加的可写目录')
 
+    @field_validator('工作区根')
     @classmethod
-    def 从原始(类,原始:dict|None=None)->沙盒策略配置:
-        '外部配置字典在这里收成对象'
-        if 原始 is None:
-            原始={}
-        if type(原始) is not dict:
-            raise 沙箱政策错误('sandbox-policy: 配置必须是对象')
-        模式='read-only'
-        if 'mode' in 原始 and 原始['mode'] is not None and 原始['mode']!='':
-            模式=原始['mode']
-        工作区根=None
-        if 'workspaceRoot' in 原始 and 原始['workspaceRoot'] is not None:
-            工作区根=原始['workspaceRoot']
-        附加=()
-        if 'additionalWritableRoots' in 原始 and 原始['additionalWritableRoots'] is not None:
-            附加=tuple(原始['additionalWritableRoots'])
-        return 类(模式,工作区根,附加)
+    def 核对工作区根(类,待验:str|None)->str|None:
+        '工作区根必须由执行世界解析成绝对路径，且不含 NUL 字节'
+        if 待验 is None:
+            return None
+        return 解析工作区根(待验)
+
+    @field_validator('附加可写根')
+    @classmethod
+    def 核对附加根(类,待验:tuple)->tuple:
+        '每一项都必须是执行世界的绝对路径'
+        return 解析附加可写根(待验) or ()
 
 def 解析工作区根(路径:object)->str:
     '保留执行世界的拼写。强制提供方再在自己的宿主上解析文件系统身份'
@@ -103,26 +100,21 @@ def 校验沙盒模式(状态:object)->str|None:
         raise 沙箱政策错误('沙箱模式投影状态不是已知模式')
     return 状态
 
-配置模式={
-    'mode':枚举字段('read-only','workspace-write','danger-full-access',默认值='read-only'),
-    'workspaceRoot':字符串字段(),
-    'additionalWritableRoots':列表字段(字符串字段(),默认值=[]),
-}
-
 class 沙箱政策插件(服务):
     '拥有部署默认模式、回落工作区根、显式附加目录，以及当前请求的政策段'
     依赖=['sessionProjections']
-    Config=配置模式
-    def __init__(自身,上下文:上下文,配置:dict):
+    Config=沙盒策略配置
+    def __init__(自身,上下文:上下文,配置:沙盒策略配置):
         '记下部署默认，登记 sandboxMode 投影，并在系统提示词上贡献政策段'
         super().__init__(上下文,'sandboxPolicy')
-        自身.配置=沙盒策略配置.从原始(配置)
+        自身.配置=配置
         自身.默认模式=自身.配置.模式
         if 自身.配置.工作区根 is not None:
             自身.工作区根=解析工作区根(自身.配置.工作区根)
         else:
             自身.工作区根=解析工作区根(os.getcwd())
         自身.附加可写根=解析附加可写根(自身.配置.附加可写根)
+        自身._会话可写根={}#会话号到目录计数的表
         上下文.sessionProjections.登记(投影定义(
             'sandboxMode',1,校验沙盒模式,初始沙盒模式,折叠沙盒模式,
         ))
@@ -135,11 +127,11 @@ class 沙箱政策插件(服务):
                 if 会话 is None:
                     return ''
                 return 渲染政策上下文(自身.解析(政策解析请求(会话)))
-            提示上下文.systemPrompt.上下文({
-                'name':'sandbox:policy',
-                'order':提示上下文.systemPrompt.获取上下文顺序('SANDBOX_POLICY'),
-                'text':文本,
-            })
+            提示上下文.systemPrompt.上下文(
+                'sandbox:policy',
+                提示上下文.systemPrompt.获取上下文顺序('SANDBOX_POLICY'),
+                文本,
+            )
         自身.ctx.依赖启动(['systemPrompt'],挂提示)
 
     def 解析(自身,请求:政策解析请求|None=None)->沙箱政策:
@@ -163,14 +155,43 @@ class 沙箱政策插件(服务):
             工作目录=None
             会话号=None
         根=解析工作区根(工作目录 if 工作目录 is not None else 自身.工作区根)
-        return 沙箱政策(模式值,根,自身.附加可写根,会话号)
+        附加=自身.附加可写根
+        if 会话号 is not None:
+            会话根=自身.会话可写根(会话)
+            if len(会话根)>0:
+                附加=会话根 if 附加 is None else tuple(dict.fromkeys((*附加,*会话根)))
+        return 沙箱政策(模式值,根,附加,会话号)
 
     def 覆盖于(自身,会话:会话)->str|None:
         '读会话覆盖，不应用部署默认。没有切换过则为 None'
         return 自身.ctx.sessionProjections.状态(会话,'sandboxMode')
 
+    def 登记可写根(自身,会话:会话,目录:str)->object:
+        '''为这个会话的后续政策登记一条附加可写根，交回拆除器。
+
+        登记只对该会话生效，只影响此后解析的政策，不随会话存储。'''
+        if not isinstance(目录,str) or (not os.path.isabs(目录)) or '\0' in 目录:
+            raise 沙箱政策错误('sandbox-policy: 登记的可写根必须是绝对路径，且不含 NUL 字节')
+        根表=自身._会话可写根.setdefault(会话.id,{})
+        根表[目录]=根表.get(目录,0)+1
+        def 拆除():
+            '按次归还这一条登记。归零后不再授权'
+            当前=自身._会话可写根.get(会话.id)
+            if 当前 is None or 目录 not in 当前:
+                return
+            当前[目录]-=1
+            if 当前[目录]<=0:
+                del 当前[目录]
+            if len(当前)==0:
+                自身._会话可写根.pop(会话.id,None)
+        return 拆除
+
+    def 会话可写根(自身,会话:会话)->tuple:
+        '该会话当前登记的附加可写根，按登记顺序'
+        return tuple(自身._会话可写根.get(会话.id,{}))
+
 __all__=[
-    '配置模式','沙箱政策','政策解析请求','沙盒策略配置','沙箱政策插件','沙箱政策错误',
+    '沙盒策略配置','沙箱政策','政策解析请求','沙箱政策插件','沙箱政策错误',
     '生效沙盒模式','设沙盒模式','沙盒模式表','解析工作区根','解析附加可写根','渲染政策上下文',
 ]
 default=沙箱政策插件

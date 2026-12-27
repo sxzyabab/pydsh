@@ -1,11 +1,11 @@
 '只读列出工作区与会话元数据的两个模型工具。分页参数与输出模式是模型可见契约'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated
 from collections.abc import Callable as 可调用
 import json
 from dataclasses import dataclass as 数据类
 from datetime import datetime,timezone
-from ...内核.工具 import 工具定义工具,工具参数错误
+from ...内核.工具 import 工具参数错误,线上键
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
@@ -73,9 +73,9 @@ class 会话页条目:
         }
 
 
-def 列出工作区(上下文:上下文,入参:dict)->list:
+def 列出工作区(上下文:上下文,limit:int|None,offset:int|None)->list:
     '按注册表顺序读一页工作区，空工作区也算'
-    限制,偏移=解析分页(入参)
+    限制,偏移=解析分页({'limit':limit,'offset':offset})
     页=[]
     for 工作区 in 上下文.workspaceRegistry.列出()[偏移:偏移+限制]:
         页.append(工作区页条目(
@@ -112,11 +112,11 @@ def 会话条目排序键(条目:会话页条目)->tuple:
     return (-条目.更新毫秒,条目.会话标识)
 
 
-def 列出会话(上下文:上下文,入参:dict)->list:
+def 列出会话(上下文:上下文,workspace_id:str|None,archived:bool|None,limit:int|None,offset:int|None)->list:
     '按最近人类提示时刻倒序列出非子智能体会话，返回一页'
-    限制,偏移=解析分页(入参)
-    工作区号=入参['workspace_id'] if 'workspace_id' in 入参 else None
-    只看归档=入参['archived'] if 'archived' in 入参 else False
+    限制,偏移=解析分页({'limit':limit,'offset':offset})
+    工作区号=workspace_id
+    只看归档=archived is True
     if 工作区号 is None:
         会话头列表=[记录.会话头 for 记录 in 上下文.sessionQuery.列出会话()]
     else:
@@ -185,30 +185,14 @@ def 渲染json(参数:dict,值:list)->list:
     return [{'type':'text','text':json.dumps(值,ensure_ascii=False,separators=(',',':'))}]
 
 
-def 呈现工作区(参数:dict)->dict:
+def 呈现工作区(条数:int|None,偏移:int|None)->dict:
     '通用只读卡片'
-    return {'card':'generic','title':'列出工作区','kind':'read','rawInput':参数}
+    return {'card':'generic','title':'列出工作区','kind':'read','rawInput':{'limit':条数,'offset':偏移}}
 
 
-def 呈现会话(参数:dict)->dict:
+def 呈现会话(工作区标识:str|None,只看归档:bool|None,条数:int|None,偏移:int|None)->dict:
     '通用只读卡片'
-    return {'card':'generic','title':'列出会话','kind':'read','rawInput':参数}
-
-
-def 执行工作区工具(上下文:上下文)->可调用:
-    '工作区工具的执行体'
-    def 执行(参数:dict,执行上下文:工具执行)->list:
-        '执行一次工作区列举'
-        return 列出工作区(上下文,参数)
-    return 执行
-
-
-def 执行会话工具(上下文:上下文)->可调用:
-    '会话工具的执行体'
-    def 执行(参数:dict,执行上下文:工具执行)->list:
-        '执行一次会话列举'
-        return 列出会话(上下文,参数)
-    return 执行
+    return {'card':'generic','title':'列出会话','kind':'read','rawInput':{'workspace_id':工作区标识,'archived':只看归档,'limit':条数,'offset':偏移}}
 
 
 def 允许并发()->bool:
@@ -226,27 +210,41 @@ class 工具_会话列表插件:
 
     def 初始化(自身):
         上下文=自身.上下文
-        上下文.tools.登记(工具定义工具.定义工具({
-            'name':'list_workspace',
-            'description':'按注册表顺序列出工作区，包括空工作区。返回 ID、标题、路径以及创建和更新时间。',
-            'parameters':分页参数,
-            'output':{'schema':工作区输出模式,'render':渲染json},
-            'isConcurrencySafe':允许并发,
-            'execute':执行工作区工具(上下文),
-            'presentCall':呈现工作区,
-        }))
-        上下文.tools.登记(工具定义工具.定义工具({
-            'name':'list_session',
-            'description':'按最近一次人类提示时间列非子智能体会话，新的在前，再按 ID。返回 ID、可用标题，以及 ISO 创建和更新时间。缺少活动元数据时用创建时间；没有标题时为 null。',
-            'parameters':{
-                'workspace_id':{'type':'string','description':'来自 list_workspace 的工作区 ID。只列出它的成员会话。省略则列出每个工作区里的会话以及所有工作区之外的会话。'},
-                'archived':{'type':'boolean','description':'为 true 时只返回已归档会话，否则只返回未归档会话。默认 false。'},
-                **分页参数,
-            },
-            'output':{'schema':会话输出模式,'render':渲染json},
-            'isConcurrencySafe':允许并发,
-            'execute':执行会话工具(上下文),
-            'presentCall':呈现会话,
-        }))
+
+        @上下文.tools.登记(
+            名称='workspace_list',
+            描述='按注册表顺序列出工作区，包括空工作区。返回 ID、标题、路径以及创建和更新时间。',
+            渲染=渲染json,
+            呈现调用=呈现工作区,
+            可并行=允许并发,
+        )
+        def 列工作区(
+            条数:Annotated[int|None,线上键('limit'),f'最多返回的条数，从 1 到 {最大每页条数}。默认 {默认每页条数}。']=None,
+            偏移:Annotated[int|None,线上键('offset'),'要跳过的匹配条数。默认 0。']=None,
+            *,
+            执行,
+        )->list:
+            '执行一次工作区列举'
+            return 列出工作区(上下文,条数,偏移)
+
+        @上下文.tools.登记(
+            名称='session_list',
+            描述='按最近一次人类提示时间列非子智能体会话，新的在前，再按 ID。返回 ID、可用标题，以及 ISO 创建和更新时间。缺少活动元数据时用创建时间；没有标题时为 null。',
+            渲染=渲染json,
+            呈现调用=呈现会话,
+            可并行=允许并发,
+        )
+        def 列会话(
+            工作区标识:Annotated[str|None,线上键('workspace_id'),'来自 list_workspace 的工作区 ID。只列出它的成员会话。省略则列出每个工作区里的会话以及所有工作区之外的会话。']=None,
+            只看归档:Annotated[bool|None,线上键('archived'),'为 true 时只返回已归档会话，否则只返回未归档会话。默认 false。']=None,
+            条数:Annotated[int|None,线上键('limit'),f'最多返回的条数，从 1 到 {最大每页条数}。默认 {默认每页条数}。']=None,
+            偏移:Annotated[int|None,线上键('offset'),'要跳过的匹配条数。默认 0。']=None,
+            *,
+            执行,
+        )->list:
+            '执行一次会话列举'
+            return 列出会话(上下文,工作区标识,只看归档,条数,偏移)
+
+        return 列工作区,列会话
 
 default=工具_会话列表插件

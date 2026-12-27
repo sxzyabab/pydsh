@@ -4,6 +4,7 @@ import os
 import sqlite3
 import threading
 from dataclasses import dataclass as 数据类
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from ...内核.会话 import 会话格式版本
 from ..会话持久化 import (
     持久化错误,
@@ -17,7 +18,7 @@ from ..会话持久化_jsonl import 租约文件名,会话写租约
 from ..会话持久化_jsonl import 会话已有写主错误
 from ..会话持久化_jsonl import 产物路径工具
 
-__all__=['包名','配置','sqlite持久化配置','数据库格式版本']
+__all__=['包名','sqlite持久化配置','数据库格式版本']
 
 包名='@deepseek-ai/dsh-session-persistence-sqlite'
 
@@ -56,54 +57,29 @@ __all__=['包名','配置','sqlite持久化配置','数据库格式版本']
 )#建表。段是不可变的，祖先区间随段插入在同一次事务里落表
 
 
-@数据类
-class sqlite持久化配置:
+class sqlite持久化配置(BaseModel):
     '数据库放哪，旧 JSONL 目录在哪，帧多大，冷读缓存多大，写批最多等多久'
-    数据库路径:str
-    旧根:str
-    每帧事件数:int
-    冷读容量:int
-    写批延迟:int
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    数据库路径:str=Field(alias='path',min_length=1,description='SQLite 库文件的绝对路径')
+    旧根:str|None=Field(None,alias='legacyRoot',description='旧 JSONL 会话目录，省略与数据库同目录')
+    每帧事件数:int=Field(默认每帧事件数,alias='frameEvents',ge=1,description='一帧存多少个事件')
+    冷读容量:int=Field(默认冷读缓存容量,alias='preparedSessionCacheSize',ge=1,description='冷读会话缓存容量')
+    写批延迟:int=Field(默认写批最大延迟毫秒,alias='writeBatchMaxDelayMs',ge=1,le=写批延迟上限毫秒,description='写批最多等多久')
 
+    @field_validator('数据库路径')
+    @classmethod
+    def 核对路径(类,待验:str)->str:
+        '空白路径会在建库时才失败，加载期就拒掉'
+        if len(待验.strip())==0:
+            raise ValueError('path 必填')
+        return os.path.abspath(待验)
 
-class sqlite持久化配置模式:
-    '数据库路径必填。旧根用于读老会话，缺省与数据库同目录'
-    def 校验数据(自身,数据:dict|None=None)->sqlite持久化配置:
-        '缺数据库路径就拒绝加载。后面的协调器不再核同一组数'
-        if 数据 is None:
-            数据={}
-        if type(数据) is not dict:
-            raise 持久化错误('session-persistence-sqlite: 配置必须是对象')
-        if 'path' not in 数据:
-            raise 持久化错误('session-persistence-sqlite: path 必填')
-        路径=数据['path']
-        if type(路径) is not str or 路径.strip()=='':
-            raise 持久化错误('session-persistence-sqlite: path 必填')
-        旧根=None
-        if 'legacyRoot' in 数据:
-            旧根=数据['legacyRoot']
-        if 旧根 is None:
-            旧根=os.path.dirname(os.path.abspath(路径))
-        if type(旧根) is not str or 旧根.strip()=='':
-            raise 持久化错误('session-persistence-sqlite: legacyRoot 必须是字符串')
-        每帧=默认每帧事件数
-        if 'frameEvents' in 数据:
-            每帧=数据['frameEvents']
-        if isinstance(每帧,bool) or type(每帧) is not int or 每帧<1:
-            raise 持久化错误('session-persistence-sqlite: frameEvents 必须是正整数')
-        冷读容量=默认冷读缓存容量
-        if 'preparedSessionCacheSize' in 数据 and 数据['preparedSessionCacheSize'] is not None:
-            冷读容量=数据['preparedSessionCacheSize']
-        if isinstance(冷读容量,bool) or type(冷读容量) is not int or 冷读容量<1:
-            raise 持久化错误('session-persistence-sqlite: preparedSessionCacheSize 必须是正整数')
-        延迟=默认写批最大延迟毫秒
-        if 'writeBatchMaxDelayMs' in 数据 and 数据['writeBatchMaxDelayMs'] is not None:
-            延迟=数据['writeBatchMaxDelayMs']
-        if 延迟 is None:
-            延迟=默认写批最大延迟毫秒
-        if isinstance(延迟,bool) or type(延迟) is not int or 延迟<1 or 延迟>写批延迟上限毫秒:
-            raise 持久化错误(f'session-persistence-sqlite: writeBatchMaxDelayMs 必须是 1 到 {写批延迟上限毫秒} 之间的整数')
-        return sqlite持久化配置(os.path.abspath(路径),os.path.abspath(旧根),每帧,冷读容量,延迟)
-
-
-配置=sqlite持久化配置模式()
+    @field_validator('旧根')
+    @classmethod
+    def 核对旧根(类,待验:str|None)->str|None:
+        '旧根缺省与数据库同目录'
+        if 待验 is None:
+            return None
+        if len(待验.strip())==0:
+            raise ValueError('legacyRoot 必须是字符串')
+        return os.path.abspath(待验)

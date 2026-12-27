@@ -69,3 +69,13 @@ class 会话持久化(服务):
     def 列出快照(自身,信号:object=None)->list:
         '列出已物化会话及其廉价的每日志变更令牌'
         raise NotImplementedError('列出快照')
+
+    def 能力(自身)->dict:
+        '报告本后端支持的可选操作。键为 delete，表示能否预留并删除已存会话'
+        raise NotImplementedError('能力')
+
+    def 预留删除(自身,标识:str,选项:dict|None=None)->object:
+        '''取并持有该会话的跨进程写锁用于删除，不等待。
+
+        会话不存在时仍交出预留，只持有本进程的写声明。调用方必须删除或释放它。'''
+        raise NotImplementedError('预留删除')

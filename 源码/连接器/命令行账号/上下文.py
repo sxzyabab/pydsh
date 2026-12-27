@@ -50,10 +50,10 @@ def 登记路径上下文(上下文:上下文,名:str,命令行:命令行描述)
         if 就绪 is not None and not 就绪():
             return ''
         return 文本
-    return 上下文.systemPrompt.上下文({
-        'name':名,
-        'order':插件cli顺序,
-        'required':True,
-        'interpolate':False,
-        'text':文本 if 就绪 is None else 取文本,
-    })
+    return 上下文.systemPrompt.上下文(
+        名,
+        插件cli顺序,
+        文本 if 就绪 is None else 取文本,
+        插值=False,
+        必需=True,
+    )

@@ -7,7 +7,6 @@ import sqlite3
 import threading
 import uuid
 from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 建私有目录
 from ..会话持久化 import 持久化错误,会话持久化损坏错误,会话格式不支持错误,会话持久化未找到错误,会话已存在错误,会话快照
 from ..会话持久化 import 存储契约工具
 from .编解码 import 解码头,建头文本,解码事件
@@ -305,7 +304,7 @@ class sqlite存储:
             if 自身._库 is None:
                 目录=os.path.dirname(自身.路径)
                 if 目录!='':
-                    建私有目录(目录)
+                    os.makedirs(目录,exist_ok=True)
                 自身._库=数据库(自身.路径)
         return 自身._库
 

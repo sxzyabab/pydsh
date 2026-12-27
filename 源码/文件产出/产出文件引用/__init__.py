@@ -27,11 +27,10 @@ class 产出文件引用插件:
 
     def 初始化(自身):
         上下文=自身.上下文
-        上下文.systemPrompt.段落({
-            'name':'ui:deliverable-file-references',
-            'order':上下文.systemPrompt.获取段落顺序('DELIVERABLE_FILE_REFERENCES'),
-            'text':文件引用提示词,
-            'retirement':'The instructions for ui:deliverable-file-references no longer apply.',
-        })
+        上下文.systemPrompt.段落(
+            'ui:deliverable-file-references',
+            上下文.systemPrompt.获取段落顺序('DELIVERABLE_FILE_REFERENCES'),
+            文件引用提示词,
+        )
 
 default=产出文件引用插件

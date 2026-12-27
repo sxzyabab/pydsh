@@ -1,14 +1,14 @@
 '托管会话：按所有者定义的键存会话记录，耐久投递意图带去重与重启恢复，绑定、重置、停止、父链查找与一次性拆除'
 from __future__ import annotations
 from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Any
 import hashlib,threading
+from pydantic import BaseModel,ConfigDict,Field
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .协议 import 即时通讯配置
     from .托管 import 智能体宿主
 from ...基础设施.通用工具 import 当前毫秒,重载运算符
-from ...依赖.schemastery import 字典字段,字符串字段,数字字段,布尔字段,整数字段,列表字段,任意字段,数据校验错误
 from ...存储.存储域 import 域声明,域表
 from .异常 import (
     即时通讯错误,
@@ -26,53 +26,63 @@ __all__=['会话域声明','投递消息标识','会话标识之','会话宿主'
 会话域名称='im_sessions'
 会话域版本=1
 
-绑定模式=字典字段(字典结构={
-    'chat':字符串字段(),
-    'writable':布尔字段(),
-    'home':布尔字段(可空=True),
-    'thread':字符串字段(可空=True),
-})
+class 绑定模式(BaseModel):
+    '一条聊天绑定'
+    model_config=ConfigDict(extra='allow',populate_by_name=True,frozen=True)
+    聊天:str=Field(alias='chat',description='聊天键')
+    可写:bool=Field(alias='writable',description='是否接受写入')
+    家:bool|None=Field(None,alias='home',description='是否是家聊天')
+    线程:str|None=Field(None,alias='thread',description='线程标识')
 
-限制模式=字典字段(字典结构={
-    'allow':列表字段(字符串字段(),可空=True),
-    'deny':列表字段(字符串字段(),可空=True),
-})
 
-组合模式=字典字段(字典结构={
-    'agentPreset':字符串字段(),
-    'cwd':字符串字段(),
-    'provider':字符串字段(),
-    'model':字符串字段(),
-    'restrict':限制模式,
-})
+class 限制模式(BaseModel):
+    '会话的允许与拒绝名单'
+    model_config=ConfigDict(extra='allow',populate_by_name=True,frozen=True)
+    允许:tuple[str,...]|None=Field(None,alias='allow',description='允许的名单')
+    拒绝:tuple[str,...]|None=Field(None,alias='deny',description='拒绝的名单')
 
-会话模式=字典字段(字典结构={
-    'key':字符串字段(),
-    'owner':字符串字段(),
-    'sessionId':字符串字段(),
-    'generation':整数字段(最小=0),
-    'composition':组合模式,
-    'bindings':列表字段(绑定模式),
-    'output':字符串字段(可空=True),
-    'parent':字符串字段(可空=True),
-    'ephemeral':布尔字段(可空=True),
-    'meta':任意字段(可空=True),
-    'createdAt':数字字段(),
-    'lastActiveAt':数字字段(),
-})
 
-投递记录模式=字典字段(字典结构={
-    'session':字符串字段(),
-    'delivery':任意字段(),
-    'createdAt':数字字段(),
-    'admitted':布尔字段(),
-})
+class 组合模式(BaseModel):
+    '托管会话的智能体组合'
+    model_config=ConfigDict(extra='allow',populate_by_name=True,frozen=True)
+    预设:str=Field(alias='agentPreset',description='智能体预设名')
+    工作目录:str=Field(alias='cwd',description='工作目录')
+    提供方:str=Field(alias='provider',description='模型提供方')
+    模型:str=Field(alias='model',description='模型名')
+    限制:限制模式=Field(alias='restrict',description='允许与拒绝名单')
 
-重置记录模式=字典字段(字典结构={
-    'replaced':字符串字段(),
-    'fromGeneration':整数字段(最小=0),
-    'createdAt':数字字段(),
-})
+
+class 会话模式(BaseModel):
+    '一条托管会话记录'
+    model_config=ConfigDict(extra='allow',populate_by_name=True,frozen=True)
+    键:str=Field(alias='key',description='聊天键')
+    拥有者:str=Field(alias='owner',description='拥有者')
+    会话标识:str=Field(alias='sessionId',description='会话标识')
+    代次:int=Field(alias='generation',ge=0,description='重置代次')
+    组合:组合模式=Field(alias='composition',description='智能体组合')
+    绑定表:tuple[绑定模式,...]=Field(alias='bindings',description='聊天绑定')
+    输出:str|None=Field(None,alias='output',description='输出目标')
+    父:str|None=Field(None,alias='parent',description='父会话')
+    临时:bool|None=Field(None,alias='ephemeral',description='是否临时会话')
+    元数据:Any=Field(None,alias='meta',description='附加元数据')
+    创建时刻:float=Field(alias='createdAt',description='创建时刻的纪元毫秒')
+    最近活跃时刻:float=Field(alias='lastActiveAt',description='最近活跃的纪元毫秒')
+
+
+class 投递记录模式(BaseModel):
+    '一条耐久投递记录'
+    model_config=ConfigDict(extra='allow',populate_by_name=True,frozen=True)
+    会话:str=Field(alias='session',description='会话标识')
+    投递:Any=Field(alias='delivery',description='投递内容')
+    创建时刻:float=Field(alias='createdAt',description='创建时刻的纪元毫秒')
+    已准入:bool=Field(alias='admitted',description='是否已准入')
+
+class 重置记录模式(BaseModel):
+    '一条会话重置记录'
+    model_config=ConfigDict(extra='allow',populate_by_name=True,frozen=True)
+    替换为:str=Field(alias='replaced',description='被替换的会话')
+    起始代次:int=Field(alias='fromGeneration',ge=0,description='重置前的代次')
+    创建时刻:float=Field(alias='createdAt',description='创建时刻的纪元毫秒')
 
 会话域声明=域声明(
     名称=会话域名称,
@@ -159,7 +169,7 @@ class 会话宿主:
                 continue
             try:
                 自身.准入(已存['session'],标识)
-            except (即时通讯错误,数据校验错误) as 错误:
+            except 即时通讯错误 as 错误:
                 #一份准入不了的投递不能饿死其余投递，下一遍从头再试
                 自身.上下文.日志.警告(f'即时通讯投递 {标识} 仍未准入：{错误}')
         自身.清扫过期()

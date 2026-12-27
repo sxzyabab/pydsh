@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING as 仅类型检查
 from ...工具.线程调度 import 线程调度器
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-    from .类型 import 工作树配置
+    from .配置 import 工作树配置
 from ...工具.超时 import 超时原因
 from .类型 import 工作树命令失败,工作树输出过大,命令结局
 from ...子进程.子进程 import 启动规格,三路输入输出,收集模式,进程环境

@@ -14,7 +14,7 @@ _登记端点分类(查看者端点分类,'reader-global-read',(
 ))
 _登记端点分类(查看者端点分类,'reader-session-read',(
     'commands/list','fileUploads/upload','session/control','session/list','goals/get','session/attachment',
-    'session/follow','session/page','session/projections','skills/list','session/events','session/observeEvent',
+    'session/follow','session/projections','skills/list','session/events','session/observeEvent',
     'session/observeProjections','session/observeState','session/state','session/wait','toolResults/watch',
 ))
 _登记端点分类(查看者端点分类,'reader-workspace-read',('workspace/follow',))

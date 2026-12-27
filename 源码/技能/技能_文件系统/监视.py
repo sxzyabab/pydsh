@@ -11,6 +11,7 @@ from .异常 import 技能文件系统错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .发现 import 技能根
+    from . import 技能文件系统配置
 
 __all__=[
     '默认监视稳定阈值毫秒','默认监视轮询间隔毫秒','默认监视项目上限',
@@ -68,30 +69,12 @@ class 监视句柄:
     关闭:object
     监视器:object=None
 
-def 解析监视配置(配置:dict)->监视配置:
-    '解析并校验监视配置。配置是 dict'
-    稳定阈值毫秒=配置['watchStabilityThresholdMs'] if 'watchStabilityThresholdMs' in 配置 else None
-    if 稳定阈值毫秒 is None:
-        稳定阈值毫秒=默认监视稳定阈值毫秒
-    探测间隔毫秒=配置['watchPollIntervalMs'] if 'watchPollIntervalMs' in 配置 else None
-    if 探测间隔毫秒 is None:
-        探测间隔毫秒=默认监视轮询间隔毫秒
-    项目上限=配置['watchMaxProjects'] if 'watchMaxProjects' in 配置 else None
-    if 项目上限 is None:
-        项目上限=默认监视项目上限
-    校验正整数('watchStabilityThresholdMs',稳定阈值毫秒)
-    校验正整数('watchPollIntervalMs',探测间隔毫秒)
-    校验正整数('watchMaxProjects',项目上限)
-    开监视=配置['watch'] if 'watch' in 配置 else None
-    if 开监视 is None:
-        开监视=True
-    用轮询=配置['watchUsePolling'] if 'watchUsePolling' in 配置 else None
-    if 用轮询 is None:
-        用轮询=False#省略时走原生事件
-    跟随=配置['watchFollowSymlinks'] if 'watchFollowSymlinks' in 配置 else None
-    if 跟随 is None:
-        跟随=True
-    return 监视配置(开监视,用轮询,稳定阈值毫秒,探测间隔毫秒,项目上限,跟随)
+def 解析监视配置(配置:技能文件系统配置)->监视配置:
+    '从已校验配置收成监视配置'
+    return 监视配置(
+        配置.监视,配置.监视用轮询,配置.监视稳定毫秒,
+        配置.监视轮询毫秒,配置.监视项目上限,配置.跟随符号链接,
+    )
 
 def 解析根监视模式(技能根:str,跟随符号链接:bool)->监视模式:
     '根存在则 root，否则祖先'

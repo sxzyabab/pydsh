@@ -21,7 +21,7 @@ class 图标位(span):
     def __init__(自身,图标:object=None):
         super().__init__({'class':'icon','data-dsh-css':样式模块,'aria-hidden':'true'},图标)
 
-图标名表={
+图标名表=frozendict({
     'request':'browse-16',
     'goal':'goal-16',
     'agent':'send-14',
@@ -32,7 +32,7 @@ class 图标位(span):
     'schedule':'queue-14',
     'job':'queue-14',
     'plugin':'cordis-plugin-14',
-}
+})
 
 
 @数据类(frozen=True)

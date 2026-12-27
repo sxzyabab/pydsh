@@ -1,7 +1,6 @@
 '跨进程写所有权锁，覆盖一个会话产物目录的整个写句柄生命周期'
 from __future__ import annotations
 import os,sys
-from ....基础设施.通用工具 import 建私有目录
 from ..异常 import 会话已有写主错误
 
 __all__=['租约文件名','会话写租约']
@@ -44,7 +43,7 @@ class 会话写租约:
     @staticmethod
     def 取得(目录:str,标识:str)->会话写租约:
         '取得会话目录的内核写锁（同步）'
-        建私有目录(目录)
+        os.makedirs(目录,exist_ok=True)
         路径=os.path.join(目录,租约文件名)
 
         #Windows 先占一字节，再试非阻塞锁；争用改报已有写主

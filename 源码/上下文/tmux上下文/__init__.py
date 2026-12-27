@@ -6,8 +6,7 @@ import os
 from dataclasses import dataclass as 数据类
 from ...基础设施.通用工具 import 当前毫秒
 from ...基础设施.通用工具 import 紧凑json编码
-from ...基础设施.通用工具 import 是否整值数
-from ...依赖.schemastery import 数字字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...模型后端.llm import 消息工具
 from ...会话.会话投影 import 投影定义
 from ...命令.命令 import 命令请求
@@ -16,12 +15,15 @@ if 仅类型检查:
     from ...内核.会话 import 会话事件
     from ...内核.作用域 import 作用域载体
 
-__all__=['包名','tmux上下文插件','配置']
+__all__=['包名','tmux上下文插件','tmux配置']
+
+
+class tmux配置(BaseModel):
+    '位置上下文的注入节奏。省略或 0 表示每次合格变化都注入'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    刷新间隔毫秒:int|None=Field(None,alias='refreshIntervalMs',ge=0,description='两次注入之间的最小间隔')
 
 包名='@deepseek-ai/dsh-tmux-context'
-配置={#非法值使插件加载失败
-    'refreshIntervalMs':数字字段(),#省略或 0 则每次合格变化都注入；否则是两次注入的最小间隔
-}
 位置字段表=(#display-message -p 字段顺序；不含窗格像素尺寸
     '#{session_name}',#会话名
     '#{window_index}',#窗口序号
@@ -108,30 +110,19 @@ def 渲染读数(位置:窗格位置,回合:object)->str:
     '渲染完整持久读数，含易变的回合前导'
     return 读数前缀+str(回合)+'）：\n'+渲染状态(位置)
 
-def 校验刷新间隔(刷新间隔毫秒:object):
-    '拒绝非整数或负的刷新间隔'
-    if 刷新间隔毫秒 is None:
-        return
-    if (not 是否整值数(刷新间隔毫秒)) or 刷新间隔毫秒<0:
-        raise TypeError('tmux-context：refreshIntervalMs 必须是非负整数，实际得到 '+str(刷新间隔毫秒))
-
 class tmux上下文插件:
     '在 ctx 生命周期内登记一条前置的 pre-step 监听器。刷新间隔非法时抛出'
     依赖=['agents','sessionProjections']
-    Config=配置
+    Config=tmux配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:tmux配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        配置值=自身.配置值
-        if 配置值 is None:
-            配置值={}
-        刷新间隔毫秒=配置值['refreshIntervalMs'] if 'refreshIntervalMs' in 配置值 else None
-        校验刷新间隔(刷新间隔毫秒)
+        刷新间隔毫秒=自身.配置值.刷新间隔毫秒
         def 重放状态(状态:dict,事件:会话事件)->dict:
             '从本插件注入抽出稳定状态块'
             if 事件.类型!='user/message':

@@ -1,22 +1,28 @@
 '宿主操作共用的环境：服务取用、存储域、路径解析与登记跟踪'
 from __future__ import annotations
 from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Any
 import threading
+from pydantic import ConfigDict,RootModel
 from ...存储.存储域 import 域声明,域表
-from ...依赖.schemastery import 任意字段
 from ...文件系统.文件系统 import 解析选项
 if 仅类型检查:
     from ...文件系统.文件系统 import 文件系统,文件系统目标
     from ...会话.工作目录 import 工作目录插件
 
-__all__=['存储域规格','宿主操作环境']
+__all__=['存储域规格','宿主操作环境','任意存储值']
+
+
+class 任意存储值(RootModel[Any]):
+    '每插件一条 JSON 对象。任意值不逐项校验，只确认它能读回来'
+    model_config=ConfigDict(frozen=True)#RootModel 不接受 extra
+
 
 存储域规格=域声明(
     名称='claude_code_mods',
     版本=1,
-    表声明项=(('store',域表(任意字段())),),
-)#每插件一条 JSON 对象。任意字段不按 zod 逐项校验
+    表声明项=(('store',域表(任意存储值)),),
+)
 
 class 宿主操作环境:
     '一次宿主操作表构建里共用的上下文、别名与已登记资源'

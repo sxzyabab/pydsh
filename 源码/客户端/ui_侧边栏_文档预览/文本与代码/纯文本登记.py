@@ -16,14 +16,13 @@ def 登记(上下文:上下文,配置:object=None):
         return '纯文本'
     def 登记元数据()->object:
         '登记空后缀的 builtin 回落'
-        return 上下文.documentPreviews.登记({
-            'id':纯文本体标识,
-            'extensions':[],
-            'priority':'builtin',
-            'title':标题,
-            'loading':'text-pages',
-            'wrap':True,
-        })
+        return 上下文.documentPreviews.登记(
+            纯文本体标识,
+            [],
+            标题,
+            'text-pages',
+            True,
+        )
     上下文.副作用(登记元数据)
     def 登记正文()->object:
         '挂上 sidebar.right.tab.document 的纯文本键'

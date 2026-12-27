@@ -1,7 +1,6 @@
 '一次性会话全文只读模型的 SQLite 模式'
 from __future__ import annotations
 import os,sqlite3
-from ...基础设施.通用工具 import 建私有目录
 from .异常 import 会话查询sqlite错误,去掉绝对路径
 __all__=[
     '会话查询sqlite应用标识',
@@ -22,7 +21,7 @@ __all__=[
 def 创建数据库文件(路径:str):
     '独占创建缺失库文件；已存在则保留 mode'
     try:#O_EXCL 等价于独占创建
-        描述符=os.open(路径,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)#0o600 只给所有者
+        描述符=os.open(路径,os.O_CREAT|os.O_EXCL|os.O_WRONLY)
         os.close(描述符)
     except FileExistsError:
         pass#已存在就保留原来的 mode
@@ -133,7 +132,7 @@ def 打开检索数据库(路径:str,日志模式值:str='wal')->object:
     # 文件库先建父目录，再独占创建还没有的库文件
     if 实际!=':memory:':
         try:
-            建私有目录(os.path.dirname(实际) or '.')
+            os.makedirs(os.path.dirname(实际) or '.',exist_ok=True)
             创建数据库文件(实际)
         except 会话查询sqlite错误:
             raise

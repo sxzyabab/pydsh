@@ -1,4 +1,4 @@
-'检视类工具的结果卡。检索结果、事件阅读、追踪与工作流报告都从这里读'
+'检视类工具的结果卡。检索结果、事件阅读与追踪都从这里读'
 from __future__ import annotations
 import re
 from dataclasses import replace as 替换
@@ -11,8 +11,6 @@ from .详情形状 import (
 
 __all__=['检视详情']
 
-工作流完成=re.compile(r'^workflow "([\s\S]*?)" completed \(([0-9]+) agents?\)\.\nReturn value:\n([\s\S]*)$')
-回合计数=re.compile(r'\b([0-9]+) rounds?\b')
 检索块切=re.compile(r'\n(?=[0-9]+\. )')
 检索块头=re.compile(r'^[0-9]+\. ')
 片段形=re.compile(r'\n\s*Snippet: ([\s\S]*?)(?:\n\nResult cap reached\.|$)')
@@ -22,7 +20,7 @@ __all__=['检视详情']
 追踪头=re.compile(r'^Session (\S+) — ([^\n]*)\n([\s\S]*)$')
 字段行=re.compile(r'^\s*([^:]+): (.+)$')
 列表前缀=re.compile(r'^(\s*)- ')
-追踪字段={
+追踪字段=frozendict({
     'Created':'时间',
     'Availability':'可用状态',
     'Parent':'父级',
@@ -33,9 +31,7 @@ __all__=['检视详情']
     'Events replaced by target':'替换的事件',
     'Events cited directly as sources':'引用来源',
     'Direct derived events':'派生事件',
-}
-终结报告分隔='\nFinal report:\n'
-工作流脚本语言='javascript'
+})
 会话无匹配='No prior session matches found.'
 事件无匹配尾='\n\nNo prior event matches found.'
 结果上限提示='已达到结果上限，可缩小搜索范围'
@@ -44,23 +40,10 @@ __all__=['检视详情']
 无此项='无'
 空追踪='- none'
 空追踪根='- none (target is a root session)'
-完成标签='已完成'
-受阻标签='智能体报告受阻'
-上限标签='已达到轮次上限'
-完成前缀='Ralph worker reported completion '
-受阻前缀='Ralph worker reported a blocker '
-上限前缀='Ralph reached its '
-工作流脚本标签='工作流脚本'
-待完成标签='待完成事项'
-启动智能体数标签='启动智能体数'
-轮次标签='执行轮次'
-受阻原因标签='受阻原因'
 时间标签='时间'
 记录状态标签='记录状态'
 事件序号标签='事件序号'
 前后事件标签='前后事件'
-任务内容标签='任务内容'
-报告完成标签='智能体报告完成'
 上限命中文本='Result cap reached.'
 祖先前缀='Ancestors (nearest first):'
 后代前缀='Descendants:'
@@ -68,7 +51,7 @@ __all__=['检视详情']
 
 
 class 检视详情:
-    '成功的检视、查询与工作流的结果卡'
+    '成功的检视与查询的结果卡'
 
     ################################ 共用 ################################
 
@@ -134,83 +117,6 @@ class 检视详情:
                 摘要=值.get('mode')
             return 详情卡.从空态(详情项.从开放值(值),str(摘要))
         return None
-
-    ################################ 工作流 ################################
-
-    @staticmethod
-    def 解析工作流(名称:str,参数:dict,文本:str)->详情卡|None:
-        'workflow 或 ralph 的文本报告'
-        #workflow 从完成行取标题和启动数
-        if 名称=='workflow':
-            匹配=工作流完成.search(文本)
-            if 匹配 is None:
-                return None
-            值=工具块读取.解析JSON(匹配.group(3))
-            if 值 is None:
-                return None
-            头=详情项(
-                标题=匹配.group(1),
-                徽章=详情徽章(标签=完成标签,色调='success'),
-                字段列=(详情字段(标签=启动智能体数标签,值文本=匹配.group(2)),),
-            )
-            if type(参数.get('code')) is str:
-                头=替换(头,分组列=(详情分组(
-                    标签=工作流脚本标签,
-                    条目列=(详情项(代码=代码段(
-                        文本=参数['code'],语言=工作流脚本语言)),),
-                ),))
-            return 详情卡.从空态((头,)+详情项.从开放值(值),匹配.group(1))
-        切开=文本.find(终结报告分隔)
-        if 切开<0:
-            return None
-        头文=文本[:切开]
-        轮次=回合计数.search(头文)
-        轮次数=None if 轮次 is None else 轮次.group(1)
-        报告=工具块读取.解析JSON(文本[切开+len(终结报告分隔):])
-        if not 工具块读取.是记录(报告) or type(报告.get('summary')) is not str:
-            return None
-        if type(报告.get('evidence')) is not list:
-            return None
-        if not all(type(项) is str for 项 in 报告['evidence']):
-            return None
-        if type(报告.get('nextSteps')) is not list:
-            return None
-        if not all(type(项) is str for 项 in 报告['nextSteps']):
-            return None
-        if type(报告.get('blocker')) is not str:
-            return None
-        if 头文.startswith(完成前缀):
-            徽章=详情徽章(标签=报告完成标签,色调='success')
-        elif 头文.startswith(受阻前缀):
-            徽章=详情徽章(标签=受阻标签,色调='warning')
-        elif 头文.startswith(上限前缀):
-            徽章=详情徽章(标签=上限标签,色调='warning')
-        else:
-            return None
-        分组列=[]
-        if len(报告['nextSteps'])>0:
-            分组列.append(详情分组(
-                标签=待完成标签,
-                条目列=(详情项(行文列=tuple(报告['nextSteps'])),),
-            ))
-        if type(参数.get('objective')) is str:
-            分组列.append(详情分组(
-                标签=任务内容标签,
-                条目列=(详情项(描述=参数['objective']),),
-            ))
-        字段列=[]
-        if 轮次数 is not None:
-            字段列.append(详情字段(标签=轮次标签,值文本=轮次数))
-        if 报告['blocker']!='':
-            字段列.append(详情字段(标签=受阻原因标签,值文本=报告['blocker']))
-        条目=详情项(
-            标题=报告['summary'],
-            徽章=徽章,
-            字段列=tuple(字段列),
-            分组列=tuple(分组列),
-            行文列=tuple(报告['evidence']) if len(报告['evidence'])>0 else None,
-        )
-        return 详情卡.从空态((条目,),报告['summary'])
 
     ################################ 检索 ################################
 
@@ -336,14 +242,12 @@ class 检视详情:
 
     @classmethod
     def 解析(类,名称:str,参数:dict,文本:str,JSON值:object)->详情卡|None:
-        '成功的检视、查询与工作流。带溢出须知则不认'
+        '成功的检视与查询。带溢出须知则不认'
         if 溢出策略.含溢出须知(文本):
             return None
         if (名称=='cordis_inspect_list' or 名称=='cordis_inspect_query'
                 or 名称=='cordis_inspect_self'):
             return 类.解析cordis(名称,参数,JSON值)
-        if 名称=='workflow' or 名称=='ralph':
-            return 类.解析工作流(名称,参数,文本)
         if 名称=='session_search' or 名称=='session_event_search':
             return 类.解析检索(名称,文本)
         if 名称=='session_event_read':

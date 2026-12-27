@@ -63,10 +63,7 @@ class 创建推荐界面插件:
 
         def 登记正文()->object:
             '登记创建卡片正文'
-            return 上下文.actionCards.登记({
-                'action':'create_personalized_page',
-                'Body':正文,
-            })
+            return 上下文.actionCards.登记正文('create_personalized_page',正文)
 
         上下文.副作用(登记正文,'creation-recommendations: card body')
 

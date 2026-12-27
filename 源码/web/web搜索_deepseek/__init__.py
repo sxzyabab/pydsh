@@ -2,7 +2,7 @@
 from __future__ import annotations
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 字符串字段,整数字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...凭据.凭据 import 凭证引用
 from ...配置.配置 import 安装设置段,设置命名空间,设置段钩子
 from ...工具.启动环境 import 取启动环境
@@ -17,7 +17,7 @@ from .提供方 import (
 )
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-__all__=['包名','web搜索_deepseek插件','配置模式']
+__all__=['包名','web搜索_deepseek插件','深求搜索配置']
 
 默认密钥环境='DEEPSEEK_API_KEY'
 搜索基址环境='DEEPSEEK_SEARCH_BASE_URL'#有意区别于 chat-completions 的 DEEPSEEK_BASE_URL
@@ -25,25 +25,23 @@ __all__=['包名','web搜索_deepseek插件','配置模式']
 
 包名='@deepseek-ai/dsh-web-search-deepseek'
 
-配置模式={
-    'apiKey':字符串字段(),#优先走 apiKeyEnv，避免密钥进配置文件
-    'apiKeyEnv':字符串字段(默认值=默认密钥环境),
-    #写在模式里而不只在使用点：配置面渲染已解析段，模式未携带的默认值在那里会读成完全没有值。
-    'baseURL':字符串字段(),#使用时接上 /messages
-    'model':字符串字段(默认值=默认模型),
-    'apiVersion':字符串字段(默认值=默认接口版本),#anthropic-version 头
-    'maxTokens':整数字段(默认值=默认最大令牌),
-    'maxUses':整数字段(默认值=默认最大使用次数),
-}#缺省由环境和常量补，不在模式里填死
+class 深求搜索配置(BaseModel):
+    'DeepSeek 搜索提供方的部署配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    接口密钥:str|None=Field(None,alias='apiKey',description='直接给出的密钥，优先走 apiKeyEnv')
+    密钥环境:str=Field(默认密钥环境,alias='apiKeyEnv',description='保存密钥的环境变量或凭据名')
+    基址:str|None=Field(None,alias='baseURL',description='接口根地址，使用时接上 /messages')
+    模型:str=Field(默认模型,alias='model',description='搜索摘要用的模型')
+    接口版本:str=Field(默认接口版本,alias='apiVersion',description='anthropic-version 头的值')
+    最大令牌:int=Field(默认最大令牌,alias='maxTokens',ge=1,description='一次搜索回复的令牌上限')
+    最大使用:int=Field(默认最大使用次数,alias='maxUses',ge=1,description='一次搜索允许的工具调用次数')
 
-def 解析选项(上下文:上下文,配置:dict)->dict:
+
+def 解析选项(上下文:上下文,配置:深求搜索配置)->dict:
     '环境回退留在这里而不是提供方里：它读到的每个值都已经完全套上默认'
     #密钥引用和字面量在投影时定下来，空串不当密钥
-    密钥环境名=配置['apiKeyEnv'] if 'apiKeyEnv' in 配置 else None
-    if 密钥环境名 is None:
-        密钥环境名=默认密钥环境
-    密钥引用=凭证引用(密钥环境名)
-    字面量=配置['apiKey'] if 'apiKey' in 配置 else None
+    密钥引用=凭证引用(配置.密钥环境)
+    字面量=配置.接口密钥
     字面量密钥=字面量 if (字面量 is not None and len(字面量)>0) else None
     def 解析密钥()->str|None:
         '有凭证服务则走凭证解析；否则环境就是整个凭证平面'
@@ -69,32 +67,20 @@ def 解析选项(上下文:上下文,配置:dict)->dict:
             return
         发起方.session.追加('web/deepseek-search-llm-request',请求)
     #基址、模型和上限：配置优先，其次环境，最后常量
-    基址=配置['baseURL'] if 'baseURL' in 配置 else None
+    基址=配置.基址
     if 基址 is None:
         环境项=取启动环境(上下文)[搜索基址环境]
         基址=环境项['value'] if 环境项 is not None else None
     if 基址 is None:
         基址=默认基址
-    模型=配置['model'] if 'model' in 配置 else None
-    if 模型 is None:
-        模型=默认模型
-    接口版本=配置['apiVersion'] if 'apiVersion' in 配置 else None
-    if 接口版本 is None:
-        接口版本=默认接口版本
-    最大令牌=配置['maxTokens'] if 'maxTokens' in 配置 else None
-    if 最大令牌 is None:
-        最大令牌=默认最大令牌
-    最大使用=配置['maxUses'] if 'maxUses' in 配置 else None
-    if 最大使用 is None:
-        最大使用=默认最大使用次数
     选项={
         'resolveApiKey':解析密钥,
         'apiKeyEnv':密钥引用,
         'baseURL':基址,
-        'model':模型,
-        'apiVersion':接口版本,
-        'maxTokens':最大令牌,
-        'maxUses':最大使用,
+        'model':配置.模型,
+        'apiVersion':配置.接口版本,
+        'maxTokens':配置.最大令牌,
+        'maxUses':配置.最大使用,
         'recordRequest':记请求,
     }
     if 字面量密钥 is not None:
@@ -104,17 +90,17 @@ def 解析选项(上下文:上下文,配置:dict)->dict:
 class web搜索_deepseek插件:
     '注册不带已解析值，改设置后不用重新注册'
     依赖=['web']
-    Config=配置模式
+    Config=深求搜索配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:深求搜索配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
         配置=自身.配置值
-        def 读取入口()->dict:
+        def 读取入口()->深求搜索配置:
             '组合入口配置源'
             return 配置
         当前=读取入口
@@ -125,7 +111,7 @@ class web搜索_deepseek插件:
         def 变更时():
             '文档变化时没有从源派生、需要重建的东西'
             return
-        安装设置段(上下文,网页搜索深度求索设置命名空间,配置模式,配置,设置段钩子(设置读取源,变更时))
+        安装设置段(上下文,网页搜索深度求索设置命名空间,深求搜索配置,配置,设置段钩子(设置读取源,变更时))
         def 选项thunk()->dict:
             '按当前权威段投影提供方选项'
             return 解析选项(上下文,当前())

@@ -20,12 +20,12 @@ __all__=[
 ]
 
 #写进页面的流程种类标记。只有这四类被样式与滚动排除认，其余种类不写进页面
-流种类={
+流种类=frozendict({
     'turn-process':'turn-process',
     'user':'user',
     'steering':'steering',
     'turn-trigger':'turn-trigger',
-}
+})
 
 
 class 节点席位置:

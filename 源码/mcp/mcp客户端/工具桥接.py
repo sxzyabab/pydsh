@@ -5,7 +5,8 @@ from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 from ...基础设施.通用工具 import 紧凑json编码,摘要十六进制,严格解码base64
 from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...内核.工具 import 模式校验工具
+from ...内核.工具 import 工具定义,外部声明,构造外部定义
+from ...类型化远程调用.协议 import 线模式校验
 from ...附件.附件 import 图像准入错误
 from .异常 import MCP错误
 if 仅类型检查:
@@ -86,7 +87,7 @@ def 同步工具(客户端:object,上下文:上下文,选项:dict,上一代:dict
     本代={}
     try:
         for 公开名,定义 in 定义表.items():
-            本代[公开名]=上下文.tools.登记(定义)
+            本代[公开名]=上下文.tools.登记定义(定义)
     except Exception as 错误:
         for 注销 in 本代.values():
             注销()
@@ -117,7 +118,7 @@ def 受支持输出模式(候选:object)->object|None:
     if 候选 is None:
         return None
     try:
-        模式校验工具.断言受支持(候选)
+        线模式校验.断言受支持(候选)
         return 候选
     except Exception:
         return None
@@ -144,18 +145,31 @@ def 构建输出(原始名:str,结构化模式:object)->dict:
         'render':渲染,
     }
 
-def 创建mcp工具定义(上下文:上下文,选项:dict)->dict:
+def 创建mcp工具定义(上下文:上下文,选项:dict)->工具定义:
     '把上游 MCP 工具接到规范值与耐久图像内容。登记、寿命、期限与传输由调用方持有。'
     最终器=创建内容最终器()
-    return {
-        'name':选项['name'],
-        'description':选项['description'],
-        'parameters':选项['inputSchema'],
-        'output':构建输出(选项['rawName'],受支持输出模式(选项['outputSchema'] if 'outputSchema' in 选项 else None)),
-        'execute':创建执行器(上下文,选项),
-        'projectContent':最终器,
-        'finalizeContent':最终器,
-    }
+    输入模式=选项['inputSchema']
+    结构化模式=受支持输出模式(选项['outputSchema'] if 'outputSchema' in 选项 else None)
+    输出=构建输出(选项['rawName'],结构化模式)
+    输出模式=输出['schema']
+    if 输入模式 is not None:
+        线模式校验.断言受支持(输入模式)
+    线模式校验.断言受支持(输出模式)
+    执行=创建执行器(上下文,选项)
+    定义=构造外部定义(
+        选项['name'],
+        选项['description'],
+        执行,
+        外部声明(
+            参数模式=输入模式 if 输入模式 is not None else {'type':'object'},
+            校验参数=lambda 值: 线模式校验.校验值(输入模式,值,'') if 输入模式 is not None else (),
+            校验输出=lambda 值: 线模式校验.校验值(输出模式,值,'value'),
+        ),
+        渲染=输出['render'],
+        投影内容=最终器,
+        最终化内容=最终器,
+    )
+    return 定义
 
 def 创建内容最终器()->可调用:
     '仅在执行值与回退内容仍是本代投影时替换为图像富化内容'
@@ -301,7 +315,7 @@ def 准备图像投影(上下文:上下文,执行:object,内容:list,工具名:s
             按下标[下标]=引用表[偏移]
         def 已保存(_图像块:dict,下标:int)->dict:
             '按原位插入耐久图像引用'
-            return {'type':'image','attachment':按下标[下标].组字典()}
+            return {'type':'image','attachment':按下标[下标].转字典()}
         return 投影内容(内容,工具名,已保存)
     except Exception as 错误:
         if isinstance(错误,图像准入错误):

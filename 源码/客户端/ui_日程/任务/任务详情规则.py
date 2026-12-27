@@ -34,7 +34,7 @@ __all__=[
     '请输入 5 字段的 cron 表达式，例如 0 9 * * 1-5',
     '请输入有效的日期和时间，或检查时间字段',
 )
-重复说明表={
+重复说明表=frozendict({
     'weekly':'每周',
     'weekdays':'周一至周五',
     'daily':'每天',
@@ -44,7 +44,7 @@ __all__=[
     'cron':'自定义',
     'rrule':'重复规则',
     'once':'仅一次',
-}
+})
 种类表={'at':'once','after':'once','every':'every','daily':'daily','weekly':'weekly','cron':'cron','rrule':'rrule'}
 
 

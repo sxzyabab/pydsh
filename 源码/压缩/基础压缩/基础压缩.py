@@ -3,10 +3,10 @@ from __future__ import annotations
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...依赖.schemastery import 字符串字段,整数字段,数字字段,布尔字段,列表字段
+from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
 from ..压缩 import 压缩引擎,压缩触发
 from ..压缩 import 手动压缩错误,压缩正忙
-from ...模型后端.llm import 上下文窗口溢出码
+from ...模型后端.llm import 上下文窗口溢出码,错误结束,中止结束
 from ...会话.会话投影 import 投影定义
 from .异常 import 基础压缩错误,目标压力配置错误
 from .配置 import (
@@ -35,20 +35,6 @@ __all__=[
     '基础压缩插件','基础压缩错误',
     '目标压力配置错误','表面压缩事务','摘要工具',
 ]
-
-模型政策模式={
-    'provider':字符串字段(可空=False),
-    'model':字符串字段(可空=False),
-    'thresholdRatio':数字字段(),
-    'headroomTokens':整数字段(),
-    'retainRatio':数字字段(),
-    'retainTokens':整数字段(),
-    'summarizationProvider':字符串字段(),
-    'summarizationModel':字符串字段(),
-    'maxTokens':整数字段(),
-    'compactionRetries':整数字段(),
-    'maxOverflowRetries':整数字段(),
-}
 
 def 已答路由初态(会话头:object,继承事件数:int|None):
     '还没有助手消息时没有已答路由'
@@ -83,31 +69,64 @@ def 已答路由视图(状态:路由目标|None)->dict|None:
     'compactionAnsweredRoute',1,None,已答路由初态,已答路由应用,已答路由视图,None,
 )
 
-配置={
-    'thresholdRatio':数字字段(),
-    'headroomTokens':整数字段(),
-    'retainRatio':数字字段(),
-    'retainTokens':整数字段(),
-    'summarizationProvider':字符串字段(),
-    'summarizationModel':字符串字段(),
-    'maxTokens':整数字段(),
-    'compactionRetries':整数字段(),
-    'maxOverflowRetries':整数字段(),
-    'modelPolicies':列表字段(模型政策模式),
-    'auto':布尔字段(),
-}
+class 基础压缩配置(BaseModel):
+    '服务级默认值与精确目标覆盖。交叉校验与 压缩配置.解析配置 一致'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    阈值比例:float|None=Field(None,alias='thresholdRatio',description='压力阈值比例')
+    余量令牌:int|None=Field(None,alias='headroomTokens',ge=0,description='压缩余量 token')
+    保留尾部:bool|None=Field(None,alias='retainTail',description='检查点后是否保留原始消息尾部')
+    保留比例:float|None=Field(None,alias='retainRatio',description='按比例保留最近上下文')
+    保留令牌:int|None=Field(None,alias='retainTokens',ge=0,description='按绝对令牌数保留最近上下文')
+    引用比例:float|None=Field(None,alias='quoteRatio',description='检查点引用近期对话的窗口比例')
+    引用令牌:int|None=Field(None,alias='quoteTokens',ge=0,description='检查点引用近期对话的绝对上限')
+    摘要提供方:str|None=Field(None,alias='summarizationProvider',description='摘要模型的提供方')
+    摘要模型:str|None=Field(None,alias='summarizationModel',description='摘要模型名')
+    最大令牌:int|None=Field(None,alias='maxTokens',ge=1,description='生成上限')
+    溢出重试:int|None=Field(None,alias='maxOverflowRetries',ge=0,description='溢出后的重试次数')
+    模型政策:list[dict]=Field(default_factory=list,alias='modelPolicies',description='按路由目标的精确覆盖，逐条结构由解析配置校验')
+    自动:bool|None=Field(None,alias='auto',description='是否挂自动压缩')
+
+    @field_validator('阈值比例','保留比例','引用比例')
+    @classmethod
+    def 核对比例(类,待验:float|None)->float|None:
+        '比例都落在 (0, 1] 内'
+        if 待验 is not None and not (0<待验<=1):
+            raise ValueError('比例必须在 (0, 1] 内')
+        return 待验
+
+    @field_validator('模型政策')
+    @classmethod
+    def 核对政策表(类,待验:list)->list:
+        '同一路由只能有一条覆盖；每条本身的结构由 压缩配置.解析配置 再核'
+        见过=set()
+        for 条目 in 待验:
+            if not isinstance(条目,dict):
+                raise ValueError('modelPolicies 的每一条必须是对象')
+            键=条目.get('provider','')+'\u0000'+条目.get('model','')
+            if 键 in 见过:
+                raise ValueError(f'模型政策重复：{条目.get("provider")}/{条目.get("model")}')
+            见过.add(键)
+        return 待验
+
+    @model_validator(mode='after')
+    def 核对互斥(自身)->基础压缩配置:
+        '保留比例与保留令牌互斥；摘要提供方与模型要成对'
+        if 自身.保留比例 is not None and 自身.保留令牌 is not None:
+            raise ValueError('retainRatio 与 retainTokens 互斥')
+        if (自身.摘要提供方 is None)!=(自身.摘要模型 is None):
+            raise ValueError('summarizationProvider 与 summarizationModel 必须成对设置')
+        return 自身
+
 
 class 基础压缩插件(压缩引擎):
     '轻量压缩后端：用 token 计量做压力、保留、被引用源事件与摘要收敛计价；summarize 为唯一子类定制钩子'
     依赖=['llm','tokenMeter','sessions','sessionProjections']
-    Config=配置
+    Config=基础压缩配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
+    def __init__(自身,上下文:上下文,配置值:基础压缩配置):
         '以 compaction 名安装，解析并冻结配置；auto 时挂自动监听'
-        if 配置值 is None:
-            配置值={}
         super().__init__(上下文)
-        自身.配置=压缩配置.解析配置(配置值)
+        自身.配置=压缩配置.解析配置(配置值.model_dump(by_alias=True,exclude_none=True))
         自身.警告过的压力目标=set()
         上下文.sessionProjections.登记(已答路由投影定义)
         if 自身.配置.自动:
@@ -137,7 +156,7 @@ class 基础压缩插件(压缩引擎):
         上下文.监听('agent/pre-step',自身._步进前)
         上下文.监听('agent/status',自身._状态监听)
         上下文.监听('session/event',自身._会话事件)
-        上下文.监听('agent/request-error',自身._请求错误)
+        上下文.监听('agent/request-finish',自身._请求结束)
 
     def _记结果(自身,结果:压缩事务结果,触发:str):
         '信息级记录遮蔽节点与估算 token'
@@ -184,13 +203,15 @@ class 基础压缩插件(压缩引擎):
             return
         设置内部数据(智能体,'基础压缩.溢出重试',0)
 
-    def _请求错误(自身,派发对象:作用域载体,载荷:dict,下一步:可调用)->dict|None:
-        '溢出则尝试压缩并重试；否则原样交给下一环'
+    def _请求结束(自身,派发对象:作用域载体,载荷:dict,下一步:可调用)->dict|None:
+        '上下文溢出则尝试压缩并重试；其余结束原因原样交给下一环'
         #不是上下文溢出，或还没有已路由目标，就原样交给下一环
-        智能体=载荷['agent']
-        失败=载荷['failure']
-        if 失败['code']!=上下文窗口溢出码:
+        结束=载荷['reason']
+        if not (isinstance(结束,错误结束) or isinstance(结束,中止结束)):
             return 下一步()
+        if 结束.失败码!=上下文窗口溢出码:
+            return 下一步()
+        智能体=载荷['agent']
         目标=基础压缩插件.获取已路由目标(智能体.session)
         if 目标 is None:
             return 下一步()
@@ -252,7 +273,7 @@ class 基础压缩插件(压缩引擎):
             区间=闭区间.选择可压缩区间(智能体.session,计量,0)#不保留尾，尽量缩
             if 区间 is None:
                 return None
-            return 自身.压缩区间(区间.起点,区间.终点,智能体)
+            return 自身.压缩区间(区间.起点,区间.终点,智能体,0)#溢出恢复不引用对话
 
         #压力路径先核对窗口和锁，低于阈值则不摘要
         模型信息=自身.ctx.llm.解析模型信息(目标.提供方,目标.模型)
@@ -282,32 +303,20 @@ class 基础压缩插件(压缩引擎):
         if not 规格.是否达到阈值(计量.合计令牌):
             return None
 
-        #次数含首次；低于阈值或次数用尽才离开
-        最近结果=None
-        尝试序号=0
-        while True:
-            if 尝试序号>规格.压缩重试:
-                raise 基础压缩错误(
-                    '压缩在 '+str(规格.压缩重试+1)
-                    +' 次尝试后仍高于阈值（'+str(计量.合计令牌)
-                    +' 估算 token >= 阈值 '+str(规格.阈值令牌)+'）'
-                )
-            区间=闭区间.选择可压缩区间(智能体.session,计量,规格.保留令牌)
-            if 区间 is None:
-                if 最近结果 is None:
-                    return None
-                raise 基础压缩错误(
-                    '压缩在 '+str(规格.压缩重试+1)
-                    +' 次尝试后仍高于阈值（'+str(计量.合计令牌)
-                    +' 估算 token >= 阈值 '+str(规格.阈值令牌)+'）'
-                )
-            最近结果=自身.压缩区间(区间.起点,区间.终点,智能体)
-            计量=计量器.测量(智能体.session)
-            if not 规格.是否达到阈值(计量.合计令牌):
-                return 最近结果
-            尝试序号+=1
+        #每次压力检查只摘要一次；一次压缩后仍高于阈值就如实报错
+        区间=闭区间.选择可压缩区间(智能体.session,计量,规格.保留令牌)
+        if 区间 is None:
+            return None
+        结果=自身.压缩区间(区间.起点,区间.终点,智能体,规格.引用令牌)
+        计量=计量器.测量(智能体.session)
+        if not 规格.是否达到阈值(计量.合计令牌):
+            return 结果
+        raise 基础压缩错误(
+            '压缩后仍高于阈值（'+str(计量.合计令牌)
+            +' 估算 token >= 阈值 '+str(规格.阈值令牌)+'）'
+        )
 
-    def 压缩区间(自身,起点:int,终点:int,智能体:object)->压缩事务结果:
+    def 压缩区间(自身,起点:int,终点:int,智能体:object,引用令牌:int=0)->压缩事务结果:
         '返回成功的耐久压缩结果'
         return 表面压缩事务.执行(
             自身.区间依赖(),
@@ -315,7 +324,7 @@ class 基础压缩插件(压缩引擎):
             起点,
             终点,
             智能体,
-            压缩选项('current-turn',整表面稳定()),#回合内，且整表面必须稳定
+            压缩选项('current-turn',整表面稳定(),引用令牌=引用令牌),#回合内，且整表面必须稳定
         )
 
     def 立即压缩(自身,智能体:object,来源命令标识:str|None=None)->压缩事务结果|None:

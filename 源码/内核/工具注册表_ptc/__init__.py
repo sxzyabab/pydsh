@@ -10,7 +10,7 @@ from ...工具.值 import 快照json值
 from ..工具 import (
     仅代码指令,工具错误,sdk渲染器,工具常量工具,
     运行代码名,子派发执行器,
-    ts类型渲染器,python类型渲染器,
+    python类型渲染器,
 )
 from ..工具 import 工具未找到错误
 from ..工具注册表_原生 import 批次执行工具
@@ -25,26 +25,17 @@ if 仅类型检查:
 __all__=(
     '代码工具执行器','执行器配置','代码运行失败错误',
     '运行代码名','子派发执行器',
-    'ts类型渲染器','python类型渲染器',
+    'python类型渲染器',
     '工具注册表_ptc插件',
 )#槽位名 name/apply/依赖/Config 不进此表
 
 @数据类(frozen=True)
 class 提示词段:
-    '交给系统提示词的一段。键名是段落登记口的原字段'
-    名称:object
-    顺序:object
+    '交给系统提示词的一段。执行器持有，工具运行时按字段直接登记'
+    名称:str
+    顺序:int|float
     文本:object
-    插值:bool
-
-    def 转字典(自身)->dict:
-        '系统提示词按原键读取'
-        return {
-            'name':自身.名称,
-            'order':自身.顺序,
-            'text':自身.文本,
-            'interpolate':自身.插值,
-        }
+    插值:bool=False
 
 @数据类(frozen=True)
 class 执行器描述:
@@ -81,23 +72,17 @@ class 传输回调:
 
 class 代码工具执行器:
     '跑程序；嵌套工具调用走工具运行时已有的守卫与派发车道'
-    def __init__(自身,上下文:上下文,配置值:object=None,最大并行:int|None=None):
+    def __init__(自身,上下文:上下文,配置值:执行器配置|None=None,最大并行:int|None=None):
         '收下 Config 槽校验过的配置，并准备两段提示词'
-        已校验=执行器配置.从原始(配置值)
+        已校验=执行器配置.model_validate({} if 配置值 is None else 配置值)
         自身.上下文=上下文
         自身.最大并行=最大并行 if 最大并行 is not None else 工具常量工具.解析并行上限(None)
         自身.最大并行子调用=已校验.最大并行子调用
         自身.传输=None#惰性 run_code
         提示=上下文.systemPrompt
         自身.段落表=(
-            提示词段(
-                'tools:ptc-only',提示.获取段落顺序('PTC_ONLY'),
-                仅代码指令,False,
-            ),
-            提示词段(
-                'tools:sdk',提示.获取段落顺序('TOOLS_SDK'),
-                自身.渲染sdk,False,
-            ),
+            提示词段('tools:ptc-only',提示.获取段落顺序('PTC_ONLY'),仅代码指令),
+            提示词段('tools:sdk',提示.获取段落顺序('TOOLS_SDK'),自身.渲染sdk),
         )
 
     def 要求运行时(自身)->object:
@@ -114,17 +99,7 @@ class 代码工具执行器:
     def 渲染sdk(自身,工具列表:list)->str:
         '按运行时语言渲染 SDK；渲染器来自工具包'
         运行时=自身.要求运行时()
-        渲染=sdk渲染器[运行时.语言()]
-        模式列表=[]
-        for 定义 in 工具列表:
-            项=自身.上下文.tools.投影模式(定义,False)
-            try:
-                输出=快照json值(定义.输出模式)
-            except ValueError:
-                raise 工具错误(f'工具 "{定义.名称}" 的输出模式在 SDK 投影前必须是无损 JSON') from None
-            项['output']=输出
-            模式列表.append(项)
-        return 渲染(模式列表)
+        return sdk渲染器[运行时.语言()](工具列表)
 
     def 描述(自身,_工具列表:list)->dict:
         '模型只能直接看见 run_code'
@@ -187,10 +162,10 @@ class 代码工具执行器:
 class 工具注册表_ptc插件:
     '在挂载作用域选择 PTC 执行'
     依赖=['tools','systemPrompt','ptcRuntime']
-    Config=执行器配置.从原始
+    Config=执行器配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:执行器配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 

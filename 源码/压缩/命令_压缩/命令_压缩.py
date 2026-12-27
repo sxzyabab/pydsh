@@ -66,11 +66,11 @@ class 命令_压缩插件:
         def 处理(调用:命令调用)->命令成功结果|命令失败结果:
             '处理一条 /compact，返回命令结局'
             return 执行压缩(上下文,调用)
-        上下文.commands.登记({
-            'definitionId':命令定义标识('@deepseek-ai/dsh-command-compact'),
-            'name':'compact',
-            'description':'压缩较早的对话历史',
-            'handler':处理,
-        })
+        上下文.commands.登记(
+            名称='compact',
+            说明='压缩较早的对话历史',
+            处理=处理,
+            定义标识=命令定义标识('@deepseek-ai/dsh-command-compact'),
+        )
 
 default=命令_压缩插件

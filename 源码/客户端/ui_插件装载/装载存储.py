@@ -5,7 +5,7 @@ Host 应答的记录只在本文件的 从宿主 里读一次，此后包内一�
 from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类,replace as 换字段
-from ...启动.插件装载 import npmmirror注册表,规范化注册表
+from ...启动.插件装载 import PyPI镜像索引,规范化注册表
 from .常量 import 阶段点,短名前缀
 from .呈现 import 管理错误,元信息,包展示,行展示,注册表展示,重启说明
 from .异常 import 远程应答错误
@@ -570,8 +570,8 @@ class 注册表工具:
 
     @staticmethod
     def 是镜像(选择:注册表选择,已解析:object)->bool:
-        '这份选择是否就是 npmmirror'
-        return 选择.键(已解析)==npmmirror注册表
+        '这份选择是否就是 PyPI 镜像'
+        return 选择.键(已解析)==PyPI镜像索引
 
 
 ################################ 安装状态 ################################

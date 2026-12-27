@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
-from ...依赖.schemastery import 自然数字段,列表字段,字符串字段
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from ..文件引用 import 文件引用服务,文件引用提示
 from ..文件引用 import 光标处活动令牌,格式化文件提及
 from .搜索 import (
@@ -16,16 +16,28 @@ if 仅类型检查:
     from ...内核.作用域 import 作用域载体
 
 __all__=[
-    '包名','配置模式','本地文件引用服务',
+    '包名','本地文件引用配置','本地文件引用服务',
     '默认最大结果数','默认最大条目数','默认排除目录',
     '文件引用提示','光标处活动令牌','格式化文件提及','文件引用本地错误',
 ]
 
-配置模式={
-    'maxResults':自然数字段(最小=1,默认值=默认最大结果数),
-    'maxEntries':自然数字段(最小=1,默认值=默认最大条目数),
-    'excludedDirectories':列表字段(字符串字段(),默认值=list(默认排除目录)),
-}
+
+class 本地文件引用配置(BaseModel):
+    '结果上限、条目上限与排除目录。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    最大结果数:int=Field(默认最大结果数,alias='maxResults',ge=1,description='一次补全最多几条结果')
+    最大条目数:int=Field(默认最大条目数,alias='maxEntries',ge=1,description='索引最多收多少条目')
+    排除目录:tuple[str,...]=Field(默认排除目录,alias='excludedDirectories',description='不索引的目录基名')
+
+    @field_validator('排除目录')
+    @classmethod
+    def 核对排除目录(类,待验:tuple)->tuple:
+        '每一项必须是非空的目录基名'
+        for 目录基名 in 待验:
+            if 目录基名=='' or '/' in 目录基名 or '\\' in 目录基名:
+                raise ValueError('excludedDirectories 的每一项必须是非空的目录基名')
+        return 待验
+
 包名='@deepseek-ai/dsh-file-reference-local'
 
 @数据类(frozen=True)
@@ -34,36 +46,14 @@ class 搜索持有:
     工作目录:str
     搜索:object
 
-@数据类(frozen=True)
-class 本地文件引用配置:
-    '校验后的结果上限、条目上限与排除目录'
-    最大结果数:int
-    最大条目数:int
-    排除目录:tuple
-
-def 校验配置(配置:dict)->本地文件引用配置:
-    '非法配置让插件激活失败。入口收外部配置字典，交回校验后的对象'
-    最大结果=配置['maxResults'] if 'maxResults' in 配置 else 默认最大结果数
-    最大条目=配置['maxEntries'] if 'maxEntries' in 配置 else 默认最大条目数
-    if isinstance(最大结果,bool) or not isinstance(最大结果,int) or 最大结果<=0:
-        raise 文件引用本地错误('file-reference-local：maxResults 必须是正整数')
-    if isinstance(最大条目,bool) or not isinstance(最大条目,int) or 最大条目<=0:
-        raise 文件引用本地错误('file-reference-local：maxEntries 必须是正整数')
-    排除=配置['excludedDirectories'] if 'excludedDirectories' in 配置 else 默认排除目录
-    for 目录基名 in 排除:
-        if 目录基名=='' or '/' in 目录基名 or '\\' in 目录基名:
-            raise 文件引用本地错误('file-reference-local：excludedDirectories 的每一项必须是非空的目录基名')
-    return 本地文件引用配置(最大结果,最大条目,tuple(排除))
 
 class 本地文件引用服务(文件引用服务):
     '按智能体会话 cwd 索引工作区并提供 @ 补全'
 
-    def __init__(自身,上下文:上下文,配置:dict|None=None):
+    def __init__(自身,上下文:上下文,配置:本地文件引用配置):
         '为每个智能体懒建索引，并在工具结果后失效'
         super().__init__(上下文)
-        if 配置 is None:
-            配置={}
-        自身.配置=校验配置(配置)
+        自身.配置=配置
         自身.上下文=上下文
         自身.搜索表={}
         自身.提示纤程={}
@@ -79,11 +69,11 @@ class 本地文件引用服务(文件引用服务):
                 def 生成提示正文()->str:
                     '渲染时再看 read 是否还在'
                     return 文件引用提示 if 作用域.tools.获取('read',智能体) is not None else ''
-                作用域.systemPrompt.段落({
-                    'name':'context:file-reference',
-                    'order':作用域.systemPrompt.获取段落顺序('FILE_REFERENCE'),
-                    'text':生成提示正文,
-                })
+                作用域.systemPrompt.段落(
+                    'context:file-reference',
+                    作用域.systemPrompt.获取段落顺序('FILE_REFERENCE'),
+                    生成提示正文,
+                )
             纤程=智能体.ctx.依赖启动(['systemPrompt','tools'],登记提示段)
             自身.提示纤程[智能体]=纤程
 
@@ -152,5 +142,5 @@ class 本地文件引用服务(文件引用服务):
         return 记录.搜索.列举候选(查询,信号)
 
 本地文件引用服务.依赖=['agents','workingDirectory']
-本地文件引用服务.Config=配置模式
+本地文件引用服务.Config=本地文件引用配置
 default=本地文件引用服务

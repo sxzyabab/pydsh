@@ -142,22 +142,23 @@ class 侧边栏浏览器界面插件:
                 '向导说明'
                 return '浏览网页'
 
-            return 上下文.sidebarRightTabs.登记({
-                'id':浏览器标识,
-                'kind':浏览器种类,
-                'multiple':True,
-                'priority':'builtin',
-                'keepMounted':桌面 is not None,
-                'title':类型名,
-                'guide':[{
-                    'id':'new',
-                    'commandId':'browser.new',
-                    'order':30,
-                    'title':向导名,
-                    'description':向导说明,
-                    'icon':浏览器向导图,
-                }],
-            })
+            return 上下文.sidebarRightTabs.登记(
+                浏览器标识,
+                浏览器种类,
+                类型名,
+                多开=True,
+                保留挂载=桌面 is not None,
+                向导表=(
+                    {
+                        'id':'new',
+                        'commandId':'browser.new',
+                        'order':30,
+                        'title':向导名,
+                        'description':向导说明,
+                        'icon':浏览器向导图,
+                    },
+                ),
+            )
 
         def 装帧(范围:上下文,按会话取页:可调用):
             '按会话持有页表，并把正文登记进右侧签'

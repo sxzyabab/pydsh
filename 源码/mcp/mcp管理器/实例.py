@@ -13,5 +13,5 @@ __all__=['挂载实例']
 def 挂载实例(上下文:上下文,名:str,条目:服务器条目)->object:
     '按条目起一条 mcp 客户端连接，返回 ready 与 dispose'
     配置=转客户端配置(名,条目)
-    策略=解析重连策略(配置['reconnect'] if 'reconnect' in 配置 else None,f'mcp-manager（{名}）：reconnect')
+    策略=解析重连策略(配置.重连.model_dump(by_alias=True),f'mcp-manager（{名}）：reconnect')
     return 启动连接(上下文,配置,策略)

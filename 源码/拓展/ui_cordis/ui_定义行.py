@@ -14,12 +14,12 @@ from ...客户端.ui_基础界面组件 import 文字闪烁所有样式
 
 __all__=['定义行']
 
-读数文={
+读数文=frozendict({
     'idle':'待激活',
     'client-pending':'Client 待激活',
     'running':'运行中',
     'removed':'已移除',
-}
+})
 
 序号=0
 

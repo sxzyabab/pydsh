@@ -39,18 +39,15 @@ class 代码运行失败错误(框架错误):
         自身.name='CodeRunFailedError'
 
 class json模式错误(框架错误):
-    '原始模式落在受强制子集之外时抛出'
+    '工具定义或跨线工具声明的类型不受支持时抛出'
     def __init__(自身,违规列表:list):
-        '用违规列表拼出不支持模式消息；公开属性仅 违规列表'
-        super().__init__('不支持的 JSON 模式：'+'; '.join(违规列表),'UNSUPPORTED_SCHEMA')
+        '用违规列表拼出不支持类型消息；公开属性仅 违规列表'
+        super().__init__('不支持的类型声明：'+'; '.join(违规列表),'UNSUPPORTED_SCHEMA')
         自身.name='JsonSchemaError'
         自身.违规列表=违规列表
 
 class python类型渲染错误(Exception):
     '内核工具类型渲染包的异常基类'
-
-class ts类型渲染错误(Exception):
-    '内核工具 TypeScript 类型渲染包的异常基类'
 
 class 工具参数错误(框架错误):
     '带类型工具上模型生成的非法参数'

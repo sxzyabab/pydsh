@@ -232,8 +232,8 @@ class 目录叠加工具:
         if 模态 is None or 'image' not in 模态:
             if 'imagePixelBudget' not in 层:
                 合并.pop('imagePixelBudget',None)
-            if 'imageMaxBytes' not in 层:
-                合并.pop('imageMaxBytes',None)
+            if 'imageTargetBytes' not in 层:
+                合并.pop('imageTargetBytes',None)
         return 合并
 
     @classmethod

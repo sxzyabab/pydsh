@@ -1,13 +1,14 @@
 '''面向模型的 ask_user_question。问句交给用户提问服务，答案再作为普通工具结果送回'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated,NotRequired,TypedDict
+from dataclasses import dataclass as 数据类
 from json import dumps as 编码
-from ...内核.工具 import 工具定义工具
+from ...内核.工具 import 工具执行,工具参数错误,线上键
+from ...工具.值 import 解析数据类,字段
 from ...模型后端.llm import harness错误
 from ..用户提问 import 用户提问错误,提问参数非法,用户取消提问,委托调用方不可提问,提问请求
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-    from ...内核.工具 import 工具执行
 
 __all__=['工具_询问用户插件']
 
@@ -20,78 +21,71 @@ class 提问工具错误(harness错误):
         自身.name='UserQuestionError'
 
 
-################################ 模型可见契约 ################################
+################################ 模型可见类型 ################################
 
-参数模式={
-    'questions':{
-        'type':'array',
-        'required':True,
-        'description':'继续之前要问用户的问题。',
-        'items':{
-            'type':'object',
-            'additionalProperties':True,
-            'properties':{
-                'id':{'type':'string','required':True,'description':'这个问题的稳定 id；答案里会原样带回。'},
-                'question':{'type':'string','required':True,'description':'要问用户的具体问题。'},
-                'header':{'type':'string','description':'可选的短标题，例如“确认”或“选择模式”。'},
-                'options':{
-                    'type':'array',
-                    'description':'可选的选项，展示给用户。若推荐其中一项，把它放在第一位，并在该标签后附加“（推荐）”。',
-                    'items':{
-                        'type':'object',
-                        'additionalProperties':True,
-                        'properties':{
-                            'label':{'type':'string','required':True,'description':'面向用户的简短选项标签。'},
-                            'description':{'type':'string','description':'用一句话说明取舍或影响。'},
-                        },
-                    },
-                },
-                'multi_select':{'type':'boolean','description':'用户是否可以选择多于一个选项。默认为 false。'},
-            },
-        },
-    },
-}
+@解析数据类(错误=工具参数错误)
+class 提问选项:
+    '一个可选项'
+    标签:str=字段(键名='label')
+    说明:str|None=字段(键名='description',默认值=None)
 
-输出模式={
-    'type':'object',
-    'additionalProperties':False,
-    'properties':{
-        'answers':{
-            'type':'array',
-            'required':True,
-            'items':{
-                'type':'object',
-                'additionalProperties':False,
-                'properties':{
-                    'id':{'type':'string','required':True},
-                    'selected':{'type':'array','required':True,'items':{'type':'string'}},
-                    'custom':{'type':'string'},
-                },
-            },
-        },
-    },
-}
+
+@解析数据类(错误=工具参数错误)
+class 提问题目:
+    '要问用户的一个问题'
+    标识:str=字段(键名='id')
+    问题:str=字段(键名='question')
+    标题:str|None=字段(键名='header',默认值=None)
+    选项:tuple[提问选项,...]=字段(键名='options',默认值=())
+    可多选:bool|None=字段(键名='multi_select',默认值=None)
+
+
+@数据类(frozen=True)
+class 答案项:
+    '一条答复'
+    标识:str
+    选中:tuple
+    自定义:str|None=None
+
+    def 转字典(自身)->dict:
+        '写成线协议值；自定义答复缺席时不写 custom 键'
+        结果={'id':自身.标识,'selected':list(自身.选中)}
+        if 自身.自定义 is not None:
+            结果['custom']=自身.自定义
+        return 结果
+
+
+@数据类(frozen=True)
+class 答复结果:
+    'ask_user_question 的输出'
+    答案列表:tuple
+
+    def 转字典(自身)->dict:
+        '写成线协议值'
+        return {'answers':[项.转字典() for 项 in 自身.答案列表]}
 
 
 ################################ 线协议转换 ################################
 
 class 提问载荷工具:
-    '''模型参数、提问服务请求与工具结果三处的线协议转换。
+    '模型参数、提问服务请求与工具结果三处的线协议转换'
 
-    三处都是线协议形状的 dict，模型侧用蛇形键，提问服务认 header、options 与
-    multiSelect，所以这里只做键名改写，不给同一份数据另立进程内类型。'''
-    可选题字段=(('header','header'),('options','options'),('multi_select','multiSelect'))#模型键到服务键
-
-    @classmethod
-    def 组装请求(类,参数:dict,智能体:object)->dict:
+    @staticmethod
+    def 组装请求(题目列表:list,智能体:object)->dict:
         '把模型参数里的问题改成提问服务的请求体。没给智能体时不写 agent 键'
         问题列表=[]
-        for 题目 in 参数['questions']:
-            问题载荷={'id':题目['id'],'question':题目['question']}
+        for 题目 in 题目列表:
+            问题载荷={'id':题目.标识,'question':题目.问题}
             #可选字段缺席与显式 null 都不写这个键，服务侧按没有处理
-            for 模型键,服务键 in 类.可选题字段:
-                if 模型键 in 题目 and 题目[模型键] is not None:
-                    问题载荷[服务键]=题目[模型键]
+            if 题目.标题 is not None:
+                问题载荷['header']=题目.标题
+            if len(题目.选项)>0:
+                问题载荷['options']=[
+                    {'label':选项.标签} if 选项.说明 is None else {'label':选项.标签,'description':选项.说明}
+                    for 选项 in 题目.选项
+                ]
+            if 题目.可多选 is not None:
+                问题载荷['multiSelect']=题目.可多选
             问题列表.append(问题载荷)
         请求={'questions':问题列表}
         if 智能体 is not None:
@@ -99,20 +93,18 @@ class 提问载荷工具:
         return 请求
 
     @staticmethod
-    def 组装答案(结果:dict)->dict:
-        '把提问服务的答复收成工具结果。自定义答复缺席时不写 custom 键'
+    def 组装答案(结果:dict)->答复结果:
+        '把提问服务的答复收成结果对象'
         答案列表=[]
-        for 答案项 in 结果['answers']:
-            答案载荷={'id':答案项['id'],'selected':list(答案项['selected'])}
-            if 'custom' in 答案项 and 答案项['custom'] is not None:
-                答案载荷['custom']=答案项['custom']
-            答案列表.append(答案载荷)
-        return {'answers':答案列表}
+        for 一条 in 结果['answers']:
+            自定义=一条['custom'] if 'custom' in 一条 and 一条['custom'] is not None else None
+            答案列表.append(答案项(一条['id'],tuple(一条['selected']),自定义))
+        return 答复结果(tuple(答案列表))
 
-    @staticmethod
-    def 渲染答案(_参数:object,结果值:object)->list:
-        '模型看到的是工具结果的 JSON 文本'
-        return [{'type':'text','text':编码(结果值,ensure_ascii=False)}]
+
+def 渲染答案(_题目列表:object,结果值:答复结果)->list:
+    '模型看到的是工具结果的 JSON 文本'
+    return [{'type':'text','text':编码(结果值.转字典(),ensure_ascii=False)}]
 
 
 ################################ 插件 ################################
@@ -127,31 +119,28 @@ class 工具_询问用户插件:
 
     def 初始化(自身):
         '服务启动时登记 ask_user_question'
-        自身.上下文.tools.登记(工具定义工具.定义工具({
-            'name':'ask_user_question',
-            'description':'在继续之前，若需要确认、选择或缺失的信息，向用户提一个简短问题。',
-            'parameters':参数模式,
-            'output':{'schema':输出模式,'render':提问载荷工具.渲染答案},
-            'execute':自身.执行提问,
-        }))
 
-    def 执行提问(自身,参数:dict,执行上下文:工具执行)->dict:
-        '''把问题交给提问服务，再把答复收成工具结果。
+        @自身.上下文.tools.登记(名称='ask_user_question',渲染=渲染答案)
+        def 提问(
+            问题列表:Annotated[list[提问题目],线上键('questions'),'继续之前要问用户的问题。'],
+            *,
+            执行:工具执行,
+        )->答复结果:
+            '在继续之前，若需要确认、选择或缺失的信息，向用户提一个简短问题。'
+            请求=提问请求.从原始(提问载荷工具.组装请求(问题列表,执行.智能体))
+            try:
+                结果=自身.上下文.userQuestions.提问(请求)
+            except 用户取消提问 as 错误:
+                raise 提问工具错误('用户取消了提问','ASK_CANCELLED') from 错误
+            except 委托调用方不可提问 as 错误:
+                raise 提问工具错误(str(错误),'DELEGATED_CALLER') from 错误
+            except 提问参数非法 as 错误:
+                raise 提问工具错误(str(错误),'INVALID_ARGS') from 错误
+            except 用户提问错误 as 错误:
+                raise 提问工具错误(str(错误),'TOOL_CONTEXT_UNAVAILABLE') from 错误
+            return 提问载荷工具.组装答案(结果)
 
-        提问服务的领域失败在这里换成宿主认的错误码：服务进程内不带码，
-        码只出现在这条工具结果边界上。用户取消仍交出取消码，不并进别的种类。'''
-        请求=提问请求.从原始(提问载荷工具.组装请求(参数,执行上下文.智能体))
-        try:
-            结果=自身.上下文.userQuestions.提问(请求)
-        except 用户取消提问 as 错误:
-            raise 提问工具错误('用户取消了提问','ASK_CANCELLED') from 错误
-        except 委托调用方不可提问 as 错误:
-            raise 提问工具错误(str(错误),'DELEGATED_CALLER') from 错误
-        except 提问参数非法 as 错误:
-            raise 提问工具错误(str(错误),'INVALID_ARGS') from 错误
-        except 用户提问错误 as 错误:
-            raise 提问工具错误(str(错误),'TOOL_CONTEXT_UNAVAILABLE') from 错误
-        return 提问载荷工具.组装答案(结果)
+        return 提问
 
 
 default=工具_询问用户插件

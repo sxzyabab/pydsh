@@ -1,7 +1,6 @@
 'JSON 后端的崩溃耐久发布：同目录临时文件 fsync 后改名，POSIX 再同步父目录'
 from __future__ import annotations
 import os,secrets
-from ...基础设施.通用工具 import 建私有目录
 __all__=['原子写','同步目录']
 
 def 同步目录(路径:str):
@@ -17,13 +16,13 @@ def 同步目录(路径:str):
 def 原子写(路径:str,数据:str):
     '用完整新内容替换目标文件。改名成功之后若父目录同步失败，新文件可能已经在盘上'
     父目录=os.path.dirname(路径) or '.'
-    建私有目录(父目录)
+    os.makedirs(父目录,exist_ok=True)
     临时=os.path.join(父目录,'.'+secrets.token_hex(16)+'.tmp')
     标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY
     if os.name=='nt':
         标志|=os.O_BINARY#避免把 JSON 里的换行写成 CRLF
     #先把完整内容写进同目录临时文件并 fsync，中途失败就删掉它
-    描述符=os.open(临时,标志,0o600)
+    描述符=os.open(临时,标志)
     try:
         载荷=数据.encode('utf-8')
         写过字节=0

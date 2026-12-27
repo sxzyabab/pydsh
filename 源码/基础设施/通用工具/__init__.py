@@ -3,7 +3,6 @@ from . import (
     时间工具,
     数值工具,
     文本工具,
-    目录工具,
     系统性能监控,
     运算符重载,
     异常,
@@ -35,11 +34,6 @@ from .时间工具 import (
     毫秒转UTC的ISO文本,
     当前UTC的ISO文本,
     毫秒转UTC的ISO文本带Z,
-)
-from .目录工具 import (
-    私有目录模式,
-    建私有目录,
-    新建私有目录,
 )
 from collections import ChainMap as 链映射
 

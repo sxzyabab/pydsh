@@ -61,13 +61,6 @@ class 激活工具:
         if 输出 is None:
             输出=[]
         停止原因='error' if 激活.失败于 is not None else 生命周期工具.纪元停止原因(事件列表)#失败优先于纪元停止原因
-        结构化=激活.结构化
-        if 结构化 is not None:
-            捕获的值=结构化.读取捕获()
-            if 捕获的值 is not None:
-                return 子智能体结果(tuple(输出),停止原因,捕获的值.内容)
-            if 停止原因=='completed':
-                return 子智能体结果(tuple(输出),'error')
         return 子智能体结果(tuple(输出),停止原因)
 
 class 激活池:

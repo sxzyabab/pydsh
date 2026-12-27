@@ -13,6 +13,7 @@ __all__=[
     '边界字段','正边界字段','检查边界','窗口项字段','检查窗口项','检查窗口数组','窗口结果',
     '应用程序结果','运行应用程序结果','发现应用程序结果','检查状态窗口','状态结果',
     '截图字段','收下截图','原生截图结果','截图结果','能力结果','动作结果','悬停结果','显示结果','授权结果',
+    '动作名结果','动作模式结果',
 ]
 
 边界字段={
@@ -98,9 +99,10 @@ def 运行应用程序结果(输入值:object)->list:
     if not isinstance(输入值,list):
         raise 协议错误('原生结果无效')
     字段表={
-        'pid':字段(进程检查,期望='number'),
+        'pid':字段(进程检查,期望='number',可空=True),
         'name':字段(任意字符串,期望='string'),
-        'bundleId':字段(任意字符串,必填=False,期望='string'),
+        'id':字段(任意字符串,必填=False,期望='string',可空=True),
+        'bundleId':字段(任意字符串,必填=False,期望='string',可空=True),
     }
     结果=[]
     下标=0
@@ -108,7 +110,12 @@ def 运行应用程序结果(输入值:object)->list:
         问题列表,收下=对象结果(应用项,[下标],字段表,False)
         if len(问题列表)>0:
             raise 协议错误(请求问题消息(问题列表) or '原生结果无效')
-        结果.append(收下)
+        结果.append({
+            'id':收下['id'] if 'id' in 收下 else None,
+            'name':收下['name'],
+            'bundleId':收下['bundleId'] if 'bundleId' in 收下 else None,
+            'pid':收下['pid'] if 'pid' in 收下 else None,
+        })
         下标+=1
     return 结果
 
@@ -201,9 +208,21 @@ def 能力结果(输入值:object)->dict:
         if len(问题列表)>0:
             return 问题列表
         return []
+    def 检查键盘作用域(键盘值:object,路径:list)->list:
+        '键盘输入支持的作用域数组'
+        问题列表=检查字符串数组(键盘值,路径)
+        if len(问题列表)>0:
+            return 问题列表
+        for 下标,作用域 in enumerate(键盘值):
+            if 作用域 not in ('app','window'):
+                问题列表.append(问题('invalid_value',路径+[下标],'选项无效：期望 app 或 window'))
+        return 问题列表
     字段表={
         'platform':字段(任意字符串,期望='string'),
         'permissions':字段(检查权限,期望='object'),
+        'appLevelAccessibility':字段(检查布尔,期望='boolean'),
+        'systemInput':字段(检查布尔,必填=False,期望='boolean'),
+        'keyboard':字段(检查键盘作用域,期望='array'),
         'sessionLocked':字段(检查可空布尔,期望='boolean',可空=True),#空表示没核实到控制台会话
         'methods':字段(检查字符串数组,期望='array'),
         'coordinateSpace':字段(检查字面('screenshot-pixels'),期望='string',字面='screenshot-pixels'),
@@ -217,19 +236,36 @@ def 能力结果(输入值:object)->dict:
     return 要求(问题列表,结果)
 
 def 动作结果(输入值:object)->dict:
-    '动作已经送到原生调度，应用程序状态尚未核实'
+    '动作已经送到原生调度。前台变化可缺席，也可显式为 null'
     字段表={
-        'dispatched':字段(检查真,期望='boolean',字面=True),
-        'verified':字段(检查假,期望='boolean',字面=False),
+        'dispatched':字段(检查布尔,期望='boolean'),
+        'foregroundChanged':字段(检查可空布尔,必填=False,期望='boolean',可空=True),
+    }
+    问题列表,结果=对象结果(输入值,[],字段表,False)
+    return 要求(问题列表,结果)
+
+def 动作名结果(输入值:object)->list:
+    '元素公布的动作名数组；可以为空'
+    问题列表=检查字符串数组(输入值,[])
+    return 要求(问题列表,输入值)
+
+def 动作模式结果(输入值:object)->dict:
+    '一个动作的参数模式。原生提供方负责嵌套定义，这里只认外层骨架'
+    if not isinstance(输入值,dict):
+        raise 协议错误('动作模式无效')
+    字段表={
+        'type':字段(检查字面('object'),期望='string',字面='object'),
+        'properties':字段(lambda 值,路径: [] if isinstance(值,dict) else [问题('invalid_type',路径,'输入无效：期望 object，收到 '+收到类型(值))],期望='object'),
+        'required':字段(检查字符串数组,期望='array'),
     }
     问题列表,结果=对象结果(输入值,[],字段表,False)
     return 要求(问题列表,结果)
 
 def 悬停结果(输入值:object)->dict:
-    '悬停是否移动了用户的系统指针'
+    '悬停走了哪条路线，以及是否请求了系统指针移动'
     字段表={
-        'dispatched':字段(检查真,期望='boolean',字面=True),
-        'verified':字段(检查假,期望='boolean',字面=False),
+        'dispatched':字段(检查布尔,期望='boolean'),
+        'foregroundChanged':字段(检查可空布尔,必填=False,期望='boolean',可空=True),
         'hoverRoute':字段(检查枚举(悬停路线表),期望='string'),
         'systemPointerMoved':字段(检查布尔,期望='boolean'),
     }
@@ -239,10 +275,9 @@ def 悬停结果(输入值:object)->dict:
 def 显示结果(输入值:object)->dict:
     '后台恢复调度和采样到的前台变化。空表示当时观察不到'
     字段表={
-        'dispatched':字段(检查真,期望='boolean',字面=True),
-        'verified':字段(检查假,期望='boolean',字面=False),
+        'dispatched':字段(检查布尔,期望='boolean'),
         'windowId':字段(标识检查,期望='number',可空=True),
-        'foregroundChanged':字段(检查可空布尔,期望='boolean',可空=True),
+        'foregroundChanged':字段(检查可空布尔,必填=False,期望='boolean',可空=True),
     }
     问题列表,结果=对象结果(输入值,[],字段表,False)
     return 要求(问题列表,结果)

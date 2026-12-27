@@ -21,7 +21,7 @@ markdown后缀=re.compile(r'\.(?:md|markdown)\Z',re.ASCII|re.IGNORECASE)
 #缺席必须和 JSON null 分开
 未提供=object()
 
-图片类型={
+图片类型=frozendict({
     '.png':'image/png',
     '.jpg':'image/jpeg',
     '.jpeg':'image/jpeg',
@@ -29,7 +29,7 @@ markdown后缀=re.compile(r'\.(?:md|markdown)\Z',re.ASCII|re.IGNORECASE)
     '.webp':'image/webp',
     '.avif':'image/avif',
     '.svg':'image/svg+xml',
-}
+})
 
 def 语言链(语言:str)->list:
     '文档选用的语言：该语言、每个更短的前缀，然后是英文。不是语言 id 时抛出'

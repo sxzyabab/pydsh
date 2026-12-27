@@ -339,11 +339,11 @@ def npmmirror网址(名称:str,版本:str,路径:str)->str:
     'npmmirror 上该文件的网址'
     return 'https://registry.npmmirror.com/'+名称+'/'+版本+'/files/'+编码路径(路径)
 
-npm网址={
+npm网址=frozendict({
     'jsdelivr':jsdelivr网址,
     'unpkg':unpkg网址,
     'npmmirror':npmmirror网址,
-}
+})
 
 def npm文件(名称:str,版本:str,来源表:list,选项:远程文件选项)->详情文件:
     '按给定顺序从公共文件 CDN 读一个已发布版本。404 表示包里没有该文件；网络失败或其他状态再问下一个'

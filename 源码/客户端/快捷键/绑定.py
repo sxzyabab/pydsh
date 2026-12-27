@@ -8,12 +8,12 @@ __all__=[
 ]
 
 #键帽展示名；线协议 code 原样作键
-键名表={
+键名表=frozendict({
     'Slash':'/','Comma':',','Period':'.','Backslash':'\\','Backquote':'`','Minus':'-','Equal':'=',
     'BracketLeft':'[','BracketRight':']','Semicolon':';','Quote':"'",'Enter':'Enter',
     'Escape':'Esc','Space':'Space','Tab':'Tab','Backspace':'Backspace','Delete':'Delete',
     'ArrowUp':'↑','ArrowDown':'↓','ArrowLeft':'←','ArrowRight':'→',
-}
+})
 修饰键序=('control','alt','shift','meta')#规范化修饰键顺序即键帽顺序
 物理码模式=re.compile(r'^(Key[A-Z]|Digit[0-9]|F([1-9]|1[0-9]|2[0-4]))$')#字母数字功能键
 

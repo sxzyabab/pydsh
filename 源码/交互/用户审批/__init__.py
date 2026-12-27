@@ -1,10 +1,10 @@
 '审批插件。先记审计，再按会话策略决定问不问人'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Literal
 from dataclasses import dataclass as 数据类
 import uuid
+from pydantic import BaseModel,ConfigDict,Field
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 枚举字段
 from ...模型后端.llm import 消息工具
 from ...内核.作用域 import 作用域载体
 from . import 异常
@@ -14,7 +14,7 @@ if 仅类型检查:
     from ...内核.会话 import 会话
 
 __all__=[
-    '审批策略','审批结果','永不句','询问句','配置模式',
+    '审批策略','审批结果','永不句','询问句','审批配置',
     '审批日志工具',
     '用户审批错误','审批插件',
 ]
@@ -25,9 +25,12 @@ __all__=[
     '——不要请求沙箱升级（不要设置 `sandbox_permissions`）。')
 询问句=('审批策略：询问。需要审批的操作可以通过已配置的应答方询问；'
     '没有可用应答方时，请求按失败关闭。')
-配置模式={
-    'policy':枚举字段('ask','never',默认值='ask'),
-}
+
+
+class 审批配置(BaseModel):
+    '审批插件的配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    策略:Literal['ask','never']=Field('ask',alias='policy',description='没有会话内覆盖时问不问人')
 
 ################################ 审计对 ################################
 
@@ -99,8 +102,8 @@ class 审批日志工具:
 
 class 审批插件(服务):
     '问人之前先套会话策略，并把提问和裁决配成审计对'
-    Config=配置模式
-    def __init__(自身,ctx:上下文,配置:dict):
+    Config=审批配置
+    def __init__(自身,ctx:上下文,配置:审批配置):
         '以 approval 名安装，系统提示词就绪后再贡献策略句'
         super().__init__(ctx,'approval')
         自身.配置=配置
@@ -114,18 +117,16 @@ class 审批插件(服务):
                 if 自身.生效策略(智能体.session)=='never':
                     return 永不句
                 return 询问句
-            提示上下文.systemPrompt.上下文({
-                'name':'approval:policy',
-                'order':提示上下文.systemPrompt.获取上下文顺序('APPROVAL_POLICY'),
-                'text':文本,
-            })
+            提示上下文.systemPrompt.上下文(
+                'approval:policy',
+                提示上下文.systemPrompt.获取上下文顺序('APPROVAL_POLICY'),
+                文本,
+            )
         自身.ctx.依赖启动(['systemPrompt'],挂提示)
 
     def 读取配置审批(自身)->str:
-        '配置里的策略，没有则是 ask'
-        if 'policy' in 自身.配置 and 自身.配置['policy'] is not None:
-            return 自身.配置['policy']
-        return 'ask'
+        '配置里的策略'
+        return 自身.配置.策略
 
     def 设策略(自身,智能体:object,策略:str):
         '切换存活智能体的策略，并把变化写进下一步模型输入。没变则什么都不写'

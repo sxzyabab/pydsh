@@ -22,33 +22,29 @@ from .监视 import 技能根监视,解析监视配置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..技能 import 技能,查找选项,提供方控制
+    from . import 技能文件系统配置
 
 __all__=['文件系统技能提供方']
 
 class 文件系统技能提供方(技能提供方):
     '把本地项目/用户技能根映射进 ctx.skills 的提供方'
-    def __init__(自身,上下文:上下文,控制:提供方控制,配置:dict|None=None):
-        '解析配置。配置是插件配置，控制是这次注册'
-        if 配置 is None:
-            配置={}
-        提供方名=配置['providerName'] if 'providerName' in 配置 else 'filesystem'
-        super().__init__(提供方名)
-        包含默认根=配置['includeDefaultRoots'] if 'includeDefaultRoots' in 配置 else True
-        自身.包含默认根=包含默认根
-        自身.dsh家=解析dsh家目录(配置['dshHome'] if 'dshHome' in 配置 else None)
-        if 'agentsHome' in 配置:#显式配置优先于环境变量
-            自身.agents家=os.path.abspath(配置['agentsHome'])
+    def __init__(自身,上下文:上下文,控制:提供方控制,配置:技能文件系统配置):
+        '用已校验配置构造。控制是这次注册'
+        super().__init__(配置.提供方名)
+        自身.包含默认根=配置.包含默认根
+        自身.dsh家=解析dsh家目录(配置.家目录)
+        if 配置.智能体家目录 is not None:#显式配置优先于环境变量
+            自身.agents家=os.path.abspath(配置.智能体家目录)
         elif 'DSH_AGENTS_HOME' in os.environ:#键在就算，空串也走绝对化
             自身.agents家=os.path.abspath(os.environ['DSH_AGENTS_HOME'])
         else:
             自身.agents家=os.path.abspath(os.path.join(os.path.expanduser('~'),'.agents'))
-        自定义=配置['customSkillDirs'] if 'customSkillDirs' in 配置 else []
-        自身.自定义技能目录=[os.path.abspath(自定义根) for 自定义根 in 自定义]
+        自身.自定义技能目录=[os.path.abspath(自定义根) for 自定义根 in 配置.自定义技能目录]
         自身.ctx=上下文
         自身.监视=技能根监视(上下文,控制.使失效,解析监视配置(配置))
-        if 'bundledSkillDir' in 配置:
-            捆绑=配置['bundledSkillDir']
-        elif 包含默认根 is True and 'DSH_BUNDLED_SKILL_DIR' in os.environ:#关掉默认根时不读环境，避免隔离提供方看见别人的根
+        if 配置.捆绑技能目录 is not None:
+            捆绑=配置.捆绑技能目录
+        elif 配置.包含默认根 is True and 'DSH_BUNDLED_SKILL_DIR' in os.environ:#关掉默认根时不读环境，避免隔离提供方看见别人的根
             捆绑=os.environ['DSH_BUNDLED_SKILL_DIR']
         else:
             捆绑=None

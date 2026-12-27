@@ -8,7 +8,7 @@ from ...代码托管 import 托管失败,托管已变,托管不可用
 from ..支撑.并发池 import 并发执行
 from ..支撑.网址 import 头像网址,核对项目,合并请求路径
 if 仅类型检查:
-    from .. import gitlab限额
+    from ..配置 import gitlab限额
     from ..提供方与接口.接口 import gitlab接口
 
 __all__=['草稿评审标识','草稿评论标识','笔记标识','讨论标识','读取评审线程']

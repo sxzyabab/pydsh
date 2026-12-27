@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from ...依赖.cordis import 服务
 from ...身份.匿名用户id import 获取或创建匿名用户id
-from ...交互.命令 import 命令定义标识,命令成功结果,命令失败结果
+from ...交互.命令 import 命令定义标识,命令成功结果,命令失败结果,命令输入
 from .类型 import 反馈记录,反馈类别表
 if 仅类型检查:
     from ...依赖.cordis import 上下文
@@ -79,13 +79,13 @@ class 反馈命令插件:
     def 初始化(自身):
         上下文=自身.上下文
         上下文.启动插件(会话反馈服务)
-        上下文.commands.登记({
-            'definitionId':命令定义标识('@deepseek-ai/dsh-command-feedback'),
-            'name':'feedback',
-            'description':'记录关于此会话的反馈',
-            'input':{'hint':'<text>'},
-            'recordInput':False,
-            'handler':执行反馈命令,
-        })
+        上下文.commands.登记(
+            名称='feedback',
+            说明='记录关于此会话的反馈',
+            处理=执行反馈命令,
+            定义标识=命令定义标识('@deepseek-ai/dsh-command-feedback'),
+            输入=命令输入('<text>'),
+            记录输入=False,
+        )
 
 default=反馈命令插件

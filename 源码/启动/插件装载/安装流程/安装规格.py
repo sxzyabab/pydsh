@@ -1,4 +1,4 @@
-'安装规格在交给包管理器之前的形态。规格是一条包地址：注册表包名、绝对路径、仓库地址或压缩包'
+'安装规格在交给包管理器之前的形态。规格是一条包地址：PyPI 发行名、绝对路径、仓库地址或压缩包'
 from __future__ import annotations
 import os,re
 from dataclasses import dataclass as 数据类
@@ -33,11 +33,10 @@ __all__=['非法安装规格错误','解析安装规格','解析仓库主机','�
 仓库简写主机={'github':'github.com','gitlab':'gitlab.com','bitbucket':'bitbucket.org','gist':'gist.github.com'}
 仓库简写捕获=re.compile(r'^([a-z]+):',re.IGNORECASE|re.ASCII)
 仓库用户主机模式=re.compile(r'^git@([^:]+):',re.IGNORECASE|re.ASCII)
-压缩包规格=re.compile(r'\.(?:tgz|tar\.gz)(?:#.*)?$',re.IGNORECASE|re.ASCII)
-包名模式=re.compile(r'^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$',re.ASCII)
-包名最大长度=214
-非注册表值=re.compile(r'^(?!(?:npm|jsr|workspace|catalog):)[a-z][a-z0-9+.-]*:|^[^@/:\s]+@[^:/\s]+:',re.IGNORECASE|re.ASCII)
-HTTP用户信息=re.compile(r'^((?:git\+)?https?://)[^/]*@',re.IGNORECASE|re.ASCII)
+压缩包规格=re.compile(r'\.(?:whl|zip|tar\.gz|tgz)(?:#.*)?$',re.IGNORECASE|re.ASCII)
+包名模式=re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$',re.ASCII)
+包名最大长度=200
+要求模式=re.compile(r'^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(\[[^\]]*\])?\s*(.*)$',re.ASCII)
 
 def 构造非法规格(规格:str,理由:str)->非法安装规格错误:
     '构造拒绝'
@@ -79,16 +78,16 @@ def 解析安装规格(原始:str)->安装规格:
         if 压缩包规格.search(规格) is not None:
             from urllib.parse import urlparse
             return 安装规格('tarball',规格,主机=urlparse(规格).netloc,带主机=True)
-        raise 构造非法规格(规格,'URL 必须指向 git 仓库或 tarball')
-    #剩下的是注册表包名，@ 后的版本范围不能是空串
-    艾特=规格.find('@',1)
-    名称=规格 if 艾特==-1 else 规格[:艾特]
-    范围=None if 艾特==-1 else 规格[艾特+1:]
+        raise 构造非法规格(规格,'URL 必须指向 git 仓库或压缩包')
+    #剩下的是 PyPI 发行名，可带 PEP 508 版本说明与 extras
+    匹配=要求模式.match(规格)
+    if 匹配 is None:
+        raise 构造非法规格(规格,'不是注册表接受的包名')
+    名称=匹配.group(1)
+    范围=(匹配.group(3) or '').strip()
     if len(名称)>包名最大长度 or 包名模式.search(名称) is None:
         raise 构造非法规格(规格,'不是注册表接受的包名')
-    if 范围=='':
-        raise 构造非法规格(规格,'@ 后面的版本不能为空')
-    if 范围 is None:
+    if 范围 is None or 范围=='':
         return 安装规格('registry',规格,名称=名称,带名称=True)
     return 安装规格('registry',规格,名称=名称,带名称=True,范围=范围,带范围=True)
 
@@ -101,11 +100,9 @@ def 依赖规格(名称:str,记下的规格:str,配置目录:str,包名:str|None
         路径=本地.group(2)
         if 路径=='~' or 路径.startswith('~/') or 路径.startswith('~\\'):
             路径=os.path.expanduser('~')+路径[1:]
-        规格=本地.group(1)+':'+os.path.abspath(os.path.join(配置目录,路径))
-    elif 非注册表值.search(记下的规格) is not None:
-        规格=HTTP用户信息.sub(r'\1',记下的规格,count=1)
-    else:
-        return 名称+'@'+记下的规格
-    if 包名==名称:
-        return 规格
-    return 名称+'@'+规格
+        return os.path.abspath(os.path.join(配置目录,路径))
+    if re.search(r'^[a-z][a-z0-9+.-]*://',记下的规格,re.IGNORECASE|re.ASCII) is not None:
+        return 记下的规格
+    if 记下的规格.strip()=='' or 记下的规格.strip()=='*':
+        return 包名
+    return 包名+记下的规格

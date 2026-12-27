@@ -134,7 +134,7 @@ class 文件产出界面插件:
 
         def 登记审阅种()->object:
             '登记 changes-review 标签种'
-            return 上下文.sidebarRightTabs.登记(审阅定义.改动审阅定义())
+            return 审阅定义.登记改动审阅页签(上下文.sidebarRightTabs)
 
         上下文.副作用(登记审阅种,'ui-deliverables: changes-review type')
 

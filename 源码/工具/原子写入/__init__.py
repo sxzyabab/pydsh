@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Callable as 可调用
 import os,errno,time,secrets
 from ...工具.值 import 解析数据类,字段
-from ...基础设施.通用工具 import 私有目录模式
 from . import 异常
 from .异常 import 原子写入错误#原子写入或写锁失败
 __all__=[
@@ -18,22 +17,6 @@ __all__=[
 视窗改名重试初始毫秒=20
 视窗改名重试上限毫秒=200
 视窗改名重试次数=8
-
-@解析数据类(错误=ValueError)
-class 写入选项:
-    '''一次原子替换的权限位。
-    `权限模式` 打在新临时 inode 上并随改名带走，受进程 umask 约束；
-    `目录模式` 只作用于本调用创建的父目录，已有目录保留自己的 mode，为空时用 mkdir 默认值'''
-    权限模式:int=字段(键名='mode')
-    目录模式:int|None=字段(键名='dirMode',默认值=None)
-
-    @classmethod
-    def 从原始(类,选项:dict)->写入选项:
-        '从调用方交来的字典收成选项。`mode` 必填，缺了抛 KeyError；没有 `dirMode` 键表示用 mkdir 默认值，多余键不读'
-        return 类.解析({
-            'mode':选项['mode'],
-            'dirMode':选项['dirMode'] if 'dirMode' in 选项 else None,
-        })
 
 @解析数据类(错误=ValueError)
 class 锁选项:
@@ -80,31 +63,22 @@ class 原子替换工具:
             重试+=1
 
     @staticmethod
-    def 原子写文件(文件名:str,内容:str,选项:dict):
+    def 原子写文件(文件名:str,内容:str):
         """一步原子替换 `文件名` 为 `内容`，并创建父目录。
 
-        选项是包外交来的字典，入口按 `写入选项` 收一次：
-        - `mode`：打在新临时 inode 上并随改名带走的权限位（受进程 umask 约束）；必填。
-        - `dirMode`：本调用所创建父目录的权限位（受 umask 约束；已有目录保留其 mode）。省略则用 mkdir 默认值——树里存放用户私有数据时传 `0o700`。Windows 上不把 mode 交给 mkdir（受保护的 0o700 DACL 会锁死提权进程创建目录的交互用户），改走继承的 ACL。
+        内容先写入以独占创建（`wx`）打开的随机后缀兄弟：打开拒绝跟随种在临时路径上的符号链接。改名也会替换作为符号链接的目标本身，而不是写穿到其指向对象；同目录兄弟使改名留在同一文件系统。Windows 替换对瞬时 `EACCES`、`EBUSY` 和 `EPERM` 在有界间隔内重试。
 
-        内容先写入以独占创建（`wx`）打开的随机后缀兄弟：打开拒绝跟随种在临时路径上的符号链接，新 inode 带着 `mode` 穿过改名，因此替换权限更宽的文件时无需 chmod 竞态即可收窄。改名也会替换作为符号链接的目标本身，而不是写穿到其指向对象；同目录兄弟使改名留在同一文件系统。Windows 替换对瞬时 `EACCES`、`EBUSY` 和 `EPERM` 在有界间隔内重试。
-
-        成功返回 None。失败一律抛出，不返回失败值：选项缺 `mode` 在动文件系统之前抛 KeyError；写盘或改名失败先删掉临时文件再抛出原错误，删临时文件本身的失败被吞掉（临时可能未建成或已被改名搬走），不掩盖原错误
+        成功返回 None。失败一律抛出，不返回失败值：写盘或改名失败先删掉临时文件再抛出原错误，删临时文件本身的失败被吞掉（临时可能未建成或已被改名搬走），不掩盖原错误
         """
-        写入=写入选项.从原始(选项)
         父目录=os.path.dirname(文件名) or '.'#无目录分量时与 Node path.dirname 一样落到 '.'
-        目录模式=写入.目录模式
-        if 目录模式 is None or 私有目录模式() is None:#Windows 上不传 mode：0o700 会落成锁死用户的受保护 DACL
-            os.makedirs(父目录,exist_ok=True)
-        else:
-            os.makedirs(父目录,mode=目录模式,exist_ok=True)
+        os.makedirs(父目录,exist_ok=True)
         临时=文件名+'.'+secrets.token_hex(6)+'.tmp'
         临时已建=False
         try:
             标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY
             if os.name=='nt':
                 标志|=os.O_BINARY
-            描述符=os.open(临时,标志,写入.权限模式)
+            描述符=os.open(临时,标志)
             临时已建=True
             try:
                 os.write(描述符,内容.encode('utf-8'))
@@ -163,7 +137,7 @@ class 写锁工具:
                 标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY
                 if os.name=='nt':
                     标志|=os.O_BINARY
-                描述符=os.open(锁路径,标志,0o600)
+                描述符=os.open(锁路径,标志)
                 try:
                     os.write(描述符,(str(os.getpid())+'\n').encode('utf-8'))
                 finally:

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING as 仅类型检查
 import subprocess,threading,time
 from ...子进程.子进程 import 擦洗父环境
 if 仅类型检查:
-    from . import github配置
+    from .配置 import github配置
 
 __all__=['命令不可用错误','命令超时错误','命令输出超限错误','建立运行器']
 

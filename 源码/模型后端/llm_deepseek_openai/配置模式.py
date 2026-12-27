@@ -1,25 +1,18 @@
 'DeepSeek OpenAI 兼容线路的连接事实与显式解析。接口形态取自官方文档：base_url 为 https://api.deepseek.com，对话走 /chat/completions'
 from __future__ import annotations
 from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Literal
 from urllib.parse import urlparse as 解析网址
-from ...依赖.schemastery import (
-    字符串字段,
-    整数字段,
-    数字字段,
-    列表字段,
-    枚举字段,
-    常量字段,
-)
+from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
 from ...凭据.凭据 import 凭证引用
 from ...工具.超时 import 定时器延迟上限毫秒
-from ..llm import 重试政策工具
+from ..llm import 重试政策工具,重试政策配置
 from .异常 import 深求开放线路错误
 if 仅类型检查:
     from ...工具.启动环境 import 启动环境快照
 
 __all__=(
-    '配置','默认基址','默认接口密钥环境','基址环境','默认模型列表','连接事实解析器',
+    '默认基址','默认接口密钥环境','基址环境','默认模型列表','连接事实解析器','目录模型配置',
 )
 
 默认基址='https://api.deepseek.com'
@@ -46,26 +39,53 @@ __all__=(
     },
 ]
 
-目录模型={
-    'id':字符串字段(可空=False),
-    'name':字符串字段(),
-    'description':字符串字段(),
-    'contextWindow':整数字段(最小=1),
-    'maxTokens':整数字段(最小=1),
-    'inputModalities':列表字段(枚举字段(常量字段('text')),默认值=['text']),
-}
 
-配置={
-    'apiKeyEnv':字符串字段(),
-    'baseURL':字符串字段(),
-    'thinking':枚举字段(常量字段('enabled'),常量字段('disabled')),
-    'reasoningEffort':枚举字段(常量字段('off'),常量字段('low'),常量字段('high'),常量字段('max')),
-    'maxTokens':整数字段(最小=1),
-    'defaultContextWindow':整数字段(最小=1),
-    'models':列表字段(目录模型),
-    'streamIdleTimeoutMs':数字字段(最小=1,最大=定时器延迟上限毫秒),
-    'retryPolicy':'重试政策模式',
-}
+class 目录模型配置(BaseModel):
+    '一条建议模型目录条目。省略的字段在解析时按默认补齐'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    标识:str=Field(alias='id',min_length=1,description='模型标识')
+    名称:str|None=Field(None,alias='name',description='展示名')
+    描述:str|None=Field(None,alias='description',description='模型说明')
+    上下文窗口:int|None=Field(None,alias='contextWindow',ge=1,description='上下文窗口的 token 数')
+    最大令牌:int|None=Field(None,alias='maxTokens',ge=1,description='生成上限的 token 数')
+    输入模态:tuple[Literal['text'],...]=Field(
+        ('text',),alias='inputModalities',min_length=1,description='支持的输入模态')
+
+
+class 开放线路配置(BaseModel):
+    'OpenAI 兼容线路的部署配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    密钥环境:str|None=Field(None,alias='apiKeyEnv',description='保存密钥的环境变量或凭据名')
+    基址:str|None=Field(None,alias='baseURL',description='接口根地址，省略读 DEEPSEEK_BASE_URL')
+    思考:Literal['enabled','disabled']|None=Field(None,alias='thinking',description='是否开启思考')
+    推理力度:Literal['off','low','high','max']|None=Field(
+        None,alias='reasoningEffort',description='推理力度，思考关闭时只能是 off')
+    最大令牌:int=Field(默认最大令牌,alias='maxTokens',ge=1,description='生成上限')
+    上下文窗口:int=Field(默认上下文窗口,alias='defaultContextWindow',ge=1,description='默认上下文窗口')
+    模型目录:tuple[目录模型配置,...]=Field((),alias='models',description='建议模型目录，省略用内置列表')
+    流空闲超时毫秒:float=Field(
+        默认流空闲超时毫秒,alias='streamIdleTimeoutMs',gt=0,le=定时器延迟上限毫秒,
+        description='流空闲多久算断')
+    重试政策:object=Field(None,alias='retryPolicy',description='提供方拥有的请求重试政策')
+
+    @model_validator(mode='after')
+    def 核对思考(自身)->开放线路配置:
+        '关闭思考时，推理力度只能是 off'
+        if 自身.思考=='disabled' and 自身.推理力度 not in (None,'off'):
+            raise ValueError('thinking 关闭时 reasoningEffort 只能是 off')
+        return 自身
+
+    @field_validator('模型目录')
+    @classmethod
+    def 核对目录(类,待验:tuple)->tuple:
+        '同一份目录里标识不能重复'
+        见过=set()
+        for 条目 in 待验:
+            if 条目.标识 in 见过:
+                raise ValueError(f'重复的目录模型 "{条目.标识}"')
+            见过.add(条目.标识)
+        return 待验
+
 
 @数据类(frozen=True)
 class 目录模型条目:
@@ -77,11 +97,13 @@ class 目录模型条目:
     最大令牌:int|None
     输入模态:tuple
 
+
 @数据类(frozen=True)
 class 思考设置:
     '连接上的思考开关与默认推理力度。两个字段都会写下，值可以是 None'
     思考:str|None
     推理力度:str|None
+
 
 @数据类(frozen=True)
 class 开放连接:
@@ -94,52 +116,27 @@ class 开放连接:
     流空闲超时毫秒:int|float
     重试政策:object
 
+
 class 连接事实解析器:
-    '原始配置到已校验连接事实的逐项校验与补全'
+    '已校验配置到连接事实的那一步。字段约束全在 开放线路配置 上，这里只管基址与出口形态'
+
     @staticmethod
-    def 解析模型目录(模型列表:list|None,默认上下文窗口值:int)->tuple:
-        '校验并补全模型目录；id 必须唯一且非空'
-        if 模型列表 is None or len(模型列表)==0:
-            模型列表=默认模型列表
-        见过的标识=set()
+    def 解析模型目录(配置值:开放线路配置)->tuple:
+        '把目录补全成条目；省略的目录用内置列表'
+        模型列表=配置值.模型目录 if len(配置值.模型目录)>0 else tuple(
+            目录模型配置.model_validate(条目) for 条目 in 默认模型列表)
         条目列表=[]
         for 模型 in 模型列表:
-            标识=模型['id']
-            if not isinstance(标识,str) or len(标识)==0:
-                raise 深求开放线路错误('llm-deepseek-openai: 目录模型的 id 必须是非空字符串')
-            if 标识 in 见过的标识:
-                raise 深求开放线路错误('llm-deepseek-openai: 重复的目录模型 "'+标识+'"')
-            见过的标识.add(标识)
-            名称=模型['name'] if 'name' in 模型 and 模型['name'] is not None else 标识
-            描述=模型['description'] if 'description' in 模型 and 模型['description'] is not None else None
-            窗口=模型['contextWindow'] if 'contextWindow' in 模型 and 模型['contextWindow'] is not None else 默认上下文窗口值
-            上限=模型['maxTokens'] if 'maxTokens' in 模型 and 模型['maxTokens'] is not None else None
-            模态=tuple(模型['inputModalities']) if 'inputModalities' in 模型 and 模型['inputModalities'] is not None else ('text',)
-            条目列表.append(目录模型条目(标识,名称,描述,窗口,上限,模态))
+            名称=模型.名称 if 模型.名称 is not None else 模型.标识
+            窗口=模型.上下文窗口 if 模型.上下文窗口 is not None else 配置值.上下文窗口
+            条目列表.append(目录模型条目(模型.标识,名称,模型.描述,窗口,模型.最大令牌,模型.输入模态))
         return tuple(条目列表)
 
     @staticmethod
-    def 正整数(原始配置:dict,键:str,默认值:int)->int:
-        '取正整数配置项'
-        配置值=原始配置[键] if 键 in 原始配置 else 默认值
-        if isinstance(配置值,bool) or not isinstance(配置值,int) or 配置值<=0:
-            raise 深求开放线路错误('llm-deepseek-openai: '+键+' 必须是正整数')
-        return 配置值
-
-    @staticmethod
-    def 正数(原始配置:dict,键:str,默认值:int|float)->int|float:
-        '取不超过定时器上限的正数配置项'
-        配置值=原始配置[键] if 键 in 原始配置 else 默认值
-        if (not isinstance(配置值,(int,float))) or isinstance(配置值,bool) or 配置值<=0 or 配置值>定时器延迟上限毫秒:
-            raise 深求开放线路错误('llm-deepseek-openai: '+键+' 必须是不超过 '+str(定时器延迟上限毫秒)+' 的正数')
-        return 配置值
-
-    @staticmethod
-    def 基址(原始配置:dict,环境:启动环境快照|None)->str:
+    def 基址(配置值:开放线路配置,环境:启动环境快照|None)->str:
         '基址优先取配置，否则读 DEEPSEEK_BASE_URL，且不能带凭证、查询或片段'
-        if 'baseURL' in 原始配置 and 原始配置['baseURL'] is not None and 原始配置['baseURL']!='':
-            基址=原始配置['baseURL']
-        else:
+        基址=配置值.基址
+        if 基址 is None or 基址=='':
             环境项=环境[基址环境] if 环境 is not None else None
             基址=环境项['value'] if 环境项 is not None and 环境项['value'] else 默认基址
         解析=解析网址(基址)
@@ -148,37 +145,25 @@ class 连接事实解析器:
         return 基址
 
     @classmethod
-    def 解析(类,原始配置:dict,环境:启动环境快照|None=None)->开放连接:
-        '从原始配置到已校验连接事实的那一次显式解析步骤'
-        #关闭思考时，推理力度只能是 off
-        思考=原始配置['thinking'] if 'thinking' in 原始配置 else None
-        力度=原始配置['reasoningEffort'] if 'reasoningEffort' in 原始配置 else None
-        if 思考=='disabled' and 力度 is not None and 力度!='off':
-            raise 深求开放线路错误('llm-deepseek-openai: thinking 关闭时 reasoningEffort 只能是 off')
-        #窗口、输出上限与流空闲超时都必须落在允许范围内
-        上下文窗口=类.正整数(原始配置,'defaultContextWindow',默认上下文窗口)
-        上限=类.正整数(原始配置,'maxTokens',默认最大令牌)
-        空闲超时=类.正数(原始配置,'streamIdleTimeoutMs',默认流空闲超时毫秒)
-        密钥环境=原始配置['apiKeyEnv'] if 'apiKeyEnv' in 原始配置 and 原始配置['apiKeyEnv'] is not None else 默认接口密钥环境
-        模型目录=类.解析模型目录(原始配置['models'] if 'models' in 原始配置 else None,上下文窗口)
-        政策=重试政策工具.解析重试政策(原始配置['retryPolicy'] if 'retryPolicy' in 原始配置 else None,'llm-deepseek-openai: retryPolicy')
+    def 解析(类,配置值:开放线路配置,环境:启动环境快照|None=None)->开放连接:
+        '把已校验配置收成连接事实'
+        密钥环境=配置值.密钥环境 if 配置值.密钥环境 is not None else 默认接口密钥环境
         return 开放连接(
             凭证引用(密钥环境),
-            类.基址(原始配置,环境),
-            思考设置(思考,力度),
-            上限,
-            模型目录,
-            空闲超时,
-            政策,
+            类.基址(配置值,环境),
+            思考设置(配置值.思考,配置值.推理力度),
+            配置值.最大令牌,
+            类.解析模型目录(配置值),
+            配置值.流空闲超时毫秒,
+            重试政策工具.解析重试政策(配置值.重试政策,'llm-deepseek-openai: retryPolicy'),
         )
 
-    @staticmethod
-    def 朴素选项(配置值:dict)->dict:
-        '读出已校验配置后面的当前值'
-        结果={}
-        for 字段名,字段值 in 配置值.items():
-            if hasattr(字段值,'get') and callable(字段值.get):
-                结果[字段名]=字段值.get()
-            else:
-                结果[字段名]=字段值
-        return 结果
+
+def 朴素选项(配置值:开放线路配置)->dict:
+    '读出已校验配置后面的当前值，交出可再校验的字典'
+    return 配置值.model_dump(by_alias=True,exclude_none=True)
+
+
+def 解析适配器选项(原始配置:object,环境:启动环境快照|None=None)->开放连接:
+    '从原始配置到已校验连接事实的那一次显式解析步骤'
+    return 连接事实解析器.解析(开放线路配置.model_validate(原始配置),环境)

@@ -7,22 +7,21 @@ name="pydsh"
 version="0.1.0.dev2"
 description="Deepseek Harness 中文学习版（非官方包）"
 readme="README.md"
-requires-python=">=3.14"
+requires-python=">=3.15"
 license="LicenseRef-MITNC-1.0"
 license-files=["LICENSE","LICENSE-UPSTREAM"]
 dependencies=[
     "pywebbridge>=0.1.1",
 
     "pyyaml>=6",
-    "Pillow",
-    "psutil",
-    "watchfiles",
-    "zstandard",
-    "requests",
-    "domonic",
+    "Pillow>=13",
+    "psutil>=7",
+    "watchfiles>=1",
+    "requests>=2.32",
     "pydantic>=2",
-    "pyOpenSSL",
+    "pyOpenSSL>=26",
     "rich>=13",
+    'pywinpty>=3;sys_platform == "win32"',
 ]
 
 [project.scripts]

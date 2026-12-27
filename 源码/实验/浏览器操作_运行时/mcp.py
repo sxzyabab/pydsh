@@ -1,10 +1,10 @@
 from __future__ import annotations
 from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
 from functools import partial as 偏函数
 from urllib.parse import urlparse
 import re,threading
-from ...依赖.schemastery import 复合类型字段,常量字段,布尔字段,字符串字段,数字字段
+from pydantic import BaseModel,ConfigDict,Field,TypeAdapter,ValidationError,field_validator
 from ...mcp import mcp客户端
 from ...内核.作用域 import 作用域
 from .异常 import 浏览器操作运行时错误
@@ -14,31 +14,44 @@ if 仅类型检查:
 
 __all__=['浏览器mcp配置','校验浏览器mcp配置','挂会话mcp']
 
-浏览器mcp配置=复合类型字段(
-    {
-        'mode':常量字段('launch'),
-        'headless':布尔字段(默认值=True),
-        'executablePath':字符串字段(),
-        'toolCallTimeoutMs':数字字段(最小=1),
-    },
-    {
-        'mode':常量字段('attach'),
-        'endpoint':字符串字段(可空=False,格式=r'^(?:https?://[^\s/]+|wss?://[^\s/]+)'),
-        'toolCallTimeoutMs':数字字段(最小=1),
-    },
-)
+class 启动模式配置(BaseModel):
+    '拉起一个浏览器并连上去'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    模式:Literal['launch']=Field('launch',alias='mode',description='连接方式')
+    无头:bool=Field(True,alias='headless',description='是否无头运行')
+    可执行路径:str|None=Field(None,alias='executablePath',description='浏览器可执行文件')
+    工具调用超时毫秒:float=Field(60000,alias='toolCallTimeoutMs',gt=0,description='一次工具调用的时限')
 
-def 校验浏览器mcp配置(配置:dict):
-    '附着模式须为合法 HTTP(S)/WS(S) URL。配置是 dict'
-    if 配置['mode']!='attach':
-        return
-    端点=配置['endpoint']
+
+class 附着模式配置(BaseModel):
+    '连到一个已经在跑的浏览器'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    模式:Literal['attach']=Field('attach',alias='mode',description='连接方式')
+    端点:str=Field(alias='endpoint',min_length=1,description='调试端点地址')
+    工具调用超时毫秒:float=Field(60000,alias='toolCallTimeoutMs',gt=0,description='一次工具调用的时限')
+
+    @field_validator('端点')
+    @classmethod
+    def 核对端点(类,待验:str)->str:
+        '必须是合法的 HTTP(S) 或 WS(S) 网址，且不含空白'
+        try:
+            解析=urlparse(待验)
+        except ValueError as 错误:
+            raise ValueError('浏览器端点必须是合法的 HTTP(S) 或 WS(S) 网址') from 错误
+        if 解析.scheme not in ('http','https','ws','wss') or re.search(r'\s',待验) is not None or 解析.netloc=='':
+            raise ValueError('浏览器端点必须是不含空白的合法 HTTP(S) 或 WS(S) 网址')
+        return 待验
+
+
+浏览器mcp配置=Annotated[启动模式配置|附着模式配置,Field(discriminator='模式')]
+
+
+def 校验浏览器mcp配置(配置:object)->启动模式配置|附着模式配置:
+    '收成已校验的配置。端点约束在 附着模式配置 上'
     try:
-        解析=urlparse(端点)
-    except ValueError as 错误:
-        raise 浏览器操作运行时错误('浏览器端点必须是合法的 HTTP(S) 或 WS(S) 网址') from 错误
-    if 解析.scheme not in ('http','https','ws','wss') or re.search(r'\s',端点) is not None or 解析.netloc=='':
-        raise 浏览器操作运行时错误('浏览器端点必须是不含空白的合法 HTTP(S) 或 WS(S) 网址')
+        return TypeAdapter(浏览器mcp配置).validate_python(配置)
+    except ValidationError as 错误:
+        raise 浏览器操作运行时错误(f'浏览器 MCP 配置不合法：{错误}') from None
 
 def 挂会话mcp(上下文:上下文,选项:dict):
     '等未来智能体创建时接入一台 MCP 客户端。选项是 dict'

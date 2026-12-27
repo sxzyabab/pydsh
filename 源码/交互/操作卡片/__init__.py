@@ -1,16 +1,17 @@
 '''回答下方的可选操作卡片：propose_action、卡片状态、用户操作和状态通知'''
 from __future__ import annotations
 from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated
 from dataclasses import dataclass as 数据类
 from ...依赖.工具 import 设置内部数据
 from ...依赖.cordis import 服务
 from ...依赖.cordis import 纤程状态
 from ...模型后端.llm import harness错误,消息工具
-from ...内核.工具 import 工具定义工具
+from ...内核.工具 import 工具参数错误,线上键
 from ...内核.会话 import 插件记录工具
 from ...基础设施.通用工具 import 紧凑json编码
 from ...沙盒.沙盒策略 import 政策解析请求
+from pydantic import BaseModel,ConfigDict,Field
 from . import (
     投影,
     类型,
@@ -26,8 +27,10 @@ if 仅类型检查:
 __all__=[
     '操作卡片',
     '操作卡片错误',
+    '操作卡片配置',
     '插件正在停止',
     '正文变了',
+    '卡片种类',
     '操作卡片视图',
     '操作卡片提案',
     '操作卡片决定',
@@ -76,24 +79,24 @@ class 用户操作回执工具:
 
 
 class 卡片种类:
-    '''登记进表的一种操作。构造参数是调用方交来的 dict，细节模式与三个回调原样收下。
+    '''登记进表的一种操作。构造参数是调用方给的关键字参数，细节模式与三个回调原样收下。
 
     卡片细节、忽略数据与执行结果都是线协议形状的 dict，校验与转发都在这里做。'''
-    def __init__(自身,描述:dict):
+    def __init__(自身,动作:str,技能:str,邀请:str,动词:dict,细节模式:object,
+                 开放阶段:tuple=(),状态指引:str|None=None,状态字段:tuple|None=None,
+                 忽略回调:可调用|None=None,对齐回调:可调用|None=None,执行回调:可调用|None=None):
         '收下登记参数。开放阶段与状态字段收成元组，其余原样保留'
-        自身.动作=描述['action']
-        自身.技能=描述['skill']
-        自身.邀请=描述['invitation']
-        自身.动词=描述['verbs']
-        开放阶段=描述['openPhases'] if 'openPhases' in 描述 else None
-        自身.开放阶段=() if 开放阶段 is None else tuple(开放阶段)
-        自身.状态指引=描述['statusGuidance'] if 'statusGuidance' in 描述 else None
-        状态字段=描述['statusFields'] if 'statusFields' in 描述 else None
+        自身.动作=动作
+        自身.技能=技能
+        自身.邀请=邀请
+        自身.动词=动词
+        自身.开放阶段=tuple(开放阶段)
+        自身.状态指引=状态指引
         自身.状态字段=None if 状态字段 is None else tuple(状态字段)
-        自身.细节模式=描述['details']
-        自身.忽略回调=描述['dismissal'] if 'dismissal' in 描述 else None
-        自身.对齐回调=描述['reconcile'] if 'reconcile' in 描述 else None
-        自身.执行回调=描述['act']
+        自身.细节模式=细节模式
+        自身.忽略回调=忽略回调
+        自身.对齐回调=对齐回调
+        自身.执行回调=执行回调
 
     def 解析卡片(自身,提案:dict)->dict|None:
         '细节能通过种类模式才交出带校验后细节的卡片，否则 None'
@@ -144,12 +147,6 @@ class 正文登记:
     正文类:object
 
 
-@数据类(frozen=True)
-class 种类登记:
-    '一种卡片种类的登记。细节模式与三个回调随调用方的生存期保留'
-    种类:卡片种类
-
-
 def 插件正在停止(所有者:object,正在排空:bool)->bool:
     '纤程或祖先已拆除、正在卸载，或本插件已经开始排空'
     纤程=所有者
@@ -169,45 +166,26 @@ class 操作卡片错误(harness错误):
         super().__init__(消息,码)
 
 
-class 配置模式:
+class 操作卡片配置(BaseModel):
     '出卡上限。排队消息达到该数时拒绝 propose_action'
-    def 校验数据(自身,数据:object|None=None)->操作卡片配置:
-        '缺省配置是空对象，排队上限默认 2'
-        if 数据 is None:
-            数据={}
-        if not isinstance(数据,dict):
-            raise TypeError('action-cards 配置必须是对象')
-        上限=数据['queuedMessageLimit'] if 'queuedMessageLimit' in 数据 else None
-        if 上限 is None:
-            上限=2
-        if isinstance(上限,bool) or not isinstance(上限,int) or 上限<1:
-            raise ValueError('queuedMessageLimit 必须是大于等于 1 的整数')
-        return 操作卡片配置(上限)
-
-
-@数据类(frozen=True)
-class 操作卡片配置:
-    '校验后的排队上限'
-    排队上限:int
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    排队上限:int=Field(2,alias='queuedMessageLimit',ge=1,description='同一会话里最多排几张待处理卡片')
 
     def 转字典(自身)->dict:
         '外部配置边界'
         return {'queuedMessageLimit':自身.排队上限}
 
 
-配置=配置模式()
-
-
 class 操作卡片(服务):
     '卡片工具、种类注册表、会话投影、用户操作和状态通知'
     依赖=['tools','agents','sessionProjections','remoteAccess']
     可选依赖=['sandboxPolicy']#写操作前查只读档；没有策略服务就不判
-    Config=配置
+    Config=操作卡片配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '登记 actionCards。直接组合且没有配置时用模式默认值'
+    def __init__(自身,上下文:上下文,配置值:操作卡片配置):
+        '登记 actionCards'
         super().__init__(上下文,'actionCards')
-        自身.配置=配置.校验数据({} if 配置值 is None else 配置值)
+        自身.配置=配置值
         自身.所有者=上下文.纤程
         自身.种类表={}
         自身.已退役=set()
@@ -222,38 +200,31 @@ class 操作卡片(服务):
         '当前已登记的正文。界面在读的时候取，不另存一份'
         列表=[]
         for 动作,正文 in 自身.正文表.items():
-            列表.append(正文登记(动作,正文['render']))
+            列表.append(正文登记(动作,正文))
         return tuple(列表)
 
     def 初始化(自身):
         '登记投影、工具和监听。投影注册表的登记是同步的'
         #actionCards 投影先挂上，界面按投影键读状态
         自身.ctx.sessionProjections.登记(操作卡片投影.定义())
+
         #propose_action 的参数和渲染在这一次登记里定死
-        工具=工具定义工具.定义工具({
-            'name':提议动作,
-            'description':'在这条回答下方向用户展示一张可选操作卡片。只按点名该动作的技能所指示的方式调用。',
-            'parameters':{
-                'action':{'type':'string','required':True,'description':'技能给出的动作名。'},
-                'title':{'type':'string','required':True,'description':'卡片标题。'},
-                'brief':{'type':'string','required':True,'description':'这个动作做什么，使用用户的语言。'},
-                'details':{'type':'object','additionalProperties':True,'required':True,'description':'技能为该动作列出的字段。'},
-            },
-            'output':{
-                'schema':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'properties':{
-                        'action':{'type':'string','required':True},
-                        'title':{'type':'string','required':True},
-                        'invitation':{'type':'string','required':True},
-                    },
-                },
-                'render':自身.渲染卡片,
-            },
-            'execute':自身._提议,
-        })
-        自身.ctx.tools.登记(工具)
+        @自身.ctx.tools.登记(
+            名称=提议动作,
+            描述='在这条回答下方向用户展示一张可选操作卡片。只按点名该动作的技能所指示的方式调用。',
+            渲染=自身.渲染卡片,
+        )
+        def 提卡片(
+            动作:Annotated[str,线上键('action'),'技能给出的动作名。'],
+            标题:Annotated[str,线上键('title'),'卡片标题。'],
+            简介:Annotated[str,线上键('brief'),'这个动作做什么，使用用户的语言。'],
+            细节:Annotated[dict,线上键('details'),'技能为该动作列出的字段。'],
+            *,
+            执行,
+        )->dict:
+            '提出一张操作卡片'
+            return 自身._提议(动作,标题,简介,细节,执行)
+
         #结果、拆除和步前都挂上；卸载时开始排空
         自身.ctx.监听('tools/result',自身._工具结果)
         自身.ctx.监听('agent/disposed',自身._智能体已拆除)
@@ -266,23 +237,13 @@ class 操作卡片(服务):
             return 拆除
         自身.ctx.副作用(排空,'action-cards: drain user actions')
 
-    def 登记(自身,描述:object)->object:
-        '为调用方的生存期登记一种操作。带正文的登记进界面表'
-        登记项=自身.解析登记(描述)
-        if isinstance(登记项,正文登记):
-            return 自身._登记正文(登记项)
-        return 自身._登记种类(登记项.种类)
+    def 登记种类(自身,种类:卡片种类)->object:
+        '为调用方的生存期登记一种操作卡片种类'
+        return 自身._登记种类(种类)
 
-    @staticmethod
-    def 解析登记(描述:object)->正文登记|种类登记:
-        '''入口一次解析调用方交来的登记字典。
-
-        带 Body 的那种登记界面正文，其余登记卡片种类；两种形状各一个 frozen 变体。'''
-        if not isinstance(描述,dict):
-            raise TypeError('action-cards: 登记参数必须是对象')
-        if 'Body' in 描述:
-            return 正文登记(描述['action'],描述['Body'])
-        return 种类登记(卡片种类(描述))
+    def 登记正文(自身,动作:str,正文:可调用)->object:
+        '为调用方的生存期登记一段卡片正文，进界面表'
+        return 自身._登记正文(正文登记(动作,正文))
 
     def _登记种类(自身,种类:卡片种类)->object:
         '登记一种卡片种类。同一动作名只能有一个种类'
@@ -307,8 +268,6 @@ class 操作卡片(服务):
             '把框架份额交给正文'
             return 正文类(dict(份额))
 
-        正文={'render':画出}
-
         def 发布(正文表:dict):
             '换上新表并广播。订阅方醒来用 读正文 取'
             自身.正文表=正文表
@@ -319,7 +278,7 @@ class 操作卡片(服务):
             if 动作 in 自身.正文表:
                 raise RuntimeError('action-cards: "'+动作+'" 的正文已经注册')
             下一=dict(自身.正文表)
-            下一[动作]=正文
+            下一[动作]=画出
             发布(下一)
             def 卸下正文():
                 '从当前表删掉这一动作'
@@ -422,7 +381,7 @@ class 操作卡片(服务):
         '插件记录类型保持 plugin:action-cards/decision'
         插件记录工具.追加插件记录(智能体.session,'plugin:action-cards/decision',决定)
 
-    def _提议(自身,参数:dict,执行:工具执行)->dict:
+    def _提议(自身,动作:str,标题:str,简介:str,细节:dict,执行:工具执行)->dict:
         '检查在线根、排队上限、本轮技能和每轮一张'
         智能体=执行.智能体
         if 智能体 is None or 执行.父令牌 is not None:
@@ -431,20 +390,20 @@ class 操作卡片(服务):
             raise 操作卡片错误('卡片只在主对话中提供。','ACTION_CARD_ROOT')
         if 自身._状态(智能体.session)['queued']>=自身.配置.排队上限:
             raise 操作卡片错误('用户已经排队了更多消息；不要展示卡片，简短回答。','ACTION_CARD_QUEUED')
-        种类=自身.种类表.get(参数['action'])
+        种类=自身.种类表.get(动作)
         if 种类 is None:
             注册动作清单=', '.join(自身.种类表.keys()) or '无'
             raise 操作卡片错误(
-                '不认识的卡片动作 "'+str(参数['action'])+'"。已登记的动作：'+注册动作清单+'。',
+                '不认识的卡片动作 "'+str(动作)+'"。已登记的动作：'+注册动作清单+'。',
                 'ACTION_CARD_UNKNOWN',
             )
         轮次=自身.ctx.sessionProjections.状态(智能体.session,'turnBoundary')['lastTurn']
         加载=自身.本轮加载.get(智能体)
         if 加载 is None or 加载.轮次!=轮次 or not 加载.含技能(种类.技能):
             raise 操作卡片错误('先加载技能 '+种类.技能+'，再调用 propose_action。','ACTION_CARD_SKILL')
-        if 参数['title'].strip()=='' or 参数['brief'].strip()=='':
+        if 标题.strip()=='' or 简介.strip()=='':
             raise 操作卡片错误('写上标题和简介。','ACTION_CARD_BLANK')
-        问题=种类.细节问题(参数['details'])
+        问题=种类.细节问题(细节)
         if 问题 is not None:
             raise 操作卡片错误(问题,'ACTION_CARD_DETAILS')
         本轮接受记录=自身.已接受.get(智能体)
@@ -452,7 +411,7 @@ class 操作卡片(服务):
         if (本轮接受记录 is not None and 本轮接受记录.轮次==轮次) or any(卡片.轮次==轮次 for 卡片 in 提案):
             raise 操作卡片错误('每回合一张卡片；先前的卡片仍然有效。','ACTION_CARD_LIMIT')
         自身.已接受[智能体]=已接受调用(轮次,执行.调用号)
-        return {'action':参数['action'],'title':参数['title'].strip(),'invitation':种类.邀请}
+        return {'action':动作,'title':标题.strip(),'invitation':种类.邀请}
 
     def 正在停止(自身)->bool:
         '所有者纤程正在停，或排空已经开始'

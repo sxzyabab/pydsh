@@ -1,9 +1,9 @@
 from __future__ import annotations
 import os,re,sys,tempfile,shutil,threading,subprocess,time,socket
 from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
+from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 字符串字段,正整数字段,自然数字段,字典字段
 from ...工具.超时 import 定时器延迟上限毫秒
 from .协议 import ssh请求对等,ssh协议版本
 from .异常 import ssh错误,远程操作错误,远端可执行文件未找到
@@ -53,7 +53,7 @@ if 仅类型检查:
     from .流安全 import 认证流
 
 __all__=[
-    '配置','ssh连接',
+    'ssh连接',
     'ssh请求对等','ssh错误','远程操作错误','远端可执行文件未找到','主入口','流面',
     '握手模式','流端点模式','完成模式','前台模式','终端活动模式',
     '输出快照帧上限','输出快照模式','解析准备结果','远端路径',
@@ -61,43 +61,97 @@ __all__=[
     '目录项模式','写结果模式','编辑结果模式',
 ]
 
-配置={
-    'host':字符串字段(),
-    'launch':字典字段(),#脚本或可执行文件
-    'helper':字符串字段(),
-    'helperHash':字符串字段(格式=r'^[0-9a-f]{64}$'),
-    'workspace':字符串字段(),
-    'requestTimeoutMs':正整数字段(最大=定时器延迟上限毫秒,默认值=30000),#管理请求的截止
-    'maxFrameBytes':正整数字段(最大=64*1024*1024,默认值=64*1024*1024),
-    'maxPending':正整数字段(最大=128,默认值=128),#普通请求的未决上限
-    'leaseMs':自然数字段(最小=3000,最大=600000,默认值=30000),
-}
-
 主机形态=re.compile(r'^[a-zA-Z0-9][a-zA-Z0-9_.@-]*\Z',re.ASCII)
 哈希形态=re.compile(r'^[0-9a-f]{64}\Z',re.ASCII)
 
-class 启动配置:
-    '脚本或可执行文件两种启动'
-    def __init__(自身,种类:str,解释器:str|None=None,引导路径:str|None=None,引导摘要:str|None=None):
-        '记下启动种类与成对引导字段'
-        自身.种类=种类
-        自身.解释器=解释器
-        自身.引导路径=引导路径
-        自身.引导摘要=引导摘要
 
-class 连接配置:
-    '校验后的 SSH 连接配置'
-    def __init__(自身,主机:str,启动:启动配置,辅助路径:str,辅助摘要:str,工作区:str,请求超时毫秒:int,最大帧字节:int,最大未决:int,租期毫秒:int):
-        '记下校验后的连接字段'
-        自身.主机=主机
-        自身.启动=启动
-        自身.辅助路径=辅助路径
-        自身.辅助摘要=辅助摘要
-        自身.工作区=工作区
-        自身.请求超时毫秒=请求超时毫秒
-        自身.最大帧字节=最大帧字节
-        自身.最大未决=最大未决
-        自身.租期毫秒=租期毫秒
+class 脚本启动模式(BaseModel):
+    '解释器加已校验的引导路径。引导路径与摘要必须成对'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    种类:Literal['script']=Field(alias='kind',description='启动种类')
+    解释器:str=Field(alias='interpreter',description='远端解释器的绝对路径')
+    引导路径:str|None=Field(None,alias='bootstrapPath',description='引导脚本的绝对路径')
+    引导摘要:str|None=Field(None,alias='bootstrapHash',description='引导脚本的 SHA-256')
+
+    @field_validator('解释器')
+    @classmethod
+    def 核对解释器(类,待验:str)->str:
+        '解释器必须是绝对路径'
+        if not 待验.startswith('/'):
+            raise ValueError('需要绝对路径解释器')
+        return 待验
+
+    @field_validator('引导路径')
+    @classmethod
+    def 核对引导路径(类,待验:str|None)->str|None:
+        '给出时必须是绝对路径'
+        if 待验 is not None and not 待验.startswith('/'):
+            raise ValueError('需要绝对路径 bootstrapPath')
+        return 待验
+
+    @field_validator('引导摘要')
+    @classmethod
+    def 核对引导摘要(类,待验:str|None)->str|None:
+        '给出时必须是 64 位小写十六进制'
+        if 待验 is not None and 哈希形态.match(待验) is None:
+            raise ValueError('需要 bootstrapHash')
+        return 待验
+
+    @model_validator(mode='after')
+    def 核对成对(自身)->脚本启动模式:
+        '两个引导字段必须同时有或同时无'
+        if (自身.引导路径 is None)!=(自身.引导摘要 is None):
+            raise ValueError('bootstrapPath 与 bootstrapHash 必须成对')
+        return 自身
+
+
+class 内嵌启动模式(BaseModel):
+    '可执行文件自带引导'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    种类:Literal['executable']=Field(alias='kind',description='启动种类')
+
+
+启动模式=Annotated[脚本启动模式|内嵌启动模式,Field(discriminator='种类')]
+
+
+class ssh配置(BaseModel):
+    'SSH 连接的部署配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    主机:str=Field(alias='host',description='OpenSSH 主机别名')
+    启动:启动模式=Field(alias='launch',description='脚本或可执行文件两种启动')
+    辅助路径:str=Field(alias='helper',description='远端辅助脚本的绝对路径')
+    辅助摘要:str=Field(alias='helperHash',description='辅助脚本的 SHA-256')
+    工作区:str=Field(alias='workspace',description='远端工作区的绝对路径')
+    请求超时毫秒:int=Field(
+        30000,alias='requestTimeoutMs',ge=1,le=定时器延迟上限毫秒,description='管理请求的截止')
+    最大帧字节:int=Field(
+        64*1024*1024,alias='maxFrameBytes',ge=1,le=64*1024*1024,description='一帧的字节上限')
+    最大未决:int=Field(128,alias='maxPending',ge=1,le=128,description='普通请求的未决上限')
+    租期毫秒:int=Field(30000,alias='leaseMs',ge=3000,le=600000,description='一次租约的时长')
+
+    @field_validator('主机')
+    @classmethod
+    def 核对主机(类,待验:str)->str:
+        '主机别名只认 OpenSSH 的字符集'
+        if 主机形态.match(待验) is None:
+            raise ValueError('需要 OpenSSH 主机别名')
+        return 待验
+
+    @field_validator('辅助路径','工作区')
+    @classmethod
+    def 核对绝对路径(类,待验:str)->str:
+        '辅助与工作区都必须是绝对路径'
+        if not 待验.startswith('/'):
+            raise ValueError('需要绝对路径')
+        return 待验
+
+    @field_validator('辅助摘要')
+    @classmethod
+    def 核对辅助摘要(类,待验:str)->str:
+        '必须是 64 位小写十六进制'
+        if 哈希形态.match(待验) is None:
+            raise ValueError('需要 helperHash')
+        return 待验
 
 class 内嵌启动:
     '可执行文件自带引导'
@@ -118,15 +172,15 @@ def 单引号(原文:str)->str:
 
 class ssh连接(服务):
     '一局不重连的 SSH 会话。丢失会使全部活动操作失效'
-    Config=配置#框架要求的类级配置
-    def __init__(自身,上下文:上下文,配置值:object):
+    Config=ssh配置#框架要求的类级配置
+    def __init__(自身,上下文:上下文,配置值:ssh配置):
         '校验配置并启动主连接'
         super().__init__(上下文,'ssh')
         #平台不对就拒绝，通过后才登记拆除
         平台=sys.platform
         if 平台!='linux' and not 平台.startswith('linux') and 平台!='darwin':
             raise ssh错误('SSH 运行时需要 POSIX 客户端')
-        自身.配置值=自身._校验配置(配置值)
+        自身.配置值=配置值
         自身.对等=None
         自身.子进程=None
         自身.子进程已关=threading.Event()
@@ -157,65 +211,6 @@ class ssh连接(服务):
         '构造时已经完成握手。启动失败则抛出'
         if 自身.启动错误 is not None:
             raise 自身.启动错误
-
-    def _校验配置(自身,配置值:object)->连接配置:
-        '主机别名、绝对路径与成对引导字段'
-        if not isinstance(配置值,dict):
-            raise ssh错误('需要 ssh 配置对象')
-        #主机别名，以及 script、executable 两种启动
-        主机=配置值['host'] if 'host' in 配置值 else None
-        if not isinstance(主机,str) or 主机形态.match(主机) is None:
-            raise ssh错误('需要 OpenSSH 主机别名')
-        启动=配置值['launch'] if 'launch' in 配置值 else None
-        if not isinstance(启动,dict):
-            raise ssh错误('需要 launch')
-        种类=启动['kind'] if 'kind' in 启动 else None
-        if 种类=='script':
-            解释器=启动['interpreter'] if 'interpreter' in 启动 else None
-            if not isinstance(解释器,str) or not 解释器.startswith('/'):
-                raise ssh错误('需要绝对路径解释器')
-            引导路径=启动['bootstrapPath'] if 'bootstrapPath' in 启动 else None
-            引导摘要=启动['bootstrapHash'] if 'bootstrapHash' in 启动 else None
-            if (引导路径 is None)!=(引导摘要 is None):#两个引导字段必须同时有或同时无
-                raise ssh错误('bootstrapPath 与 bootstrapHash 必须成对')
-            if 引导路径 is not None and (not isinstance(引导路径,str) or not 引导路径.startswith('/')):
-                raise ssh错误('需要绝对路径 bootstrapPath')
-            if 引导摘要 is not None and (not isinstance(引导摘要,str) or 哈希形态.match(引导摘要) is None):
-                raise ssh错误('需要 bootstrapHash')
-            for 字段名 in 启动:
-                if 字段名 not in ('kind','interpreter','bootstrapPath','bootstrapHash'):
-                    raise ssh错误('意外的 launch 字段 '+字段名)
-            启动对象=启动配置('script',解释器,引导路径,引导摘要)
-        elif 种类=='executable':
-            if set(启动.keys())!={'kind'}:
-                raise ssh错误('意外的 launch 字段')
-            启动对象=启动配置('executable')
-        else:
-            raise ssh错误('需要 launch 种类')
-        #辅助、工作区和摘要都要是绝对路径或 64 位十六进制
-        for 字段名 in ('helper','workspace'):
-            路径文本=配置值[字段名] if 字段名 in 配置值 else None
-            if not isinstance(路径文本,str) or not 路径文本.startswith('/'):
-                raise ssh错误('需要绝对路径 '+字段名)
-        摘要=配置值['helperHash'] if 'helperHash' in 配置值 else None
-        if not isinstance(摘要,str) or 哈希形态.match(摘要) is None:
-            raise ssh错误('需要 helperHash')
-        请求超时毫秒=30000
-        if 'requestTimeoutMs' in 配置值 and 配置值['requestTimeoutMs'] is not None:
-            请求超时毫秒=配置值['requestTimeoutMs']
-        最大帧字节=64*1024*1024
-        if 'maxFrameBytes' in 配置值 and 配置值['maxFrameBytes'] is not None:
-            最大帧字节=配置值['maxFrameBytes']
-        最大未决=128
-        if 'maxPending' in 配置值 and 配置值['maxPending'] is not None:
-            最大未决=配置值['maxPending']
-        租期毫秒=30000
-        if 'leaseMs' in 配置值 and 配置值['leaseMs'] is not None:
-            租期毫秒=配置值['leaseMs']
-        return 连接配置(
-            主机,启动对象,配置值['helper'],摘要,配置值['workspace'],
-            请求超时毫秒,最大帧字节,最大未决,租期毫秒,
-        )
 
     @property
     def ptc启动(自身)->内嵌启动|脚本启动:

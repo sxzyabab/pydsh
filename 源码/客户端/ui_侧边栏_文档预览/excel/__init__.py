@@ -15,12 +15,13 @@ from . import (
 )
 if 仅类型检查:
     from ....依赖.cordis import 上下文
+    from ..配置 import 表格上限
 
 __all__=['登记']
 
 实现键='@deepseek-ai/dsh-client-ui-sidebar-documentpreview/excel'
 
-def 登记(上下文:上下文,上限:dict):
+def 登记(上下文:上下文,上限:表格上限):
     '登记浏览器表格预览及其寿命所属槽'
     def 标题()->str:
         '实现名。是表格'

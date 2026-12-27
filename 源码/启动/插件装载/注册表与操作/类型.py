@@ -7,7 +7,7 @@ __all__=['只读理由','装载错误码']#仅中文说明名；记录本身是 
     'unknown-plugin','invalid-spec','ambiguous-install','not-bundle','not-removable',
     'stop-profile','bundle-in-use','stale-approval','incompatible-version','operation-error',
 )
-#安装失败种类：pnpm-missing | timeout | not-found | no-matching-version | network | disk-full | permission | build-blocked | integrity | unknown
+#安装失败种类：pip-missing | timeout | not-found | no-matching-version | network | disk-full | permission | build-blocked | integrity | unknown
 #变更应用态：applied | restart-required | overridden | failed | cancelled
 #变更阶段：install | enable | remove
 #安装规格种类：registry | path | git | tarball

@@ -4,6 +4,7 @@ from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 import math
 from types import SimpleNamespace as 简易命名空间
+from pydantic import BaseModel,ConfigDict,Field
 from . import (
     存储,
     登记表,
@@ -24,29 +25,15 @@ if 仅类型检查:
 
 __all__=[
     '存储','登记表','触发','目标键','视图','异常',
-    '配置','右键菜单界面插件','菜单存储',
+    '右键菜单配置','右键菜单界面插件','菜单存储',
     '右键菜单错误',
 ]
 
 
-class 配置模式:
-    '每个提供方准备菜单的时限。同步解析不等待，这个值只为对齐宿主配置'
-    def 校验数据(自身,数据:dict|None=None)->dict:
-        '缺省 1000 毫秒。必须是至少为 1 的整数'
-        if 数据 is None:
-            数据={}
-        if type(数据) is not dict:
-            raise TypeError('右键菜单配置必须是 dict')
-        毫秒=1000
-        if 'resolutionTimeoutMs' in 数据:
-            if 数据['resolutionTimeoutMs'] is not None:
-                毫秒=数据['resolutionTimeoutMs']
-        if type(毫秒) is not int or 毫秒<1:
-            raise ValueError('resolutionTimeoutMs 必须是至少为 1 的整数')
-        return {'resolutionTimeoutMs':毫秒}
-
-
-配置=配置模式()
+class 右键菜单配置(BaseModel):
+    '每个提供方准备菜单的时限。未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    解析超时毫秒:int=Field(1000,alias='resolutionTimeoutMs',ge=1,description='每个提供方准备菜单的时限')
 
 
 class 进行中的打开:
@@ -184,16 +171,15 @@ class 菜单服务:
 class 右键菜单界面插件:
     '提供 contextMenus，并把浮层挂到壳上'
     依赖=['slots','shortcuts']
-    Config=配置
+    Config=右键菜单配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
+    def __init__(自身,上下文:上下文,配置值:右键菜单配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        配置值=自身.配置值
-        配置模式().校验数据(配置值)#同步解析不等待，这里只校验宿主配置
         服务=菜单服务(上下文)
 
         def 寿命()->可调用:

@@ -2,7 +2,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 from collections.abc import Callable as 可调用
 import atexit,os,threading
-from ...依赖 import node_pty as 伪终端库
+from ...依赖 import 虚拟终端 as 虚拟终端库
 from .命令活动 import 准备命令活动
 from .异常 import 本地子进程错误
 from .终端 import 本地终端句柄,贯通流
@@ -292,7 +292,7 @@ class 本地子进程运行时(子进程运行时):
         return 句柄
 
     def 启动终端(自身,规格:终端启动规格)->本地终端句柄:
-        '有标准库 pty 时分配伪终端，否则用管道。Linux 可用时走 scope'
+        'POSIX 用标准库 pty、Windows 用 pywinpty 分配伪终端。Linux 可用时走 scope'
         #校验程序，并准备检查器、包含模式与环境
         参数表=list(规格.参数)
         if len(参数表)==0 or 参数表[0] is None or len(str(参数表[0]))==0:
@@ -329,9 +329,9 @@ class 本地子进程运行时(子进程运行时):
                 范围=准备Linux终端范围(范围规格,范围环境,自身.内部)
                 工作目录=范围.cwd
                 环境=范围.env
-                终端=伪终端库.启动(范围.command,list(范围.args),环境=环境.转字典() if type(环境) is 进程环境 else 环境,工作目录=工作目录,行=行数,列=列数)
+                终端=虚拟终端库.启动(范围.command,list(范围.args),环境=环境.转字典() if type(环境) is 进程环境 else 环境,工作目录=工作目录,行数=行数,列数=列数)
             else:
-                终端=伪终端库.启动(启动参数表[0],启动参数表[1:],环境=环境.转字典(),工作目录=工作目录,行=行数,列=列数)
+                终端=虚拟终端库.启动(启动参数表[0],启动参数表[1:],环境=环境.转字典(),工作目录=工作目录,行数=行数,列数=列数)
         except Exception:
             if 范围 is not None:
                 范围.清理()

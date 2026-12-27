@@ -37,7 +37,7 @@ __all__=[#仅中文公开名
 #Material 字形名到本仓图标表名字的对照。上游用的是 SVG 图标集，
 #这里没有图标字体可依赖，所以按同义字形落到图标表里已有的一枚；
 #对照表与图标表都没有的名字由 图标 抛 基础界面错误，不留空
-字形对照={
+字形对照=frozendict({
     'warning':'warning-16',
     'edit':'edit-16',
     'delete':'trash-16',
@@ -60,7 +60,7 @@ __all__=[#仅中文公开名
     'description':'list-pen-16',
     'notes':'list-pen-16',
     'code':'code-16',
-}
+})
 
 
 class 材料图标(svg):
@@ -166,11 +166,11 @@ _整名类型={#整名 → 分类
     'changelog':'markdown','contributing':'markdown','readme':'markdown',
 }#整名结束
 
-字形表={
+字形表=frozendict({
     'code':'code','excel':'table_chart','folder':'folder','html':'html',
     'image':'image','markdown':'notes','pdf':'picture_as_pdf','ppt':'slideshow',
     'video':'movie','word':'description','other':'draft',
-}#类型 → Material 字形名
+})#类型 → Material 字形名
 
 
 class 文件类型分类:

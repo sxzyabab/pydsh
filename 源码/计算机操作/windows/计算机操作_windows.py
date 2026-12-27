@@ -3,8 +3,8 @@ from __future__ import annotations
 import os,platform
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.工具 import 未传参
-from ..cua import 计算机操作后端,计算机操作配置,安装计算机操作
+from pydantic import Field
+from ..cua import 计算机操作后端,计算机操作配置,安装计算机操作,整数上限
 from .原生构建 import 本机原生架构,准备原生可执行文件
 from .原生运行时 import 视窗原生运行时
 from .宿主 import 视窗宿主,准备视窗子系统,留存视窗辅助
@@ -27,30 +27,11 @@ def 节点架构()->str:
     return 机器
 
 class 视窗配置(计算机操作配置):
-    '共享限额之外，多 PowerShell 路径和轮询间隔'
-
-    @classmethod
-    def 校验数据(类,数据:object=未传参)->计算机操作配置:
-        '连接超时缺省 30 秒。文本事件间隔缺省 0，与 macOS 的 0.25 不同'
-        if 数据 is 未传参 or 数据 is None:
-            数据={}
-        if not isinstance(数据,dict):
-            raise ValueError('CUA 配置必须是对象')
-        副本=dict(数据)
-        if 'connectTimeoutMs' not in 副本 or 副本['connectTimeoutMs'] is None:
-            副本['connectTimeoutMs']=30000
-        if 'textEventIntervalMs' not in 副本 or 副本['textEventIntervalMs'] is None:
-            副本['textEventIntervalMs']=0
-        基础=计算机操作配置.校验数据(副本)
-        路径=副本['windowsPowerShellPath'] if 'windowsPowerShellPath' in 副本 and 副本['windowsPowerShellPath'] is not None else 'powershell.exe'
-        if not isinstance(路径,str) or len(路径)<1:
-            raise ValueError('windowsPowerShellPath 必须是非空字符串')
-        间隔=副本['pollIntervalMs'] if 'pollIntervalMs' in 副本 and 副本['pollIntervalMs'] is not None else 25
-        if type(间隔) is not int or 间隔<1 or 间隔>定时器延迟上限毫秒:
-            raise ValueError(f'pollIntervalMs 必须是 1 到 {定时器延迟上限毫秒} 的整数')
-        基础.powershell路径=路径
-        基础.轮询间隔毫秒=间隔
-        return 基础
+    '共享限额之外，多 PowerShell 路径和轮询间隔。连接超时与文本事件间隔的缺省跟 macOS 不同'
+    连接超时毫秒:int=Field(30000,alias='connectTimeoutMs',ge=1,le=整数上限,description='建立原生连接的时限')
+    文本事件间隔毫秒:float=Field(0,alias='textEventIntervalMs',ge=0,le=1000,description='逐个文本事件之间隔多久')
+    powershell路径:str=Field('powershell.exe',alias='windowsPowerShellPath',min_length=1,description='PowerShell 可执行名或路径')
+    轮询间隔毫秒:int=Field(25,alias='pollIntervalMs',ge=1,le=定时器延迟上限毫秒,description='轮询辅助进程的间隔')
 
 class 计算机操作_windows插件:
     '辅助路径必须是绝对路径。未给出时按本机架构准备包内可执行文件'
@@ -58,8 +39,8 @@ class 计算机操作_windows插件:
     可选依赖=['ptcRuntime','settings']#提示读程序格式；长期授权取设置写入器，缺了只是不能长期保存
     Config=视窗配置
 
-    def __init__(自身,上下文:上下文,配置值:视窗配置|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:视窗配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 

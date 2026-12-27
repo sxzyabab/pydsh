@@ -1,24 +1,32 @@
 '域声明。域规格用关键字直接构造，构造时校验'
 from __future__ import annotations
 from dataclasses import dataclass as 数据类
+import pydantic#模型类判定
 from ..存储 import 单元名正则,键值单元描述符
 from .异常 import 域介质不支持错误,域记录非法错误
-__all__=['域表','全局槽','域声明']
+__all__=['域表','全局槽','域声明','是否pydantic模式','校验已存值']
+
+
+def 是否pydantic模式(模式:object)->bool:
+    '只认 pydantic 模型类，实例与字段对象都不算'
+    return isinstance(模式,type) and issubclass(模式,pydantic.BaseModel)
+
+
+def 校验已存值(模式:object,原始:object)->object:
+    '按模式校验一条已存值，交出下游该拿到的东西。失败原样抛出'
+    if 是否pydantic模式(模式):#pydantic 模型：校验后交回字典，存储层的消费方一律按原键读
+        return 模式.model_validate(原始).model_dump(by_alias=True,exclude_unset=True)
+    return 模式(原始)#其余校验函数直接调用
 
 
 class 已存值解析工具:
-    '把 schema 的三种校验入口收成一次读取。失败一律变成域记录非法错误'
+    '把 schema 的几种校验入口收成一次读取。失败一律变成域记录非法错误'
 
     @staticmethod
     def 读取(模式:object,域名:str,槽位:str,原始:object)->object:
         '按 schema 读一条已存值。槽位只进错误消息，指出是全局槽还是哪张表的哪条记录'
         try:
-            if hasattr(模式,'parse'):#zod 形态的模式自己提供 parse
-                return 模式.parse(原始)
-            if hasattr(模式,'校验数据'):#本仓库 schemastery 字段只校验不返回值，通过后交回原值
-                模式.校验数据(原始)
-                return 原始
-            return 模式(原始)#其余校验函数直接调用
+            return 校验已存值(模式,原始)
         except Exception as 错误:
             raise 域记录非法错误(
                 f"域 '{域名}' 的已存{槽位}不符合 schema",
@@ -84,13 +92,7 @@ class 域声明:
         if 自身.全局 is not None:
             #None 是从未写入。schema 若把 None 解析成功，存进去的 null 再打开会变回初始值
             try:
-                模式=自身.全局.模式
-                if hasattr(模式,'parse'):
-                    模式.parse(None)
-                elif hasattr(模式,'校验数据'):
-                    模式.校验数据(None)
-                else:
-                    模式(None)
+                校验已存值(自身.全局.模式,None)
             except Exception:
                 接受空=False
             else:

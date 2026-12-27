@@ -6,9 +6,11 @@ from .操作参数 import 像素说明,千分说明
 __all__=[
     '对象模式','操作模式','坐标模式','带指针','带滚动','拖拽模式','请求模式',
     '字符串模式','整数模式','数字模式','布尔模式','修饰模式','按钮模式',
-    '应用模式','窗口模式','快照模式','绝对坐标模式','相对坐标模式','状态模式',
-    '像素说明','千分说明',
+    '应用模式','窗口模式','元素模式','位移模式','绝对坐标模式','归一化坐标模式','状态模式',
+    '像素说明','千分说明','位移说明',
 ]
+
+位移说明='用有符号 32 位整数给出 [dx, dy]；x 向右为正，y 向下为正。moveBy 与 normalized 不能同时使用。'
 
 def 对象模式(属性:dict,必填:list|None=None)->dict:
     '受支持的对象模式'
@@ -32,26 +34,35 @@ def 操作模式(方法:str,参数模式:dict)->dict:
 按钮模式={'type':'string','enum':list(按钮表)}
 应用模式=对象模式({'appHandle':字符串模式},['appHandle'])
 窗口模式=对象模式({'appHandle':字符串模式,'windowId':整数模式},['appHandle','windowId'])
-快照模式=对象模式({
+元素模式=对象模式({
     'appHandle':字符串模式,
+    'windowId':整数模式,
     'snapshotId':字符串模式,
-    'elementIndex':整数模式,
-},['appHandle','snapshotId','elementIndex'])
+    'elementId':字符串模式,
+},['appHandle','snapshotId','elementId'])
+快照模式=元素模式#元素目标与快照同形，保留别名给已有调用点
+位移模式=对象模式({
+    'appHandle':字符串模式,
+    'windowId':整数模式,
+    'x':整数模式,
+    'y':整数模式,
+    'moveBy':{'type':'boolean','const':True,'description':位移说明},
+},['appHandle','windowId','x','y','moveBy'])
 
-def 坐标模式(相对:bool,说明:str)->dict:
-    '像素或千分比坐标模式'
-    端点模式=整数模式 if 相对 else 数字模式#千分比是整数
+def 坐标模式(归一化:bool,说明:str)->dict:
+    '像素或窗口千分比坐标模式'
+    端点模式=整数模式 if 归一化 else 数字模式#千分比是整数
     属性={
         'appHandle':字符串模式,
         'windowId':整数模式,
         'snapshotId':字符串模式,
         'x':端点模式,
         'y':端点模式,
-        'relative':{'type':'boolean','const':相对,'description':说明},
+        'normalized':{'type':'boolean','const':归一化,'description':说明},
     }
     必填=['appHandle','windowId','x','y']
-    if 相对:#千分比必须写出
-        必填.append('relative')
+    if 归一化:#千分比必须写出
+        必填.append('normalized')
     return 对象模式(属性,必填)
 
 def 带指针(基础:dict)->dict:
@@ -70,25 +81,25 @@ def 带滚动(基础:dict)->dict:
     必填=list(基础.get('required') or [])+['deltaLinesX','deltaLinesY']
     return 对象模式(属性,必填)
 
-def 拖拽模式(相对:bool,说明:str)->dict:
+def 拖拽模式(归一化:bool,说明:str)->dict:
     '拖拽模式'
-    端点模式=整数模式 if 相对 else 数字模式
+    端点模式=整数模式 if 归一化 else 数字模式
     属性={
         'appHandle':字符串模式,
         'windowId':整数模式,
         'snapshotId':字符串模式,
-        'relative':{'type':'boolean','const':相对,'description':说明},
+        'normalized':{'type':'boolean','const':归一化,'description':说明},
         'mouseButton':按钮模式,
         'modifiers':修饰模式,
         'fromX':端点模式,'fromY':端点模式,'toX':端点模式,'toY':端点模式,
     }
     必填=['appHandle','windowId','fromX','fromY','toX','toY']
-    if 相对:
-        必填.append('relative')
+    if 归一化:
+        必填.append('normalized')
     return 对象模式(属性,必填)
 
 绝对坐标模式=坐标模式(False,像素说明)
-相对坐标模式=坐标模式(True,千分说明)
+归一化坐标模式=坐标模式(True,千分说明)
 状态模式=对象模式({
     'appHandle':字符串模式,
     'windowId':整数模式,
@@ -105,19 +116,37 @@ def 拖拽模式(相对:bool,说明:str)->dict:
         操作模式('show',对象模式({'appHandle':字符串模式,'windowId':整数模式},['appHandle'])),
         操作模式('listWindows',应用模式),
         操作模式('getState',状态模式),
-        操作模式('hover',{'oneOf':[快照模式,绝对坐标模式,相对坐标模式]}),
-        操作模式('click',{'oneOf':[带指针(快照模式),带指针(绝对坐标模式),带指针(相对坐标模式)]}),
-        操作模式('setValue',对象模式({'appHandle':字符串模式,'snapshotId':字符串模式,'elementIndex':整数模式,'value':字符串模式},['appHandle','snapshotId','elementIndex','value'])),
+        操作模式('hover',{'oneOf':[快照模式,绝对坐标模式,归一化坐标模式]}),
+        操作模式('mouseMove',{'oneOf':[快照模式,绝对坐标模式,归一化坐标模式,位移模式]}),
+        操作模式('click',{'oneOf':[带指针(快照模式),带指针(绝对坐标模式),带指针(归一化坐标模式)]}),
+        操作模式('toggleMouse',对象模式({
+            'appHandle':字符串模式,'windowId':整数模式,
+            'mouseButton':按钮模式,'direction':{'type':'string','enum':['down','up']},
+        },['appHandle','mouseButton','direction'])),
+        操作模式('listActions',元素模式),
+        操作模式('getActionSchema',对象模式({'action':字符串模式},['action'])),
+        操作模式('performAction',对象模式({
+            **元素模式['properties'],
+            'action':字符串模式,
+            'argument':{'type':['object','array','string','number','boolean','null']},
+        },['appHandle','snapshotId','elementId','action'])),
+        操作模式('invoke',元素模式),
+        操作模式('sendKeyEvent',对象模式({
+            'appHandle':字符串模式,'windowId':整数模式,'key':字符串模式,
+            'direction':{'type':'string','enum':['down','up']},
+            'useSystemInput':{'type':'boolean'},
+        },['appHandle','key','direction'])),
+        操作模式('setValue',对象模式({**元素模式['properties'],'value':{'type':['object','array','string','number','boolean','null']}},['appHandle','snapshotId','elementId','value'])),
         操作模式('selectText',对象模式({
-            'appHandle':字符串模式,'snapshotId':字符串模式,'elementIndex':整数模式,'text':字符串模式,
+            **元素模式['properties'],
+            'text':字符串模式,
             'prefix':字符串模式,'suffix':字符串模式,
             'selectionType':{'type':'string','enum':list(选择种类表)},
-        },['appHandle','snapshotId','elementIndex','text'])),
-        操作模式('performSecondaryAction',对象模式({'appHandle':字符串模式,'snapshotId':字符串模式,'elementIndex':整数模式,'action':字符串模式},['appHandle','snapshotId','elementIndex','action'])),
+        },['appHandle','snapshotId','elementId','text'])),
         操作模式('typeText',对象模式({'appHandle':字符串模式,'text':字符串模式},['appHandle','text'])),
         操作模式('paste',对象模式({'appHandle':字符串模式,'text':字符串模式,'format':{'type':'string','enum':list(粘贴格式表)}},['appHandle','text'])),
-        操作模式('pressKey',对象模式({'appHandle':字符串模式,'key':字符串模式,'modifiers':修饰模式},['appHandle','key'])),
-        操作模式('scroll',{'oneOf':[带滚动(绝对坐标模式),带滚动(相对坐标模式)]}),
+        操作模式('pressKey',对象模式({'appHandle':字符串模式,'windowId':整数模式,'key':字符串模式,'modifiers':修饰模式,'useSystemInput':{'type':'boolean'}},['appHandle','key'])),
+        操作模式('scroll',{'oneOf':[带滚动(绝对坐标模式),带滚动(归一化坐标模式)]}),
         操作模式('drag',{'oneOf':[拖拽模式(False,像素说明),拖拽模式(True,千分说明)]}),
         操作模式('screenshot',窗口模式),
     ],

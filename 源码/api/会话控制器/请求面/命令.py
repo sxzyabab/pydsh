@@ -349,7 +349,7 @@ class 会话命令控制器:
             #读回的图像是附件包的值对象，引用按线上字段组回
             读出的图像=自身._上下文.attachments.读取图像(引用)
             编码=base64.b64encode(读出的图像.数据).decode('ascii')
-            return {'attachment':读出的图像.引用.组字典(),'data':编码}
+            return {'attachment':读出的图像.引用.转字典(),'data':编码}
         except 附件错误 as 错误:
             raise 远程错误('session/attachment-invalid',str(错误),{})
         except Exception as 错误:

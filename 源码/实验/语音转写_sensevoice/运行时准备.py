@@ -106,7 +106,6 @@ def 下载资产(资产:dict,目标目录:str,报告:可调用|None=None)->str:
                 报告({'phase':'downloading','resource':资产['name'],'completedBytes':完成字节,'totalBytes':资产['bytes']})
             发布()
             with open(部分,'xb') as 文件:
-                os.chmod(部分,0o600)
                 for 数据块 in 应答.iter_content(65536):
                     if not 数据块:
                         continue

@@ -3,8 +3,8 @@ from __future__ import annotations
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 import json
-from ...依赖.schemastery import 数字字段
-from ...基础设施.通用工具 import 是否整值数
+from ...内核.工具 import 工具执行
+from pydantic import BaseModel,ConfigDict,Field
 from ...模型后端.token计数器 import 计价工具
 from ...模型后端.llm import 消息工具,附件引用工具
 from . import 持留,须知,异常
@@ -19,12 +19,18 @@ if 仅类型检查:
     from ...内核.作用域 import 作用域载体
 
 __all__=[
-    '配置模式','溢出策略插件',
+    '溢出策略配置','溢出策略插件',
     '持留','须知','异常',
     '溢出策略错误','持留内容','持留结果','格式化溢出须知','含溢出须知',
 ]
 
-配置模式:dict={'maxInlineTokens':数字字段()}
+
+class 溢出策略配置(BaseModel):
+    '溢出策略的配置。maxInlineTokens 缺席表示不修剪，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    最大内联令牌:int|None=Field(
+        None,alias='maxInlineTokens',ge=0,
+        description='内联保留的 token 上限，省略则不修剪')
 空隙:dict={'type':'text','text':'\n\n[...]\n\n'}
 
 def 可持留(内容:list)->bool:
@@ -58,22 +64,18 @@ class 溢出策略插件:
     '给已接受的工具结果和 PTC 日志副本按 token 上限留头尾'
     依赖=['tools']
     可选依赖=['llm','attachments','fs','spillStore']#缺哪个就少哪种能力，启动照常
-    Config=配置模式
+    Config=溢出策略配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:溢出策略配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        配置值=自身.配置值
-        if 'maxInlineTokens' not in 配置值:
+        if 自身.配置值.最大内联令牌 is None:
             return
-        上限值=配置值['maxInlineTokens']
-        if not 是否整值数(上限值) or 上限值<0:
-            raise 溢出策略错误(f'溢出策略: maxInlineTokens 必须是非负整数（得到 {上限值}）')
-        最大令牌=int(上限值)
+        最大令牌=自身.配置值.最大内联令牌
 
         def 定价(执行:object,图像表:list)->可调用:
             '给每张请求图和它的说明文字算 token。返回给单个块计价的函数'

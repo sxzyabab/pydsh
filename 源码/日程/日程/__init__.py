@@ -3,13 +3,12 @@ from __future__ import annotations
 from collections.abc import Callable as 可调用
 from json import dumps as 编码
 from threading import RLock as 重入锁
-from dataclasses import dataclass as 数据类
 from typing import TYPE_CHECKING as 仅类型检查
 from uuid import uuid4 as 新编号
+from pydantic import BaseModel,ConfigDict,Field
 from ...依赖.cordis import 服务
 from ...基础设施.通用工具 import 当前毫秒
 from ...工具.时间 import 毫秒转Z结尾文本
-from ...工具.值 import 解析元类
 from ...子智能体.子智能体 import 委托深度工具
 from . import 异常,领域,更新,存储,投递历史,时间源,运行时
 from .异常 import (
@@ -60,51 +59,22 @@ __all__=[
 ]
 
 
-@数据类(frozen=True)
-class 日程配置(metaclass=解析元类):
+class 日程配置(BaseModel):
     '投递历史保留窗口和每次新建会话之间的最小间隔'
-    保留天数:int
-    保留条数:int
-    新会话间隔秒:int
-
-    @classmethod
-    def 从原始(类,数据:object)->日程配置:
-        '缺省取三项默认值，其余必须是范围内的整数'
-        if isinstance(数据,日程配置):
-            return 数据
-        if 数据 is None:
-            数据={}
-        if type(数据) is not dict:
-            raise 日程配置错误('日程配置必须是对象。')
-        保留天数=数据['deliveryHistoryDays'] if 'deliveryHistoryDays' in 数据 and 数据['deliveryHistoryDays'] is not None else 30
-        保留条数=数据['deliveryHistoryRecords'] if 'deliveryHistoryRecords' in 数据 and 数据['deliveryHistoryRecords'] is not None else 200
-        新会话间隔=数据['newSessionIntervalSeconds'] if 'newSessionIntervalSeconds' in 数据 and 数据['newSessionIntervalSeconds'] is not None else 60
-        for 键名,值,下限,上限 in (
-            ('deliveryHistoryDays',保留天数,1,3650),
-            ('deliveryHistoryRecords',保留条数,1,10000),
-            ('newSessionIntervalSeconds',新会话间隔,60,604800),
-        ):
-            if isinstance(值,bool) or not isinstance(值,int) or 值<下限 or 值>上限:
-                raise 日程配置错误(f'日程配置 {键名} 必须是 {下限} 到 {上限} 的整数。')
-        return 类(保留天数,保留条数,新会话间隔)
-
-
-class 日程配置模式:
-    'Cordis Config 槽的校验器，返回校验后的配置对象'
-    def 校验数据(自身,数据:object=None)->日程配置:
-        '校验原始配置并补默认值'
-        return 数据 >> 日程配置
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    保留天数:int=Field(30,alias='deliveryHistoryDays',ge=1,le=3650,description='投递历史保留的天数')
+    保留条数:int=Field(200,alias='deliveryHistoryRecords',ge=1,le=10000,description='投递历史保留的条数')
+    新会话间隔秒:int=Field(60,alias='newSessionIntervalSeconds',ge=60,le=604800,description='两次新建会话之间的最小间隔')
 
 
 class 日程插件(服务):
     '以 schedule 名安装宿主日程服务：管理任务、到点投递、投递历史和归档准入'
     依赖=['agents','sessions','storageDomain','sessionPersistence']
-    Config=日程配置模式()
+    Config=日程配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '校验配置，打开日程域并启动运行时'
+    def __init__(自身,上下文:上下文,配置值:日程配置):
+        '打开日程域并启动运行时。配置已由加载器校验成模型'
         super().__init__(上下文,'schedule')
-        配置值=配置值 >> 日程配置
         自身._配置=配置值
         自身._停止=False
         自身._锁=重入锁()

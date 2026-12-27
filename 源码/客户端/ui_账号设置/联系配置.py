@@ -1,47 +1,31 @@
 from __future__ import annotations
 import re
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 
-__all__=['联系配置全局键','联系字段','配置']
+__all__=['联系配置全局键','联系配置']
 
 联系配置全局键='__DSH_CONTACT_CONFIG__'
 默认问卷地址='https://trtgsjkv6r.feishu.cn/share/base/form/shrcnlCoGElW7MQznGy9r3YYXcg?hide_uid=1&hide_device_info=1&hide_harness_version=1'
 问卷地址格式=re.compile(r'^https://[^/\s]+/')
 
-def 取文本(原始:dict,键:str,默认:str)->str:
-    '缺席用默认。给出了就必须是字符串'
-    if 键 not in 原始 or 原始[键] is None:
-        return 默认
-    值=原始[键]
-    if isinstance(值,str) is False:
-        raise RuntimeError(键+'必须是字符串')
-    return 值
 
-def 取正数(原始:dict,键:str,默认:int|float)->int|float:
-    '缺席用默认。给出了就必须是不小于 1 的数'
-    if 键 not in 原始 or 原始[键] is None:
-        return 默认
-    值=原始[键]
-    if isinstance(值,bool) or isinstance(值,(int,float)) is False or 值<1:
-        raise RuntimeError(键+'必须是不小于 1 的数')
-    return 值
+class 联系配置(BaseModel):
+    '问卷地址、来源与赠金确认的重试间隔。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    问卷地址:str=Field(默认问卷地址,alias='contactFormUrl',description='反馈问卷的 https 地址')
+    来源:str=Field('',alias='contactSource',description='问卷里带的来源标记')
+    重试间隔毫秒:float=Field(1000,alias='bonusAckRetryDelayMs',ge=1,description='赠金确认首次重试的间隔')
+    重试上限毫秒:float=Field(60000,alias='bonusAckRetryMaxDelayMs',ge=1,description='赠金确认重试的间隔上限')
 
-def 联系字段(原始:dict|None=None)->dict:
-    '校验问卷地址、来源和赠金确认重试间隔'
-    if 原始 is None:
-        原始={}
-    if isinstance(原始,dict) is False:
-        raise RuntimeError('联系配置必须是对象')
-    地址=取文本(原始,'contactFormUrl',默认问卷地址)
-    if 问卷地址格式.search(地址) is None:
-        raise RuntimeError('contactFormUrl 必须是 https 网址')
-    return {
-        'contactFormUrl':地址,
-        'contactSource':取文本(原始,'contactSource',''),
-        'bonusAckRetryDelayMs':取正数(原始,'bonusAckRetryDelayMs',1000),
-        'bonusAckRetryMaxDelayMs':取正数(原始,'bonusAckRetryMaxDelayMs',60000),
-    }
+    @field_validator('问卷地址')
+    @classmethod
+    def 核对问卷地址(类,待验:str)->str:
+        '问卷必须在 https 站点上，否则浏览器会拦'
+        if 问卷地址格式.search(待验) is None:
+            raise ValueError('contactFormUrl 必须是 https 网址')
+        return 待验
 
-def 配置(原始:dict|None=None)->dict:
-    '校验宿主和浏览器共用的问卷选项'
-    return 联系字段(原始)
 
+def 联系字段(原始:object=None)->dict:
+    '校验问卷地址、来源和赠金确认重试间隔，交出浏览器侧认的字典'
+    return 联系配置.model_validate({} if 原始 is None else 原始).model_dump(by_alias=True)

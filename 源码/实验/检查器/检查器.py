@@ -7,7 +7,7 @@ from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 正整数字段,字典字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...依赖.工具 import 获取内部数据,设置内部数据#父链与句柄字符串都在对象数据面
 from .异常 import 检查器配置非法,检查器状态不允许
 if 仅类型检查:
@@ -16,7 +16,7 @@ if 仅类型检查:
 __all__=[
     '模式版本','最大深度','默认节点上限','默认源帧字节',
     '源帧开销字节','状态记录开销字节',
-    '配置','检查器规格','解析检查器选项','计算json字节数',
+    '检查器配置','检查器规格','解析检查器选项','计算json字节数',
     '句柄表','采集进度','树采集器','检查器插件',
 ]
 
@@ -27,25 +27,20 @@ __all__=[
 源帧开销字节=4096#组帧与批次头在每一帧里固定占掉的部分，上游把它算在帧预算内
 状态记录开销字节=1024#一条状态记录外层 JSON 的余量：标点、时间戳与转义后的主题名
 
-配置=字典字段(字典结构={
-    'maxCordisNodes':正整数字段(默认值=默认节点上限,描述='一次快照接受的上下文与纤程节点总数，超出即截断'),
-    'maxSourceFrameBytes':正整数字段(默认值=默认源帧字节,描述='一条来源帧的编码字节上限；状态负载还要从中扣掉组帧与记录余量'),
-})
-
 @数据类
 class 检查器规格:
     '一次运行用的采集上限。字节上限已扣掉组帧与记录两笔余量'
     节点上限:int
     字节上限:int
 
-def 解析检查器选项(配置值:dict)->检查器规格:
+def 解析检查器选项(配置值:检查器配置)->检查器规格:
     '从已校验配置得出运行规格。预算不为正时拒绝启动，而不是先起来再静默截光'
-    帧上限=配置值['maxSourceFrameBytes']
+    帧上限=配置值.源帧字节
     预算=帧上限-源帧开销字节-状态记录开销字节
     if 预算<=0:
         明细=f'{帧上限} 字节扣掉 {源帧开销字节} 字节组帧与 {状态记录开销字节} 字节记录余量后装不下快照'
         raise 检查器配置非法('检查器配置：maxSourceFrameBytes 太小，'+明细)
-    return 检查器规格(节点上限=配置值['maxCordisNodes'],字节上限=预算)
+    return 检查器规格(节点上限=配置值.节点上限,字节上限=预算)
 
 def 计算json字节数(线协议值:object)->int:
     '紧凑 JSON 的 UTF-8 字节数。对应上游 jsonByteLength，字节预算只在它上面比较'
@@ -222,12 +217,19 @@ class 树采集器:
         '释放句柄表持有的强引用，并让后续采集拒绝。卸载时只走这一条'
         自身.句柄.关闭()
 
+class 检查器配置(BaseModel):
+    '一次快照的采集上限。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    节点上限:int=Field(默认节点上限,alias='maxCordisNodes',ge=1,description='一次快照接受的上下文与纤程节点总数')
+    源帧字节:int=Field(默认源帧字节,alias='maxSourceFrameBytes',ge=1,description='一条来源帧的编码字节上限')
+
+
 class 检查器插件(服务):
     '以 inspector 名向本进程提供 Cordis 拓扑的只读读取面'
     依赖=[]
-    Config=配置
+    Config=检查器配置
 
-    def __init__(自身,上下文:上下文,配置值:dict):
+    def __init__(自身,上下文:上下文,配置值:检查器配置):
         '登记服务，建采集器；树形变化只标脏，真正重采留到下一次读取'
         super().__init__(上下文,'inspector')
         规格=解析检查器选项(配置值)

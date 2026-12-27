@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
+from pydantic import BaseModel,ConfigDict,Field
 from threading import Lock as 锁类
 from uuid import uuid4 as 生成版本
 from ...依赖.cordis import 服务
@@ -16,12 +17,7 @@ from .类型 import 消息反馈项,消息反馈评价
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['消息反馈服务','消息反馈项','消息反馈评价','评注上限']
-
-@数据类
-class 评注上限:
-    '一次加载后的评注字节上限。字节数已经过正整数校验'
-    字节数:int
+__all__=['消息反馈服务','消息反馈项','消息反馈评价','消息反馈配置']
 
 _未写=object()#可选键没写时的标记，成字典时不带这个键
 
@@ -69,16 +65,10 @@ class 操作结果:
             return {'ok':True,'value':自身.结果值}
         return {'ok':False,'error':自身.错误.成字典()}
 
-class 消息反馈配置:
-    '加载器配置。maxNoteBytes 必填'
-    def 校验数据(自身,数据:object)->评注上限:
-        '缺字段、布尔或非正整数都在加载时失败'
-        if type(数据) is not dict or 'maxNoteBytes' not in 数据:
-            raise TypeError('message-feedback: maxNoteBytes 必须是正整数')
-        字节数=数据['maxNoteBytes']
-        if not 是否整值数(字节数) or 字节数<=0:
-            raise TypeError('message-feedback: maxNoteBytes 必须是正整数')
-        return 评注上限(字节数)
+class 消息反馈配置(BaseModel):
+    '加载器配置。maxNoteBytes 必填，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    字节上限:int=Field(alias='maxNoteBytes',ge=1,description='一条评注的 UTF-8 字节上限')
 
 def 读取存放项(数据:object)->消息反馈项:
     '把一条已写入的 put 载荷收成对象。坏日志直接失败，不跳过'
@@ -136,13 +126,11 @@ def 有目标消息(事件列表:list|tuple,消息标识:str)->bool:
 class 消息反馈服务(服务):
     '按会话串行的消息反馈。拆掉之前不再接收新操作'
     依赖=['sessionPersistence','sessions']
-    Config=消息反馈配置()
-    def __init__(自身,上下文:上下文,配置值:评注上限):
+    Config=消息反馈配置
+    def __init__(自身,上下文:上下文,配置值:消息反馈配置):
         '以 messageFeedback 名安装，并在纤程拆除时排空在途操作'
         super().__init__(上下文,'messageFeedback')
-        if not isinstance(配置值,评注上限):
-            raise TypeError('message-feedback: 配置值必须是 消息反馈配置.校验数据 产出的 评注上限 实例')
-        自身.评注字节上限=配置值.字节数
+        自身.评注字节上限=配置值.字节上限
         自身.接纳变更=True
         自身._表锁=锁类()
         自身._会话锁={}

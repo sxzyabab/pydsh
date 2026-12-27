@@ -1,7 +1,8 @@
 import os,sys
+from typing import Literal
+from pydantic import BaseModel,ConfigDict,Field
 from ..基础设施.通用工具 import 当前毫秒
 from .工具 import 时长单位
-from .schemastery import 复合类型字段,常量字段,数字字段,字典字段,布尔字段,字符串字段,枚举字段#配置字段
 from .cordis import 日志器
 
 def 探测终端色深():
@@ -95,18 +96,41 @@ def _展开容器(项,展开):
         return 'set()'#空集合没有字面量写法
     return '{'+', '.join(展开(子) for 子 in 项)+'}'#集合
 
+class 标签样式配置(BaseModel):
+    """名称标签的列宽、边距与对齐。缺省的键取默认值。"""
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    宽度:int=Field(0,alias='width',description='名称列宽')
+    边距:int=Field(1,alias='margin',description='名称两侧的空格数')
+    对齐:Literal['left','right']=Field('left',alias='align',description='名称对齐方向')
+
+
+class 控制台导出器配置(BaseModel):
+    """控制台渲染参数。缺省的键取默认值，未知键拒绝。"""
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    色深:int|Literal[False]|None=Field(None,alias='colors',description='色深；False 表示不着色')
+    行长上限:int|None=Field(None,alias='maxLength',description='单行长度上限')
+    阈值表:dict[str,int]=Field(default_factory=dict,alias='levels',description='按日志器名指定的级别阈值')
+    显示间隔:bool=Field(False,alias='showDiff',description='是否显示与上一条的间隔')
+    时间模板:str=Field('yyyy-MM-dd hh:mm:ss ',alias='showTime',description='时间模板，空串表示不显示')
+    标签样式:标签样式配置=Field(default_factory=标签样式配置,alias='label',description='名称标签样式')
+
+
 class 控制台导出器:
     """把日志渲染成一行控制台文本的导出器。"""
+    name='logger-console'#Cordis name 槽
+    Config=控制台导出器配置#Cordis Config 槽
+
     def __init__(自身,上下文,配置=None):
         """按配置装配渲染参数并把自己登记成日志导出器。"""
-        配置=配置 or {}#空配置
-        色深=配置.get('colors')#配置里指定的色深
+        if 配置 is None:
+            配置=控制台导出器配置()#空配置
+        色深=配置.色深
         自身.色深=探测终端色深() if 色深 is None else (色深 or 0)#False 与 0 都表示不着色
-        自身.行长上限=配置.get('maxLength')#单行长度上限
-        自身.阈值表=配置.get('levels') or {}#按日志器名指定的阈值
-        自身.显示间隔=bool(配置.get('showDiff'))#是否显示与上一条的间隔
-        自身.时间模板=配置.get('showTime','yyyy-MM-dd hh:mm:ss ')#时间模板
-        自身.标签样式=配置.get('label') or {}#名称标签样式
+        自身.行长上限=配置.行长上限
+        自身.阈值表=配置.阈值表
+        自身.显示间隔=配置.显示间隔
+        自身.时间模板=配置.时间模板
+        自身.标签样式={'width':配置.标签样式.宽度,'margin':配置.标签样式.边距,'align':配置.标签样式.对齐}
         自身.格式化器表={'o':展开对象,'O':展开对象}#对象占位符改用检查器展开
         自身.上次时刻=当前毫秒()#上一条消息的时刻
         上下文.日志.登记导出器(自身)#登记导出器
@@ -138,18 +162,5 @@ class 控制台导出器:
         自身.上次时刻=消息.时刻#记住本条时刻
         return 输出#整行
 
-控制台导出器.name='logger-console'#Cordis name 槽
-控制台导出器.Config={
-    'colors':复合类型字段(常量字段(False),数字字段()),#色深，False 表示不着色
-    'maxLength':数字字段(),#单行长度上限
-    'levels':字典字段(键值结构=('str',数字字段())),#按日志器名指定的阈值，名称到级别
-    'showDiff':布尔字段(默认值=False),#是否显示与上一条的间隔
-    'showTime':字符串字段(默认值='yyyy-MM-dd hh:mm:ss '),#时间模板，空串表示不显示
-    'label':{
-        'width':数字字段(),#名称列宽
-        'margin':数字字段(),#名称两侧的空格数
-        'align':枚举字段('left','right'),#名称对齐方向
-    },#名称标签样式
-}#Cordis Config 槽
 default=控制台导出器#Cordis 默认导出槽
 

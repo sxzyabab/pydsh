@@ -8,38 +8,41 @@ from __future__ import annotations
 import os,sys,threading
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 整数字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...工具.线程调度 import 线程调度器,线程调度错误
 from .动画师 import 动画师,动画师可执行路径,原生架构
 from .异常 import 动画错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件 as 会话事件类
-__all__=['配置','动画插件']
+__all__=['动画配置','动画插件']
 
-配置={
-    'timeoutMs':整数字段(最小=1,最大=2**31-1,默认值=10000),
-}#一次指针动画最久压住输入多久；也是停动画师时的宽限。上限是有符号 32 位上界
+
+class 动画配置(BaseModel):
+    '动画的配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    超时毫秒:int=Field(
+        10000,alias='timeoutMs',ge=1,le=2**31-1,
+        description='一次指针动画最久压住输入多久，也是停动画师时的宽限')
 
 class 动画插件:
     '在原生输入发出之前，用包内自带的动画师把这次操作演一遍'
     依赖=['subprocess']
-    Config=配置
+    Config=动画配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:动画配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         '可执行文件不存在就什么都不挂。这是有意的：没编译过原生件就不画'
         上下文=自身.上下文
-        配置值=自身.配置值
         包根=os.path.dirname(os.path.abspath(__file__))
         可执行文件=动画师可执行路径(包根,sys.platform,原生架构())
         if not os.path.exists(可执行文件):
             return
-        宽限毫秒=配置值['timeoutMs']
+        宽限毫秒=自身.配置值.超时毫秒
 
         def 报告(错误:object):
             '动画师的失败不打断计算机操作，只进宿主日志'

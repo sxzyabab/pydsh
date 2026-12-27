@@ -5,7 +5,7 @@ from dataclasses import dataclass as 数据类
 from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.cordis import 服务
 from ...工具.启动环境 import 取启动环境,经ssh拉起
-from ...依赖.schemastery import 正整数字段,字典字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...工具.原生命令 import 桌面应用程序图标
 from . import (
     异常,
@@ -31,7 +31,7 @@ if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
-    '在应用中打开插件','在应用中打开服务', '配置',
+    '在应用中打开插件','在应用中打开服务','在应用中打开配置',
     '应用标识列表','图标载荷','打开结局',
     '异常','共享','内部缝','目录','解析器',
     '图标前缀','应用列表路由','打开路由',
@@ -76,19 +76,17 @@ class 打开结局:
             return {'ok':True}
         return {'ok':False,'code':自身.错误码,'message':自身.消息}
 
-def 有界毫秒()->object:
-    '1 到 600000 的整数毫秒，步长 1，必填'
-    return 正整数字段(最大=600_000)
+class 在应用中打开配置(BaseModel):
+    '三个期限都必填。未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    探测超时毫秒:int=Field(alias='probeTimeoutMs',ge=1,le=600_000,description='目录解析的宿主命令期限')
+    图标超时毫秒:int=Field(alias='iconTimeoutMs',ge=1,le=600_000,description='图标提取的宿主命令期限')
+    启动观察毫秒:int=Field(alias='launchWatchMs',ge=1,le=600_000,description='启动早失败的看护窗口')
 
-配置=字典字段(字典结构={#三个期限都必填，键是配置字段名
-    'probeTimeoutMs':有界毫秒(),#目录解析的宿主命令期限
-    'iconTimeoutMs':有界毫秒(),#图标提取的宿主命令期限
-    'launchWatchMs':有界毫秒(),#启动早失败的看护窗口
-})
 
 class 在应用中打开服务(服务):
     '本树直接完成应用列表、图标和启动'
-    def __init__(自身,上下文:上下文,配置值:dict):
+    def __init__(自身,上下文:上下文,配置值:在应用中打开配置):
         '以 openInApp 登记。解析表和图标缓存在这一生里只建一次'
         super().__init__(上下文,'openInApp')
         自身.配置值=配置值#三个期限
@@ -115,10 +113,10 @@ class 在应用中打开服务(服务):
             if 事实.远程拉起:#远程拉起没有本地界面程序
                 自身.解析映射={}
             else:
-                注册表=注册表视图一次(自身.配置值['probeTimeoutMs'],事实)#整表共用一次注册表
+                注册表=注册表视图一次(自身.配置值.探测超时毫秒,事实)#整表共用一次注册表
                 映射={}#标识 → 已验证启动。按目录顺序写入
                 for 应用条目 in 在应用中打开目录:#菜单顺序，逐条同步解析
-                    结果=经注册表解析(应用条目,自身.配置值['probeTimeoutMs'],注册表,事实)
+                    结果=经注册表解析(应用条目,自身.配置值.探测超时毫秒,注册表,事实)
                     if 结果 is not None:#本机确实有
                         映射[应用条目.标识]=结果
                 自身.解析映射=映射#之后的点击和刷新都用这张表
@@ -165,7 +163,7 @@ class 在应用中打开服务(服务):
                 plist文本=读取命令输出(
                     'plutil',
                     ['-convert','json','-o','-',os.path.join(包路径,'Contents','Info.plist')],
-                    自身.配置值['iconTimeoutMs'],
+                    自身.配置值.图标超时毫秒,
                     完成,
                 )
                 if plist文本 is not None:
@@ -198,7 +196,7 @@ class 在应用中打开服务(服务):
                             跑过=读取命令输出(
                                 'sips',
                                 ['-s','format','png','-Z','128',icns路径,'--out',输出png],
-                                自身.配置值['iconTimeoutMs'],
+                                自身.配置值.图标超时毫秒,
                                 完成,
                             )
                             if 跑过 is not None:
@@ -232,7 +230,7 @@ class 在应用中打开服务(服务):
                     跑过=读取命令输出('powershell.exe',[
                         '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass',
                         '-File',脚本路径,可执行路径,输出png,
-                    ],自身.配置值['iconTimeoutMs'],完成)
+                    ],自身.配置值.图标超时毫秒,完成)
                     if 跑过 is not None:
                         try:
                             with open(输出png,'rb') as 图片文件:
@@ -269,7 +267,7 @@ class 在应用中打开服务(服务):
             是目录=False
         if not 是目录:
             return 打开结局(False,'not-found','目录不存在')
-        结局=启动已解析(可用性记录,路径,自身.配置值['launchWatchMs'],自身.目录内部())
+        结局=启动已解析(可用性记录,路径,自身.配置值.启动观察毫秒,自身.目录内部())
         #启动器文件已经不在时重解析这一条。远程拉起不会再有本地启动器
         if 结局=='missing':
             映射=自身.可用性()
@@ -279,8 +277,8 @@ class 在应用中打开服务(服务):
             else:
                 新=经注册表解析(
                     应用条目,
-                    自身.配置值['probeTimeoutMs'],
-                    注册表视图一次(自身.配置值['probeTimeoutMs'],事实),
+                    自身.配置值.探测超时毫秒,
+                    注册表视图一次(自身.配置值.探测超时毫秒,事实),
                     事实,
                 )
             自身.图标缓存.pop(应用条目.标识,None)#旧图标作废
@@ -289,7 +287,7 @@ class 在应用中打开服务(服务):
                 结局='failed'
             else:
                 映射[应用条目.标识]=新
-                结局=启动已解析(新,路径,自身.配置值['launchWatchMs'],自身.目录内部())
+                结局=启动已解析(新,路径,自身.配置值.启动观察毫秒,自身.目录内部())
         if 结局=='launched':
             return 打开结局(True)
         return 打开结局(False,'launch-failed','failed to launch '+应用条目.标识)
@@ -297,16 +295,15 @@ class 在应用中打开服务(服务):
 class 在应用中打开插件:
     '在本树登记 openInApp，列表、图标和启动都走这个服务'
     依赖=['subprocess']#PATH 解析用，不等浏览器树
-    Config=配置
+    Config=在应用中打开配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:在应用中打开配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        配置值=自身.配置值
-        在应用中打开服务(上下文,配置值)
+        在应用中打开服务(上下文,自身.配置值)
 
 default=在应用中打开插件

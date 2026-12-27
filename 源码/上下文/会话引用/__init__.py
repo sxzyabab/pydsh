@@ -4,7 +4,7 @@ from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类,replace as 替换
 from ...基础设施.通用工具 import 紧凑json编码,获取内部数据,设置内部数据
-from ...依赖.schemastery import 整数字段,数字字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...模型后端.llm import (
     消息工具,
     调用配置工具,
@@ -43,7 +43,7 @@ if 仅类型检查:
     from ...内核.作用域 import 作用域载体
 
 __all__=[
-    '包名','配置','会话引用解析器',
+    '包名','会话引用配置','会话引用解析器',
     '最大引用数','默认候选上限','默认最大引用字节','默认引用上下文比例',
     '会话引用错误','会话引用配置非法','会话引用非法','会话引用自引用',
     '会话引用数量超限','会话引用读取失败','会话引用预算超限','会话引用配置字段',
@@ -57,12 +57,6 @@ __all__=[
 提示词后缀='\n</referenced-sessions>'
 
 包名='@deepseek-ai/dsh-session-reference'
-配置={
-    'maxReferences':整数字段(默认值=最大引用数),
-    'candidateLimit':整数字段(默认值=默认候选上限),
-    'maxReferenceBytes':整数字段(),
-    'referenceContextFraction':数字字段(默认值=默认引用上下文比例),
-}
 
 @数据类(frozen=True)
 class 会话引用候选:
@@ -74,13 +68,13 @@ class 会话引用候选:
     创建时刻:object
     工作目录:str|None=None
 
-@数据类(frozen=True)
-class 会话引用配置:
-    '校验后的引用条数、候选上限、字节预算与窗口比例'
-    最大引用数:int
-    候选上限:int
-    最大引用字节:int|None
-    引用上下文比例:float
+class 会话引用配置(BaseModel):
+    '引用条数、候选上限、字节预算与窗口比例。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    最大引用数:int=Field(最大引用数,alias='maxReferences',gt=0,le=最大引用数,description='一次最多引用几个会话')
+    候选上限:int=Field(默认候选上限,alias='candidateLimit',gt=0,description='列出候选的上限')
+    最大引用字节:int|None=Field(None,alias='maxReferenceBytes',gt=0,description='一条引用的字节上限')
+    引用上下文比例:float=Field(默认引用上下文比例,alias='referenceContextFraction',ge=0,le=1,description='引用可占上下文窗口的比例')
 
 @数据类(frozen=True)
 class 过滤行:
@@ -123,26 +117,10 @@ class 快照准备:
 class 会话引用解析器(服务):
     '精确读取消费方：准备不可变的跨会话消息上下文。注册为 `ctx.sessionReferenceResolver`'
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '以 sessionReferenceResolver 名注册服务，并补全运行时配置'
+    def __init__(自身,上下文:上下文,配置值:会话引用配置):
+        '以 sessionReferenceResolver 名注册服务'
         super().__init__(上下文,'sessionReferenceResolver')
-        if 配置值 is None:
-            配置值={}
-        引用上限=配置值['maxReferences'] if 'maxReferences' in 配置值 else 最大引用数
-        候选上限=配置值['candidateLimit'] if 'candidateLimit' in 配置值 else 默认候选上限
-        字节上限=配置值['maxReferenceBytes'] if 'maxReferenceBytes' in 配置值 else None
-        比例=配置值['referenceContextFraction'] if 'referenceContextFraction' in 配置值 else 默认引用上下文比例
-        for 配置键,字段值 in (('maxReferences',引用上限),('candidateLimit',候选上限),('maxReferenceBytes',字节上限)):
-            if 字段值 is None:
-                continue
-            #bool 是 int 的子类，先排除再要求正整数
-            if isinstance(字段值,bool) or (not isinstance(字段值,int)) or 字段值<=0:
-                raise 会话引用配置非法(f'session-reference: {配置键} 必须是正整数')
-        if 引用上限>最大引用数:
-            raise 会话引用配置非法(f'session-reference: maxReferences 不能超过 {最大引用数}')
-        if isinstance(比例,bool) or (not isinstance(比例,(int,float))) or 比例<0 or 比例>1:
-            raise 会话引用配置非法('session-reference: referenceContextFraction 必须在零到一之间')
-        自身.配置=会话引用配置(引用上限,候选上限,字节上限,比例)
+        自身.配置=配置值
         def 组装系统提示(派发对象:object,_装配:object,上下文载荷:dict,下一步:可调用)->dict:
             '记下组装完成后的路由'
             装配=下一步()
@@ -395,5 +373,5 @@ def 计算候选亲和(候选目录:object,目标目录:object)->int:
     return 2
 
 会话引用解析器.依赖=['sessionQuery']
-会话引用解析器.Config=配置
+会话引用解析器.Config=会话引用配置
 default=会话引用解析器

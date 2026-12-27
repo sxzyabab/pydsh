@@ -10,16 +10,16 @@ __all__=['深色属性','主题源属性','主题呈现器']
 
 深色属性='data-ds-dark-theme'#深色调色板挂在 body 上
 主题源属性='data-ds-theme-source'#light、dark 或 system，宿主据此镜像原生外观
-字号变量={
+字号变量=frozendict({
     'text':'--dsh-content-font-size',
     'code':'--dsh-code-font-size',
     'terminal':'--dsh-terminal-font-size',
-}#三个角色的字号变量
-字体变量={
+})#三个角色的字号变量
+字体变量=frozendict({
     'text':'--dsh-font-family-text',
     'code':'--dsh-font-family-code',
     'terminal':'--dsh-font-family-terminal',
-}#三个角色的字体列表。空字符串表示用内置栈
+})#三个角色的字体列表。空字符串表示用内置栈
 
 
 class 主题呈现器:

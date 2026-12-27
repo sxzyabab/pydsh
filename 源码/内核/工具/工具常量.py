@@ -4,7 +4,6 @@ from dataclasses import dataclass as 数据类
 from ..作用域 import 匿名条目
 from .异常 import 工具错误
 from .执行 import 预执行允许,后执行接受
-from .typescript类型 import ts类型渲染器
 from .python类型 import python类型渲染器
 
 __all__=[
@@ -17,10 +16,9 @@ __all__=[
     '`run_code` 是你唯一可以直接调用的工具 —— 点名任何其他工具的调用都会失败。'
     +'下面 SDK 声明的每个工具，都要从程序内部触达。'
 )#PTC 呈现下模型可见的直呼规则
-sdk渲染器={
-    'typescript':ts类型渲染器.渲染工具sdk,
+sdk渲染器=frozendict({
     'python':python类型渲染器.渲染工具sdkpy,
-}#运行时语言 → SDK 渲染器
+})#运行时语言 → SDK 渲染器
 呈现方式=('native','ptc')#允许的工具呈现方式
 
 class 工具常量工具:

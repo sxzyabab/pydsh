@@ -4,7 +4,7 @@ import json
 from dataclasses import dataclass as 数据类
 from ...基础设施.通用工具 import 紧凑json编码
 from ...启动.app启动 import 创建配置投影器,装载器表达式模式
-from ...启动.app启动 import 是否原生模式
+from ...启动.app启动 import 是否pydantic模式
 from .异常 import 巡检错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
@@ -13,16 +13,16 @@ __all__=['查询现场配置']
 
 默认页大小=25
 最大页大小=100
-_未写=object()#原生模式没写时的标记，成字典时不带 native
+_未写=object()#Config 没写时的标记，成字典时不带 native
 
 @数据类(frozen=True)
 class 现场行:
-    '一条加载器配置的目录事实。原生模式没写时不进字典'
+    '一条加载器配置的目录事实。Config 没写时不进字典'
     编号:object
     补丁编号:object
     名称:object
     状态:str
-    原生:object=_未写
+    配置模式:object=_未写
 
 @数据类(frozen=True)
 class 配置查询:
@@ -52,18 +52,18 @@ def 现场配置(条目:object)->现场行:
     纤程=条目.纤程
     if 纤程 is None or 纤程.编号 is None or 条目.已禁用:
         return 现场行(编号,补丁编号,名称,'inactive')
-    #没有配置模式标 absent，不是原生模式标 unsupported
+    #没有配置模式标 absent，非 pydantic 模式标 unsupported
     运行时=纤程.运行时
-    配置模式=None if 运行时 is None else 运行时.配置模式
-    if 配置模式 is None:
+    配置模式值=None if 运行时 is None else 运行时.配置模式
+    if 配置模式值 is None:
         return 现场行(编号,补丁编号,名称,'absent')
-    if not 是否原生模式(配置模式):
+    if not 是否pydantic模式(配置模式值):
         return 现场行(编号,补丁编号,名称,'unsupported')
-    #原生模式附上 schema 状态和 native
-    return 现场行(编号,补丁编号,名称,'schema',配置模式)
+    #Config 附上 schema 状态与模型类
+    return 现场行(编号,补丁编号,名称,'schema',配置模式值)
 
 def 目录行(现场:现场行)->dict:
-    '去掉原生图，只留目录字段'
+    '去掉模型类，只留目录字段'
     return {'id':现场.编号,'patchId':现场.补丁编号,'name':现场.名称,'status':现场.状态}
 
 def 解析查询(输入:object)->配置查询:
@@ -128,17 +128,16 @@ def 查询现场配置(上下文:上下文,输入:object=None)->dict:
         raise 巡检错误('未知条目 id '+紧凑json编码(查询.条目))
     列出行=dict(目录行(条目))
     列出行.update(包目录(上下文,加载器.解析(查询.条目)))
-    if 条目.原生 is _未写:
+    if 条目.配置模式 is _未写:
         return 列出行
-    #有原生模式时再投影成 JSON Schema
+    #有 Config 时再投影成 JSON Schema
     投影=创建配置投影器()
-    结果=投影(条目.原生,'config')
+    结果=投影(条目.配置模式)
     模式=结果['schema']
     定义=dict(结果['definitions'])
     定义['loaderExpression']=装载器表达式模式
     文档={'$schema':'https://json-schema.org/draft/2020-12/schema','$defs':定义}
     文档.update(模式)
     列出行['acceptsMissing']=结果['acceptsMissing']
-    列出行['limitations']=结果['limitations']
     列出行['schema']=文档
     return 转json(列出行)

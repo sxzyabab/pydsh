@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING as 仅类型检查
 import os,shutil,uuid,threading
 from dataclasses import dataclass as 数据类
 from ...内核.会话 import 会话标识
-from ...基础设施.通用工具 import 紧凑json编码,建私有目录
-from ...交互.操作卡片 import 插件正在停止
+from ...基础设施.通用工具 import 紧凑json编码
+from ...交互.操作卡片 import 插件正在停止,卡片种类
 from .类型 import 页面字段,校验问题,校验结果,页面卡片,槽位,应用态
 from .技能 import 登记创建技能
 from .生成组合包 import 校验生成组合包
@@ -23,11 +23,11 @@ __all__=['创建推荐错误','创建推荐插件']
 
 动作名='create_personalized_page'
 保留前缀='@dsh-local/view-'
-参考文件={
+参考文件=frozendict({
     'sidebar-right':'sidebar-right.md',
     'page':'session-tab.md',
     'sidebar-left':'sidebar-entry.md',
-}
+})
 
 @数据类
 class 创建任务:
@@ -36,6 +36,16 @@ class 创建任务:
     子标识:object
     卡片:object
     线程:object
+
+就绪标记='READY'#子体收尾文本第一行的完成标记
+
+def 报告为就绪(输出块列表:tuple)->bool:
+    '子体用纯文本报告：首行是 READY 才算完成，其余一律当未完成'
+    for 输出块 in 输出块列表:
+        if type(输出块) is dict and 输出块.get('type')=='text' and isinstance(输出块.get('text'),str):
+            首行=输出块['text'].strip().splitlines()[0].strip() if 输出块['text'].strip() else ''
+            return 首行==就绪标记
+    return False
 
 def 读取槽与位置(输入值:object,缺对象说明:str,读位置:bool)->校验结果:
     """槽必须是 sidebar-right、page、sidebar-left。
@@ -165,23 +175,23 @@ class 个性化页面:
         def 转交卡片动作(智能体:object,提案:dict,动词:str,载荷:object)->dict:
             '创建、保留、撤销、取消或恢复'
             return 自身.执行卡片动词(智能体,提案,动词,载荷)
-        自身.上下文.actionCards.登记({
-            'action':动作名,
-            'skill':'personalized-pages',
-            'details':细节模式实例,
-            'invitation':'用用户的语言、第一人称，最多以一句短邀请结束：他们点击下方的创建之后，'
+        自身.上下文.actionCards.登记种类(卡片种类(
+            动作名,
+            'personalized-pages',
+            '用用户的语言、第一人称，最多以一句短邀请结束：他们点击下方的创建之后，'
                 +'你会在后台把它做成一个持续可用的插件页面，且不阻塞聊天；'
                 +'构建需要几分钟和大量 token。',
-            'verbs':{'create':{'global':True,'writes':True},'keep':{},'undo':{'global':True},'cancel':{},'restore':{'global':True}},
-            'openPhases':['cancelled','failed','interrupted','unconfirmed'],
-            'statusGuidance':'cancelled 表示已经开始的后台创建在安装前被停止。'
+            {'create':{'global':True,'writes':True},'keep':{},'undo':{'global':True},'cancel':{},'restore':{'global':True}},
+            细节模式实例,
+            开放阶段=('cancelled','failed','interrupted','unconfirmed'),
+            状态指引='cancelled 表示已经开始的后台创建在安装前被停止。'
                 +'cancelled、failed 或 interrupted 的运行可以从已有卡片重试；不需要新提案。'
                 +'已移除的页面在文件还在时可以从卡片恢复；如果文件没了，就需要新提案。',
-            'statusFields':['slot','customLocation','application'],
-            'dismissal':忽略提案,
-            'reconcile':对齐已安装配置档,
-            'act':转交卡片动作,
-        })
+            状态字段=('slot','customLocation','application'),
+            忽略回调=忽略提案,
+            对齐回调=对齐已安装配置档,
+            执行回调=转交卡片动作,
+        ))
         #关闭时等创建线程结束；新根打开时恢复卡片
         def 排空创建任务()->可调用:
             '等到创建任务的线程结束'
@@ -409,7 +419,7 @@ class 个性化页面:
             except Exception as 错误:
                 自身.上下文.日志.警告('创建者清理失败：'+str(错误))
         try:
-            建私有目录(源目录)
+            os.makedirs(源目录,exist_ok=True)
             细节=提案['details']
             初始=细节.初始内容
             if 卡片.字段.自定位置 is None:
@@ -425,7 +435,7 @@ class 个性化页面:
                 'packageName':包名,
                 'packaging':'写一份 package.json，使用精确的保留名称、版本，以及 dsh.bundle.patch="./cordis.patch.yml"。把 cordis.patch.yml 写成纯 YAML 或 JSON 数组，只含 {insert:[...]} 操作。不要使用分组、别名、自定义标签或 include。每个插入的 id 必须以包名加冒号开头，每个模块名必须是本包或其导出之一。使用已有的 DSH 槽位和主题记号。报告 ready 之前构建并导出全部运行时入口。符号链接必须是相对路径并留在本包内；安装后的副本必须不依赖源目录就能工作。',
                 'lifecycle':'实现之前阅读本插件附带的相关绝对 uiReference 或 uiReferences；它们补充 cordis-plugin-development 技能。遵循其中的注册、持久化与拆除指导。卸载必须只移除此插件的界面和标签，保留无关内容。只生成并构建；由调用方安装并校验实际结果。',
-                'completion':'包和必需检查完成后，以调用 structured_output 并传入 {"ready":true} 结束。不要发送最终的散文报告：只有那次工具调用才会把包交回去安装。如果包无法完成，调用 structured_output 并传入 {"ready":false}。',
+                'completion':'包和必需检查完成后，用一条纯文本消息报告：第一行写 READY，随后写一行包路径。不要调用任何工具来报告完成。如果包无法完成，第一行写 BLOCKED，随后写一行原因。',
             }
             if 初始 is not None:
                 正文['initialContent']=初始
@@ -435,13 +445,12 @@ class 个性化页面:
                 正文['locationPolicy']='location 与 uiReference 是用户在卡片里的最终选择。它们覆盖 brief 里更早描述的位置；在把界面适配到这个选定位置的同时，保留所要求的行为与数据范围。'
             else:
                 正文['uiReferences']=[拼接参考路径(指南文件名) for 指南文件名 in ('sidebar-right.md','session-tab.md','sidebar-entry.md')]
-                正文['locationPolicy']='location.request 是用户最终的放置指令，覆盖 brief 里更早的放置。用已有的、有文档的 DSH 扩展点来落实它；这些参考描述的是常见放置，不是新的自定义槽位。保留所要求的行为与数据范围。不要改应用外壳，也不要在这个可移除插件之外安装任何东西。如果该放置无法实现，报告 ready:false，不要默默换成另一个位置。'
-            #把简报交给 cordis 预设子运行，等它交回 ready
+                正文['locationPolicy']='location.request 是用户最终的放置指令，覆盖 brief 里更早的放置。用已有的、有文档的 DSH 扩展点来落实它；这些参考描述的是常见放置，不是新的自定义槽位。保留所要求的行为与数据范围。不要改应用外壳，也不要在这个可移除插件之外安装任何东西。如果该放置无法实现，报告 BLOCKED 与原因，不要默默换成另一个位置。'
+            #把简报交给 cordis 预设子运行，等它交回 READY
             激活=自身.上下文.subagents.启动激活(子智能体激活规格(
                 'spawn',提案['title'],
                 子智能体启动请求(
                     ({'type':'text','text':紧凑json编码(正文)},),智能体,源目录,
-                    输出模式={'type':'object','properties':{'ready':{'type':'boolean'}},'required':['ready'],'additionalProperties':False},
                 ),
                 'caller',子标识,
             ))
@@ -452,8 +461,7 @@ class 个性化页面:
                 if 激活 is not None:
                     释放(激活)
             停止原因=结果.停止原因
-            结构=结果.结构化
-            if 停止原因!='completed' or type(结构) is not dict or 'ready' not in 结构 or 结构['ready'] is not True:
+            if 停止原因!='completed' or not 报告为就绪(结果.输出):
                 raise 创建推荐错误('创建者没有完成插件。')
             #子运行声称完成后才校验、复制并安装
             校验生成组合包(源目录,包名)

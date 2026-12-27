@@ -1,13 +1,13 @@
 '面向模型的 bash 工具。任务挂接是登记后的任务号和读取器，晋升是前台超时后转入后台的那一次结果'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
 from collections.abc import Callable as 可调用
 import math,os
 from dataclasses import dataclass as 数据类,replace as 替换
 from ...基础设施.通用工具 import 紧凑json编码
 from ...依赖.cordis import 纤程状态
-from ...依赖.schemastery import 布尔字段
-from ...内核.工具 import 工具定义工具
+from pydantic import BaseModel,ConfigDict,Field
+from ...内核.工具 import 外部声明,构造外部定义
 from ..命令 import (
     托管环境前缀,
     前台结果,
@@ -38,16 +38,14 @@ if 仅类型检查:
     from ...沙盒.沙盒策略 import 沙箱政策
     from ..命令 import 后台进程句柄
 
-__all__=['bash工具插件','配置']
+__all__=['bash工具插件','bash工具配置']
 
-配置={
-    'enableRunInBackground':布尔字段(默认值=True),
-    'promoteOnTimeout':布尔字段(默认值=True),
-}
-后台输出字段={
-    'kind':{'type':'string','required':True,'const':'background'},
-    'jobId':{'type':'string','required':True},
-}
+
+class bash工具配置(BaseModel):
+    'bash 工具的部署开关。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    允许后台运行:bool=Field(True,alias='enableRunInBackground',description='是否允许命令转后台')
+    超时晋升:bool=Field(True,alias='promoteOnTimeout',description='前台超时后是否转入后台；后台关掉时此开关不生效')
 
 @数据类(frozen=True)
 class 任务挂接:
@@ -171,21 +169,18 @@ def 规范前台结果(结果:object)->前台结果:
 class bash工具插件:
     '在 tools 服务上登记 bash；有隔离执行器时要求沙盒策略服务'
     依赖=['tools','shell','systemPrompt','shellEnv','workingDirectory']
-    Config=配置
+    Config=bash工具配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:bash工具配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         '读部署开关并登记 bash，任务服务晚到再换成带任务的一版'
         上下文=自身.上下文
-        配置值=自身.配置值
-        if 配置值 is None:
-            配置值={}
-        后台启用=配置值['enableRunInBackground'] if 'enableRunInBackground' in 配置值 else True
-        晋升超时=(配置值['promoteOnTimeout'] if 'promoteOnTimeout' in 配置值 else True) and 后台启用
+        后台启用=自身.配置值.允许后台运行
+        晋升超时=自身.配置值.超时晋升 and 后台启用
         默认模式=上下文.shell.沙箱模式
         升级模式=[] if 默认模式 is None else list(升级目标)
         沙箱政策=None if 默认模式 is None else 上下文.获取服务('sandboxPolicy',False)
@@ -210,11 +205,11 @@ class bash工具插件:
                     'toolName':'bash',
                 },
             )
-        上下文.systemPrompt.段落({
-            'name':'tool:bash',
-            'order':上下文.systemPrompt.获取段落顺序('TOOL_BASH'),
-            'text':'每次 bash 结果都要检查 [exit code: N] 标记；先查清失败再继续。',
-        })
+        上下文.systemPrompt.段落(
+            'tool:bash',
+            上下文.systemPrompt.获取段落顺序('TOOL_BASH'),
+            '每次 bash 结果都要检查 [exit code: N] 标记；先查清失败再继续。',
+        )
         def 做成命令工具(任务服务:object)->object:
             '按是否有任务注册表登记一种 bash'
             后台=任务服务 is not None
@@ -366,108 +361,84 @@ class bash工具插件:
             #晋升时超时说明改成转入后台，否则写明到期杀死
             超时说明=('超时毫秒数。执行器会套用配置的默认值与上限；到期时命令转入后台成为任务，而不是被杀死。'
                 if 晋升 else '超时毫秒数。执行器会套用配置的默认值与上限，到期时杀死该命令。')
-            #command、description、timeoutMs、workdir 始终给模型
-            参数表={
-                'command':{'type':'string','required':True,'description':'要执行的 bash 命令。'},
-                'description':{
-                    'type':'string',
-                    'required':True,
-                    'description':('用主动语态写清这条命令做什么，'
+            #参数与输出随配置增减，用运行时造出的记录类型承载，注解是零参可调用
+            def 参数类型()->type:
+                '按当前部署造出 bash 的参数记录类型'
+                字段={
+                    'command':Annotated[str,'要执行的 bash 命令。'],
+                    'description':Annotated[str,
+                        '用主动语态写清这条命令做什么，'
                         +'5-10 个词（显示在界面上）。示例："ls" → "列出当前目录的文件"；'
-                        +'"git status" → "显示工作区状态"；"npm install" → "安装包依赖"。'),
-                },
-                'timeoutMs':{'type':'number','description':超时说明},
-                'workdir':{'type':'string','description':'本命令的工作目录。默认是会话工作区；相对路径相对它解析。'},
-            }
-            #开了后台或有升级目标时才多出对应参数
-            if 后台:
-                参数表['run_in_background']={'type':'boolean','description':'在后台运行并立刻返回任务 id（用 job_output 收集，用 job_kill 停止）。不应用超时。'}
-            if len(升级模式)>0:
-                参数表['sandbox_permissions']={
-                    'type':'string',
-                    'enum':list(升级模式),
-                    'description':'本命令需要的更宽沙箱模式。仅可作为沙箱刚刚拒绝的命令的一次性重试；需要 justification 和用户批准。',
+                        +'"git status" → "显示工作区状态"；"npm install" → "安装包依赖"。'],
+                    'timeoutMs':NotRequired[Annotated[float,超时说明]],
+                    'workdir':NotRequired[Annotated[str,'本命令的工作目录。默认是会话工作区；相对路径相对它解析。']],
                 }
-                参数表['justification']={
-                    'type':'string',
-                    'description':'与 sandbox_permissions 一起必填：给用户的一句话，说明为什么这条命令需要更宽的访问。',
-                }
-            #结果是后台、晋升或前台三种之一
-            晋升字段={
-                'kind':{'type':'string','required':True,'const':'promoted'},
-                'jobId':{'type':'string','required':True},
-                'timeoutMs':{'type':'number','required':True},
-                'output':{'type':'string','required':True},
-            }
-            前台字段={
-                'kind':{'type':'string','required':True,'const':'foreground'},
-                'exitCode':{'required':True,'oneOf':[{'type':'integer'},{'type':'null'}]},
-                'signal':{'required':True,'oneOf':[{'type':'string'},{'type':'null'}]},
-                'timedOut':{'type':'boolean','required':True},
-                'aborted':{'type':'boolean','required':True},
-                'stopped':{'type':'string'},
-                'timeoutMs':{'type':'number','required':True},
-                'stdout':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'required':True,
-                    'properties':{
-                        'text':{'type':'string','required':True},
-                        'truncated':{'type':'boolean','required':True},
-                        'spillPath':{'type':'string'},
-                    },
-                },
-                'stderr':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'required':True,
-                    'properties':{
-                        'text':{'type':'string','required':True},
-                        'truncated':{'type':'boolean','required':True},
-                        'spillPath':{'type':'string'},
-                    },
-                },
-                'sandbox':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'properties':{
-                        'mode':{'type':'string','required':True},
-                        'denied':{'type':'boolean','required':True},
-                        'enforcement':{'type':'string'},
-                        'runnerFailed':{'type':'boolean'},
-                    },
-                },
-            }
-            return 工具定义工具.定义工具({
-                'name':'bash',
-                'description':拼命令描述(后台,升级模式,晋升),
-                'parameters':参数表,
-                'output':{
-                    'schema':{
-                        'oneOf':[
-                            {'type':'object','additionalProperties':False,'properties':后台输出字段},
-                            {'type':'object','additionalProperties':False,'properties':晋升字段},
-                            {'type':'object','additionalProperties':False,'properties':前台字段},
-                        ],
-                    },
-                    'render':渲染,
-                    'presentationMeta':呈现元数据,
-                },
-                'execute':执行,
-                'presentCall':呈现命令调用,
-                'presentResult':呈现命令结果,
-            })
+                if 后台:
+                    字段['run_in_background']=NotRequired[Annotated[bool,'在后台运行并立刻返回任务 id（用 job_output 收集，用 job_kill 停止）。不应用超时。']]
+                if len(升级模式)>0:
+                    字段['sandbox_permissions']=NotRequired[Annotated[str,'本命令需要的更宽沙箱模式。仅可作为沙箱刚刚拒绝的命令的一次性重试；需要 justification 和用户批准。']]
+                    字段['justification']=NotRequired[Annotated[str,'与 sandbox_permissions 一起必填：给用户的一句话，说明为什么这条命令需要更宽的访问。']]
+                return TypedDict('bash参数',字段)
+
+            def 输出类型()->type:
+                '后台、晋升与前台三种结果的联合'
+                输出行=TypedDict('bash输出行',{
+                    'text':str,
+                    'truncated':bool,
+                    'spillPath':NotRequired[str],
+                })
+                沙箱=TypedDict('bash沙箱',{
+                    'mode':str,
+                    'denied':bool,
+                    'enforcement':NotRequired[str],
+                    'runnerFailed':NotRequired[bool],
+                })
+                后台=TypedDict('bash后台',{
+                    'kind':Literal['background'],
+                    'jobId':str,
+                })
+                晋升结果=TypedDict('bash晋升',{
+                    'kind':Literal['promoted'],
+                    'jobId':str,
+                    'timeoutMs':float,
+                    'output':str,
+                })
+                前台=TypedDict('bash前台',{
+                    'kind':Literal['foreground'],
+                    'exitCode':int|None,
+                    'signal':str|None,
+                    'timedOut':bool,
+                    'aborted':bool,
+                    'stopped':NotRequired[str],
+                    'timeoutMs':float,
+                    'stdout':输出行,
+                    'stderr':输出行,
+                    'sandbox':NotRequired[沙箱],
+                })
+                return 后台|晋升结果|前台
+
+            定义=构造外部定义(
+                'bash',
+                拼命令描述(后台,升级模式,晋升),
+                执行,
+                外部声明.从注解(参数类型(),输出类型()),
+                渲染=渲染,
+                呈现元数据=呈现元数据,
+                呈现调用=呈现命令调用,
+                呈现结果=呈现命令结果,
+            )
+            return 定义
         if 后台启用 is not True:
-            上下文.tools.登记(做成命令工具(None))
+            上下文.tools.登记定义(做成命令工具(None))
             return
-        仅前台=None if 上下文.获取服务('jobs',False) is not None else 上下文.tools.登记(做成命令工具(None))
+        仅前台=None if 上下文.获取服务('jobs',False) is not None else 上下文.tools.登记定义(做成命令工具(None))
         def 接线任务(子上下文:上下文):
             '任务注册表在场时换成带任务的 bash'
             nonlocal 仅前台
             if 仅前台 is not None:
                 仅前台()
                 仅前台=None
-            拆除=上下文.tools.登记(做成命令工具(子上下文.jobs))
+            拆除=上下文.tools.登记定义(做成命令工具(子上下文.jobs))
             def 挂拆()->可调用:
                 '注册表卸下且本插件仍活则回到仅前台'
                 def 拆除器():
@@ -475,7 +446,7 @@ class bash工具插件:
                     nonlocal 仅前台
                     拆除()
                     if 上下文.纤程.状态==纤程状态.已激活:
-                        仅前台=上下文.tools.登记(做成命令工具(None))
+                        仅前台=上下文.tools.登记定义(做成命令工具(None))
                 return 拆除器
             子上下文.副作用(挂拆)
         上下文.依赖启动(['jobs'],接线任务)

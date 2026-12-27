@@ -4,10 +4,10 @@ import os,re,threading,uuid
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类,replace as 替换
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from ...依赖.cordis import 服务
 from ...工具.超时 import 定时器延迟上限毫秒
 from ...工具.主目录路径 import 缓存路径
-from ...基础设施.通用工具 import 是否整值数
 from ...技能.技能 import 技能,技能调用策略,目录基址,技能提供方观察
 from .异常 import 上游技能错误
 from .归档 import 下载技能集,写入文件
@@ -24,13 +24,6 @@ __all__=[
 默认超时=120000
 钉前缀='skills-'
 前言=re.compile(r'^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)')
-
-
-@数据类(frozen=True)
-class 上游技能配置:
-    '下载前缀与单次超时'
-    地址:tuple
-    超时毫秒:int
 
 
 @数据类(frozen=True)
@@ -72,21 +65,20 @@ class 入口技能:
     正文:str
 
 
-def 校验配置(数据:object=None)->上游技能配置:
-    if 数据 is None:
-        数据={}
-    if type(数据) is not dict:
-        raise TypeError('upstream-skills 配置必须是对象')
-    地址=数据['skillsUrls'] if 'skillsUrls' in 数据 else list(默认地址)
-    超时=数据['skillsTimeoutMs'] if 'skillsTimeoutMs' in 数据 else 默认超时
-    if not isinstance(地址,list) or len(地址)==0:
-        raise ValueError('upstream-skills：skillsUrls 必须至少列出一个 URL')
-    for 一项 in 地址:
-        if not isinstance(一项,str) or not 一项.startswith('https://') or any(字符 in 一项 for 字符 in ' ?#@'):
-            raise ValueError(f'skillsUrls：{一项} 不是不含凭据、查询或片段的 HTTPS URL')
-    if not 是否整值数(超时) or 超时<=0 or 超时>定时器延迟上限毫秒:
-        raise ValueError('upstream-skills：skillsTimeoutMs 必须是正整数')
-    return 上游技能配置(tuple(地址),int(超时))
+class 上游技能配置(BaseModel):
+    '下载前缀与超时。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    地址:tuple[str,...]=Field(默认地址,alias='skillsUrls',min_length=1,description='按序尝试的下载前缀')
+    超时毫秒:int=Field(默认超时,alias='skillsTimeoutMs',ge=1,le=定时器延迟上限毫秒,description='一次下载的墙钟上限')
+
+    @field_validator('地址')
+    @classmethod
+    def 核对地址(类,待验:tuple)->tuple:
+        '每一项都要能拼下载地址'
+        for 一项 in 待验:
+            if not 一项.startswith('https://') or any(字符 in 一项 for 字符 in ' ?#@'):
+                raise ValueError(f'skillsUrls：{一项} 不是不含凭据、查询或片段的 HTTPS URL')
+        return 待验
 
 
 def 读入口(登记项:上游技能登记)->入口技能:
@@ -247,11 +239,11 @@ class 上游技能提供方:
 class 上游技能服务(服务):
     '各插件登记入口技能与钉住的上游文件'
     依赖=['skills']
-    Config=校验配置
+    Config=上游技能配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
+    def __init__(自身,上下文:上下文,配置值:上游技能配置):
         super().__init__(上下文,'upstreamSkills')
-        自身.配置=校验配置(配置值)
+        自身.配置=配置值
         自身._拥有者=上下文
 
     def 登记(自身,登记项:上游技能登记)->上游技能柄:
@@ -272,10 +264,10 @@ class 上游技能服务(服务):
 class 上游技能插件:
     '挂上 upstreamSkills 服务'
     依赖=['skills']
-    Config=校验配置
+    Config=上游技能配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:上游技能配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 

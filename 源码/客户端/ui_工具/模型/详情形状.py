@@ -32,7 +32,7 @@ JSON语言='json'
 空态文本='暂无结果'
 
 #协议字段名对上产品标签，对不上就留原名
-字段标签表={
+字段标签表=frozendict({
     'id':'ID','revision':'版本','platform':'平台','provider':'提供方','model':'模型',
     'role':'角色','context':'上下文','ownerName':'负责人','ready':'可开始',
     'blockedBy':'前置任务','writeScopes':'文件范围','writeScopeWarnings':'提示',
@@ -42,17 +42,17 @@ JSON语言='json'
     'data':'数据','source':'来源','arguments':'输入','content':'内容','message':'消息',
     'messageId':'消息 ID','status':'状态','root':'根节点','pid':'进程 ID','type':'类型',
     'time':'时间','seq':'事件序号','turn':'轮次','step':'步骤','callId':'调用 ID',
-    'agentsStarted':'启动智能体数','output':'输出','result':'结果',
-}
+    'agentsStarted':'启动智能体数','output':'输出',    'result':'结果',
+})
 
 #已记录状态到中文名。未知状态保留原文
-状态标签表={
+状态标签表=frozendict({
     'running':'运行中','idle':'空闲','ready':'就绪','inactive':'未运行',
     'provisioning':'准备中','failed':'失败','error':'失败','completed':'已完成',
     'complete':'已完成','done':'已完成','pending':'待处理','in_progress':'进行中',
     'deleted':'已删除','killed':'已取消','blocked':'受阻','accepted':'已接收',
     'queued':'已入队',
-}
+})
 
 
 @数据类(frozen=True)

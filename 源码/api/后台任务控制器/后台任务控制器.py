@@ -1,7 +1,7 @@
 '宿主作业服务：把一个会话看得到的名册和一条作业的保留输出流给页面，并代人类停止作业。冲洗是把一阵提交收成一帧'
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 自然数字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...依赖.cordis import 服务
 from ...基础设施.通用工具 import utf8字节数
 from ...基础设施.通用工具 import 是否整值数
@@ -14,34 +14,29 @@ if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...后台任务.后台任务 import 任务事件,任务注册表
 
-__all__=['包名','配置','后台任务控制器插件']
+__all__=['包名','后台任务控制器配置','后台任务控制器插件']
 
 包名='@deepseek-ai/dsh-api-job-controller'
 观察冲洗缺省毫秒=100#两次读取之间的合并窗口
 观察最大帧缺省字节=64*1024#一帧输出的软预算
 
-配置={
-    'observeFlushMs':自然数字段(最小=1,默认值=观察冲洗缺省毫秒),
-    'observeMaxFrameBytes':自然数字段(最小=1,默认值=观察最大帧缺省字节),
-}
+
+class 后台任务控制器配置(BaseModel):
+    '观察流的合并窗口与帧预算。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    冲洗毫秒:int=Field(观察冲洗缺省毫秒,alias='observeFlushMs',ge=1,description='两次读取之间的合并窗口')
+    最大帧字节:int=Field(观察最大帧缺省字节,alias='observeMaxFrameBytes',ge=1,description='一帧输出的软预算')
+
 
 class 后台任务控制器插件(服务):
     '宿主 job 命名空间的拥有者。流是登记表的投影，不移动模型游标'
     依赖=['jobs']#作业登记表
-    Config=配置#框架槽
-    def __init__(自身,上下文:上下文,配置值:dict|None):
-        '登记 job 服务。缺的配置键用与字段相同的默认'
+    Config=后台任务控制器配置#框架槽
+    def __init__(自身,上下文:上下文,配置值:后台任务控制器配置):
+        '登记 job 服务'
         super().__init__(上下文,'jobController')
-        if 配置值 is None:
-            配置值={}
-        if 'observeFlushMs' in 配置值 and 配置值['observeFlushMs'] is not None:
-            自身._冲洗毫秒=配置值['observeFlushMs']
-        else:
-            自身._冲洗毫秒=观察冲洗缺省毫秒
-        if 'observeMaxFrameBytes' in 配置值 and 配置值['observeMaxFrameBytes'] is not None:
-            自身._最大帧字节=配置值['observeMaxFrameBytes']
-        else:
-            自身._最大帧字节=观察最大帧缺省字节
+        自身._冲洗毫秒=配置值.冲洗毫秒
+        自身._最大帧字节=配置值.最大帧字节
         def 作业变了():
             '作业名册或观察态变了就广播'
             上下文.广播('job-controller/changed')

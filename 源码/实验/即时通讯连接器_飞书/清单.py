@@ -1,29 +1,35 @@
 '飞书与 Lark 应用要跑一个连接器机器人需要的权限项，以及发放这些项的平台链接'
 from __future__ import annotations
 import base64,gzip,json
+from typing import Literal
 from urllib.parse import quote,urlencode
-from ...依赖.schemastery import 字典字段,布尔字段,枚举字段,数据校验错误
+from pydantic import BaseModel,ConfigDict,Field,ValidationError
 from .异常 import 即时通讯连接器飞书协议错误
 
 __all__=[
-    '平台主机表','平台标识表','机器人选项模式','解析选项',
+    '平台主机表','平台标识表','机器人选项','解析选项',
     '必需项','请求项','编码附加项','启动页地址','控制台地址','权限页地址',
 ]
 
-平台主机表={
-    'feishu':{'open':'https://open.feishu.cn','accounts':'https://accounts.feishu.cn'},
-    'lark':{'open':'https://open.larksuite.com','accounts':'https://accounts.larksuite.com'},
-}
+平台主机表=frozendict({
+    'feishu':frozendict({'open':'https://open.feishu.cn','accounts':'https://accounts.feishu.cn'}),
+    'lark':frozendict({'open':'https://open.larksuite.com','accounts':'https://accounts.larksuite.com'}),
+})
 平台标识表=('feishu','lark')
 
-机器人选项模式=字典字段(字典结构={
-    'platform':枚举字段('feishu','lark'),
-    'cardStreaming':布尔字段(),
-    'callbacks':布尔字段(),
-    'allowAtAll':布尔字段(可空=True),
-})
+class 机器人选项(BaseModel):
+    '飞书机器人选项。缺席取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    平台:Literal['feishu','lark']=Field('feishu',alias='platform',description='平台标识')
+    卡片流式:bool=Field(True,alias='cardStreaming',description='是否用流式卡片')
+    回调:bool=Field(True,alias='callbacks',description='是否登记卡片回调')
+    允许全体提及:bool|None=Field(
+        None,alias='allowAtAll',description='是否允许 @全体；省略表示平台未表态')
 
-默认选项={'platform':'feishu','cardStreaming':True,'callbacks':True,'allowAtAll':None}
+    @classmethod
+    def 校验数据(类,数据:object=None)->dict:
+        '连接器统一按这个入口校验平台选项，交出浏览器侧认的字典'
+        return 类.model_validate({} if 数据 is None else 数据).model_dump(by_alias=True)
 
 必需权限=['im:message:send_as_bot','im:message.p2p_msg:readonly',
     'im:message.group_at_msg:readonly','im:resource']
@@ -35,24 +41,11 @@ __all__=[
 
 
 def 解析选项(选项:object)->dict:
-    '补上默认值并校验机器人选项；平台只写 feishu 或 lark'
-    if 选项 is None:
-        选项={}
-    if not isinstance(选项,dict):
-        raise 即时通讯连接器飞书协议错误('飞书机器人选项必须是对象')
-    完整={}
-    for 键,缺省 in 默认选项.items():
-        候选=选项[键] if 键 in 选项 else None
-        if 键=='allowAtAll':
-            #三项布尔缺省都写死：平台只在显式给出时才把 @all 当已知
-            完整[键]=候选
-            continue
-        完整[键]=缺省 if 候选 is None else 候选
+    '补上默认值并校验机器人选项；交出连接器认的字典'
     try:
-        机器人选项模式.校验数据(完整)
-    except 数据校验错误 as 错误:
+        return 机器人选项.model_validate({} if 选项 is None else 选项).model_dump(by_alias=True)
+    except ValidationError as 错误:
         raise 即时通讯连接器飞书协议错误(f'飞书机器人选项不合法：{错误}') from None
-    return 完整
 
 
 def 必需项(选项:dict)->dict:

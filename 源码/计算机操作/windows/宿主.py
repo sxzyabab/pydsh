@@ -66,7 +66,7 @@ def 原子写字节(文件名:str,内容:bytes):
         标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY
         if os.name=='nt':
             标志|=os.O_BINARY
-        描述符=os.open(临时,标志,0o755)
+        描述符=os.open(临时,标志)
         已建=True
         视图=内容
         while len(视图)>0:

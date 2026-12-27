@@ -173,19 +173,20 @@ def 注册界面(上下文:上下文,宿主:侧边聊天服务)->侧边聊天控
         def 能打开(地址:object)->bool:
             '只有本协议的地址才认领'
             return 解析侧边会话地址(地址) is not None
-        return 上下文.sidebarRightTabs.登记({
-            'id':插件标识,
-            'kind':页签种类,
-            'patterns':[侧边会话地址前缀+'**'],
-            'priority':'builtin',
-            'canOpen':能打开,
-            'title':页签类型名,
-            'guide':[{
-                'id':'new','order':40,'commandId':快捷标识,
-                'title':页签类型名,'description':开始页说明,
-                'icon':对话气泡字形,
-            }],
-        })
+        return 上下文.sidebarRightTabs.登记(
+            插件标识,
+            页签种类,
+            页签类型名,
+            模式表=(侧边会话地址前缀+'**',),
+            可打开=能打开,
+            向导表=(
+                {
+                    'id':'new','order':40,'commandId':快捷标识,
+                    'title':页签类型名,'description':开始页说明,
+                    'icon':对话气泡字形,
+                },
+            ),
+        )
     上下文.副作用(登记页签类型,'sidechat: tab type')
 
     def 登记关闭钩()->object:

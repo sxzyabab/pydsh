@@ -14,8 +14,8 @@ from ..版本 import 版本规则
 
 __all__=('索引解析',)
 
-包名=re.compile(r'^(?:@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*\Z',re.ASCII)
-包名最大长度=214#npm 包名上限
+包名=re.compile(r'^(?:[A-Za-z0-9][A-Za-z0-9._-]*)\Z',re.ASCII)
+包名最大长度=200#PyPI 发行名上限
 
 class 索引解析:
     '市场索引的条目解析：声明表、插件元数据与整份索引校验'
@@ -116,7 +116,7 @@ class 索引解析:
         对象=字段读取.获取对象(值,路径)
         名称=字段读取.获取字符串(对象['name'] if 'name' in 对象 else None,路径+'.name')
         if len(名称)>包名最大长度 or 包名.fullmatch(名称) is None:
-            字段读取.失败(路径+'.name','must be a valid npm package name')
+            字段读取.失败(路径+'.name','must be a valid PyPI distribution name')
 
         #展示字段缺席就不收，由 转字典 决定它不出现在出口
         标题=None if 'title' not in 对象 else 字段读取.读局部文本(对象['title'],路径+'.title')

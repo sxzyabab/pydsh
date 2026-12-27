@@ -13,14 +13,14 @@ __all__=[
     '账本种类名','账本种类类',
 ]
 
-账本种类名={
+账本种类名=frozendict({
     'system':'系统','user':'用户','context':'上下文','compacted':'已压缩',
     'message':'助手','tool':'工具','subtool':'子工具',
-}
-账本种类类={
+})
+账本种类类=frozendict({
     'system':'systemNeutral','user':'user','context':'contextGreen','compacted':'compacted',
     'message':'assistantVioletBright','tool':'toolAmber','subtool':'subtoolAmber',
-}
+})
 
 
 class 运行态:

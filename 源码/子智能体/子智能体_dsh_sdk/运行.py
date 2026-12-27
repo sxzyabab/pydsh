@@ -5,11 +5,10 @@ from concurrent.futures import Future as 未来
 from ...内核.会话 import 会话标识
 from ...sdk.sdk客户端 import DeepSeekHarness
 from ..子智能体 import 子智能体没有目录,子智能体结果,子智能体启动请求
-默认关闭超时毫秒=10000
-默认处置eof宽限毫秒=6000
-默认处置宽限毫秒=3000
+from .配置 import sdk配置,默认关闭超时毫秒,默认处置eof宽限毫秒,默认处置宽限毫秒
 
 __all__=['默认关闭超时毫秒','默认处置eof宽限毫秒','默认处置宽限毫秒','启动sdk运行']
+
 
 class sdk运行:
     'SDK 一次性跑。线协议键是 id 等，拆除只走销毁'
@@ -25,13 +24,13 @@ class sdk运行:
         '阻塞到后台结果写完，再关一次装备。失败抛出，成功返回结果'
         return 自身._拆除()
 
-def 启动sdk运行(请求:子智能体启动请求,规格:dict)->sdk运行:
-    '用深求装备驱动一个独立子运行时。规格为 dict；请求是启动请求对象'
+
+def 启动sdk运行(请求:子智能体启动请求,规格:sdk配置)->sdk运行:
+    '用深求装备驱动一个独立子运行时'
     #工作目录优先用规格，没有则取父会话头
     父智能体=请求.父智能体
-    if 'cwd' in 规格 and 规格['cwd'] is not None:
-        工作目录=规格['cwd']
-    else:
+    工作目录=规格.工作目录
+    if 工作目录 is None:
         父头=父智能体.session.header
         工作目录=父头['cwd'] if 'cwd' in 父头 else None
     if 工作目录 is None:
@@ -39,16 +38,19 @@ def 启动sdk运行(请求:子智能体启动请求,规格:dict)->sdk运行:
     #子运行按规格拉起，结果由后台线程写入结果门
     子标识=会话标识(str(uuid.uuid4()))
     装备选项={
-        'launch':{'dshHome':规格['dshHome'],'env':规格['env'] if 'env' in 规格 else {}},
+        'launch':规格.转启动选项(),
         'cwd':工作目录,
-        'provider':规格['provider'] if 'provider' in 规格 else 'deepseek-official',
-        'model':规格['model'] if 'model' in 规格 else 'deepseek-v4-flash',
+        'provider':规格.提供方,
+        'model':规格.模型,
     }
-    if 'maxTokens' in 规格 and 规格['maxTokens'] is not None:
-        装备选项['maxTokens']=规格['maxTokens']
+    if 规格.推理力度 is not None:
+        装备选项['reasoningEffort']=规格.推理力度
+    if 规格.最大令牌 is not None:
+        装备选项['maxTokens']=规格.最大令牌
     装备=DeepSeekHarness(装备选项)
     提示=请求.提示
     结果门=未来()#后台线程写，调用方等
+
     def 工作者():
         '后台握手、跑一轮并关闭装备'
         try:
@@ -60,11 +62,14 @@ def 启动sdk运行(请求:子智能体启动请求,规格:dict)->sdk运行:
             结果门.set_exception(错误)
         finally:#成败都关装备
             装备.关闭()
+
     threading.Thread(target=工作者,daemon=True).start()
+
     def 拆除()->object:
         '等到结果写完后再关一次装备。失败也关装备，再把原错抛出'
         try:
             return 结果门.result()
         finally:
             装备.关闭()
+
     return sdk运行(子标识,结果门,拆除)

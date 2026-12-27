@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING as 仅类型检查
 import os,subprocess,tempfile,threading,time
 from ....子进程.子进程 import 擦洗父环境
 if 仅类型检查:
-    from .. import gitlab配置
+    from ..配置 import gitlab配置
 
 __all__=['命令不可用错误','命令超时错误','命令输出超限错误','建立运行器']
 
@@ -36,7 +36,7 @@ def 建立运行器(配置:gitlab配置)->可调用:
     '按可执行文件和限额构造 glab 运行器'
     命令=配置.命令
     超时毫秒=配置.超时毫秒
-    上限=配置.限额.最大输出字节
+    上限=配置.最大输出字节
 
     def 读取流(流:object,盒子:dict):
         '读一路输出。超过上限只记下来，继续把进程剩下的输出读完'

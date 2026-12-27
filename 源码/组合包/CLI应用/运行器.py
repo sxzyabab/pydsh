@@ -4,7 +4,7 @@ from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 import os,uuid
 from dataclasses import dataclass as 数据类
-from ...依赖.schemastery import 字符串字段,布尔字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...内核.智能体 import 安装模型选择,模型选择持有,模型选择
 from ...模型后端.llm import 消息工具
 
@@ -18,12 +18,15 @@ if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
 
-__all__=['CLI运行器插件','配置','内部流']
-配置={
-    'task':字符串字段(),
-    'sessionId':字符串字段(),
-    'json':布尔字段(),
-}
+__all__=['CLI运行器插件','CLI运行配置','内部流']
+
+
+class CLI运行配置(BaseModel):
+    '一次性运行器的任务与输出模式。三者都可缺席，缺席时从命令行或标准输入取'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    任务:str|None=Field(None,alias='task',description='任务文本，- 表示从标准输入读')
+    会话标识:str|None=Field(None,alias='sessionId',description='要收养的已有会话；省略则新建')
+    输出json:bool=Field(False,alias='json',description='是否把运行投影成 JSON 行')
 
 
 @数据类(frozen=True)
@@ -235,7 +238,7 @@ def 报告失败(出入:进程出入,错误:object,json模式:bool):
     出入.退出(1)
 
 
-def 执行任务(上下文:上下文,配置值:dict,出入:进程出入):
+def 执行任务(上下文:上下文,配置值:CLI运行配置,出入:进程出入):
     '经一只智能体执行一项任务并请求进程退出'
     #等加载器落定；智能体、默认模型和会话缺一就直接返回
     加载器=上下文.获取服务('loader')
@@ -247,10 +250,10 @@ def 执行任务(上下文:上下文,配置值:dict,出入:进程出入):
     if 智能体服务 is None or 默认模型 is None or 会话服务 is None:
         return
     #空白 sessionId 拒绝；任务缺席或为 `-` 时改从标准输入读
-    会话标识原文=配置值['sessionId'] if 'sessionId' in 配置值 else None
+    会话标识原文=配置值.会话标识
     if 会话标识原文 is not None and 会话标识原文.strip()=='':
         raise 命令行应用错误('headless-runner: sessionId 不能为空白')
-    任务原文=配置值['task'] if 'task' in 配置值 else None
+    任务原文=配置值.任务
     if 任务原文 is None or 任务原文=='-':
         任务=内部流.读取标准输入()
     else:
@@ -285,7 +288,7 @@ def 执行任务(上下文:上下文,配置值:dict,出入:进程出入):
         断言可收养(智能体.session.header,活事件(智能体.session,'无头收养'),标识,工作目录)
     #JSON 模式投影到标准输出，否则把推理写到标准错误
     起始=智能体.session.seq
-    json模式=配置值['json'] is True if 'json' in 配置值 else False
+    json模式=配置值.输出json
     投影=投影json运行(上下文,智能体,出入.标准输出,投影选项(工作目录=工作目录)) if json模式 else None
     停推理=None if 投影 is not None else 流式推理(上下文,智能体,出入.标准错误)
     #记下失败；不早于该点的 turn/end 再清掉
@@ -348,10 +351,10 @@ class CLI运行器插件:
     '挂载一次性直接运行器'
     依赖=['agentDefaultModel','agents','sessions']
     可选依赖=['fs','subagents']#无文件系统用进程当前目录；无子智能体服务不等子体
-    Config=配置
+    Config=CLI运行配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:CLI运行配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
@@ -363,7 +366,7 @@ class CLI运行器插件:
         if 退出 is None:
             raise 命令行应用错误('headless-runner: 启动器必须在插件树挂载前提供 ctx.appExit')
         出入=进程出入(内部流.标准输出,内部流.标准错误,退出)
-        json模式=配置值['json'] is True if 'json' in 配置值 else False
+        json模式=配置值.输出json
         try:
             执行任务(上下文,配置值,出入)
         except Exception as 错误:

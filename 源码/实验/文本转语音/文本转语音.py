@@ -2,10 +2,10 @@
 from __future__ import annotations
 import threading
 from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Any
 from dataclasses import dataclass as 数据类
+from pydantic import BaseModel,ConfigDict,Field
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 字符串字段,字典字段
 from .异常 import 服务不可用
 from .类型 import (
     码元数,可用性状态,合成提供方视图,合成快照,合成输入,合成规格,合成请求,选择补丁,
@@ -13,14 +13,14 @@ from .类型 import (
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['配置','文本转语音']
+__all__=['文本转语音配置','文本转语音']
 
-配置=字典字段(字典结构={
-    'defaultProvider':字符串字段(最小长度=1),#决定由哪个已登记提供方说话
-    'voice':字符串字段(最小长度=1),#保存的语音偏好；键缺席表示没选过
-})
 
-配置.字典结构['voice'].meta={'volatile':True}#loader 按 loader/volatile-update 推送新值
+class 文本转语音配置(BaseModel):
+    '语音合成的部署配置。defaultProvider 必填，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True,arbitrary_types_allowed=True)
+    提供方:str=Field(alias='defaultProvider',min_length=1,description='决定由哪个已登记提供方说话')
+    音色:Any=Field(None,alias='voice',description='保存的语音偏好，可指向实时设置；缺席表示没选过')
 
 @数据类
 class 登记项:
@@ -33,15 +33,13 @@ class 登记项:
 class 文本转语音(服务):
     '供一个宿主组合里所有合成消费方共用的注册表'
     依赖=[]
-    Config=配置
+    Config=文本转语音配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
+    def __init__(自身,上下文:上下文,配置值:文本转语音配置):
         '登记 textToSpeech；配置档条目缺席时不能持久化语音偏好'
         super().__init__(上下文,'textToSpeech')
         自身.上下文=上下文
-        自身.配置=配置值 if 配置值 is not None else {}
-        if 'defaultProvider' not in 自身.配置:
-            raise ValueError('语音合成配置缺少 defaultProvider，启动阶段即拒绝')
+        自身.配置=配置值
         自身.提供方表={}
         自身.观察者=set()
         自身.已拆=False
@@ -126,22 +124,20 @@ class 文本转语音(服务):
                 信息.标识,信息.名称,信息.位置,信息.音频,信息.最大码元,信息.音色,
                 可用性,自身.计算生效语音(提供方),
             ))
-        return 合成快照(tuple(视图),自身.配置['defaultProvider'])
+        return 合成快照(tuple(视图),自身.配置.提供方)
 
     def 计算生效语音(自身,提供方:object)->str:
         '保存的语音仍在列表里就用它，否则用列表第一个：提供方被换掉后偏好自然失效'
-        保存值=None
-        if 'voice' in 自身.配置:
-            保存值=自身.配置['voice']
-            if not isinstance(保存值,(str,type(None))):
-                保存值=保存值.get()#易失单元格：每次生成快照都取当前值
+        保存值=自身.配置.音色
+        if not isinstance(保存值,(str,type(None))):
+            保存值=保存值.get()#易失单元格：每次生成快照都取当前值
         if 保存值 is not None and 保存值 in 提供方.信息.音色:
             return 保存值
         return 提供方.信息.音色[0]
 
     def 选定提供方(自身)->object:
         '配置的提供方没登记就是分类失败'
-        标识=自身.配置['defaultProvider']
+        标识=自身.配置.提供方
         if 标识 not in 自身.提供方表:
             raise 服务不可用(f'语音合成提供方不可用：{标识}')
         return 自身.提供方表[标识].提供方

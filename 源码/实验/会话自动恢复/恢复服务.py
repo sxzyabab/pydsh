@@ -11,7 +11,7 @@ from concurrent.futures import Future as 完成凭证
 from dataclasses import dataclass as 数据类
 from enum import Enum as 枚举
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 未传参
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from ...工具.线程调度 import 线程调度器
 from ...存储.存储域 import 域错误
 from ...存储.存储 import 存储错误
@@ -24,7 +24,7 @@ from .类型 import 可报告状态表,策略表,构造候选,构造报告条目
 from .领域 import 未落盘码,继续文本,自动恢复域,轮次投影定义,是否被打断
 
 __all__=[
-    '会话自动恢复服务','恢复结局','配置模式','配置值校验','配置','恢复等待毫秒',
+    '会话自动恢复服务','恢复结局','自动恢复配置','恢复等待毫秒',
 ]
 
 #等一条在途恢复结束的上限。Python 线程不能被强杀，超时只表示没等到
@@ -41,63 +41,22 @@ class 恢复结局(枚举):
     已送达='已送达'
     未落盘='未落盘'
 
-def 读取策略(数据:dict,字段名:str,缺省:str)->str:
-    '策略字段只接受三个取值之一。缺席才算缺省，写出非法值一律拒绝'
-    if 字段名 not in 数据 or 数据[字段名] is None:
-        取值=缺省
-    else:
-        取值=数据[字段名]
-    if 取值 not in 策略表:
-        raise 会话自动恢复错误(
-            f'会话自动恢复：{字段名} 必须是 resume、ask 或 off，收到的是 {取值!r}',
-        )
-    return 取值
+class 自动恢复配置(BaseModel):
+    '会话自动恢复的部署设置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    策略:str=Field('resume',alias='policy',description='正常重启时的策略')
+    未稳定策略:str=Field('ask',alias='unsettledPolicy',description='反复崩溃时的策略')
+    稳定毫秒:int=Field(60000,alias='settleMs',ge=0,le=定时器延迟上限毫秒,description='多久算稳定')
+    并发:int=Field(2,alias='concurrency',ge=1,description='同时恢复几条')
+    选择上限:int=Field(10,alias='selectionLimit',ge=0,description='卡片最多列几条')
 
-def 读取整数(数据:dict,字段名:str,缺省:int,最小:int,最大:int|None=None)->int:
-    '整数配置项。布尔不是整数，超出上下限一律拒绝'
-    if 字段名 not in 数据 or 数据[字段名] is None:
-        取值=缺省
-    else:
-        取值=数据[字段名]
-    if isinstance(取值,bool) or not isinstance(取值,int):
-        raise 会话自动恢复错误(f'会话自动恢复：{字段名} 必须是整数，收到的是 {取值!r}')
-    上界='无上限' if 最大 is None else str(最大)
-    if 取值<最小 or (最大 is not None and 取值>最大):
-        raise 会话自动恢复错误(
-            f'会话自动恢复：{字段名} 必须在 {最小} 到 {上界} 之间，收到的是 {取值}',
-        )
-    return 取值
-
-@数据类(frozen=True)
-class 自动恢复配置:
-    '校验后的会话自动恢复部署设置'
-    策略:str
-    未稳定策略:str
-    稳定毫秒:int
-    并发:int
-    选择上限:int
-
-def 配置值校验(数据:object)->自动恢复配置:
-    '五个字段的缺省与上游一致：正常重启续跑、反复崩溃先问、稳定一分钟、并发两条、卡片列十条'
-    if not isinstance(数据,dict):
-        raise 会话自动恢复错误('会话自动恢复：配置必须是对象')
-    return 自动恢复配置(
-        读取策略(数据,'policy','resume'),
-        读取策略(数据,'unsettledPolicy','ask'),
-        读取整数(数据,'settleMs',60000,0,定时器延迟上限毫秒),
-        读取整数(数据,'concurrency',2,1),
-        读取整数(数据,'selectionLimit',10,0),
-    )
-
-class 配置模式:
-    '供加载器在启动前调用的配置校验'
-    def 校验数据(自身,数据:object=未传参)->自动恢复配置:
-        '缺省当空对象，补齐后返回完整配置字典'
-        if 数据 is 未传参 or 数据 is None:
-            数据={}
-        return 配置值校验(数据)
-
-配置=配置模式()
+    @field_validator('策略','未稳定策略')
+    @classmethod
+    def 核对策略(类,待验:str)->str:
+        '只接受 resume、ask 或 off'
+        if 待验 not in 策略表:
+            raise ValueError(f'必须是 resume、ask 或 off，收到的是 {待验!r}')
+        return 待验
 
 def 收成控制器失败(错误:object)->object:
     '会话控制器的远程错误按码收成恢复处置。码是线协议字段，只在这里读'
@@ -140,13 +99,13 @@ class 在途恢复:
 class 会话自动恢复服务(服务):
     '启动时续跑被打断的会话，并把进度与结果留给界面读'
     依赖=['agents','sessions','storageDomain','sessionController','sessionProjections']
-    Config=配置
+    Config=自动恢复配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
+    def __init__(自身,上下文:上下文,配置值:自动恢复配置):
         '记下上下文与已校验配置，建好候选表、队列、订阅者与视图'
         super().__init__(上下文,'sessionAutoResume')
         自身.上下文=上下文
-        自身.配置=配置.校验数据(配置值)
+        自身.配置=配置值
         自身.开始时刻=当前毫秒()
         自身.运行标识=f'{自身.开始时刻}-{uuid.uuid4().hex[:6]}'
         自身.锁=threading.RLock()

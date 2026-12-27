@@ -20,13 +20,14 @@ from . import (
 )
 if 仅类型检查:
     from ....依赖.cordis import 上下文
+    from ..配置 import 办公上限
 
 __all__=['登记']
 扩展名=['doc','docx','ppt','pptx']
 实现键='@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office'
 
-def 登记(上下文:上下文,配置:dict):
-    '以版本化 PDF 复用与缺字体提示登记 Office 预览。配置含缓存上限'
+def 登记(上下文:上下文,上限:办公上限):
+    '以版本化 PDF 复用与缺字体提示登记 Office 预览。上限含缓存条目与并发'
     def 标题()->str:
         '实现名。是 Office 文档'
         return 'Office 文档'

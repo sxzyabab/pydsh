@@ -1,6 +1,7 @@
 '每轮工作区变更摘要、宣告事件与服务面'
 from __future__ import annotations
 from dataclasses import dataclass as 数据类
+from pydantic import BaseModel,ConfigDict,Field
 __all__=[
     '工作区变更文件','快照标识','工作区变更摘要','差异块','文本差异','拒绝差异',
     '工作区变更服务字段','工作区变更配置',
@@ -8,14 +9,15 @@ __all__=[
 
 工作区变更服务字段=('摘要','差异')
 
-@数据类(frozen=True)
-class 工作区变更配置:
-    '校验后的快照、捕获与对比限额'
-    超时毫秒:int
-    输出最大字节:int
-    最大文件数:int
-    最大文件字节:int
-    差异超时毫秒:int
+
+class 工作区变更配置(BaseModel):
+    '快照、捕获与对比的限额。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    超时毫秒:int=Field(3000,alias='timeoutMs',ge=1,description='一次版本库操作的墙钟上限')
+    输出最大字节:int=Field(8*1024*1024,alias='outputMaxBytes',ge=1,description='版本库输出的收集上限')
+    最大文件数:int=Field(500,alias='maxFiles',ge=1,description='一次最多列多少个变更文件')
+    最大文件字节:int=Field(2*1024*1024,alias='maxFileBytes',ge=1,description='单个文件的字节上限')
+    差异超时毫秒:int=Field(100,alias='diffTimeoutMs',ge=1,description='一次差异计算的墙钟上限')
 
 @数据类(frozen=True)
 class 工作区变更文件:

@@ -23,81 +23,79 @@ class 设置模式服务(服务):
     ################################ 模式水合与校验 ################################
 
     def 再水合(自身,序列化:object)->object:
-        '把 schema.toJSON() 信封展开成带 type、dict、inner、list 的节点'
-        if not isinstance(序列化,dict) or 'refs' not in 序列化:
+        '把 JSON Schema 的 $defs 与 $ref 展开成自含节点。节点是外部 JSON，进出都不包装'
+        if not isinstance(序列化,dict):
             return 序列化
-        引用=序列化['refs']
-        if not isinstance(引用,dict):
-            return 序列化
-        节点表={}
-        for 键,项 in 引用.items():
-            if isinstance(项,dict):
-                节点表[str(键)]=dict(项)
-            else:
-                节点表[str(键)]=项
+        定义=序列化.get('$defs')
+        if not isinstance(定义,dict):
+            定义={}
+        缓存={}
 
-        def 取(标识:object)->object:
-            '引用号还原成节点。已经是节点则原样返回'
-            if isinstance(标识,dict):
-                return 标识
-            if 标识 is None:
-                return None
-            return 节点表.get(str(标识),标识)
-
-        #第二遍把 sKey、inner、list、dict 里的引用号换成节点
-        for 节点 in list(节点表.values()):
+        def 展开(节点:object,在途:tuple)->object:
+            '按 $ref 取定义并递归展开。环引用原样留下，避免无限递归'
             if not isinstance(节点,dict):
-                continue
-            if 'sKey' in 节点:
-                节点['sKey']=取(节点.get('sKey'))
-            if 'inner' in 节点:
-                节点['inner']=取(节点.get('inner'))
-            列表=节点.get('list')
-            if isinstance(列表,list):
-                节点['list']=[取(项) for 项 in 列表]
-            字段=节点.get('dict')
-            if isinstance(字段,dict):
-                新字段={}
-                for 字段键,字段值 in 字段.items():
-                    新字段[字段键]=取(字段值)
-                节点['dict']=新字段
-        根=节点表.get(str(序列化.get('uid')))
-        if 根 is None:
-            return 序列化
-        return 根
+                return 节点
+            引用=节点.get('$ref')
+            if isinstance(引用,str):
+                名=引用.rsplit('/',1)[-1]
+                if 名 in 在途:
+                    return 节点
+                if 名 in 缓存:
+                    return 缓存[名]
+                目标=定义.get(名)
+                if not isinstance(目标,dict):
+                    return 节点
+                展开后=展开(目标,在途+(名,))
+                缓存[名]=展开后
+                return 展开后
+            结果=dict(节点)
+            属性表=结果.get('properties')
+            if isinstance(属性表,dict):
+                结果['properties']={名:展开(子,在途) for 名,子 in 属性表.items()}
+            for 键 in ('items','additionalProperties','not'):
+                子=结果.get(键)
+                if isinstance(子,dict):
+                    结果[键]=展开(子,在途)
+            for 键 in ('oneOf','anyOf','allOf','prefixItems'):
+                表=结果.get(键)
+                if isinstance(表,list):
+                    结果[键]=[展开(子,在途) for 子 in 表]
+            return 结果
+
+        return 展开(序列化,())
 
     def 校验(自身,模式:object,草稿:object)->str|None:
-        '通过返回 None。失败返回消息。消息可能来自模式校验器或用户写的 transform 回调，两者都不向外抛'
+        '通过返回 None，失败返回一条消息。模式节点是外部 JSON，异常一律不外抛'
         try:
             if callable(模式) and isinstance(模式,dict) is False:
                 模式(草稿)
             else:
                 自身._解析(模式,草稿,None)
             return None
-        except Exception as 错误:#transform 回调是外部模式里的任意函数，收不窄
+        except Exception as 错误:#模式可能来自外部，失败种类收不窄
             return str(错误)
 
     ################################ 路径 ################################
 
     def 路径节点(自身,根节点:object,路径:list)->object|None:
-        '沿 object、dict、array 走到路径。缺席返回 None'
+        '沿 properties 与 items 走到路径。缺席返回 None'
         节点=根节点
         for 键 in 路径:
-            if 节点 is None:
-                return None
             if not isinstance(节点,dict):
                 return None
-            类型名=节点.get('type')
-            if 类型名=='object':
-                表=节点.get('dict')
-                if isinstance(表,dict) and 键 in 表:
-                    节点=表[键]
-                else:
-                    节点=None
-            elif 类型名=='dict' or 类型名=='array':
-                节点=节点.get('inner')
-            else:
-                return None
+            属性=节点.get('properties')
+            if isinstance(属性,dict) and 键 in 属性:
+                节点=属性[键]
+                continue
+            附加=节点.get('additionalProperties')
+            if isinstance(附加,dict):
+                节点=附加
+                continue
+            元素=节点.get('items')
+            if isinstance(元素,dict):
+                节点=元素
+                continue
+            return None
         return 节点
 
     def 取路径(自身,取值:object,路径:list)->object|None:
@@ -228,178 +226,198 @@ class 设置模式服务(服务):
     ################################ 节点解析 ################################
 
     def _解析(自身,节点:object,数据:object,路径:list|None)->object:
-        '按节点类型校验。失败抛带路径前缀的异常。序列化回调不执行'
-        #没有 type 节点就原样通过。空值先看必填，再套 meta.default
+        '按 JSON Schema 节点校验一份草稿。失败抛带路径前缀的异常，注解键不参与判定'
         if not isinstance(节点,dict):
             return 数据
-        类型=节点.get('type')
-        元=节点.get('meta')
-        if not isinstance(元,dict):
-            元={}
-        if 数据 is None and 类型!='lazy':
-            if 元.get('required') is True:
-                抛校验失败('缺少必填值',路径)
-            if 'default' not in 元 or 元.get('default') is None:
+        类型列=自身._类型列(节点)
+        #空值先看是否允许 null，再套 default 注解
+        if 数据 is None:
+            if 'null' in 类型列:
                 return None
-            数据=copy.deepcopy(元['default'])
-        #标量按 meta 的 pattern、min、max、step 收紧
-        if 类型=='any':
+            if 'default' in 节点 and 节点['default'] is not None:
+                数据=copy.deepcopy(节点['default'])
+            elif len(类型列)==0:
+                return None
+            else:
+                抛校验失败('缺少必填值',路径)
+        #枚举、常量与联合先判，它们不受 type 影响
+        if 'const' in 节点 and 自身._深相等(数据,节点['const']) is not True:
+            抛校验失败('期望 '+自身._转写(节点['const'])+'，实际是 '+自身._转写(数据),路径)
+        允许=节点.get('enum')
+        if isinstance(允许,list) and not any(自身._深相等(数据,项) for 项 in 允许):
+            抛校验失败('期望是 '+json.dumps(允许,ensure_ascii=False)+' 之一，实际是 '+自身._转写(数据),路径)
+        分支表=节点.get('oneOf') or 节点.get('anyOf')
+        if isinstance(分支表,list) and len(分支表)>0:
+            return 自身._走联合(分支表,数据,路径)
+        全部=节点.get('allOf')
+        if isinstance(全部,list) and len(全部)>0:
+            return 自身._走相交(全部,数据,路径)
+        #没有 type 的节点只做上面的判定
+        if len(类型列)==0:
             return 数据
-        if 类型=='never':
-            抛校验失败('期望空值，实际是 '+自身._转写(数据),路径)
-        if 类型=='const':
-            if 自身._深相等(数据,节点.get('value')) is True:
-                return 节点.get('value')
-            抛校验失败('期望 '+自身._转写(节点.get('value'))+'，实际是 '+自身._转写(数据),路径)
-        if 类型=='string':
-            if isinstance(数据,str) is False:
-                抛校验失败('期望字符串，实际是 '+自身._转写(数据),路径)
-            表达式=元.get('pattern')
-            if isinstance(表达式,dict) and isinstance(表达式.get('source'),str):
-                标志=0
-                标记=表达式.get('flags') or ''
-                if 'i' in 标记:
-                    标志=标志|re.IGNORECASE
-                if 'm' in 标记:
-                    标志=标志|re.MULTILINE
-                if 's' in 标记:
-                    标志=标志|re.DOTALL
-                正则=re.compile(表达式['source'],标志)
-                if 正则.search(数据) is None:
-                    抛校验失败('期望字符串匹配正则 '+表达式['source'],路径)
-            if isinstance(元.get('max'),(int,float)) and len(数据)>元['max']:
-                抛校验失败('期望字符串长度不超过 '+str(元['max'])+'，实际是 '+str(len(数据)),路径)
-            if isinstance(元.get('min'),(int,float)) and len(数据)<元['min']:
-                抛校验失败('期望字符串长度不少于 '+str(元['min'])+'，实际是 '+str(len(数据)),路径)
-            return 数据
-        if 类型=='number':
-            if isinstance(数据,bool) or isinstance(数据,(int,float)) is False:
-                抛校验失败('期望数字，实际是 '+自身._转写(数据),路径)
-            if isinstance(元.get('max'),(int,float)) and 数据>元['max']:
-                抛校验失败('期望数字不超过 '+str(元['max'])+'，实际是 '+自身._转写(数据),路径)
-            if isinstance(元.get('min'),(int,float)) and 数据<元['min']:
-                抛校验失败('期望数字不少于 '+str(元['min'])+'，实际是 '+自身._转写(数据),路径)
-            步长=元.get('step')
-            if isinstance(步长,(int,float)) and 步长!=0:
-                起点=元['min'] if isinstance(元.get('min'),(int,float)) else 0
-                商=(数据-起点)/步长
-                if abs(商-round(商))>1e-8:
-                    抛校验失败('期望是 '+str(步长)+' 的整数倍，实际是 '+自身._转写(数据),路径)
-            return 数据
-        if 类型=='boolean':
-            if isinstance(数据,bool) is False:
-                抛校验失败('期望布尔值，实际是 '+自身._转写(数据),路径)
-            return 数据
-        #数组、字典、元组、对象逐项再校验，对象里多出来的键原样留下
-        if 类型=='array':
-            if isinstance(数据,list) is False:
-                抛校验失败('期望数组，实际是 '+自身._转写(数据),路径)
-            if isinstance(元.get('max'),(int,float)) and len(数据)>元['max']:
-                抛校验失败('期望数组长度不超过 '+str(元['max'])+'，实际是 '+str(len(数据)),路径)
-            if isinstance(元.get('min'),(int,float)) and len(数据)<元['min']:
-                抛校验失败('期望数组长度不少于 '+str(元['min'])+'，实际是 '+str(len(数据)),路径)
-            内层=节点.get('inner')
-            结果=[]
-            序号=0
-            while 序号<len(数据):
-                结果.append(自身._解析(内层,数据[序号],自身._接路径(路径,序号)))
-                序号+=1
-            return 结果
-        if 类型=='dict':
-            if isinstance(数据,dict) is False:
-                抛校验失败('期望对象，实际是 '+自身._转写(数据),路径)
-            键模式=节点.get('sKey')
-            内层=节点.get('inner')
-            结果={}
-            for 键,值 in 数据.items():
-                if isinstance(键模式,dict):
-                    出键=自身._解析(键模式,键,路径)
-                else:
-                    出键=键
-                结果[出键]=自身._解析(内层,值,自身._接路径(路径,键))
-            return 结果
-        if 类型=='tuple':
-            if isinstance(数据,list) is False:
-                抛校验失败('期望数组，实际是 '+自身._转写(数据),路径)
-            表=节点.get('list') or []
-            结果=[]
-            序号=0
-            while 序号<len(表):
-                if 序号<len(数据):
-                    项=数据[序号]
-                else:
-                    项=None
-                结果.append(自身._解析(表[序号],项,自身._接路径(路径,序号)))
-                序号+=1
-            if len(数据)>len(表):
-                结果.extend(数据[len(表):])
-            return 结果
-        if 类型=='object':
-            if isinstance(数据,dict) is False:
-                抛校验失败('期望对象，实际是 '+自身._转写(数据),路径)
-            字段表=节点.get('dict') or {}
-            结果={}
-            for 键,子 in 字段表.items():
-                if 键 in 数据:
-                    子值=数据[键]
-                else:
-                    子值=None
-                值=自身._解析(子,子值,自身._接路径(路径,键))
-                if 值 is not None or 键 in 数据:
-                    结果[键]=值
-            for 键,值 in 数据.items():
-                if 键 not in 结果:
-                    结果[键]=值
-            return 结果
-        #联合类型这一支失败就试下一支。相交类型把对象字段叠在一起
-        if 类型=='union':
-            表=节点.get('list') or []
-            for 子 in 表:
-                try:
-                    return 自身._解析(子,数据,路径)
-                except Exception:#分支里可能有 transform 回调，失败种类收不窄；这一支不成立就试下一支
-                    continue
+        实际=自身._数据类别(数据)
+        if 实际 not in 类型列:
+            抛校验失败('期望 '+('/'.join(类型列))+'，实际是 '+自身._转写(数据),路径)
+        if 实际=='string':
+            return 自身._走字符串(节点,数据,路径)
+        if 实际 in ('number','integer'):
+            return 自身._走数字(节点,数据,路径,实际)
+        if 实际=='array':
+            return 自身._走数组(节点,数据,路径)
+        if 实际=='object':
+            return 自身._走对象(节点,数据,路径)
+        return 数据
+
+    @staticmethod
+    def _类型列(节点:dict)->list:
+        'JSON Schema 的 type 可以是单个字符串或字符串数组'
+        类型=节点.get('type')
+        if isinstance(类型,str):
+            return [类型]
+        if isinstance(类型,list):
+            return [项 for 项 in 类型 if isinstance(项,str)]
+        return []
+
+    @staticmethod
+    def _数据类别(数据:object)->str:
+        '草稿值对应的 JSON Schema 类型名。布尔不算数字'
+        if 数据 is None:
+            return 'null'
+        if isinstance(数据,bool):
+            return 'boolean'
+        if isinstance(数据,str):
+            return 'string'
+        if isinstance(数据,int):
+            return 'integer'
+        if isinstance(数据,float):
+            return 'number'
+        if isinstance(数据,list):
+            return 'array'
+        if isinstance(数据,dict):
+            return 'object'
+        return type(数据).__name__
+
+    def _走字符串(自身,节点:dict,数据:str,路径:list|None)->str:
+        '长度与正则约束'
+        下限=节点.get('minLength')
+        if isinstance(下限,int) and len(数据)<下限:
+            抛校验失败('期望字符串长度不少于 '+str(下限)+'，实际是 '+str(len(数据)),路径)
+        上限=节点.get('maxLength')
+        if isinstance(上限,int) and len(数据)>上限:
+            抛校验失败('期望字符串长度不超过 '+str(上限)+'，实际是 '+str(len(数据)),路径)
+        正则源=节点.get('pattern')
+        if isinstance(正则源,str):
+            if re.search(正则源,数据) is None:
+                抛校验失败('期望字符串匹配正则 '+正则源,路径)
+        return 数据
+
+    def _走数字(自身,节点:dict,数据:object,类别:str,路径:list|None)->object:
+        '值域与步长约束。整数类型不接受小数'
+        if 类别=='integer' and isinstance(数据,float) and not 数据.is_integer():
+            抛校验失败('期望整数，实际是 '+自身._转写(数据),路径)
+        数值=int(数据) if 类别=='integer' else 数据
+        下限=节点.get('minimum')
+        if isinstance(下限,(int,float)) and 数值<下限:
+            抛校验失败('期望数字不少于 '+str(下限)+'，实际是 '+自身._转写(数据),路径)
+        上限=节点.get('maximum')
+        if isinstance(上限,(int,float)) and 数值>上限:
+            抛校验失败('期望数字不超过 '+str(上限)+'，实际是 '+自身._转写(数据),路径)
+        步长=节点.get('multipleOf')
+        if isinstance(步长,(int,float)) and 步长!=0:
+            起点=下限 if isinstance(下限,(int,float)) else 0
+            商=(数值-起点)/步长
+            if abs(商-round(商))>1e-8:
+                抛校验失败('期望是 '+str(步长)+' 的整数倍，实际是 '+自身._转写(数据),路径)
+        return 数值
+
+    def _走数组(自身,节点:dict,数据:list,路径:list|None)->list:
+        '数量、prefixItems 与 items 约束'
+        下限=节点.get('minItems')
+        if isinstance(下限,int) and len(数据)<下限:
+            抛校验失败('期望数组长度不少于 '+str(下限)+'，实际是 '+str(len(数据)),路径)
+        上限=节点.get('maxItems')
+        if isinstance(上限,int) and len(数据)>上限:
+            抛校验失败('期望数组长度不超过 '+str(上限)+'，实际是 '+str(len(数据)),路径)
+        逐位=节点.get('prefixItems')
+        元素=节点.get('items')
+        结果=[]
+        序号=0
+        while 序号<len(数据):
+            子节点=None
+            if isinstance(逐位,list) and 序号<len(逐位) and isinstance(逐位[序号],dict):
+                子节点=逐位[序号]
+            elif isinstance(元素,dict):
+                子节点=元素
+            if 子节点 is None:
+                结果.append(数据[序号])
+            else:
+                结果.append(自身._解析(子节点,数据[序号],自身._接路径(路径,序号)))
+            序号+=1
+        return 结果
+
+    def _走对象(自身,节点:dict,数据:dict,路径:list|None)->dict:
+        '必填、声明属性与额外属性。未声明的键按 additionalProperties 决定去留'
+        属性表=节点.get('properties')
+        if not isinstance(属性表,dict):
+            属性表={}
+        必填=节点.get('required')
+        必填名=set(必填) if isinstance(必填,list) else set()
+        结果={}
+        for 键,子 in 属性表.items():
+            if 键 in 数据:
+                结果[键]=自身._解析(子,数据[键],自身._接路径(路径,键))
+                continue
+            if 键 in 必填名:
+                抛校验失败('缺少必填字段 "'+键+'"',路径)
+            子默认=子.get('default') if isinstance(子,dict) else None
+            if 子默认 is not None:
+                结果[键]=copy.deepcopy(子默认)
+        额外=节点.get('additionalProperties')
+        for 键,值 in 数据.items():
+            if 键 in 属性表:
+                continue
+            if 额外 is False:
+                抛校验失败('"'+键+'" 不是已声明的属性',路径)
+            if isinstance(额外,dict):
+                结果[键]=自身._解析(额外,值,自身._接路径(路径,键))
+            else:
+                结果[键]=值
+        return 结果
+
+    def _走联合(自身,分支表:list,数据:object,路径:list|None)->object:
+        '任一支通过就交出那一支的结果'
+        最后一个=None
+        for 子 in 分支表:
             try:
-                原文=json.dumps(数据,ensure_ascii=False)
-            except TypeError:
-                原文=自身._转写(数据)
-            抛校验失败('期望符合任一联合分支，实际是 '+原文,路径)
-        if 类型=='intersect':
-            表=节点.get('list') or []
-            if len(表)==0:
-                return 数据
-            结果=None
-            for 子 in 表:
-                值=自身._解析(子,数据,路径)
-                if 值 is None:
-                    continue
-                if 结果 is None:
-                    结果=值
-                elif isinstance(结果,dict) and isinstance(值,dict):
-                    合并=dict(结果)
-                    合并.update(值)
-                    结果=合并
-                elif 结果!=值:
-                    抛校验失败('期望同时符合相交的每一支，实际是 '+自身._转写(数据),路径)
-            if isinstance(数据,dict) and isinstance(结果,dict):
+                return 自身._解析(子,数据,路径)
+            except Exception as 错误:#分支失败种类不固定，这一支不成立就试下一支
+                最后一个=错误
+        if 最后一个 is not None:
+            raise 最后一个
+        抛校验失败('期望符合任一联合分支，实际是 '+自身._转写(数据),路径)
+
+    def _走相交(自身,全部:list,数据:object,路径:list|None)->object:
+        '每一支都要成立，对象结果逐层合并'
+        结果=None
+        for 子 in 全部:
+            值=自身._解析(子,数据,路径)
+            if 值 is None:
+                continue
+            if 结果 is None:
+                结果=值
+            elif isinstance(结果,dict) and isinstance(值,dict):
                 合并=dict(结果)
-                for 键,值 in 数据.items():
-                    if 键 not in 合并:
-                        合并[键]=值
+                合并.update(值)
                 结果=合并
-            return 结果
-        if 类型=='transform':
-            内层结果=自身._解析(节点.get('inner'),数据,路径)
-            回调=节点.get('callback')
-            if callable(回调):
-                return 回调(内层结果)
-            return 内层结果
-        if 类型=='lazy':
-            内层=节点.get('inner')
-            if isinstance(内层,dict):
-                return 自身._解析(内层,数据,路径)
-            抛校验失败('不支持的模式类型 "lazy"',路径)
-        抛校验失败('不支持的模式类型 "'+str(类型)+'"',路径)
+            elif 结果!=值:
+                抛校验失败('期望同时符合相交的每一支，实际是 '+自身._转写(数据),路径)
+        if isinstance(数据,dict) and isinstance(结果,dict):
+            合并=dict(结果)
+            for 键,值 in 数据.items():
+                if 键 not in 合并:
+                    合并[键]=值
+            结果=合并
+        return 结果
 
     ################################ 值比较与转写 ################################
 

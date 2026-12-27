@@ -2,14 +2,14 @@
 from __future__ import annotations
 __all__=['状态色调','状态色调工具']
 
-状态色调={
+状态色调=frozendict({
     'pending':'neutral',
     'active':'info',
     'paused':'neutral',
     'blocked':'warning',
     'done':'success',
     'retired':'quiet',
-}
+})
 
 
 class 状态色调工具:

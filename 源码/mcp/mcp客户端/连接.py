@@ -107,18 +107,18 @@ class 连接状态:
         return (not 自身.已拆) and 自身.当前 is 世代对象
 
 
-def 启动连接(上下文:上下文,配置:dict,策略:重连策略)->连接句柄:
+def 启动连接(上下文:上下文,配置,策略:重连策略)->连接句柄:
     '为一台 MCP 服务器守着连接。阻塞的连接放在后台线程，工具同步用锁排成一列'
-    标签='mcp-client('+配置['serverName']+')'
+    标签='mcp-client('+配置.服务器名+')'
     拆除不完整消息=f'{标签}：拆除时没能确认传输已关闭，服务器可能没有关干净'
-    最大指令字节=配置['maxInstructionBytes'] if 'maxInstructionBytes' in 配置 else 默认最大指令字节
+    最大指令字节=配置.最大指令字节
     登记选项={
         'registrationFailure':'contain',
-        'serverName':配置['serverName'],
-        'toolCallTimeoutMs':配置['toolCallTimeoutMs'],
+        'serverName':配置.服务器名,
+        'toolCallTimeoutMs':配置.工具调用超时毫秒,
     }
     # failOnStartupError 只改登记失败时的处置，其余与普通同步相同
-    启动选项=dict(登记选项,registrationFailure='throw') if 配置['failOnStartupError'] else 登记选项
+    启动选项=dict(登记选项,registrationFailure='throw') if 配置.启动失败即报错 else 登记选项
     同步锁=threading.Lock()
     状态=连接状态(注销表={},落定=threading.Event())
 
@@ -257,7 +257,7 @@ def 启动连接(上下文:上下文,配置:dict,策略:重连策略)->连接句
                 世代对象.上下文管理器=上下文管理器
                 原文=会话.get_instructions() or ''
                 原文=原文.rstrip() if isinstance(原文,str) else ''
-                世代对象.指令=('### MCP server: '+配置['serverName']+'\n\n'+原文) if 原文!='' else ''
+                世代对象.指令=('### MCP server: '+配置.服务器名+'\n\n'+原文) if 原文!='' else ''
                 if utf8字节数(世代对象.指令)>最大指令字节:
                     raise MCP错误(f'{标签}：服务器说明超过 maxInstructionBytes（{最大指令字节}）')
                 排队同步(世代对象,同步选项)

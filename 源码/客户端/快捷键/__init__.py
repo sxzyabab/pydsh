@@ -13,7 +13,7 @@ from .协议 import (
     绑定重叠,
     呈现绑定,
 )
-from .配置 import 配置 as 校验配置
+from .配置 import 快捷键配置
 from . import (
     异常,
     原生,
@@ -26,7 +26,6 @@ from . import (
     存储,
     dom,
 )
-from .配置 import 配置
 from .注册表 import 快捷键注册表
 from .dom import 探测环境,安装键盘
 from .存储 import Web快捷键存储,桌面快捷键存储
@@ -58,7 +57,7 @@ class 快捷键服务(服务):
         自身.platform=平台
         自身.已定环境=False#部署环境只定性一次
         自身.页面表={}
-        自身.stopSequenceMs=校验配置({})['stopSequenceMs']#页面不携带宿主注入，用默认间隔
+        自身.stopSequenceMs=快捷键配置().停止序列毫秒#页面不携带宿主注入，用默认间隔
         自身.注册表=快捷键注册表(上下文,自身.runtime,自身.platform,初始快捷键配置())#先是 loading
         自身.固定监听=set()
         自身.活跃=True
@@ -323,9 +322,9 @@ class 快捷键服务(服务):
 class 快捷键入口插件:
     '起快捷键服务。键盘时序由服务自己读配置，不往旧页面注入脚本'
     依赖=[]
-    Config=配置
+    Config=快捷键配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
+    def __init__(自身,上下文:上下文,配置值:快捷键配置):
         自身.上下文=上下文
         自身.配置值=配置值
 

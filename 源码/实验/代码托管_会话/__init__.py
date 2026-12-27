@@ -7,19 +7,18 @@ from dataclasses import dataclass as 数据类
 from ...依赖.工具 import 设置内部数据
 from ...依赖.cordis import 服务
 from ...内核.会话 import 插件记录工具
-from ...工具.超时 import 定时器延迟上限毫秒
-from ...基础设施.通用工具 import 是否整值数
 from ..代码托管 import 变更请求键
 from .类型 import 绑定记录
 from .命令 import 同一变更请求网址
 from .投影 import 变更请求投影
 from .引用查找 import 观察引用
-from . import 引用,类型,投影,命令,引用查找
+from . import 引用,类型,投影,命令,引用查找,配置
+from .配置 import 会话发现配置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
 
-__all__=['配置','代码托管会话插件','绑定记录','变更请求投影']
+__all__=['代码托管会话插件','绑定记录','变更请求投影','会话发现配置']
 
 @数据类(frozen=True)
 class 会话监视:
@@ -28,40 +27,15 @@ class 会话监视:
     绑定:object
     代码托管监视:dict
 
-@数据类(frozen=True)
-class 会话发现配置:
-    '校验后的会话变更请求发现截止'
-    发现超时毫秒:int
-
-class 配置模式:
-    '一次分支查找的截止。缺省 30000 毫秒'
-    def 校验数据(自身,数据:dict|None=None)->会话发现配置:
-        '没写 discoveryTimeoutMs 时用 30000。范围留到构造时检查'
-        if 数据 is None:
-            数据={}
-        if not isinstance(数据,dict):
-            raise TypeError('forge-session 配置必须是对象')
-        超时=30000
-        if 'discoveryTimeoutMs' in 数据 and 数据['discoveryTimeoutMs'] is not None:
-            超时=数据['discoveryTimeoutMs']
-        return 会话发现配置(超时)
-
-配置=配置模式()
-
 class 代码托管会话插件(服务):
     '从命令结果和绑定得到变更请求，并轮询还可见的'
     依赖=['forge','sessions','sessionProjections']
-    Config=配置
+    Config=会话发现配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '校验发现截止，卸下时等到还没完成的查找'
+    def __init__(自身,上下文:上下文,配置值:会话发现配置):
+        '记下发现截止，卸下时等到还没完成的查找'
         super().__init__(上下文,'forgeSession')
-        if not isinstance(配置值,会话发现配置):
-            配置值=配置.校验数据({} if not isinstance(配置值,dict) else 配置值)
-        超时=配置值.发现超时毫秒
-        if not 是否整值数(超时) or 超时<=0 or 超时>定时器延迟上限毫秒:
-            raise RuntimeError('forge-session：discoveryTimeoutMs 必须是不大于 '+str(定时器延迟上限毫秒)+' 的正整数')
-        自身.发现超时毫秒=int(超时)
+        自身.发现超时毫秒=配置值.发现超时毫秒
         自身.锁=threading.RLock()
         自身.监视中={}
         自身.发现中=set()

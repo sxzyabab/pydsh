@@ -7,9 +7,11 @@
 from __future__ import annotations
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
+from pydantic import BaseModel,ConfigDict
 from ...基础设施.通用工具 import 获取内部数据
 from ...工具.值 import 快照json值
 from ...依赖.cordis import 服务
+from ...依赖.工具 import 去掉壳
 from ..作用域 import 作用域层集,作用域载体,上下文作用域标签,作用域父链
 from .异常 import 工具错误,工具未找到错误,工具输出错误,执行器不可用错误
 from .执行 import (
@@ -18,8 +20,7 @@ from .执行 import (
     后执行决策,后执行接受,后执行拦截,
 )
 from .结果归整 import 结果归整工具
-from .工具定义 import 工具定义,工具定义工具
-from .json模式 import 模式校验工具
+from .工具定义 import 工具定义,构造定义,类型检查器
 from .作用域层 import 工具层,工具限制
 from .执行管线 import 调用状态,准备站,派发站,最终化站,收尾站
 from .工具常量 import (
@@ -34,12 +35,17 @@ __all__=(
 )
 
 
+class 工具运行时配置(BaseModel):
+    '工具服务不收配置。任何键都在加载期被拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+
+
 class 工具运行时(服务):
     'ctx 键是 tools，空配置因上限在执行器'
     依赖=['systemPrompt']
-    配置={}
+    配置=工具运行时配置
 
-    def __init__(自身,ctx:上下文,配置:object=None):
+    def __init__(自身,ctx:上下文,配置:工具运行时配置):
         '建三层登记表，并把工具投影接到系统提示词'
         super().__init__(ctx,'tools')
         自身.ctx=ctx
@@ -50,26 +56,41 @@ class 工具运行时(服务):
         自身._单次调用=(
             准备站(自身) >> 派发站(自身) >> 最终化站(自身) >> 收尾站(自身)
         )#单次调用的唯一顺序
+        #提供方登记在调用方（本服务）的纤程上，本服务卸载时随之撤销
         ctx.systemPrompt.工具(自身._提供模式)#顺序校验与模型模式都从这来
 
     def _通知变更(自身):
         '登记、限制、呈现或执行器变化时通知观察者'
         自身.ctx.广播('tools/change')
 
-    def 登记(自身,定义:object)->可调用:
-        '全局或在调用智能体作用域登记一个工具，返回精确拆除器'
-        定义=自身._归一工具(定义)
+    def 登记(自身,函数:可调用|None=None,名称:str|None=None,描述:str|None=None,**钩子:object):
+        '''在调用智能体作用域登记一个工具，返回已登记的定义。
+
+        `@tools.登记` 直接套函数；`@tools.登记(描述=...)` 带选项。
+        函数的形参就是工具参数，注解就是类型。钩子（渲染、呈现调用、呈现结果、
+        呈现元数据、可并行、最长耗时、延后装载、投影内容、最终化内容）都是可选的。
+        '''
+        def 建(真函数:可调用)->工具定义:
+            '按已给选项构造定义并登记'
+            #已经是定义时不能再当函数构造：函数签名只会读到空形参表，产出参数表为空的工具
+            if isinstance(真函数,工具定义):
+                raise 工具错误(
+                    f'tools.登记() 收到的是工具定义 "{真函数.名称}"；'
+                    +'已构造好的定义请交给 tools.登记定义()'
+                )
+            return 自身.登记定义(构造定义(名称 or 真函数.__name__,描述 or '',真函数,**钩子))
+        if 函数 is None:
+            return 建
+        return 建(函数)
+
+    def 登记定义(自身,定义:工具定义)->工具定义:
+        '登记一份已构造好的定义，返回它本身；拆除器挂在它的 拆除 上'
+        if not isinstance(定义,工具定义):
+            raise 工具错误('tools.登记定义() 只接受工具定义对象')
         def 插入(当前层:工具层)->可调用:
             '插入具名表'
             return 当前层.工具.插入(定义.名称,定义)
-        return 自身._层集.副作用(自身.所属上下文,插入,{'标签':'tools.register()'})
-
-    def _归一工具(自身,定义:object)->工具定义:
-        '作者直接给字典时按 定义工具 编译'
-        if isinstance(定义,dict):
-            定义=工具定义工具.定义工具(定义)
-        if not isinstance(定义,工具定义):
-            raise 工具错误('tools.登记() 只接受 定义工具() 的结果或作者字典')
+        定义.拆除=自身._层集.副作用(自身.所属上下文,插入,{'标签':'tools.register()'})
         return 定义
 
     def 限制(自身,过滤器:object)->可调用:
@@ -187,7 +208,7 @@ class 工具运行时(服务):
                 raise 工具错误(
                     f'工具 "{定义.名称}" 的参数在投影前必须是无损 JSON：{错误}'
                 ) from None
-        模式={'name':定义.名称,'description':定义.说明,'parameters':参数}
+        模式={'name':定义.名称,'description':定义.描述,'parameters':参数}
         if 定义.延后装载:
             模式['deferLoading']=True
         return 模式
@@ -221,7 +242,7 @@ class 工具运行时(服务):
         拆除列表=[]
         try:
             for 段落 in getattr(执行器,'段落表',()):
-                拆除列表.append(调用方.systemPrompt.段落(段落.转字典()))
+                拆除列表.append(调用方.systemPrompt.段落(段落.名称,段落.顺序,段落.文本,插值=段落.插值))
             def 设置(当前层:object)->可调用:
                 '每层只许一个执行器'
                 if 当前层.执行器 is not None:
@@ -332,8 +353,6 @@ class 工具运行时(服务):
             执行.参数=快照json值(执行.参数)
             定义=自身.获取(执行.工具名,执行.智能体)
             执行.定义=定义
-            if 定义 is not None:
-                执行.模式=自身.投影模式(定义,False)
             执行器=自身.读取执行器(执行.智能体)
             if (执行.父令牌 is None
                     and 执行器 is not None and hasattr(执行器,'拒绝直接调用')):
@@ -429,7 +448,8 @@ class 工具运行时(服务):
 
     def 执行(自身,执行输入:dict)->dict:
         '同步跑完一次调用的四站，交回线值'
-        return 调用状态(执行输入) >> 自身._单次调用
+        # 经上下文壳调用时自身是壳，管线是可调用对象，套壳会把 >> 协议遮成普通代理，先落回原目标
+        return 调用状态(执行输入) >> 去掉壳(自身)._单次调用
 
     def _铸造执行(自身,执行输入:dict)->工具执行:
         '铸造一次工具调用的执行对象'
@@ -455,26 +475,28 @@ class 工具运行时(服务):
             当前=自身.获取(执行.工具名,执行.智能体)
             if 当前 is not 定义:
                 raise 工具未找到错误(执行.工具名)
-            值=定义(执行)
+            #派发必须走 调用：它按签名把参数解包成关键字，并注入执行上下文。
+            #__call__ 是直接转发给真函数，收位置参数，派发路径不能用
+            值=定义.调用(执行)
             return 自身._创建成功结果(执行,定义,值)
         except Exception as 错误:
             return 结果归整工具.工具错误结果(错误)
 
     def _创建成功结果(自身,执行:工具执行,定义:工具定义,候选:object)->工具结果:
-        '快照、校验、渲染，并可选投影一次成功函数体值'
-        快照=结果归整工具.快照工具值(定义.名称,候选)
-        违规=模式校验工具.校验值(定义.输出模式,快照,'value')
+        '校验返回值，再物化成线协议值、渲染内容并取呈现元数据'
+        违规=定义.检查输出(候选)
         if len(违规)>0:
-            raise 工具输出错误(定义.名称,违规)
+            raise 工具输出错误(定义.名称,list(违规))
+        物化=结果归整工具.快照工具值(定义.名称,定义.物化输出(候选))
         try:
-            渲染=定义.渲染结果(执行,快照)
+            渲染=定义.渲染结果(执行,候选)
         except Exception as 错误:
             raise 结果归整工具.投影失败(定义.名称,'render',错误)
         内容=结果归整工具.快照投影(定义.名称,'render',渲染)
         元数据=None
         if 定义.呈现元数据 is not None:
             try:
-                元数据=定义.渲染元数据(执行,快照)
+                元数据=定义.渲染元数据(执行,候选)
             except Exception as 错误:
                 raise 结果归整工具.投影失败(定义.名称,'presentationMeta',错误)
             元数据=结果归整工具.快照投影(定义.名称,'presentationMeta',元数据)
@@ -483,7 +505,7 @@ class 工具运行时(服务):
             是否错误=False,
             元数据=元数据,
             结束本轮=执行.要结束本轮,
-            函数体值=快照,
+            函数体值=物化,
         )
         return 自身._标记规范(执行,结果)
 
@@ -627,6 +649,7 @@ class 工具运行时(服务):
 
     #英文别名：旧调用点仍在用，统一转中文实现
     register=登记
+    registerDefinition=登记定义
     get=获取
     guard=守卫
     restrict=限制

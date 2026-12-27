@@ -1,4 +1,4 @@
-'包清单是 package.json 与 dsh 属性的结构。字段名保持清单原文'
+'发行版元数据是 pyproject.toml 与 entry point 的结构。字段名保持元数据原文'
 from typing import Literal,NotRequired,TypedDict
 
 __all__=[
@@ -7,6 +7,7 @@ __all__=[
 ]
 
 #缺席的可选字段保持不出现，读取方不要补默认值
+
 class 组合包清单(TypedDict):
     '组合包导出的配置层'
     patch:str#相对声明包根的补丁文件路径
@@ -20,28 +21,27 @@ class 客户端清单(TypedDict):
     platform:str#客户端平台标识；Web 消费方选 web
     inject:NotRequired[list]#信息性包名依赖，不是 Cordis 服务注入
     immediately:NotRequired[bool]#启动第一阶段登记屏障；缺席表示共享应用批次
-    external:NotRequired[list]#基线之外的精确模块表请求，含 <pkg>/client 等子路径；缺席表示仅基线 external
+    external:NotRequired[list]#基线之外的精确模块表请求；缺席表示仅基线 external
 
 class 引擎清单(TypedDict,total=False):
-    '`package.json.engines` 下的运行时版本要求'
-    dsh:str#兼容的 DSH 版本，SemVer 范围
-    node:str#兼容的 Node.js 版本
-    npm:str#兼容的 npm 版本
+    '`pyproject.toml` 下的运行时版本要求'
+    pydsh:str#兼容的 pydsh 版本，PEP 440 范围
+    python:str#兼容的 Python 版本
 
 class 清单(TypedDict,total=False):
-    'npm 清单的 `dsh` 属性；一包可声明多种角色'
-    manifestVersion:Literal[1]#清单格式版本，独立于 npm 包与 Session 格式版本
+    '`[tool.pydsh]` 段；一包可声明多种角色'
+    manifestVersion:Literal[1]#清单格式版本，独立于发行包与 Session 格式版本
     bundle:组合包清单#配置档启动器消费的组合包元数据
     profile:配置档清单#配置档启动器消费的配置档元数据
     client:客户端清单#客户端模块加载与构建元数据
 
 class 包清单(TypedDict):
     '包身份与元数据。本地配置档读取方可接受部分声明'
-    name:str#已发布 npm 包名
-    version:str#已发布 npm 包版本
+    name:str#已发布 PyPI 发行名
+    version:str#已发布版本
     description:NotRequired[str]#供发现与展示用的包摘要
-    private:NotRequired[bool]#阻止 npm 发布
+    private:NotRequired[bool]#阻止发布
     dependencies:NotRequired[dict]#与本包一并安装的包
-    peerDependencies:NotRequired[dict]#由消费方项目提供的包的兼容版本
+    requires:NotRequired[list]#PEP 508 依赖要求
     engines:NotRequired[引擎清单]#运行时要求
-    dsh:NotRequired[清单]#DSH 专用作者声明
+    dsh:NotRequired[清单]#pydsh 专用作者声明

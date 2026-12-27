@@ -1,7 +1,6 @@
 'SQLite 存储后端的物理布局：库文件权限、journal 模式、单元元数据表'
 from __future__ import annotations
 import os,sqlite3
-from ...基础设施.通用工具 import 建私有目录
 from ..存储 import 版本不匹配错误
 __all__=['存储sqlite结构版本','打开数据库','记录表名']
 
@@ -10,7 +9,7 @@ __all__=['存储sqlite结构版本','打开数据库','记录表名']
 def 创建数据库文件(路径:str):
     '独占创建库文件。已经存在时保留原权限'
     try:
-        描述符=os.open(路径,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+        描述符=os.open(路径,os.O_CREAT|os.O_EXCL|os.O_WRONLY)
         os.close(描述符)
     except FileExistsError:
         return
@@ -43,7 +42,7 @@ def 打开数据库(路径:str,日志模式值:str='wal')->object:
     '打开库。`:memory:` 不做目录和权限准备。日志模式值已由配置里的枚举字段核过'
     实际=路径 if 路径==':memory:' else os.path.abspath(路径)
     if 实际!=':memory:':
-        建私有目录(os.path.dirname(实际) or '.')
+        os.makedirs(os.path.dirname(实际) or '.',exist_ok=True)
         创建数据库文件(实际)
     连接=sqlite3.connect(实际,check_same_thread=False)
     连接.isolation_level=None#自己写 BEGIN/COMMIT，避免驱动再包一层隐式事务

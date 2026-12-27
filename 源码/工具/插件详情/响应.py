@@ -6,13 +6,13 @@ __all__=[
     '详情图片数据','详情图片响应',
 ]
 
-失败状态={
+失败状态=frozendict({
     'too-large':413,
     'network':502,
     'denied':403,
     'git-unavailable':503,
     'invalid':400,
-}
+})
 #直接打开的 SVG 不能在已认证的 API 源上跑脚本
 安全策略="sandbox; default-src 'none'; style-src 'unsafe-inline'"
 

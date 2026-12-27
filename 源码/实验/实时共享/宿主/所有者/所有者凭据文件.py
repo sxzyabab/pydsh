@@ -72,11 +72,11 @@ def 读取所有者凭据(文件:str)->所有者凭据|None:
     )
 
 def 保存所有者凭据(文件:str,凭据:所有者凭据):
-    '先写临时文件再换名。目录按所有者权限建'
+    '先写临时文件再换名'
     os.makedirs(os.path.dirname(文件),exist_ok=True)
     临时=文件+'.tmp'
     内容=json.dumps(凭据.转字典(),ensure_ascii=False,indent=2)
-    描述符=os.open(临时,os.O_CREAT|os.O_TRUNC|os.O_WRONLY,0o600)
+    描述符=os.open(临时,os.O_CREAT|os.O_TRUNC|os.O_WRONLY)
     try:
         os.write(描述符,内容.encode('utf-8'))
     finally:

@@ -2,13 +2,13 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 import re,traceback
-from ...依赖.schemastery import 自然数字段
+from pydantic import BaseModel,ConfigDict,Field
 from .生命周期 import 缺席服务列表
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
-    '包名','配置','前缀模式','缺省超时毫秒',
+    '包名','宿主运行器配置','前缀模式','缺省超时毫秒',
     '动态插件标识','动态包标识','动态运行标识','审批请求标识','应用动态组',
     '缺席于','缺席插件消息','错误详情','格式化错误详情','克隆尝试',
 ]
@@ -16,9 +16,12 @@ __all__=[
 包名='@deepseek-ai/dsh-cordis-host-runner'
 前缀模式=re.compile(r'^[a-z]{3,6}\Z',re.ASCII)
 缺省超时毫秒=5000
-配置={
-    'vmTimeoutMs':自然数字段(最小=1,默认值=缺省超时毫秒),
-}
+
+
+class 宿主运行器配置(BaseModel):
+    '宿主运行器的超时。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    超时毫秒:int=Field(缺省超时毫秒,alias='vmTimeoutMs',ge=1,description='一次动态插件运行的墙钟上限')
 
 def 动态插件标识(标识:object)->object:
     '宿主铸造的插件身份'

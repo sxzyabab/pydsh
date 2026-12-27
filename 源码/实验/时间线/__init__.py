@@ -52,9 +52,9 @@ __all__=[
 class 时间线插件:
     '给这个组合的智能体装上任务树、报告和侧栏。独立的旧插件还在时拒绝启动'
     依赖=['agents','sessions','sessionProjections','tools','llm','systemPrompt']
-    Config=配置模块.配置
+    Config=配置模块.时间线配置
 
-    def __init__(自身,上下文:上下文,输入:object=None):
+    def __init__(自身,上下文:上下文,输入:配置模块.时间线配置):
         '记下上下文与装载器交来的那份配置'
         自身.上下文=上下文
         自身.输入=输入
@@ -63,7 +63,7 @@ class 时间线插件:
         '登记设置、投影、存储、工具、委派与报告调度'
         上下文=自身.上下文
         输入=自身.输入
-        配置=配置模块.配置
+        配置=配置模块.时间线配置
         时间线插件.拒绝并存(上下文)
 
         def 读取语言()->str:
@@ -104,7 +104,16 @@ class 时间线插件:
         命令工具.安装(上下文,上下文.timeline)
         引导工具.安装(上下文,实时,上下文.timeline,拥有)
         提醒工具.安装(上下文,实时,上下文.timeline,拥有)
-        报告安装工具.安装(上下文,实时,上下文.timeline,拥有)
+        报告安装工具.安装(上下文,实时,上下文.timeline,拥有,时间线插件.建报告槽位(上下文))
+
+    @staticmethod
+    def 建报告槽位(上下文:上下文)->object:
+        '为时间线报告声明辅助模型任务。默认跟随辅助模型并继承共用力度'
+        from ...模型后端.辅助模型 import 绑定槽位,任务声明
+        return 绑定槽位(上下文,任务声明(
+            'timeline-report','时间线报告','auxiliary','inherit',
+            'auxiliary-model-timeline-report',
+        ))
 
     @staticmethod
     def 拒绝并存(上下文:上下文):

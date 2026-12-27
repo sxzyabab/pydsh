@@ -46,20 +46,12 @@ class 命令输入:
     提示:str
     允许附件:bool=False
 
-    @classmethod
-    def 从原始(类,值:object)->命令输入:
-        '校验调用方交来的 input 对象。写了附件旗就必须是布尔'
-        if not isinstance(值,dict):
-            raise TypeError('命令的 input hint 必须是字符串')
-        提示=值['hint'] if 'hint' in 值 else None
-        if not isinstance(提示,str):
-            raise TypeError('命令的 input hint 必须是字符串')
-        if len(提示.strip())==0:
-            raise TypeError('命令的 input hint 不得为空')
-        附件旗=值['attachments'] if 'attachments' in 值 else None
-        if 附件旗 is not None and not isinstance(附件旗,bool):
-            raise TypeError('命令的 input attachments 标志必须是布尔值')
-        return 类(提示,附件旗 is True)
+    def __post_init__(自身):
+        '提示不能为空，附件旗必须是布尔'
+        if not isinstance(自身.提示,str) or len(自身.提示.strip())==0:
+            raise TypeError('命令的 input 提示必须是非空字符串')
+        if not isinstance(自身.允许附件,bool):
+            raise TypeError('命令的 input 附件旗必须是布尔值')
 
     def 转字典(自身)->dict:
         '界面按 hint、attachments 读。不接受附件时不写这个键'
@@ -104,33 +96,6 @@ class 已登记命令:
     '一次登记收进层里的定义和描述'
     定义:命令定义记录
     描述:命令描述记录
-
-    @classmethod
-    def 从原始(类,定义:object)->已登记命令:
-        '登记前拒掉非法命令，拆出内部定义与给界面的描述'
-        #名字、说明或处理函数非法就拒绝登记
-        名=定义['name'] if 'name' in 定义 else None
-        if 名 is None or 命令名形态.fullmatch(名) is None:
-            raise TypeError(f'命令名 "{名}" 必须匹配 {命令名形态.pattern}')
-        摘要=定义['description'] if 'description' in 定义 else None
-        if not isinstance(摘要,str):
-            raise TypeError(f'命令 "{名}" 的 description 必须是字符串')
-        if len(摘要.strip())==0:
-            raise TypeError(f'命令 "{名}" 的 description 不得为空')
-        处理=定义['handler'] if 'handler' in 定义 else None
-        if not callable(处理):
-            raise TypeError(f'命令 "{名}" 的 handler 必须是函数')
-        #有 input 时提示不能空，附件旗必须是布尔
-        输入=None
-        if 'input' in 定义:
-            输入=命令输入.从原始(定义['input'])
-        定义标识=定义['definitionId'] if 'definitionId' in 定义 else None
-        记录输入=True
-        if 'recordInput' in 定义:
-            记录输入=定义['recordInput'] is not False
-        定义记录=命令定义记录(名,摘要,处理,定义标识,输入,记录输入)
-        描述记录=命令描述记录(名,摘要,定义标识,输入)
-        return 类(定义记录,描述记录)
 
 ################################ 命令结局 ################################
 
@@ -256,9 +221,24 @@ class 命令插件(服务):
         '登记表变了就通知界面重拉目录'
         自身.ctx.广播('commands/change')
 
-    def 登记(自身,定义:dict)->object:
+    def 登记(自身,名称:str,说明:str,处理:object,定义标识:str|None=None,
+             输入:命令输入|None=None,记录输入:bool=True)->object:
         '登记一条全局或当前智能体作用域的命令，返回拆除器'
-        登记项=已登记命令.从原始(定义)
+        #名字、说明或处理函数非法就拒绝登记
+        if not isinstance(名称,str) or 命令名形态.fullmatch(名称) is None:
+            raise TypeError(f'命令名 "{名称}" 必须匹配 {命令名形态.pattern}')
+        if not isinstance(说明,str):
+            raise TypeError(f'命令 "{名称}" 的说明必须是字符串')
+        if len(说明.strip())==0:
+            raise TypeError(f'命令 "{名称}" 的说明不得为空')
+        if not callable(处理):
+            raise TypeError(f'命令 "{名称}" 的处理必须是函数')
+        if 输入 is not None and type(输入) is not 命令输入:
+            raise TypeError(f'命令 "{名称}" 的输入必须是 命令输入')
+        登记项=已登记命令(
+            命令定义记录(名称,说明,处理,定义标识,输入,记录输入),
+            命令描述记录(名称,说明,定义标识,输入),
+        )
         def 插入(层:命令层)->object:
             return 层.命令.插入(登记项.定义.名称,登记项)
         return 自身.层集.副作用(自身.ctx,插入,{'标签':'commands.register()'})
@@ -374,7 +354,7 @@ class 命令插件(服务):
         块列表=[]
         for 附件 in 提交附件:
             if 附件['type']=='image':
-                块列表.append({'type':'image','attachment':图像引用[图像游标].组字典()})
+                块列表.append({'type':'image','attachment':图像引用[图像游标].转字典()})
                 图像游标+=1
                 continue
             块列表.append({'type':'file','attachment':文件表[附件['receiptId']]})
@@ -392,7 +372,7 @@ class 命令插件(服务):
 __all__=[
     '命令名形态','斜杠命令形态','解析命令',
     '命令错误','命令层','命令插件','命令定义标识','命令标识',
-    '命令描述记录','命令调用','命令执行回执',
+    '命令输入','命令描述记录','命令调用','命令执行回执',
     '命令成功结果','命令失败结果',
 ]
 default=命令插件

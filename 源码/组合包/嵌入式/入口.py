@@ -4,7 +4,6 @@ from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 import os,threading,uuid
 from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 建私有目录
 from .异常 import 嵌入错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
@@ -31,7 +30,7 @@ class 模型选项:
 def 建根上下文(主目录:str)->上下文:
     '建根上下文，并提供解析到这一棵树用户数据根的 dshHomePath'
     from ...依赖.cordis import 上下文 as 上下文类
-    建私有目录(主目录)
+    os.makedirs(主目录,exist_ok=True)
     def 主目录路径(*分段:object)->str:
         '把路径分段拼到本树主目录上'
         return os.path.join(主目录,*分段)

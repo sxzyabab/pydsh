@@ -10,7 +10,7 @@ from collections.abc import Callable as 可调用
 from concurrent.futures import Future
 from typing import TYPE_CHECKING as 仅类型检查
 from urllib.parse import urlparse,urlunparse
-from ...依赖.schemastery import 布尔字段,正整数字段,自然数字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...工具.超时 import 定时器延迟上限毫秒
 from ...依赖.cordis import 服务
 if 仅类型检查:
@@ -54,14 +54,15 @@ __all__=[
     '卡片','详情','包详情','对话框','安装规格','安装结果','安装对话框','装载存储','装载控制',
     '装载控制规格','装载面板','装载页面板','插件装载页','插件刷新浮动提示','插件面板图标','应用入口','异常',
     '样式_插件装载页',
-    '插件装载界面插件','插件注册表探测','配置',
+    '插件装载界面插件','插件注册表探测','探测配置',
 ]
 
-配置={
-    'registryProbeEnabled':布尔字段(默认值=True),
-    'registryProbeTimeoutMs':正整数字段(默认值=1500,最小=1,最大=定时器延迟上限毫秒),
-    'registryProbeCacheTtlMs':自然数字段(默认值=300000),
-}
+class 探测配置(BaseModel):
+    '注册表探测的开关、期限与缓存。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    启用:bool=Field(True,alias='registryProbeEnabled',description='是否在宿主上探测注册表')
+    超时毫秒:int=Field(1500,alias='registryProbeTimeoutMs',ge=1,le=定时器延迟上限毫秒,description='单次探测的期限')
+    缓存毫秒:int=Field(300000,alias='registryProbeCacheTtlMs',ge=0,description='探测结果的缓存时长')
 
 探测端点=(
     'https://registry.npmjs.org/-/ping',
@@ -81,14 +82,14 @@ class 拒绝重定向(urllib.request.HTTPRedirectHandler):
 
 class 插件注册表探测(服务):
     '在宿主上比公开注册表的 HTTPS 应答。界面拥有最初的选择'
-    Config=配置
+    Config=探测配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
+    def __init__(自身,上下文:上下文,配置值:探测配置):
         '记下期限和缓存，卸载时等还在飞的探测'
         super().__init__(上下文,'pluginRegistryProbe')
-        自身.启用=自身.读配置(配置值,'registryProbeEnabled',True) is not False
-        自身.超时毫秒=自身.读配置(配置值,'registryProbeTimeoutMs',1500)
-        自身.缓存毫秒=自身.读配置(配置值,'registryProbeCacheTtlMs',300000)
+        自身.启用=配置值.启用
+        自身.超时毫秒=配置值.超时毫秒
+        自身.缓存毫秒=配置值.缓存毫秒
         自身.进行中=None
         自身.缓存=None
         自身.锁=threading.Lock()
@@ -102,13 +103,6 @@ class 插件注册表探测(服务):
                     进行.result()
             return 清理
         上下文.副作用(登记寿命)
-
-    @staticmethod
-    def 读配置(配置值:object,键:str,缺省:object)->object:
-        '配置缺席时用模式里的缺省'
-        if not isinstance(配置值,dict) or 键 not in 配置值:
-            return 缺省
-        return 配置值[键]
 
     @staticmethod
     def 注册表根(端点:str)->str:

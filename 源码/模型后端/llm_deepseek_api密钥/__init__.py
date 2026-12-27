@@ -8,7 +8,7 @@ from ..llm_deepseek import 准备深求设置,组装深求公共钩子,绑定深
 from ..llm_deepseek import 深求适配器
 from ..llm_deepseek import 目录模型信息
 from ..llm_deepseek import 深求配置错误
-from .配置 import 配置,朴素选项,解析适配器选项
+from .配置 import 配置,深求配置,朴素选项,解析适配器选项
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...凭据.凭据 import 凭证提供方
@@ -25,18 +25,16 @@ __all__=(
 class llm_deepseek_api密钥插件:
     '加载插件：按请求解析 API 密钥并注册官方路由'
     依赖=['llm']
-    Config=配置
+    Config=深求配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:深求配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
         原始配置=自身.配置值
-        if 原始配置 is None:
-            原始配置={}
         准备深求设置(上下文)
         def 解析连接选项()->dict:
             '按请求解析连接事实与凭据引用'

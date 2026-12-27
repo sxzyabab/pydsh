@@ -23,18 +23,16 @@ def 合并子环境(额外:dict)->dict:
     环境.update(额外)
     return 环境
 
-def 创建传输(配置:dict)->传输:
-    '从已解析的插件配置创建 MCP 传输（stdio 或 streamable-http）。配置为 dict'
-    种类=配置['transport']
-    if 种类=='stdio':
-        工作目录=配置['cwd']
+def 创建传输(配置)->传输:
+    '从已解析的插件配置创建 MCP 传输（stdio 或 streamable-http）'
+    if 配置.传输=='stdio':
         参数=StdioServerParameters(
-            command=配置['command'],
-            args=list(配置['args']),
-            env=合并子环境(配置['env']),
-            cwd=None if 工作目录=='' else 工作目录,#空串表示不设 cwd
+            command=配置.命令,
+            args=list(配置.参数),
+            env=合并子环境(配置.环境),
+            cwd=None if 配置.工作目录=='' else 配置.工作目录,#空串表示不设 cwd
         )
         return 传输('stdio',stdio_client,参数)
-    if 种类=='streamable-http':
-        return 传输('streamable-http',streamable_http_client,网址=配置['url'],请求头=dict(配置['headers']))
-    raise MCP错误(f'mcp-client：未知传输 {种类}')
+    if 配置.传输=='streamable-http':
+        return 传输('streamable-http',streamable_http_client,网址=配置.网址,请求头=dict(配置.请求头))
+    raise MCP错误(f'mcp-client：未知传输 {配置.传输}')

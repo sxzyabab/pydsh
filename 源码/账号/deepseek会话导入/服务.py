@@ -4,7 +4,7 @@ from collections.abc import Callable as 可调用
 from threading import Event as 事件门闩,Lock as 锁
 from typing import TYPE_CHECKING as 仅类型检查
 from uuid import uuid4 as 生成uuid4
-from ...依赖.schemastery import 正整数字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...依赖.cordis import 服务
 from ...工具.线程调度 import 默认等待毫秒
 from .协议 import 服务名
@@ -12,26 +12,16 @@ from .导入 import 导入依赖,导入导出压缩包,导入请求,导入限额
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .导入 import 导入结果
-__all__=['导入服务','deepseek会话导入插件','配置']
+__all__=['导入服务','deepseek会话导入插件','导入配置']
 
-配置={
-    'maxSessions':正整数字段(
-        默认值=1000,
-        描述='一次导入最多写入多少份会话，按导出索引里最近更新的来选',
-    ),
-    'maxUploadBytes':正整数字段(
-        默认值=512*1024*1024,
-        描述='一次导入最大字节数。整包导入期间都留在内存里',
-    ),
-    'maxEntryBytes':正整数字段(
-        默认值=256*1024*1024,
-        描述='单条声明的解压大小上限，更大的条目不解压',
-    ),
-    'maxTitleBytes':正整数字段(
-        默认值=80,
-        描述='导入标题的 UTF-8 字节上限，与会话标题服务的 maxTitleBytes 保持一致',
-    ),
-}
+
+class 导入配置(BaseModel):
+    '一次导入的四项上限。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    最大会话数:int=Field(1000,alias='maxSessions',ge=1,description='一次导入最多写入多少份会话，按导出索引里最近更新的来选')
+    最大上传字节:int=Field(512*1024*1024,alias='maxUploadBytes',ge=1,description='一次导入的最大字节数，整包导入期间留在内存里')
+    最大条目字节:int=Field(256*1024*1024,alias='maxEntryBytes',ge=1,description='单条声明的解压大小上限')
+    最大标题字节:int=Field(80,alias='maxTitleBytes',ge=1,description='导入标题的 UTF-8 字节上限')
 
 
 class 导入占位:
@@ -44,7 +34,7 @@ class 导入占位:
 
 class 导入服务(服务):
     '同一时间只跑一次导入，并回答界面要的限额'
-    def __init__(自身,上下文:上下文,配置值:dict|None):
+    def __init__(自身,上下文:上下文,配置值:导入配置):
         '以 deepseekChatImport 登记服务'
         super().__init__(上下文,服务名)
         自身.上下文=上下文
@@ -55,10 +45,10 @@ class 导入服务(服务):
     def 读取限额(自身)->导入限额:
         '界面开对话框时要的上传上限，也带出一次导入会用的其余限额'
         return 导入限额(
-            最大会话数=自身.配置['maxSessions'],
-            最大上传字节=自身.配置['maxUploadBytes'],
-            最大条目字节=自身.配置['maxEntryBytes'],
-            最大标题字节=自身.配置['maxTitleBytes'],
+            最大会话数=自身.配置.最大会话数,
+            最大上传字节=自身.配置.最大上传字节,
+            最大条目字节=自身.配置.最大条目字节,
+            最大标题字节=自身.配置.最大标题字节,
         )
 
     def 认领(自身)->导入占位|None:
@@ -129,10 +119,10 @@ class 导入服务(服务):
 class deepseek会话导入插件:
     '挂上导入服务。卸下时停掉还在写的那一次'
     依赖=['sessionPersistence','workspaceRegistry']
-    Config=配置
+    Config=导入配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:导入配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 

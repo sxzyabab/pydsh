@@ -33,12 +33,12 @@ class 会话检查器插件:
 
         def 登记标签()->object:
             '登记侧栏种类和引导'
-            return 上下文.sidebarRightTabs.登记({
-                'id':'@deepseek-ai/dsh-experimental-session-inspector',
-                'kind':'session-inspector-log',
-                'title':标题,
-                'guide':[{'id':'open','order':60,'title':标题,'description':说明}],
-            })#拆除器
+            return 上下文.sidebarRightTabs.登记(
+                '@deepseek-ai/dsh-experimental-session-inspector',
+                'session-inspector-log',
+                标题,
+                向导表=({'id':'open','order':60,'title':标题,'description':说明},),
+            )#拆除器
 
         上下文.副作用(登记标签,'session-inspector: sidebar tab')#标签寿命
         模型表=weakref.WeakKeyDictionary()#会话实例到注入面

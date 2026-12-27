@@ -25,8 +25,8 @@ def 登记侧边策略(上下文:上下文)->object:
             return ''
         return 策略段文本
 
-    return 上下文.systemPrompt.段落({
-        'name':策略段名,
-        'order':上下文.systemPrompt.获取段落顺序('PLAN_POLICY')+2,
-        'text':策略,
-    })
+    return 上下文.systemPrompt.段落(
+        策略段名,
+        上下文.systemPrompt.获取段落顺序('PLAN_POLICY')+2,
+        策略,
+    )

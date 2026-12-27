@@ -4,7 +4,8 @@ import re
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 紧凑json编码,是否整值数
+from pydantic import BaseModel,ConfigDict,Field,field_validator
+from ...基础设施.通用工具 import 紧凑json编码
 from ...基础设施.通用工具 import 获取内部数据,设置内部数据
 from ...模型后端.llm import 消息工具
 from . import 异常
@@ -17,50 +18,25 @@ if 仅类型检查:
 
 __all__=['重复工具提醒配置','重复工具守卫','重复工具提醒插件','重复工具提醒错误']
 
-@数据类(frozen=True)
-class 重复工具提醒配置:
+class 重复工具提醒配置(BaseModel):
     '升序阈值、要跟踪和要放过的工具名通配，以及详细提醒里参数摘录的字符上限'
-    阈值:tuple
-    包含:tuple
-    排除:tuple
-    参数预览字符:int
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    阈值:tuple[int,...]=Field((3,5,8),alias='thresholds',min_length=1,description='逐档提醒的连续次数，升序')
+    包含:tuple[str,...]=Field((),alias='include',description='只跟踪这些工具名通配，空表示全都跟踪')
+    排除:tuple[str,...]=Field((),alias='exclude',description='放过这些工具名通配')
+    参数预览字符:int=Field(500,alias='argumentsPreviewChars',ge=1,description='详细提醒里参数摘录的字符上限')
 
+    @field_validator('阈值')
     @classmethod
-    def 从原始(类,数据:dict|None=None)->重复工具提醒配置:
-        '空配置用缺省。阈值、通配和摘录上限不合法就拒绝加载'
-        if 数据 is None:
-            数据={}
-        if type(数据) is not dict:
-            raise 重复工具提醒错误('repeat-tool-reminder: 配置必须是对象')
-        原始阈值=[3,5,8]
-        if 'thresholds' in 数据 and 数据['thresholds'] is not None:
-            原始阈值=数据['thresholds']
-        包含=[]
-        if 'include' in 数据 and 数据['include'] is not None:
-            包含=数据['include']
-        排除=[]
-        if 'exclude' in 数据 and 数据['exclude'] is not None:
-            排除=数据['exclude']
-        预览=500
-        if 'argumentsPreviewChars' in 数据 and 数据['argumentsPreviewChars'] is not None:
-            预览=数据['argumentsPreviewChars']
-        if type(原始阈值) is not list or len(原始阈值)==0:
-            raise 重复工具提醒错误('repeat-tool-reminder: `thresholds` 不得为空')
-        阈值=[]
-        for 候选数 in 原始阈值:
-            if not 是否整值数(候选数) or 候选数<2:
-                raise 重复工具提醒错误(f'repeat-tool-reminder: 非法阈值 {候选数} — 每档必须是大于等于 2 的整数')
-            阈值.append(int(候选数))
-        if len(set(阈值))!=len(阈值):
-            raise 重复工具提醒错误('repeat-tool-reminder: `thresholds` 不得含重复项')
-        阈值.sort()
-        for 名字,名单 in (('include',包含),('exclude',排除)):
-            if type(名单) is not list or any(type(名单项) is not str for 名单项 in 名单):
-                raise 重复工具提醒错误(f'repeat-tool-reminder: `{名字}` 必须是字符串列表')
-        if not 是否整值数(预览) or 预览<1:
-            raise 重复工具提醒错误(
-                f'repeat-tool-reminder: 非法 argumentsPreviewChars {预览} — 必须是大于等于 1 的整数')
-        return 类(tuple(阈值),tuple(包含),tuple(排除),int(预览))
+    def 核对阈值(类,待验:tuple)->tuple:
+        '每档至少两次、不得重复，收成升序'
+        已排=sorted(待验)
+        for 候选数 in 已排:
+            if isinstance(候选数,bool) or not isinstance(候选数,int) or 候选数<2:
+                raise ValueError(f'非法阈值 {候选数} — 每档必须是大于等于 2 的整数')
+        if len(set(已排))!=len(已排):
+            raise ValueError('`thresholds` 不得含重复项')
+        return tuple(已排)
 
 @数据类(frozen=True)
 class 重复链:
@@ -96,13 +72,6 @@ def 通配转正则(模式串:str)->re.Pattern:
     '星号匹配任意片段，其余字符按字面匹配，并且必须命中整个工具名'
     转义=re.escape(模式串).replace('\\*','.*')
     return re.compile('\\A'+转义+'\\Z')
-
-class 重复工具提醒配置模式:
-    'Cordis Config 槽。校验后交出重复工具提醒配置'
-
-    def 校验数据(自身,数据:dict|None=None)->重复工具提醒配置:
-        '空配置用缺省。阈值、通配和摘录上限不合法就拒绝加载'
-        return 重复工具提醒配置.从原始(数据)
 
 class 重复工具守卫:
     '听后执行和步进前。链记在智能体内部数据上，清掉时写成 None'
@@ -181,18 +150,17 @@ class 重复工具守卫:
         return 下一步()
 
 class 重复工具提醒插件:
-    '装上守卫。加载器已经校验过的配置直接用'
+    '装上守卫'
     依赖=[]
-    Config=重复工具提醒配置模式()
+    Config=重复工具提醒配置
 
-    def __init__(自身,上下文:上下文,配置值:重复工具提醒配置|dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:重复工具提醒配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
-        '校验配置并挂上守卫'
-        配置值=重复工具提醒配置.从原始(自身.配置值) if not isinstance(自身.配置值,重复工具提醒配置) else 自身.配置值
-        重复工具守卫(自身.上下文,配置值)
+        '挂上守卫'
+        重复工具守卫(自身.上下文,自身.配置值)
 
 default=重复工具提醒插件

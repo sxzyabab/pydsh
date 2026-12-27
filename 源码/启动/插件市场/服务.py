@@ -1,11 +1,12 @@
 '已配置插件索引的市场服务：获取、缓存、搜索、详情与详情文件路由'
 from __future__ import annotations
 from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os,threading
+from typing import TYPE_CHECKING as 仅类型检查,Annotated
+import os,re,threading
 from dataclasses import dataclass as 数据类,replace as 换字段
 import urllib.request,urllib.error,urllib.parse
-from ...依赖.schemastery import 字符串字段,自然数字段,正整数字段,列表字段,枚举字段
+from pydantic import BaseModel,ConfigDict,Field,field_validator
+from ...配置.配置 import 易变
 from ...依赖.cordis import 服务
 from ...基础设施.通用工具 import 当前毫秒
 from ...工具.超时 import 定时器延迟上限毫秒
@@ -20,42 +21,50 @@ from .详情 import 仓库缓存,详情读取器,仓库于,仓库文件,等到�
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['插件市场','配置']#仅中文公开名
+__all__=['插件市场','插件市场配置']#仅中文公开名
 
 详情文件路径='/api/plugin-market/detail-file'#图片路由
 公共注册表=set(['registry.npmjs.org','registry.npmmirror.com'])#公共 npm 文件 CDN 能提供的注册表
 页上限=100#search 一页最多这么个
 最大原因=4#原因链到此截断
 
-索引字段=列表字段(字符串字段(格式=r'^https?://\S+$'),默认值=[])#显示顺序
-索引字段.meta={'volatile':True}#设置和 setIndexes 不重挂服务
-配置={#部署配置，键是配置文件里的英文名
-    'indexes':索引字段,
-    'fetchTimeoutMs':正整数字段(默认值=15000,最大=定时器延迟上限毫秒),
-    'maxBytes':正整数字段(默认值=128*1024*1024),#索引正文上限
-    'cacheTtlMs':自然数字段(默认值=600000),#成功文档、详情和默认分支提交
-    'detailMaxBytes':正整数字段(默认值=1024*1024),
-    'detailImageMaxBytes':正整数字段(默认值=5*1024*1024),
-    'detailRepositoryMaxBytes':正整数字段(默认值=50*1024*1024),#一条 Git 命令的增量
-    'detailCacheMaxBytes':正整数字段(默认值=500*1024*1024),#部分克隆总量
-    'detailCacheDir':字符串字段(可空=True),#相对配置档；没有配置档时必须绝对
-    'detailGitTimeoutMs':正整数字段(默认值=60000,最大=定时器延迟上限毫秒),#克隆回退的一条命令
-    'detailNpmFileSources':列表字段(枚举字段(*tuple(npm文件来源)),最小数量=1,默认值=list(npm文件来源)),#npm 文件 CDN
-    'detailGitlabHosts':列表字段(字符串字段(),默认值=['gitlab.com']),#GitLab 文件 API
-}
+class 插件市场配置(BaseModel):
+    '插件市场的部署配置。indexes 运行中可更新，其余是部署常量'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    索引:Annotated[tuple[str,...],易变()]=Field(
+        (),alias='indexes',description='索引地址，按显示顺序')
+    抓取超时毫秒:int=Field(15000,alias='fetchTimeoutMs',ge=1,le=定时器延迟上限毫秒,description='一次索引抓取的时限')
+    最大字节:int=Field(128*1024*1024,alias='maxBytes',ge=1,description='索引正文的字节上限')
+    缓存存活毫秒:int=Field(600000,alias='cacheTtlMs',ge=0,description='成功文档与详情的缓存时长')
+    详情最大字节:int=Field(1024*1024,alias='detailMaxBytes',ge=1,description='详情文件的字节上限')
+    详情图片最大字节:int=Field(5*1024*1024,alias='detailImageMaxBytes',ge=1,description='详情图片的字节上限')
+    详情仓库最大字节:int=Field(
+        50*1024*1024,alias='detailRepositoryMaxBytes',ge=1,description='一条 Git 命令的增量上限')
+    详情缓存最大字节:int=Field(
+        500*1024*1024,alias='detailCacheMaxBytes',ge=1,description='部分克隆的总量上限')
+    详情缓存目录:str|None=Field(
+        None,alias='detailCacheDir',description='相对配置档；没有配置档时必须绝对')
+    详情git超时毫秒:int=Field(
+        60000,alias='detailGitTimeoutMs',ge=1,le=定时器延迟上限毫秒,description='克隆回退的一条命令时限')
+    详情npm文件来源:tuple[str,...]=Field(
+        npm文件来源,alias='detailNpmFileSources',min_length=1,description='npm 文件 CDN 的尝试顺序')
+    详情gitlab主机:tuple[str,...]=Field(
+        ('gitlab.com',),alias='detailGitlabHosts',description='GitLab 文件 API 的主机')
+
+    @field_validator('索引')
+    @classmethod
+    def 核对索引(类,待验:tuple)->tuple:
+        '每一项都要是 http(s) 地址'
+        for 一项 in 待验:
+            if re.fullmatch(r'^https?://\S+$',一项) is None:
+                raise ValueError(f'索引地址 {一项!r} 必须是 http(s) 地址')
+        return 待验
 
 class 拒绝重定向(urllib.request.HTTPRedirectHandler):
     '索引获取遇重定向直接失败。仓库探测把 3xx 留在本次响应'
     def redirect_request(自身,请求对象:object,响应:object,状态码:object,消息:object,响应头:object,新网址:object):
         '不跟随'
         raise RuntimeError('重定向模式设为报错')#交给获取失败
-
-def 读取易失(字段:object)->object:
-    '易失配置在加载器里带无参 get；列表和字符串原样返回'
-    读取=getattr(字段,'get',None)
-    if callable(读取) and not isinstance(字段,(str,bytes,list,dict,tuple)):
-        return 读取()
-    return 字段
 
 def 错误消息(错误:object)->str:
     '确切诊断，含不是异常的失败'
@@ -120,9 +129,9 @@ class 进行槽:
 class 插件市场(服务):
     '获取、校验并缓存配置的市场索引，再标上本配置档的安装事实'
     依赖=['pluginManager']#装载服务
-    Config=配置#框架配置槽
+    Config=插件市场配置#框架配置槽
 
-    def __init__(自身,上下文:上下文,配置值:dict):
+    def __init__(自身,上下文:上下文,配置值:插件市场配置):
         '登记 pluginMarket，并准备克隆目录、详情读取和图片路由'
         #登记服务键，记下条目、寿命和缓存表
         super().__init__(上下文,'pluginMarket')#服务键
@@ -136,18 +145,18 @@ class 插件市场(服务):
         自身.错误={}
         自身.表锁=threading.Lock()
         配置档=上下文.get('profileContext')
-        缓存目录=解析缓存目录(配置档,配置值.get('detailCacheDir'))
+        缓存目录=解析缓存目录(配置档,配置值.详情缓存目录)
         #按配置建部分克隆和详情读取
         自身.仓库=仓库缓存(克隆选项(
             缓存目录,
-            配置值['detailRepositoryMaxBytes'],
-            配置值['detailCacheMaxBytes'],
-            配置值['detailGitTimeoutMs'],
-            配置值['cacheTtlMs'],
+            配置值.详情仓库最大字节,
+            配置值.详情缓存最大字节,
+            配置值.详情git超时毫秒,
+            配置值.缓存存活毫秒,
             ['https','http','ssh'],#url.<base>.insteadOf 仍可能改到 ssh
         ))
         自身.详情=详情读取器(
-            详情限度(配置值['detailMaxBytes'],配置值['detailImageMaxBytes'],配置值['cacheTtlMs']),
+            详情限度(配置值.详情最大字节,配置值.详情图片最大字节,配置值.缓存存活毫秒),
             自身.详情仓库选项(),
         )
 
@@ -213,7 +222,7 @@ class 插件市场(服务):
 
     def 设置索引(自身,网址表:list):
         '经设置替换索引源，不重挂服务。已配置的网址保持原样'
-        已配置=set(读取易失(自身.配置['indexes']))
+        已配置=set(自身.配置.索引)
         规范表=[]
         for 网址 in 网址表:
             if 网址 in 已配置:
@@ -328,16 +337,16 @@ class 插件市场(服务):
     def 详情仓库选项(自身)->仓库读取选项:
         '单文件接口和克隆回退'
         return 仓库读取选项(
-            自身.配置['fetchTimeoutMs'],
+            自身.配置.抓取超时毫秒,
             自身.寿命,
-            [主机.lower() for 主机 in 自身.配置['detailGitlabHosts']],#小写后比较
+            [主机.lower() for 主机 in 自身.配置.详情gitlab主机],#小写后比较
             自身.仓库,
         )
 
     def npm位置(自身,名称:str,版本:str,仓库:object,优先:list)->详情位置:
         '公共 npm 版本。优先列出的 CDN 排前面，没配置的不请求'
-        来源=npm文件来源顺序(自身.配置['detailNpmFileSources'],优先)
-        文件源=npm文件(名称,版本,来源,{'timeoutMs':自身.配置['fetchTimeoutMs'],'lifetime':自身.寿命})
+        来源=npm文件来源顺序(自身.配置.详情npm文件来源,优先)
+        文件源=npm文件(名称,版本,来源,{'timeoutMs':自身.配置.抓取超时毫秒,'lifetime':自身.寿命})
         return 详情位置('',仓库,文件源)
 
     def 读详情(自身,位置:详情位置,语言们:list,刷新:bool)->dict:
@@ -355,7 +364,7 @@ class 插件市场(服务):
         路径表=参数.get('path') or []
         文档=文档表[0] if len(文档表)>0 else None
         路径=路径表[0] if len(路径表)>0 else None
-        缓存=f'private, max-age={int(自身.配置["cacheTtlMs"]//1000)}'
+        缓存=f'private, max-age={int(自身.配置.缓存存活毫秒//1000)}'
         if 文档 is None or 路径 is None:
             return 详情文件响应('invalid',缓存)
         try:
@@ -398,7 +407,7 @@ class 插件市场(服务):
         '按写下的顺序。不可用的源带上拒绝原因，重复网址只留一次'
         见过=set()
         结果=[]
-        for 网址 in 读取易失(自身.配置['indexes']):
+        for 网址 in 自身.配置.索引:
             if 网址 in 见过:
                 continue
             见过.add(网址)
@@ -444,7 +453,7 @@ class 插件市场(服务):
             获取时刻=max(当前毫秒(),先前时刻+1)#同一毫秒也要不同
             文档={'index':索引,'fetchedAt':获取时刻,'search':市场搜索(索引)}
             if 自身.已配置(网址):
-                自身.缓存[网址]={'document':文档,'expiresAt':当前毫秒()+自身.配置['cacheTtlMs']}
+                自身.缓存[网址]={'document':文档,'expiresAt':当前毫秒()+自身.配置.缓存存活毫秒}
                 自身.错误.pop(网址,None)
             进行.盒子['文档']=文档
             return 文档
@@ -469,7 +478,7 @@ class 插件市场(服务):
         请求=urllib.request.Request(网址,headers={'accept':'application/json'},method='GET')#只要 JSON
         开启器=urllib.request.build_opener(拒绝重定向)
         try:
-            响应=开启器.open(请求,timeout=自身.配置['fetchTimeoutMs']/1000.0)
+            响应=开启器.open(请求,timeout=自身.配置.抓取超时毫秒/1000.0)
         except urllib.error.HTTPError as 错误:
             raise 失败(f'HTTP {错误.code}')
         except Exception as 错误:
@@ -490,7 +499,7 @@ class 插件市场(服务):
 
     def 读正文(自身,响应:object,失败:可调用)->bytes:
         '读完全部正文。一超过 maxBytes 就拒绝'
-        上限=自身.配置['maxBytes']
+        上限=自身.配置.最大字节
         过大=f'正文超过 {上限} 字节'
         长度文本=响应.headers.get('Content-Length')
         if isinstance(长度文本,str) and 长度文本.isdigit() and int(长度文本)>上限:

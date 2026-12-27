@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 from collections.abc import Callable as 可调用
 import os,sys,tempfile
-from ....依赖.schemastery import 数字字段
+from pydantic import BaseModel,ConfigDict,Field
 from ..记录.记录器 import 轮次记录器,记录环境
 from ..比对.版本库 import 版本库运行器,版本库限额
 from ..异常 import 工作区变更错误
@@ -17,16 +17,8 @@ if 仅类型检查:
     from .类型 import 工作区变更摘要,文本差异,拒绝差异
 
 __all__=[
-    '工作区变更插件','配置','工作区变更服务',
+    '工作区变更插件','工作区变更配置','工作区变更服务',
 ]
-
-配置={
-    'timeoutMs':数字字段(默认值=3000),
-    'outputMaxBytes':数字字段(默认值=8*1024*1024),
-    'maxFiles':数字字段(默认值=500),
-    'maxFileBytes':数字字段(默认值=2*1024*1024),
-    'diffTimeoutMs':数字字段(默认值=100),
-}
 
 def 可记录(会话:会话)->str|None:
     '子代理或委托会话不记录。顶层会话返回工作目录，没有则为空'
@@ -63,27 +55,16 @@ def 解析git(上下文:上下文)->str|None:
 class 工作区变更插件:
     '校验限额，挂上服务，并把会话与文件事件交给它'
     依赖=['subprocess','fs']
-    Config=配置
+    Config=工作区变更配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
+    def __init__(自身,上下文:上下文,配置值:工作区变更配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        配置值=自身.配置值
-        for 字段,值 in (
-                ('timeoutMs',配置值['timeoutMs']),
-                ('outputMaxBytes',配置值['outputMaxBytes']),
-                ('maxFiles',配置值['maxFiles']),
-                ('maxFileBytes',配置值['maxFileBytes']),
-                ('diffTimeoutMs',配置值['diffTimeoutMs']),
-            ):
-            if isinstance(值,bool) or not isinstance(值,int) or 值<1:
-                raise 工作区变更错误(f'工作区变更要求 {字段} 是正整数')
-        服务=工作区变更服务(上下文,工作区变更配置(
-            配置值['timeoutMs'],配置值['outputMaxBytes'],配置值['maxFiles'],
-            配置值['maxFileBytes'],配置值['diffTimeoutMs']))
+        服务=工作区变更服务(上下文,自身.配置值)
         def 登记拆除()->可调用:
             return 服务.拆除
         上下文.副作用(登记拆除,'workspace-changes')

@@ -8,6 +8,7 @@ from threading import Condition as 条件变量,Event as 事件门闩,Thread as 
 from typing import TYPE_CHECKING as 仅类型检查
 from urllib.parse import urlsplit
 from uuid import uuid4 as 生成标识
+from pydantic import BaseModel,ConfigDict,Field
 from ...依赖.cordis import 服务
 from ...基础设施.通用工具 import 获取内部数据,紧凑json编码
 from ...类型化远程调用.协议 import 取远程错误,远程json工具,远程标记工具,远程错误
@@ -23,33 +24,17 @@ from .网关 import 远程流复用服务器
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['网关服务','网关配置','配置']
+__all__=['网关服务','网关配置']
 
 默认收件箱字节=262144
 源JSON编解码={'mode':'src-json'}
 普通调用路径='/api'
 
-@数据类(frozen=True)
-class 网关配置:
-    '网关传输配置。上行收件箱至少 1 字节'
-    收件箱字节:int=默认收件箱字节
 
-class 配置模式:
-    '校验并规范化网关传输配置'
-    def 校验数据(自身,数据:网关配置|dict|None=None)->网关配置:
-        '缺席字段用默认值。校验通过后返回完整配置对象'
-        if isinstance(数据,网关配置):
-            return 数据
-        if 数据 is None:
-            数据={}
-        if type(数据) is not dict:
-            raise TypeError('网关配置必须是对象')
-        收件箱=数据['streamInboxBytes'] if 'streamInboxBytes' in 数据 else 默认收件箱字节
-        if type(收件箱) is bool or type(收件箱) is not int or 收件箱<1:
-            raise ValueError('streamInboxBytes 必须是至少为 1 的整数')
-        return 网关配置(收件箱)
-
-配置=配置模式()#加载器读取的模式
+class 网关配置(BaseModel):
+    '网关传输配置。上行收件箱至少 1 字节，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    收件箱字节:int=Field(默认收件箱字节,alias='streamInboxBytes',ge=1,description='上行收件箱的字节上限')
 
 @数据类(frozen=True)
 class 调用请求:
@@ -560,12 +545,12 @@ class 线路流门面:
 class 网关服务(服务):
     '用严格生成定义或保守 SRC 标记，对照当前服务与 Typert 提供方做解析'
     依赖=['typert','remoteAccess']
-    Config=配置
+    Config=网关配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '向活动的 Typert 注册表登记网关。配置先按模式归一化'
+    def __init__(自身,上下文:上下文,配置值:网关配置):
+        '向活动的 Typert 注册表登记网关'
         super().__init__(上下文,'typertGateway')
-        自身.传输配置=配置.校验数据({} if 配置值 is None else 配置值)
+        自身.传输配置=配置值
         自身.wireStream=线路流门面(自身)
         自身.源声明=None
         自身.远程事件=None

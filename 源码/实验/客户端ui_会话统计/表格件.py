@@ -16,11 +16,11 @@ __all__=[
 
 列名=('context','output','cache','ttft','model','tps','tool')
 总列数=len(列名)+4
-工具色调={
+工具色调=frozendict({
     'read':0,'glob':1,'grep':1,'edit':2,'write':2,'apply_patch':2,
     'pwsh':4,'shell':4,'bash':4,'web_fetch':5,'web_search':5,
     'ask_user_question':3,'todo_write':7,'subagent':5,'subagent_fork':5,
-}
+})
 色调类=('tone0','tone1','tone2','tone3','tone4','tone5','tone6','tone7')
 
 def 读上下文(度量:统计度量)->object:
@@ -51,7 +51,7 @@ def 读工具用时(度量:统计度量)->object:
     '度量里的工具用时'
     return 度量.工具毫秒
 
-列读取={
+列读取=frozendict({
     'context':读上下文,
     'output':读输出,
     'cache':读缓存命中,
@@ -59,11 +59,11 @@ def 读工具用时(度量:统计度量)->object:
     'model':读模型用时,
     'tps':读输出速度,
     'tool':读工具用时,
-}
-列格式={
+})
+列格式=frozendict({
     'context':格式短词数,'output':格式短词数,'cache':格式百分,
     'ttft':格式毫秒,'model':格式毫秒,'tps':格式速度,'tool':格式毫秒,
-}
+})
 
 
 class 数量小字(span):

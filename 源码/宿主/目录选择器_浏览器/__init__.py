@@ -4,21 +4,19 @@ import os,sys,re,stat
 from bisect import insort as 有序插入
 from dataclasses import dataclass as 数据类
 from typing import TYPE_CHECKING as 仅类型检查
+from pydantic import BaseModel,ConfigDict,Field
 from ..目录选择器 import 目录选择器,目录项,目录列表
 from ..目录选择器 import 目录不可读,目录已存在,目录创建失败
-from ...依赖.schemastery import 自然数字段
-from ...基础设施.通用工具 import 重载运算符
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['完全限定','有界插入','浏览目录选择器','配置']
+__all__=['完全限定','有界插入','浏览目录选择器','浏览配置']
 
-条目上限字段=自然数字段(最小=1,默认值=1000)
 
-@数据类(frozen=True)
-class 浏览配置:
-    '一层完整列表最多放上线路的子目录行数'
-    最大条目数:int
+class 浏览配置(BaseModel):
+    '一层完整列表最多放上线路的子目录行数。未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    最大条目数:int=Field(1000,alias='maxEntries',ge=1,description='一层目录最多列出几个可进入子项')
 
 def 候选取名(候选:扫描候选)->str:
     '有界窗口按目录名排序'
@@ -61,29 +59,6 @@ class 扫描候选:
     名称:str
     是目录:bool
     是符号链接:bool
-
-class 配置模式:
-    '一层完整列表最多放上线路的子目录行数'
-    def 校验数据(自身,数据:dict|None=None)->浏览配置:
-        '缺省 maxEntries 为字段默认值。写出的值必须是大于等于最小的整数，布尔不算'
-        if 数据 is None:
-            数据={}
-        if type(数据) is not dict:
-            raise TypeError('目录浏览配置必须是对象')
-        if 'maxEntries' not in 数据:
-            值=条目上限字段.默认值
-        else:
-            值=数据['maxEntries']
-        if type(值) is not int or 值<条目上限字段.最小:
-            raise TypeError(f'maxEntries 必须是大于等于 {条目上限字段.最小} 的整数')
-        return 浏览配置(值)
-
-    @重载运算符('()')
-    def 解析配置(自身,数据:dict|None=None)->浏览配置:
-        '直接调用时同样解析'
-        return 自身.校验数据(数据)
-
-配置=配置模式()
 
 class 浏览能力:
     '这一服务存活期间的稳定 browse 能力'
@@ -179,7 +154,7 @@ class 浏览能力:
 
 class 浏览目录选择器(目录选择器):
     'maxEntries 限制单次列出放上线路的子目录行数，默认 1000'
-    Config=配置
+    Config=浏览配置
 
     def __init__(自身,上下文:上下文,配置值:浏览配置):
         '登记 directoryPicker，并留下稳定的 browse 能力对象'

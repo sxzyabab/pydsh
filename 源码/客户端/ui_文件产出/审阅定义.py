@@ -2,14 +2,14 @@
 from __future__ import annotations
 from .改动 import 解析改动审阅地址
 
-__all__=['改动审阅种','改动审阅标识','改动审阅定义']
+__all__=['改动审阅种','改动审阅标识','登记改动审阅页签']
 
 改动审阅种='changes-review'
 改动审阅标识='@deepseek-ai/dsh-client-ui-deliverables'
 
 
-def 改动审阅定义()->dict:
-    '标题用中文表里的第几轮。地址认不出来就原样显示'
+def 登记改动审阅页签(标签表:object)->object:
+    '把一轮改动文件的逐文件对比页签登记进标签表。标题用中文表里的第几轮'
 
     def 能打开(地址:object)->bool:
         '只有本包签发的审阅地址能开'
@@ -23,11 +23,10 @@ def 改动审阅定义()->dict:
             return 地址
         return '第 '+str(坐标.回合号)+' 轮改动'
 
-    return {
-        'id':改动审阅标识,
-        'kind':改动审阅种,
-        'patterns':['dsh-resource://changes-review/**'],
-        'priority':'builtin',
-        'canOpen':能打开,
-        'title':标题,
-    }
+    return 标签表.登记(
+        改动审阅标识,
+        改动审阅种,
+        标题,
+        模式表=('dsh-resource://changes-review/**',),
+        可打开=能打开,
+    )

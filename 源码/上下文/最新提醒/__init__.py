@@ -2,9 +2,8 @@
 from __future__ import annotations
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
+from pydantic import BaseModel,ConfigDict,Field
 from ...基础设施.通用工具 import 当前毫秒
-from ...依赖.schemastery import 字符串字段
 from ...模型后端.llm import 消息工具
 from ..智能体命令 import 渲染#外层框复用该包的 系统提醒开 与 系统提醒闭，不另写字面量
 from . import (
@@ -16,20 +15,17 @@ if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.作用域 import 作用域载体
 
-__all__=['包名','最新提醒插件','配置']
+__all__=['包名','最新提醒插件','最新提醒配置']
 
 包名='@deepseek-ai/dsh-latest-reminder'
 来源种类='latest-reminder'#来源标签与 sections 名，回放与界面按它认这条消息
-配置={#非法值使插件加载失败
-    'language':字符串字段(),#星期与语言段的语言；省略取进程语言，进程语言不在八种里则为英文
-    'timeZone':字符串字段(),#用户消息没报浏览器时区时，日期用的时区；省略取进程时区
-}
 
-@数据类(frozen=True)
-class 最新提醒配置:
-    '校验后的语言与回退时区。缺席表示加载时取进程值'
-    语言:str|None
-    时区名:str|None
+
+class 最新提醒配置(BaseModel):
+    '语言与回退时区。缺席表示加载时取进程值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    语言:str|None=Field(None,alias='language',description='星期与语言段的语言，省略取进程语言')
+    时区名:str|None=Field(None,alias='timeZone',description='用户消息没报浏览器时区时的回退时区')
 
 def 报出的浏览器时区(消息:dict)->str|None:
     '这条用户消息自己报的浏览器时区；没报是 None。Web 宿主已把它规范成 IANA 名再写进 source'
@@ -48,20 +44,17 @@ def 组装提醒消息(文本:str)->dict:
 class 最新提醒插件:
     '加载时定下语言与回退时区并校验时区，在 ctx 生命周期内登记一条前置的 pre-step 监听器'
     依赖=['agents']
-    Config=配置
+    Config=最新提醒配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:最新提醒配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         '解析语言与回退时区并校验，登记监听器'
         上下文=自身.上下文
-        配置值={} if 自身.配置值 is None else 自身.配置值
-        原始语言=配置值['language'] if 'language' in 配置值 else None
-        原始时区=配置值['timeZone'] if 'timeZone' in 配置值 else None
-        配置=最新提醒配置(原始语言,原始时区)
+        配置=自身.配置值
         if 配置.语言 is not None:
             语言=提醒.解析语言(配置.语言)
         else:

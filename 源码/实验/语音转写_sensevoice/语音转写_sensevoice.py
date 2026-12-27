@@ -3,7 +3,7 @@ from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 import os
 from urllib.parse import urlparse
-from .配置 import 配置,应用配置
+from .配置 import sensevoice配置
 from .识别器 import sensevoice工作者
 from .输入 import 语言表
 from ..语音转写.类型 import 提供方信息,安装估算,语音提供方,语音准备
@@ -11,22 +11,21 @@ if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..语音转写.类型 import 语音输入,转写结果
 
-__all__=['语音转写_sensevoice插件']
+__all__=['语音转写_sensevoice插件','sensevoice配置']
 
 class 语音转写_sensevoice插件:
     '登记本地识别器；启用时只检查磁盘缓存'
     依赖=['speechToText','subprocess']
-    Config=配置
+    Config=sensevoice配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:sensevoice配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        配置值=自身.配置值
-        配置对象=应用配置(配置值)
+        配置对象=自身.配置值.转字典()
         for 路径 in (配置对象['dataRoot'],配置对象['modelDirectory'],配置对象['vadModelPath']):
             if 路径 is not None and not os.path.isabs(路径):
                 raise RuntimeError('SenseVoice 路径必须是绝对路径：'+路径)

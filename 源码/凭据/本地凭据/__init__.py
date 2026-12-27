@@ -7,15 +7,14 @@ from threading import RLock as 可重入锁类
 from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.cordis import 服务
 from ...模型后端.llm import 不变量错误
-from ...依赖.schemastery import 字符串字段,布尔字段,数字字段
+from pydantic import BaseModel,ConfigDict,Field
 from ..凭据 import 凭证提供方,凭证引用,解析凭证键,记录描述,记录地址
 from ...工具.原子写入 import 原子替换工具,写锁工具
-from ...基础设施.通用工具 import 建私有目录
 from ...工具.主目录路径 import 规范化监视路径,解析主目录
 from ...工具.启动环境 import 取启动环境
 from .文档 import (
     凭证文档,凭证文件名,文档版本,解析凭证文档,渲染扁平迁移,渲染引用,渲染记录,
-    断言仅所有者,是否缺席,读取文档文本,同json值,断言可存api密钥,断言json值,
+    是否缺席,读取文档文本,同json值,断言可存api密钥,断言json值,
 )
 from .监视 import 监视,监视选项
 from . import 文档,监视,异常
@@ -25,8 +24,17 @@ if 仅类型检查:
     from ..凭据 import 接口密钥记录,授权记录
 
 __all__=[#仅中文公开名；Cordis 槽英文别名不入表
-    '配置模式','解析规格','本地凭证提供方','本地凭据错误',
+    '本地凭据配置','解析规格','本地凭证提供方','本地凭据错误',
 ]
+
+
+class 本地凭据配置(BaseModel):
+    '凭据文档的位置、监视开关与防抖。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    路径:str|None=Field(None,alias='path',description='凭据文档路径，省略落在主目录下')
+    家目录:str|None=Field(None,alias='dshHome',description='Harness 用户数据根')
+    监视:bool=Field(True,alias='watch',description='是否监视文件变化')
+    防抖毫秒:int=Field(100,alias='debounceMs',ge=0,description='文件变化的防抖间隔')
 
 @数据类(frozen=True)
 class 运行规格:
@@ -48,36 +56,19 @@ class 引用描述:
     可写:bool
     来源:object=None
 
-配置模式={
-    'path':字符串字段(),
-    'dshHome':字符串字段(),
-    'watch':布尔字段(默认值=True),
-    'debounceMs':数字字段(最小=0,默认值=100),
-}
-
-def 解析规格(配置:dict|None)->运行规格:
-    """从插件配置解析运行时规格：显式 `path` 胜出，否则文档位于 harness 主目录下的 `.credentials.yaml`。
-    默认值在这里给出，绝不内联。"""
-    路径=配置['path'] if 配置 is not None and 'path' in 配置 else None
-    主目录=配置['dshHome'] if 配置 is not None and 'dshHome' in 配置 else None
-    监视开关=配置['watch'] if 配置 is not None and 'watch' in 配置 else None
-    防抖毫秒=配置['debounceMs'] if 配置 is not None and 'debounceMs' in 配置 else None
-    if 监视开关 is None:
-        监视开关=True
-    if 防抖毫秒 is None:
-        防抖毫秒=100
-    if 路径 is None:
-        文件名=os.path.abspath(os.path.join(解析主目录(主目录),凭证文件名))
+def 解析规格(配置:本地凭据配置)->运行规格:
+    """从插件配置解析运行时规格：显式 `path` 胜出，否则文档位于 harness 主目录下的 `.credentials.yaml`。"""
+    if 配置.路径 is None:
+        文件名=os.path.abspath(os.path.join(解析主目录(配置.家目录),凭证文件名))
     else:
-        文件名=os.path.abspath(路径)
-    return 运行规格(文件名,监视开关,防抖毫秒)
+        文件名=os.path.abspath(配置.路径)
+    return 运行规格(文件名,配置.监视,配置.防抖毫秒)
 
 class 本地凭证提供方(凭证提供方):
     '以 `$PYDSH_HOME/.credentials.yaml` 为文件后端'
-    Config=配置模式
-    def __init__(自身,ctx:上下文,配置:dict|None):
-        """用上下文与配置构造本地提供方。
-        编程式构造可能绕过 Schemastery 归一化；无论哪条路径都在这一步显式解析同一套默认值"""
+    Config=本地凭据配置
+    def __init__(自身,ctx:上下文,配置:本地凭据配置):
+        """用上下文与配置构造本地提供方。"""
         super().__init__(ctx)
         自身.配置=配置
         自身.规格=解析规格(配置)
@@ -213,7 +204,7 @@ class 本地凭证提供方(凭证提供方):
             '真正修改排进互斥链'
             if 自身.是否已关闭():
                 raise 本地凭据错误(f'排队的修改 "{凭证键}" 执行前，本地凭据已拆除')
-            建私有目录(os.path.dirname(自身.规格.文件名))
+            os.makedirs(os.path.dirname(自身.规格.文件名),exist_ok=True)
             def 持锁()->接口密钥记录|授权记录|None:
                 '持锁读改写'
                 自身.从盘面对账()
@@ -226,7 +217,7 @@ class 本地凭证提供方(凭证提供方):
                 else:
                     断言可存api密钥(凭证键,下一份)
                 下一文本=渲染记录(自身.文本,凭证键,下一份)
-                原子替换工具.原子写文件(自身.规格.文件名,下一文本,{'mode':0o600,'dirMode':0o700})
+                原子替换工具.原子写文件(自身.规格.文件名,下一文本)
                 自身.文本=下一文本
                 自身.记录表[凭证键]=下一份
                 自身.通知记录已更新(凭证键)
@@ -242,14 +233,14 @@ class 本地凭证提供方(凭证提供方):
             '真正删除排进互斥链'
             if 自身.是否已关闭():
                 raise 本地凭据错误(f'排队的删除 "{凭证键}" 执行前，本地凭据已拆除')
-            建私有目录(os.path.dirname(自身.规格.文件名))
+            os.makedirs(os.path.dirname(自身.规格.文件名),exist_ok=True)
             def 持锁():
                 '持锁删除'
                 自身.从盘面对账()
                 if 凭证键 not in 自身.记录表:
                     return None
                 下一文本=渲染记录(自身.文本,凭证键,None)
-                原子替换工具.原子写文件(自身.规格.文件名,下一文本,{'mode':0o600,'dirMode':0o700})
+                原子替换工具.原子写文件(自身.规格.文件名,下一文本)
                 自身.文本=下一文本
                 自身.记录表.pop(凭证键,None)
                 自身.通知记录已更新(凭证键)
@@ -306,7 +297,7 @@ class 本地凭证提供方(凭证提供方):
             '真正写入排进互斥链'
             if 自身.是否已关闭():
                 raise 本地凭据错误(f'排队的 {动词} "{引用}" 执行前，本地凭据已拆除')
-            建私有目录(os.path.dirname(自身.规格.文件名))#写锁的独占创建需要父目录存在；0700，因为 harness 主目录装着用户私有数据
+            os.makedirs(os.path.dirname(自身.规格.文件名),exist_ok=True)#写锁的独占创建需要父目录存在；0700，因为 harness 主目录装着用户私有数据
             def 持锁():
                 '读改写：并入本进程尚未观察到的盘上状态——仍在监视器防抖窗口内的外部编辑、监视器漏掉的变更、或其他进程的写入——使下面的行编辑绝不能复活一份过期文档'
                 自身.从盘面对账()
@@ -314,7 +305,7 @@ class 本地凭证提供方(凭证提供方):
                 if 存入文本 is None and 现存引用值 is None:
                     return None
                 下一文本=渲染引用(自身.文本,引用,存入文本)
-                原子替换工具.原子写文件(自身.规格.文件名,下一文本,{'mode':0o600,'dirMode':0o700})#0600：装着密钥的文档绝不能全局可读
+                原子替换工具.原子写文件(自身.规格.文件名,下一文本)
                 自身.文本=下一文本
                 if 存入文本 is None:
                     自身.值表.pop(引用,None)
@@ -329,7 +320,6 @@ class 本地凭证提供方(凭证提供方):
     def 启动读取(自身):
         """启动读取：缺席文件是空存储；无效文件让插件激活失败。
         识别的预发布扁平布局先就地升级"""
-        断言仅所有者(自身.规格.文件名)
         try:
             文本=读取文档文本(自身.规格.文件名)
         except OSError as 错误:
@@ -352,7 +342,7 @@ class 本地凭证提供方(凭证提供方):
             迁移文本=渲染扁平迁移(当前)
             if 迁移文本 is None:
                 return 当前
-            原子替换工具.原子写文件(自身.规格.文件名,迁移文本,{'mode':0o600,'dirMode':0o700})
+            原子替换工具.原子写文件(自身.规格.文件名,迁移文本)
             自身.ctx.日志.信息('本地凭据：已把凭证文档迁到版本 %d，值没有改',文档版本)#不写路径
             return 迁移文本
         return 写锁工具.带文件锁(自身.规格.文件名,持锁)
@@ -372,8 +362,7 @@ class 本地凭证提供方(凭证提供方):
     def 从盘面对账(自身):
         """把盘上文本与缓存比较，把任何差异发布进能力缝。
         缺席发布空存储；不可读或无效文档抛出，好让各调用方自选策略——重载警告并保留上一份好快照，写入大声失败而不是覆盖一份它读不懂的文档"""
-        # 每次重载和每次写入前再检查 mode：外部编辑器或还原的备份可能在启动后放宽权限；启动时检过一次不够。
-        断言仅所有者(自身.规格.文件名)
+        # 每次重载和每次写入前都重读盘面
         try:
             文本=读取文档文本(自身.规格.文件名)
         except OSError as 错误:

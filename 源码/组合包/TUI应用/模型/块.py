@@ -15,7 +15,7 @@ __all__=['块','用户块','助手块','工具块','待办块','通知块','转�
 
 写类工具=('edit','write','apply_patch','str_replace_editor','create_file')
 读类工具=('read','glob','grep','listdir','list_dir','ls','read_image')
-执行工具=('bash','powershell','bash_persistent','pwsh_persistent','run_code','workflow')
+执行工具=('bash','powershell','bash_persistent','pwsh_persistent','run_code')
 网络工具前缀=('web','http','mcp__')
 
 @数据类(frozen=True)
@@ -376,20 +376,14 @@ class 助手块(块):
         return 行列表+末行
 
     def 生成(自身,宽:int,密度:object)->list:
-        '绿色标签只在回合内首次出现；正文整体青色，行内元素保留自己的色'
+        '绿色标签只在回合内首次出现；推理排在正文之上，正文整体青色，行内元素保留自己的色'
         行=[]
         if 自身.显示标签:
             行.append(正文排版工具.片段行('助手',('粗体','助手')))
-        正文=自身.文本
-        if 正文.strip()=='' and 自身.推理.strip()=='':
-            行.append(正文排版工具.片段行('  （空回复）',('次要',)))
-        else:
-            for 段 in 自身._排正文(宽-间距.缩进):
-                行.append(([(间距.缩进*' ',())]+段)
-                    if len(段)>0 and 段[0][0]!='' else 正文排版工具.片段行(''))
-        if 自身.正在流:
-            行[-1]=行[-1]+[(字形.流尾,('行内',))]
-        if 自身.推理.strip()!='':
+        有推理=自身.推理.strip()!=''
+        有正文=自身.文本.strip()!=''
+        # 推理在正文之前：模型先想后答，回灌的消息体里也是这个顺序
+        if 有推理:
             if 密度.显示推理:
                 行.append([('  '+字形.展开+' 推理',('行内',))])
                 for 段 in 自身._排推理(宽-间距.缩进*2):
@@ -398,6 +392,14 @@ class 助手块(块):
                 推理行数=自身.推理.count('\n')+1
                 行.append(正文排版工具.片段行(
                     f'  {字形.进行} 推理 {推理行数} 行',('次要',)))
+        if 有正文:
+            for 段 in 自身._排正文(宽-间距.缩进):
+                行.append(([(间距.缩进*' ',())]+段)
+                    if len(段)>0 and 段[0][0]!='' else 正文排版工具.片段行(''))
+        elif not 有推理:
+            行.append(正文排版工具.片段行('  （空回复）',('次要',)))
+        if 自身.正在流:
+            行[-1]=行[-1]+[(字形.流尾,('行内',))]
         return 行
 
 class 工具块(块):

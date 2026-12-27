@@ -1,11 +1,11 @@
 '''版本化的单例缓存：经共享存储域服务持久化最近一次成功配置'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Any
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from ...存储.存储 import 存储错误
 from ...存储.存储域 import 域声明,域表
 from ...存储.存储域 import 域错误
 from .协议 import 解析配置
-from .异常 import 远程配置错误
 if 仅类型检查:
     from ...存储.存储域 import 域设施
 __all__=['域缓存']
@@ -13,25 +13,24 @@ __all__=['域缓存']
 表格名='snapshots'#域里唯一的表
 记录键='current'#单例记录键
 
-class 缓存记录模式:
+class 缓存记录模式(BaseModel):
     '快照记录的线格式：端点、取回时刻与整份已校验配置'
-    def 校验数据(自身,数据:object)->dict:
-        '不符 schema 时抛远程配置错误，由域层收成记录非法'
-        if type(数据) is not dict:
-            raise 远程配置错误('远程配置缓存记录必须是映射')
-        端点=数据['endpoint'] if 'endpoint' in 数据 else None
-        if type(端点) is not str:
-            raise 远程配置错误('远程配置缓存记录的 endpoint 必须是字符串')
-        取回时刻=数据['fetchedAt'] if 'fetchedAt' in 数据 else None
-        if isinstance(取回时刻,bool) or not isinstance(取回时刻,int) or 取回时刻<0:
-            raise 远程配置错误('远程配置缓存记录的 fetchedAt 必须是非负整数')
-        配置=数据['configuration'] if 'configuration' in 数据 else None
-        return {'endpoint':端点,'fetchedAt':取回时刻,'configuration':解析配置(配置)}
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    端点:str=Field(alias='endpoint',description='取回用的配置端点')
+    取回时刻:int=Field(alias='fetchedAt',ge=0,description='取回时刻的纪元毫秒')
+    配置:Any=Field(alias='configuration',description='整份已校验的远程配置')
+
+    @field_validator('配置')
+    @classmethod
+    def 核对配置(类,待验:object)->object:
+        '报文结构在 解析配置 里核；不符时抛远程配置错误'
+        return 解析配置(待验)
+
 
 配置缓存域=域声明(
     名称='remote_config',#域名是线协议与介质路径的一部分，保持上游原文
     版本=1,#本地格式版本，与服务器的 schema_version 无关
-    表声明项=((表格名,域表(缓存记录模式())),),
+    表声明项=((表格名,域表(缓存记录模式)),),
     布局='per-record',
     坏记录策略='backup-and-skip',
 )

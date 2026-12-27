@@ -5,20 +5,22 @@
 '''
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 字符串字段,字典字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...模型后端.llm import 语言模型适配器
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['提供方标识','模型标识','默认回复','配置','模拟适配器','模拟插件']
+__all__=['提供方标识','模型标识','默认回复','模拟配置','模拟适配器','模拟插件']
 
 提供方标识='mock'#上游 MOCK_PROVIDER。线协议上的路由名，不译
 模型标识='mock'#上游 MOCK_MODEL
 默认回复='这是一条模拟模型的回复。'#上游默认回复的中文文案
 
-配置=字典字段(字典结构={
-    'reply':字符串字段(最小长度=1,默认值=默认回复,描述='每次模型调用都返回的文本'),
-})
+
+class 模拟配置(BaseModel):
+    '模拟路由的固定回复。缺席取默认，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    回复:str=Field(默认回复,alias='reply',min_length=1,description='每次模型调用都返回的文本')
 
 class 模拟适配器(语言模型适配器):
     '每次调用都回一段固定文本的模拟提供方适配器'
@@ -49,15 +51,12 @@ class 模拟适配器(语言模型适配器):
 class 模拟插件:
     '向 llm 登记 mock 路由，随本纤程拆除'
     依赖=['llm']
-    Config=配置
+    Config=模拟配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None):
+    def __init__(自身,上下文:上下文,配置值:模拟配置):
         '记下上下文与已校验配置'
         自身.上下文=上下文
-        if 配置值 is None or 'reply' not in 配置值:
-            自身.回复文本=默认回复
-        else:
-            自身.回复文本=配置值['reply']
+        自身.回复文本=配置值.回复
         自身.配置值=配置值
 
     def 初始化(自身):

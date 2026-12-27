@@ -13,10 +13,10 @@ from . import (
     ui_导入会话,
     客户端插件,
 )
-from .服务 import 导入服务,deepseek会话导入插件,配置
+from .服务 import 导入服务,deepseek会话导入插件,导入配置
 
 __all__=[
-    '导入服务','deepseek会话导入插件','配置',
+    '导入服务','deepseek会话导入插件','导入配置',
 ]
 
 default=deepseek会话导入插件

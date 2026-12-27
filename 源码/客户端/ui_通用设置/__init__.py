@@ -2,9 +2,9 @@
 from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 字符串字段
-from ...配置.配置 import 页面策略
+from typing import TYPE_CHECKING as 仅类型检查,Annotated
+from pydantic import BaseModel,ConfigDict,Field
+from ...配置.配置 import 页面策略,易变
 from ..ui_基础界面组件 import 模态层
 from . import (
     异常,
@@ -38,9 +38,11 @@ __all__=[
     '会话列表变了','快捷键变了','槽位变了',
 ]
 
-欢迎通知版本=字符串字段(可空=True)
-欢迎通知版本.meta={'volatile':True}
-配置={'welcomeNoticeVersion':欢迎通知版本}
+
+class 通用设置配置(BaseModel):
+    '通用设置的宿主偏好。welcomeNoticeVersion 运行中可更新'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    欢迎通知版本:Annotated[str|None,易变()]=Field(None,alias='welcomeNoticeVersion',description='已经看过欢迎通知的版本')
 
 @数据类
 class 设置壳状态:
@@ -93,10 +95,10 @@ class 设置壳存储:
 class 通用设置界面插件:
     '关掉本插件的自动设置页，登记设置词典、壳层、通用分区与桌面更新'
     依赖=['slots','configForms','shortcuts','sessions']
-    Config=配置
+    Config=通用设置配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:通用设置配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 

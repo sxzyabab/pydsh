@@ -8,7 +8,7 @@ from ...工具.启动环境 import 取启动环境
 from ..llm_deepseek import 准备深求设置,组装深求公共钩子,绑定深求路由
 from ..llm_deepseek import 深求适配器
 from ..llm_deepseek import 目录模型信息
-from .配置 import 配置,朴素选项,解析适配器选项#导入配置.py 的同时取到配置模式，包内四个 .py 都有入口
+from .配置 import 配置,深求配置,朴素选项,解析适配器选项#导入配置.py 的同时取到配置模式，包内四个 .py 都有入口
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...账号.deepseek账号 import deepseek账号
@@ -97,10 +97,10 @@ class 账号路由适配器(深求适配器):
 class llm_deepseek_账号插件:
     '加载插件：账号令牌鉴权，不回退到 API 密钥'
     依赖=['llm']
-    Config=配置
+    Config=深求配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:深求配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
@@ -108,8 +108,6 @@ class llm_deepseek_账号插件:
         '解析一次连接事实以校验配置，再把鉴权与失败改写挂到账号路由上'
         上下文=自身.上下文
         原始配置=自身.配置值
-        if 原始配置 is None:
-            原始配置={}
         准备深求设置(上下文)
         def 解析连接选项()->dict:
             '按请求解析连接事实'

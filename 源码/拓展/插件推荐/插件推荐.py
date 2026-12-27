@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.工具 import 设置内部数据
 from ...依赖.cordis import 服务
 from ...依赖.cordis import 纤程状态
+from ...交互.操作卡片 import 卡片种类
 from .类型 import 插件名,校验问题,解析结果
 from .技能 import 判断可推荐,登记官方插件技能
 if 仅类型检查:
@@ -73,20 +74,20 @@ class 插件推荐(服务):
         def 执行(智能体:object,提案:object,_动词:object=None,_载荷:object=None)->dict:
             '点击启用'
             return 自身.启用(智能体,提案)
-        自身.ctx.actionCards.登记({
-            'action':动作名,
-            'skill':'official-plugins',
-            'details':细节模式实例,
-            'invitation':'用用户的语言，最多以一句短邀请结束，请其点击下方的启用；'
+        自身.ctx.actionCards.登记种类(卡片种类(
+            动作名,
+            'official-plugins',
+            '用用户的语言，最多以一句短邀请结束，请其点击下方的启用；'
                 +'不要说该插件已经开启。',
-            'verbs':{'enable':{'global':True}},
-            'openPhases':['failed','unconfirmed'],
-            'statusGuidance':'插件卡片：enabled 表示插件现在已开启，或当 application 为 restart-required 时在重启 DSH 之后开启；'
+            {'enable':{'global':True}},
+            细节模式实例,
+            开放阶段=('failed','unconfirmed'),
+            状态指引='插件卡片：enabled 表示插件现在已开启，或当 application 为 restart-required 时在重启 DSH 之后开启；'
                 +'already-enabled 表示它之前已经开启；failed，或重载把启用打断时的 unconfirmed，可以从卡片重试；'
                 +'dismissed 表示用户拒绝了它，所以不要在这次对话里再次提供；启用不会授权该插件之外的任何东西。',
-            'reconcile':对齐,
-            'act':执行,
-        })
+            对齐回调=对齐,
+            执行回调=执行,
+        ))
         def 排空()->可调用:
             '不再接受新的启用'
             def 拆除():

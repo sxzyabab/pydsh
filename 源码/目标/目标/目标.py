@@ -3,9 +3,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 import uuid
 from dataclasses import dataclass as 数据类
+from pydantic import BaseModel,ConfigDict,Field
 from ...基础设施.通用工具 import 当前毫秒,是否整值数
 from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...依赖.schemastery import 数字字段
 from ...内核.智能体 import 派发器
 from ...依赖.cordis import 服务
 from .异常 import 目标折叠错误,目标错误
@@ -42,9 +42,10 @@ if 仅类型检查:
     from .域 import 目标操作,目标变更
     from .类型 import 目标投影
 
-配置={
-    'defaultMaxGoalRounds':数字字段(默认值=256),
-}
+class 目标域配置(BaseModel):
+    '目标域的配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    默认轮次上限:int=Field(256,alias='defaultMaxGoalRounds',ge=1,description='没给轮次上限时的默认值')
 
 ################################ 投影声明 ################################
 class 目标投影声明:
@@ -118,17 +119,12 @@ class 创建规格:
 class 目标插件(服务):
     '目标插件（ctx.goals）。当前目标完全由所属会话日志回放得到'
     依赖=['agents','sessionProjections']
-    Config=配置
+    Config=目标域配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
+    def __init__(自身,上下文:上下文,配置值:目标域配置):
         '挂上投影，并在智能体换代、日志追加时维护进程内武装'
-        if 配置值 is None:
-            配置值={}
         super().__init__(上下文,'goals')
-        默认上限=配置值['defaultMaxGoalRounds'] if 'defaultMaxGoalRounds' in 配置值 else None
-        if 默认上限 is None:
-            默认上限=256
-        自身.默认轮次上限=创建规格.解析轮次上限(默认上限)
+        自身.默认轮次上限=创建规格.解析轮次上限(配置值.默认轮次上限)
         def 智能体已创建(派发对象:作用域载体,载荷:dict,*位置参数:object):
             '新生命周期不继承上一份武装'
             自身.设置武装(载荷['agent'].session,已解除())

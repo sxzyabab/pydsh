@@ -95,10 +95,10 @@ class 子体派生工具:
         预设服务=子上下文.获取服务('agentPresets')
         if 预设服务 is not None:
             预设服务.从父组合(子上下文,父智能体.ctx)
-        子上下文.systemPrompt.上下文({'name':'subagent:delegation','order':120,'text':子智能体委托上下文})
+        子上下文.systemPrompt.上下文('subagent:delegation',120,子智能体委托上下文)
         人设=组合.人设
         if 人设 is not None:
-            子上下文.systemPrompt.段落({'name':人设段落名,'order':人设顺序,'text':人设})
+            子上下文.systemPrompt.段落(人设段落名,人设顺序,人设)
         工具过滤=组合.工具过滤
         if 工具过滤 is not None:
             子上下文.tools.restrict(工具过滤)

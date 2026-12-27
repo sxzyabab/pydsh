@@ -1,10 +1,10 @@
 '具名识别器注册表，消费者先解析再执行'
 from __future__ import annotations
 from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Any
 import threading
+from pydantic import BaseModel,ConfigDict,Field
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 字符串字段,字典字段
 from .类型 import (
     语音提供方标识,准备状态,提供方视图,语音选择,语音快照,语音输入,转写结果,
 )
@@ -12,12 +12,14 @@ if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .类型 import 语音提供方
 
-__all__=['配置','语音转写']
+__all__=['语音转写配置','语音转写']
 
-配置=字典字段(字典结构={
-    'defaultProvider':字符串字段(最小长度=1),
-    'language':字符串字段(最小长度=1,默认值='auto'),
-})
+
+class 语音转写配置(BaseModel):
+    '语音转写的部署配置。defaultProvider 必填，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True,arbitrary_types_allowed=True)
+    提供方:str=Field(alias='defaultProvider',min_length=1,description='默认识别器名')
+    语言:Any=Field('auto',alias='language',description='默认识别语言，可指向实时设置')
 
 def 读取易失(字段:object)->object:
     '插件配置易失字段；有 get 则调，否则当值'
@@ -28,13 +30,13 @@ def 读取易失(字段:object)->object:
 class 语音转写(服务):
     '具名识别器注册表，消费者先解析再执行'
     依赖=[]
-    Config=配置
+    Config=语音转写配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
+    def __init__(自身,上下文:上下文,配置值:语音转写配置):
         '登记服务并监听易失配置更新'
         super().__init__(上下文,'speechToText')
         自身.上下文=上下文
-        自身.配置=配置值 if 配置值 is not None else {}
+        自身.配置=配置值
         自身.提供方表={}
         自身.监听者=set()
         纤程=上下文.fiber
@@ -134,8 +136,8 @@ class 语音转写(服务):
         return 语音快照(
             tuple(视图),
             语音选择(
-                语音提供方标识(读取易失(自身.配置['defaultProvider'])),
-                读取易失(自身.配置['language']),
+                语音提供方标识(读取易失(自身.配置.提供方)),
+                读取易失(自身.配置.语言),
             ),
         )
 
@@ -145,8 +147,8 @@ class 语音转写(服务):
         条目=自身.条目标识
         if 设置 is None or 条目 is None:
             raise RuntimeError('语音选择需要设置服务与配置档条目')
-        标识=补丁.提供方标识 if 补丁.提供方标识 is not None else 语音提供方标识(读取易失(自身.配置['defaultProvider']))
-        语言=补丁.语言 if 补丁.语言 is not None else 读取易失(自身.配置['language'])
+        标识=补丁.提供方标识 if 补丁.提供方标识 is not None else 语音提供方标识(读取易失(自身.配置.提供方))
+        语言=补丁.语言 if 补丁.语言 is not None else 读取易失(自身.配置.语言)
         自身.选定提供方(标识,语言)
         更新={}
         if 补丁.提供方标识 is not None:
@@ -183,8 +185,8 @@ class 语音转写(服务):
 
     def 解析(自身,请求:语音请求)->语音规格:
         '套组合默认并钉死已登记提供方'
-        标识=请求.提供方标识 if 请求.提供方标识 is not None else 语音提供方标识(读取易失(自身.配置['defaultProvider']))
-        语言=请求.语言 if 请求.语言 is not None else 读取易失(自身.配置['language'])
+        标识=请求.提供方标识 if 请求.提供方标识 is not None else 语音提供方标识(读取易失(自身.配置.提供方))
+        语言=请求.语言 if 请求.语言 is not None else 读取易失(自身.配置.语言)
         return 语音规格(自身.选定提供方(标识,语言),请求.音频,语言)
 
     def 转写(自身,规格:语音规格)->转写结果:

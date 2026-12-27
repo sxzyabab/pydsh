@@ -5,11 +5,11 @@ __all__=('版本','应用身份','归属工具')#仅中文公开名
 
 版本='0.2.1-alpha.2'#来自本包清单，绝不手抄漂移
 
-应用身份={
+应用身份=frozendict({
     'product':'deepseek-harness',
     'version':版本,
     'url':'https://github.com/deepseek-ai/deepseek-harness',
-}
+})
 
 class 归属工具:
     '应用身份到提供方请求头字段的纯转换'

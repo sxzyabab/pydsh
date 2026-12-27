@@ -10,7 +10,7 @@ from ...存储.存储 import 存储错误
 from ...存储.存储域 import 域错误
 from ...工具.线程调度 import 线程调度器
 from ...身份.匿名用户id import 获取或创建匿名用户id
-from .配置 import 配置
+from .配置 import 取回策略
 from .协议 import 默认特性,构造快照
 from .请求 import 取回配置
 from .缓存 import 域缓存
@@ -24,7 +24,7 @@ __all__=['配置控制器','远程配置服务']
 
 class 配置控制器:
     '单请求控制器。取回失败期间当前值保持可用；一次取回独占一条 D4 线程，等同单工池'
-    def __init__(自身,配置值:dict,缓存:域缓存,日志器:桥接日志,读取匿名标识:可调用):
+    def __init__(自身,配置值:取回策略,缓存:域缓存,日志器:桥接日志,读取匿名标识:可调用):
         '先开取回线程；已存快照由那条线程在启动时读一次'
         自身._配置=配置值
         自身._缓存=缓存
@@ -70,7 +70,7 @@ class 配置控制器:
         线程项=自身._线程项
         if 线程项 is None:
             return
-        线程项.线程.join((自身._配置['timeoutMs']+线程收尾宽限毫秒)/1000)
+        线程项.线程.join((自身._配置.超时毫秒+线程收尾宽限毫秒)/1000)
         if 线程项.线程.is_alive():
             #线程可能正卡在这次请求的读取上。Python 线程不能被强杀，只能如实报告没等到
             自身._记录({'level':'warn','event':'stopped'})
@@ -126,7 +126,7 @@ class 配置控制器:
         '先读缓存并发布，再按每次完成时间排期下一次取回'
         try:
             已存=自身._缓存.读取()
-            端点一致=已存 is not None and 已存['endpoint']==自身._配置['endpoint']
+            端点一致=已存 is not None and 已存['endpoint']==自身._配置.端点
             if 端点一致 and not 自身._停止事件.is_set():
                 自身._已持久=已存['configuration']
                 自身._发布(已存['configuration'],'cache',已存['fetchedAt'])
@@ -161,7 +161,7 @@ class 配置控制器:
                 上次失败=None
                 if not 深入比较(自身._已持久,新配置):
                     try:
-                        自身._缓存.保存({'endpoint':自身._配置['endpoint'],
+                        自身._缓存.保存({'endpoint':自身._配置.端点,
                             'fetchedAt':取回时刻,'configuration':新配置})
                         自身._已持久=新配置
                         if 自身._缓存失败 is not None:
@@ -171,13 +171,13 @@ class 配置控制器:
                         #保存可能已经把文件换掉，之后再成功取回时一律重写
                         自身._已持久=None
                         自身._报告缓存失败('write')
-                间隔=自身._配置['refreshIntervalMs']
+                间隔=自身._配置.刷新间隔毫秒
             else:
-                退避表=自身._配置['retryIntervalsMs']
+                退避表=自身._配置.重试间隔表
                 间隔=退避表[min(失败次数,len(退避表)-1)]#退避表用完就重复最后一项
                 失败次数+=1
             #抖动按比例加减；正数用 int(x+0.5) 对齐上游 Math.round，不用银行家舍入。
-            抖动=(random.random()*2-1)*自身._配置['jitterRatio']
+            抖动=(random.random()*2-1)*自身._配置.抖动比例
             等待毫秒=max(1,int(间隔*(1+抖动)+0.5))
             if 结果.种类=='failure':
                 带状态=结果.状态 is not None
@@ -195,18 +195,17 @@ class 配置控制器:
 class 远程配置服务(服务):
     '只读内存'
     依赖=['storageDomain']#Cordis 依赖槽
-    Config=配置#Cordis Config 槽
+    Config=取回策略#Cordis Config 槽
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '登记 remoteConfig，再在副作用里启动取回。配置值在这里补齐默认并规范化'
+    def __init__(自身,上下文:上下文,配置值:取回策略):
+        '登记 remoteConfig，再在副作用里启动取回。配置已由加载器校验成模型'
         super().__init__(上下文,'remoteConfig')#服务名是线协议，保持上游原文
-        已校验=配置.校验数据(配置值)
         自身._控制器=None
 
         def 登记寿命()->可调用:
             '建控制器，交出停止它的拆除器'
             日志桥=桥接日志(上下文.日志)
-            控制器=配置控制器(已校验,域缓存(上下文.storageDomain),日志桥,获取或创建匿名用户id)
+            控制器=配置控制器(配置值,域缓存(上下文.storageDomain),日志桥,获取或创建匿名用户id)
             自身._控制器=控制器
 
             def 拆除():

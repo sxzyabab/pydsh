@@ -1,7 +1,6 @@
 '本地溢出文件：私有会话目录、安全路径段、独占写入'
 from __future__ import annotations
 import os,hashlib,secrets,tempfile,re
-from ...基础设施.通用工具 import 建私有目录
 
 默认根=None
 安全字符=re.compile(r'^[A-Za-z0-9._-]\Z',re.ASCII)
@@ -42,13 +41,13 @@ def 会话目录(根目录:str,会话标识:str)->str:
 def 保存文本文件(根目录:str,会话标识:str,建议名:str,内容:str)->tuple:
     '写入新文件。独占创建，已存在的路径直接失败。返回路径和 UTF-8 字节数'
     目录=会话目录(根目录,会话标识)
-    建私有目录(目录)
+    os.makedirs(目录,exist_ok=True)
     路径=os.path.join(目录,secrets.token_hex(6)+'-'+编码段(建议名))
     数据=内容.encode('utf-8')
     标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY
     if os.name=='nt':
         标志|=os.O_BINARY
-    描述符=os.open(路径,标志,0o600)
+    描述符=os.open(路径,标志)
     try:
         os.write(描述符,数据)
     finally:

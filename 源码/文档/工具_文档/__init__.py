@@ -1,8 +1,8 @@
 '加载 Office 技能之后，模型才能渲染、转换和重算。套件缺失时已准入的调用以 unavailable 失败'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...内核.工具 import 工具定义工具,工具参数错误,工具未找到错误
+from typing import TYPE_CHECKING as 仅类型检查,Annotated
+from pydantic import BaseModel,ConfigDict,Field,field_validator
+from ...内核.工具 import 工具参数错误,工具未找到错误,线上键
 from ..office套件 import 套件错误
 from .内容 import 渲染图片内容,渲染文件内容
 from .格式 import (
@@ -20,7 +20,7 @@ if 仅类型检查:
     from ...内核.会话 import 会话,会话事件
     from ...内核.工具 import 工具执行
     from ..office套件 import 套件
-__all__=['工具_文档插件','配置','工具文档配置']
+__all__=['工具_文档插件','工具文档配置']
 
 缺省技能=('office',)
 工具名=('document_render','document_convert','document_recalculate')
@@ -72,46 +72,23 @@ __all__=['工具_文档插件','配置','工具文档配置']
     },
 }
 
-@数据类(frozen=True)
-class 工具文档配置:
-    '校验后的激活技能和单次渲染上限'
-    激活技能:tuple
-    最大图片数:int
-    最大图片像素:int
-    最大图片边长:int
-    最大图片字节:int
+class 工具文档配置(BaseModel):
+    '激活技能和单次渲染上限。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    激活技能:tuple[str,...]=Field(缺省技能,alias='activationSkills',min_length=1,description='加载哪些技能后放开这三个工具')
+    最大图片数:int=Field(20,alias='maxImages',ge=1,le=10000,description='一次渲染最多几张图')
+    最大图片像素:int=Field(8388608,alias='maxImagePixels',ge=1,le=16777216,description='单张图的像素上限')
+    最大图片边长:int=Field(8192,alias='maxImageDimension',ge=1,le=16777216,description='单张图的边长上限')
+    最大图片字节:int=Field(32*1024*1024,alias='maxImageBytes',ge=1,description='单张图的字节上限')
 
-class 工具配置:
-    '激活技能和单次渲染上限'
-
-    def 校验数据(自身,数据:dict|None=None)->工具文档配置:
-        '技能名是小写短横线。数量和像素都是正整数'
-        if 数据 is None:
-            数据={}
-        if type(数据) is not dict:
-            raise ValueError('tool-document 配置必须是对象')
-        技能=数据['activationSkills'] if 'activationSkills' in 数据 and 数据['activationSkills'] is not None else list(缺省技能)
-        if type(技能) is not list or len(技能)==0:
-            raise ValueError('activationSkills 必须是非空的技能名')
-        for 名 in 技能:
-            if type(名) is not str or 技能名形态.fullmatch(名) is None:
+    @field_validator('激活技能')
+    @classmethod
+    def 核对技能名(类,待验:tuple)->tuple:
+        '技能名是小写短横线'
+        for 名 in 待验:
+            if 技能名形态.fullmatch(名) is None:
                 raise ValueError('activationSkills 必须是非空的技能名')
-        return 工具文档配置(
-            tuple(技能),
-            读取上限(数据,'maxImages',20,1,10000),
-            读取上限(数据,'maxImagePixels',8388608,1,16777216),
-            读取上限(数据,'maxImageDimension',8192,1,16777216),
-            读取上限(数据,'maxImageBytes',32*1024*1024,1),
-        )
-
-def 读取上限(数据:dict,字段名:str,缺省:int,最小:int,最大:int|None=None)->int:
-    '配置里的整数上限'
-    数值=缺省 if 字段名 not in 数据 or 数据[字段名] is None else 数据[字段名]
-    if type(数值) is not int or 数值<最小 or (最大 is not None and 数值>最大):
-        if 最大 is None:
-            raise ValueError(f'{字段名} 必须是至少 {最小} 的整数')
-        raise ValueError(f'{字段名} 必须是从 {最小} 到 {最大} 的整数')
-    return 数值
+        return 待验
 
 def 已激活(已标记:set,智能体:object)->bool:
     '这一轮加载过技能，或请求头里已经带着当前或重命名前的工具名'
@@ -146,15 +123,13 @@ def 渲染文件(_参数:object,值:dict)->list:
     '转换或重算结果交给模型'
     return 渲染文件内容(值)
 
-配置=工具配置()
-
 class 工具_文档插件:
     '三个工具一起登记。没加载技能时执行直接拒绝'
     依赖=['tools','fs','workingDirectory','agents']
-    Config=配置
+    Config=工具文档配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:工具文档配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
@@ -162,7 +137,7 @@ class 工具_文档插件:
         '技能加载或用户以技能调用发消息时记住智能体，再登记三个工具'
         #技能成功，或用户消息来自清单里的技能，就记住这个智能体
         上下文=自身.上下文
-        配置值=配置.校验数据(自身.配置值)
+        配置值=自身.配置值
         技能=set(配置值.激活技能)
         已标记=set()
 
@@ -196,95 +171,69 @@ class 工具_文档插件:
         上下文.监听('session/event',会话事件)
         上下文.监听('agent/disposed',拆除智能体)
         #渲染、转换、重算都先核对技能和参数，再交给套件
-        def 执行渲染(参数:dict,执行上下文:工具执行):
+        @上下文.tools.登记(名称='doc_render',描述='把文档页面、幻灯片或工作表区域渲染成你可以查看的图片。',渲染=渲染渲染)
+        def 渲染(
+            路径:Annotated[str,线上键('input'),'doc、docx、odt、xls、xlsx、ods、ppt、pptx、odp 或 pdf 的路径；不会被修改。'],
+            页码:Annotated[list|None,线上键('pages'),'互异的从 1 起算的页或幻灯片；省略则全部。电子表格改用 sheet 和 range。']=None,
+            工作表:Annotated[str|None,线上键('sheet'),'工作表的准确名称；省略则渲染每张可见工作表。']=None,
+            区域:Annotated[str|None,线上键('range'),'A1 区域，例如 A1:H40；需要 sheet。省略则用已使用区域。']=None,
+            分辨率:Annotated[int|None,线上键('dpi'),'分辨率，24 到 600；默认 144。']=None,
+            *,
+            执行,
+        )->dict:
             '渲染前核对参数和技能'
-            if not 已激活(已标记,执行上下文.智能体):
+            if not 已激活(已标记,执行.智能体):
                 raise 工具未找到错误('document_render')
+            参数={'input':路径}
+            if 页码 is not None:
+                参数['pages']=页码
+            if 工作表 is not None:
+                参数['sheet']=工作表
+            if 区域 is not None:
+                参数['range']=区域
+            if 分辨率 is not None:
+                参数['dpi']=分辨率
             检查参数名('document_render',参数,参数名)
-            检查渲染参数(参数,输入族('render',参数['input']))
+            检查渲染参数(参数,输入族('render',路径))
             return 要求套件(上下文).渲染图片(参数)
 
-        def 执行转换(参数:dict,执行上下文:工具执行):
+        @上下文.tools.登记(名称='doc_convert',描述='把文档转换成另一种格式。返回临时文件，再用 shell 复制到目标位置。',渲染=渲染文件)
+        def 转换(
+            路径:Annotated[str,线上键('input'),'doc、docx、odt、xls、xlsx、ods、ppt、pptx 或 odp 的路径；不会被修改。'],
+            格式:Annotated[str,线上键('format'),'Word：pdf、docx、odt、txt。Excel：pdf、xlsx、ods、csv。PowerPoint：pdf、pptx、odp。'],
+            工作表:Annotated[str|None,线上键('sheet'),'仅 CSV 使用的工作表准确名称；工作簿有多张表时必填。']=None,
+            *,
+            执行,
+        )->dict:
             '转换前核对参数和技能'
-            if not 已激活(已标记,执行上下文.智能体):
+            if not 已激活(已标记,执行.智能体):
                 raise 工具未找到错误('document_convert')
+            参数={'input':路径,'format':格式}
+            if 工作表 is not None:
+                参数['sheet']=工作表
             检查参数名('document_convert',参数,参数名)
-            族=输入族('convert',参数['input'])
-            检查转换参数(参数,族)
-            return 要求套件(上下文).转换到(参数)
+            检查转换参数(参数,输入族('convert',路径))
+            if 格式 not in 输出格式:
+                raise 工具参数错误([f'不能转换为 {格式}'])
+            return 要求套件(上下文).转换(参数)
 
-        def 执行重算(参数:dict,执行上下文:工具执行):
+        @上下文.tools.登记(名称='doc_recalc',描述='重算电子表格公式。返回临时工作簿，再用 shell 复制到目标位置。',渲染=渲染文件)
+        def 重算(
+            路径:Annotated[str,线上键('input'),'xls、xlsx 或 ods 工作簿的路径；不会被修改。'],
+            格式:Annotated[str,线上键('format'),'输出工作簿格式。'],
+            *,
+            执行,
+        )->dict:
             '重算前核对参数和技能'
-            if not 已激活(已标记,执行上下文.智能体):
+            if not 已激活(已标记,执行.智能体):
                 raise 工具未找到错误('document_recalculate')
+            参数={'input':路径,'format':格式}
             检查参数名('document_recalculate',参数,参数名)
-            输入族('recalculate',参数['input'])
-            if 参数['format'] not in 重算格式:
-                raise 工具参数错误([f'不能重算为 {参数["format"]}'])
+            输入族('recalculate',路径)
+            if 格式 not in 重算格式:
+                raise 工具参数错误([f'不能重算为 {格式}'])
             return 要求套件(上下文).重算(参数)
 
-        上下文.tools.登记(工具定义工具.定义工具({
-            'name':'document_render',
-            'description':'把文档页面、幻灯片或工作表区域渲染成你可以查看的图片。',
-            'parameters':渲染参数,
-            'output':{
-                'schema':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'properties':{
-                        'operation':{'type':'string','const':'render','required':True},
-                        'path':{'type':'string','required':True},
-                        'pageCount':{'type':'integer','required':True},
-                        'dpi':{'type':'integer','required':True},
-                        'images':{'type':'array','required':True,'items':图像模式},
-                        'missingFonts':缺失字体模式,
-                    },
-                },
-                'render':渲染渲染,
-            },
-            'execute':执行渲染,
-        }))
-        上下文.tools.登记(工具定义工具.定义工具({
-            'name':'document_convert',
-            'description':'把文档转换成另一种格式。返回临时文件，再用 shell 复制到目标位置。',
-            'parameters':转换参数,
-            'output':{
-                'schema':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'properties':{
-                        'operation':{'type':'string','const':'convert','required':True},
-                        'path':{'type':'string','required':True},
-                        'file':{'type':'string','required':True},
-                        'format':{'type':'string','required':True},
-                        'bytes':{'type':'integer','required':True},
-                        'missingFonts':缺失字体模式,
-                    },
-                },
-                'render':渲染文件,
-            },
-            'execute':执行转换,
-        }))
-        上下文.tools.登记(工具定义工具.定义工具({
-            'name':'document_recalculate',
-            'description':'重算电子表格公式。返回临时工作簿，再用 shell 复制到目标位置。',
-            'parameters':重算参数,
-            'output':{
-                'schema':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'properties':{
-                        'operation':{'type':'string','const':'recalculate','required':True},
-                        'path':{'type':'string','required':True},
-                        'file':{'type':'string','required':True},
-                        'format':{'type':'string','required':True},
-                        'bytes':{'type':'integer','required':True},
-                        'missingFonts':缺失字体模式,
-                    },
-                },
-                'render':渲染文件,
-            },
-            'execute':执行重算,
-        }))
+        return 渲染,转换,重算
 
 default=工具_文档插件

@@ -1,13 +1,9 @@
 '面向模型、且经工作区授权的会话历史检索与读取工具'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-if 仅类型检查:
-    from ...依赖.cordis import 上下文
-from ...依赖.schemastery import 整数字段
-from ...内核.工具 import 工具定义工具
+from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
+from pydantic import BaseModel,ConfigDict,Field
+from ...内核.工具 import 线上键
 from ...工具.超时 import 定时器延迟上限毫秒
-from .入参 import 会话搜索参数,事件搜索参数,目标会话参数
 from . import (
     入参,
     工作区访问,
@@ -22,16 +18,19 @@ from .呈现 import (
     呈现会话谱系调用,
     呈现事件目标调用,
 )
+if 仅类型检查:
+    from ...依赖.cordis import 上下文
 
 包名='@deepseek-ai/dsh-tool-session-query'
 
 默认最大搜索结果数=100
 默认搜索超时毫秒=30000
 
-配置={
-    'maxSearchResults':整数字段(默认值=默认最大搜索结果数),
-    'searchTimeoutMs':整数字段(默认值=默认搜索超时毫秒),
-}
+class 会话查询配置(BaseModel):
+    '会话查询工具的配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    最大搜索结果数:int=Field(默认最大搜索结果数,alias='maxSearchResults',ge=1,description='一次搜索最多返回几条结果')
+    搜索超时毫秒:int=Field(默认搜索超时毫秒,alias='searchTimeoutMs',ge=1,le=定时器延迟上限毫秒,description='一次搜索的墙钟上限')
 
 提示词文本=(
     '用 session_search 查找先前会话里的相关工作，或用 session_event_search 搜索一个会话里更早的'
@@ -39,111 +38,125 @@ from .呈现 import (
     'session_trace、session_event_trace 或 session_event_read。'
 )
 
-序号参数={'type':'integer','required':True,'description':'目标事件序号。'}#两个事件工具共用
+__all__=['包名','工具_会话查询插件','会话查询配置','默认最大搜索结果数','默认搜索超时毫秒']
 
-def 渲染文本输出(参数:object,输出文本:str)->list:
-    '字符串工具输出'
-    return [{'type':'text','text':输出文本}]
-
-文本输出={'schema':{'type':'string'},'render':渲染文本输出}
-
-__all__=['包名','工具_会话查询插件','配置','默认最大搜索结果数','默认搜索超时毫秒']
-
-@数据类(frozen=True)
-class 会话查询配置:
-    '校验后的会话查询工具部署上限'
-    最大搜索结果数:int
-    搜索超时毫秒:int
-
-def 解析配置(配置值:dict)->会话查询配置:
-    '解析运行时配置'
-    最大结果数=配置值['maxSearchResults'] if 'maxSearchResults' in 配置值 else 默认最大搜索结果数
-    超时毫秒=配置值['searchTimeoutMs'] if 'searchTimeoutMs' in 配置值 else 默认搜索超时毫秒
-    if isinstance(最大结果数,bool) or (not isinstance(最大结果数,int)) or 最大结果数<1:
-        raise TypeError('tool-session-query：maxSearchResults 必须是正整数')
-    if isinstance(超时毫秒,bool) or (not isinstance(超时毫秒,int)) or 超时毫秒<1 or 超时毫秒>定时器延迟上限毫秒:
-        raise TypeError('tool-session-query：searchTimeoutMs 必须是不大于 '+str(定时器延迟上限毫秒)+' 的正整数')
-    return 会话查询配置(最大结果数,超时毫秒)
-
-def 并发安全()->bool:
-    '只读工具并发安全'
-    return True
 
 class 工具_会话查询插件:
     '登记全部五个工具及其共享的模型指引'
     依赖=['tools','systemPrompt','sessionQuery']
-    Config=配置
+    Config=会话查询配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:会话查询配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         '登记五个工具，并挂上共享的模型指引'
-        #解析部署上限，写入系统提示词
+        #部署上限直接取已校验配置
         上下文=自身.上下文
-        配置值=自身.配置值
-        部署配置=解析配置(配置值)
-        上下文.systemPrompt.段落({'name':'tool:session-query','order':113,'text':提示词文本})
-        #执行走本包操作，呈现只出卡片
-        def 执行搜索会话(参数:dict,执行:object)->str:
-            'session_search'
-            return 执行会话搜索(上下文,参数,执行,部署配置.最大搜索结果数)
-        def 执行搜索事件(参数:dict,执行:object)->str:
-            'session_event_search'
-            return 执行事件搜索(上下文,参数,执行,部署配置.最大搜索结果数)
-        def 执行谱系(参数:dict,执行:object)->str:
-            'session_trace'
-            return 执行会话谱系(上下文,参数,执行)
-        def 执行追踪(参数:dict,执行:object)->str:
-            'session_event_trace'
-            return 执行事件追踪(上下文,参数,执行)
-        def 呈现追踪(参数:dict)->dict:
-            '追踪卡'
-            return 呈现事件目标调用('追踪事件',参数)
-        def 执行读取(参数:dict,执行:object)->str:
-            'session_event_read'
-            return 执行事件读取(上下文,参数,执行)
-        def 呈现读取(参数:dict)->dict:
-            '读取卡'
-            return 呈现事件目标调用('读取事件',参数)
-        #按搜索、事件搜索、谱系、追踪、读取登记
-        上下文.tools.register(工具定义工具.定义工具({
-            'name':'session_search','description':'在调用方工作区里搜索先前的会话，并返回每个会话里最强的匹配事件。',
-            'parameters':会话搜索参数,'output':文本输出,'timeoutMs':部署配置.搜索超时毫秒,
-            'execute':执行搜索会话,
-            'presentCall':呈现会话搜索调用,
-        }))
-        上下文.tools.register(工具定义工具.定义工具({
-            'name':'session_event_search','description':'在一个已授权会话里搜索先前的事件；当前会话会排除正在执行这次调用的步骤。',
-            'parameters':事件搜索参数,'output':文本输出,'timeoutMs':部署配置.搜索超时毫秒,
-            'execute':执行搜索事件,
-            'presentCall':呈现事件搜索调用,
-        }))
-        上下文.tools.register(工具定义工具.定义工具({
-            'name':'session_trace','description':'读取一个会话周围已授权的会话谱系，包括完整的、可见的祖先和后代关系。',
-            'parameters':目标会话参数,'output':文本输出,'isConcurrencySafe':并发安全,
-            'execute':执行谱系,
-            'presentCall':呈现会话谱系调用,
-        }))
-        上下文.tools.register(工具定义工具.定义工具({
-            'name':'session_event_trace','description':'读取已授权会话中一个事件的每一次直接替换，以及它与被引用源事件的关系。',
-            'parameters':{**目标会话参数,'seq':序号参数},
-            'output':文本输出,'isConcurrencySafe':并发安全,
-            'execute':执行追踪,
-            'presentCall':呈现追踪,
-        }))
-        上下文.tools.register(工具定义工具.定义工具({
-            'name':'session_event_read','description':'从已授权会话读取一个完整、未经删节的事件，以及可选的相邻原始事件摘要。',
-            'parameters':{
-                **目标会话参数,
-                'seq':序号参数,
-                'before':{'type':'integer','description':'要摘要的前序原始事件数量。省略表示不要。'},
-                'after':{'type':'integer','description':'要摘要的后续原始事件数量。省略表示不要。'},
-            },'output':文本输出,'isConcurrencySafe':并发安全,
-            'execute':执行读取,
-            'presentCall':呈现读取,
-        }))
+        部署配置=自身.配置值
+        上下文.systemPrompt.段落('tool:session-query',113,提示词文本)
+
+        @上下文.tools.登记(
+            名称='session_search',
+            描述='在调用方工作区里搜索先前的会话，并返回每个会话里最强的匹配事件。',
+            呈现调用=呈现会话搜索调用,
+            最长耗时=部署配置.搜索超时毫秒,
+        )
+        def 搜索会话(
+            查询:Annotated[str,线上键('query'),'对先前会话历史的字面全文查询。'],
+            会话列表:Annotated[list|None,线上键('session_ids'),'可选，要包含的会话 id。']=None,
+            创建下界:Annotated[str|None,线上键('created_at_from'),'含端点的创建时间下界，带时区的 ISO 8601。']=None,
+            创建上界:Annotated[str|None,线上键('created_at_to'),'含端点的创建时间上界，带时区的 ISO 8601。']=None,
+            父会话列表:Annotated[list|None,线上键('parent_session_ids'),'可选，直接父会话 id。']=None,
+            含根会话:Annotated[bool|None,线上键('include_root_sessions'),'在父会话筛选中包含没有父会话的会话。']=None,
+            可用性:Annotated[list|None,线上键('availability'),'至少要有一种选中的来源可用性。']=None,
+            事件序号下界:Annotated[int|None,线上键('event_seq_from'),'含端点的事件序号下界。']=None,
+            事件序号上界:Annotated[int|None,线上键('event_seq_to'),'含端点的事件序号上界。']=None,
+            事件时间下界:Annotated[str|None,线上键('event_time_from'),'含端点的事件时间下界，带时区的 ISO 8601。']=None,
+            事件时间上界:Annotated[str|None,线上键('event_time_to'),'含端点的事件时间上界，带时区的 ISO 8601。']=None,
+            事件类型:Annotated[list|None,线上键('event_types'),'要包含的事件类型。']=None,
+            事件表面:Annotated[list|None,线上键('event_surfaces'),'要包含的事件表面。']=None,
+            *,
+            执行,
+        )->str:
+            '在调用方工作区里搜索先前的会话'
+            return 执行会话搜索(
+                上下文,查询,会话列表,创建下界,创建上界,父会话列表,
+                含根会话,可用性,事件序号下界,事件序号上界,
+                事件时间下界,事件时间上界,事件类型,事件表面,
+                执行,部署配置.最大搜索结果数,
+            )
+
+        @上下文.tools.登记(
+            名称='session_event_search',
+            描述='在一个已授权会话里搜索先前的事件；当前会话会排除正在执行这次调用的步骤。',
+            呈现调用=呈现事件搜索调用,
+            最长耗时=部署配置.搜索超时毫秒,
+        )
+        def 搜索事件(
+            查询:Annotated[str,线上键('query'),'对目标会话的字面全文查询。'],
+            会话标识:Annotated[str|None,线上键('session_id'),'目标会话 id。省略表示当前会话。']=None,
+            序号下界:Annotated[int|None,线上键('seq_from'),'含端点的事件序号下界。']=None,
+            序号上界:Annotated[int|None,线上键('seq_to'),'含端点的事件序号上界。']=None,
+            时间下界:Annotated[str|None,线上键('time_from'),'含端点的事件时间下界，带时区的 ISO 8601。']=None,
+            时间上界:Annotated[str|None,线上键('time_to'),'含端点的事件时间上界，带时区的 ISO 8601。']=None,
+            事件类型:Annotated[list|None,线上键('event_types'),'要包含的事件类型。']=None,
+            表面:Annotated[list|None,线上键('surfaces'),'要包含的事件表面。']=None,
+            *,
+            执行,
+        )->str:
+            '在一个已授权会话里搜索先前的事件'
+            return 执行事件搜索(
+                上下文,会话标识,查询,序号下界,序号上界,时间下界,时间上界,
+                事件类型,表面,执行,部署配置.最大搜索结果数,
+            )
+
+        @上下文.tools.登记(
+            名称='session_trace',
+            描述='读取一个会话周围已授权的会话谱系，包括完整的、可见的祖先和后代关系。',
+            呈现调用=呈现会话谱系调用,
+        )
+        def 追踪会话(
+            会话标识:Annotated[str|None,线上键('session_id'),'目标会话 id。省略表示当前会话。']=None,
+            *,
+            执行,
+        )->str:
+            '读取会话谱系'
+            return 执行会话谱系(上下文,会话标识,执行)
+
+        @上下文.tools.登记(
+            名称='session_event_trace',
+            描述='读取已授权会话中一个事件的每一次直接替换，以及它与被引用源事件的关系。',
+            呈现调用=lambda 会话标识=None,序号=0: 呈现事件目标调用('追踪事件',{'session_id':会话标识,'seq':序号}),
+        )
+        def 追踪事件(
+            序号:Annotated[int,线上键('seq'),'目标事件序号。'],
+            会话标识:Annotated[str|None,线上键('session_id'),'目标会话 id。省略表示当前会话。']=None,
+            *,
+            执行,
+        )->str:
+            '读取事件关系'
+            return 执行事件追踪(上下文,会话标识,序号,执行)
+
+        @上下文.tools.登记(
+            名称='session_event_read',
+            描述='从已授权会话读取一个完整、未经删节的事件，以及可选的相邻原始事件摘要。',
+            呈现调用=lambda 会话标识=None,序号=0,之前=None,之后=None: 呈现事件目标调用('读取事件',{'session_id':会话标识,'seq':序号}),
+        )
+        def 读取事件(
+            序号:Annotated[int,线上键('seq'),'目标事件序号。'],
+            会话标识:Annotated[str|None,线上键('session_id'),'目标会话 id。省略表示当前会话。']=None,
+            之前:Annotated[int|None,线上键('before'),'要摘要的前序原始事件数量。省略表示不要。']=None,
+            之后:Annotated[int|None,线上键('after'),'要摘要的后续原始事件数量。省略表示不要。']=None,
+            *,
+            执行,
+        )->str:
+            '读取一个完整事件'
+            return 执行事件读取(上下文,会话标识,序号,之前,之后,执行)
+
+        return 搜索会话,搜索事件,追踪会话,追踪事件,读取事件
+
 
 default=工具_会话查询插件

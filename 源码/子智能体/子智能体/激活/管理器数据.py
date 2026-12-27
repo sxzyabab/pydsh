@@ -39,7 +39,6 @@ class 物化输入:
     创建:object=None
     智能体选项:object=None
     组合:object=None
-    输出模式:object=None
     启动:object=None
 
 @数据类
@@ -72,7 +71,6 @@ class 驻留激活:
     运行句柄:object=None
     句柄:object=None
     输出起点:object=None
-    结构化:object=None
     失败于:object=None
     刷新门闩:object=None
 

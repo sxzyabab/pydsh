@@ -1,5 +1,6 @@
 from __future__ import annotations
 from ..异常 import 表格打不开,表格过大
+from ..配置 import 表格上限
 from .模型 import 格式化单元格,初始选区
 
 __all__=['转换xls','映射xls工作簿']
@@ -7,7 +8,7 @@ __all__=['转换xls','映射xls工作簿']
 _复合=b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'#OLE 复合文档签名
 _biff版本=(0x00,0x02,0x04,0x08)
 
-def 转换xls(字节:bytes,上限:dict):
+def 转换xls(字节:bytes,上限:表格上限):
     '拒绝改名文本或 HTML；无 BIFF 表时按无效失败'
     复合=字节.startswith(_复合)
     biff版本=字节[1] if len(字节)>1 else None
@@ -16,7 +17,7 @@ def 转换xls(字节:bytes,上限:dict):
         raise 表格打不开()
     raise 表格打不开()
 
-def 映射xls工作簿(工作簿:dict,上限:dict)->dict:
+def 映射xls工作簿(工作簿:dict,上限:表格上限)->dict:
     '把已解析的遗留工作簿映到显示格'
     #先标可见表并选定第一张可见表；没有可见表则无效
     面积=0
@@ -58,7 +59,7 @@ def 映射xls工作簿(工作簿:dict,上限:dict)->dict:
         行数=行+1
         列数=列+1
         面积+=行数*列数
-        if 面积>上限['maxCells']:
+        if 面积>上限.最大格子:
             raise 表格过大()
 
         #公式没有缓存值只计数，其余映成显示格收进表

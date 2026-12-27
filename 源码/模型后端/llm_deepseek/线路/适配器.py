@@ -16,7 +16,7 @@ from ..文件与上传.请求文件 import 请求文件
 from ..文件与上传.文件接口 import 文件连接
 from .请求扩展 import 请求扩展工具
 from ..模型与定价.图片 import 图片准备工具
-from ..模型与定价.请求定价 import 深求图片请求定价
+from ..模型与定价.请求定价 import 深求图片请求定价,请求图定价器
 from .序列化 import 消息序列化器
 from .事件流 import 事件流解析器
 from .翻译 import 消息流翻译器
@@ -94,6 +94,13 @@ class 深求适配器(语言模型适配器):
     def 图片请求定价(自身,提供方:str,模型:str)->dict:
         '图请求定价'
         return 深求图片请求定价(自身.选项(),模型,自身.图片访问)
+
+    def 图像请求目标(自身,提供方:str,模型:str,图像:dict)->object:
+        '这一模型的这一张源图的请求目标'
+        条目=请求图定价器.找目录条目(自身.选项(),模型)
+        if 条目 is None:
+            raise 语言模型错误(f'DeepSeek 模型 "{模型}" 没有声明图片投影','UNKNOWN_MODEL')
+        return 请求图定价器.解析目标(条目,图像)
 
     def 准备调用(自身,提供方:str,模型:str)->适配器准备:
         '把元数据与派发绑到同一代'

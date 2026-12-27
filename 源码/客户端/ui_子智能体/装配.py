@@ -54,7 +54,7 @@ class 子智能体界面插件:
                         yield {'ok':True,'value':{'address':地址,'reference':引用}}
                     finally:
                         引用.release()
-                return 子上下文.resources.登记({'protocol':'subagentchat','open':打开})
+                return 子上下文.resources.登记('subagentchat',打开)
             子上下文.副作用(登记资源,'ui-subagent: Sidebar chat resources')
 
             def 可打开(地址:object)->bool:
@@ -80,14 +80,13 @@ class 子智能体界面插件:
 
             def 登记类型()->object:
                 '登记侧栏种'
-                return 子上下文.sidebarRightTabs.register({
-                    'id':侧栏聊天.子智能体聊天标识,
-                    'kind':'subagentchat',
-                    'patterns':[侧栏聊天.子智能体聊天地址前缀+'**'],
-                    'priority':'builtin',
-                    'canOpen':可打开,
-                    'title':标题,
-                })
+                return 子上下文.sidebarRightTabs.register(
+                    侧栏聊天.子智能体聊天标识,
+                    'subagentchat',
+                    标题,
+                    模式表=(侧栏聊天.子智能体聊天地址前缀+'**',),
+                    可打开=可打开,
+                )
             子上下文.副作用(登记类型,'ui-subagent: Sidebar chat type')
 
             def 登记体()->object:

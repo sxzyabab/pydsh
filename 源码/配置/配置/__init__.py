@@ -3,19 +3,21 @@ from __future__ import annotations
 import copy
 import math
 import re
+import pydantic#pydantic 模型类在设置页与配置投影里各认一次
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from threading import RLock as 可重入锁类#同一线程里的观察者回写不能把自己锁死
 from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 字典字段
 from ...依赖.cordis import 纤程状态
 from . import (
     异常,
+    标记,
     脱敏,
     数据架构,
 )
 from .异常 import 设置错误,设置冲突错误
+from .标记 import 密钥,易变
 from .脱敏 import 脱敏密钥,计算脱敏
 from .数据架构 import 转成朴素配置,提取易变表单,投影表单,是否易变路径
 if 仅类型检查:
@@ -25,6 +27,7 @@ __all__=[
     '设置提供方','设置命名空间','json深度相等','安装设置段',
     '命名空间变化事件','命名空间描述','设置段钩子','页面策略',
     '脱敏密钥','转成朴素配置','提取易变表单','投影表单','是否易变路径',
+    '密钥','易变','标记',
     '设置错误','设置冲突错误',
 ]
 
@@ -212,6 +215,17 @@ def 是否卸载中(上下文:上下文)->bool:
     状态=上下文.纤程.状态
     return 状态==纤程卸载中 or 状态==纤程已拆除
 
+
+def 模式json模式(模式对象:object)->dict:
+    '设置页读的 JSON Schema。pydantic 模型按 schema 直出'
+    模式=模式对象.model_json_schema(ref_template='#/$defs/{model}')
+    定义=dict(模式.pop('$defs',{}))
+    模式.pop('title',None)
+    模式['additionalProperties']=False
+    if len(定义)>0:
+        模式['$defs']=定义
+    return 模式
+
 class 设置作用域:
     '一个已登记命名空间的所有者句柄'
     def __init__(自身,提供方:设置提供方,命名空间:str,登记:命名空间登记):
@@ -307,9 +321,7 @@ class 设置提供方(服务):
         raise NotImplementedError('设置提供方必须实现持久化用户节')
 
     def 登记命名空间(自身,命名空间:str,模式对象:object,选项:dict|None=None)->设置作用域:
-        '登记模式并返回作用域。字段表收成字典字段；登记挂在调用方纤程上，纤程拆除就摘掉'
-        if isinstance(模式对象,dict):
-            模式对象=字典字段(字典结构=模式对象)
+        '登记模式并返回作用域。模式是 pydantic 模型类；登记挂在调用方纤程上，纤程拆除就摘掉'
         if 命名空间 in 自身._登记表:
             raise 设置错误(f'设置命名空间 "{命名空间}" 已经登记')
         if 选项 is None:
@@ -383,7 +395,7 @@ class 设置提供方(服务):
             结果.append(命名空间描述(
                 登记.命名空间,
                 自身.自动生成页(登记),
-                登记.模式.toJsonSchema(),
+                模式json模式(登记.模式),
                 值,
                 登记.修订,
                 登记.生效,
@@ -505,7 +517,7 @@ class 设置提供方(服务):
     def 解析叠层(自身,模式对象:object,基线:object,段落:object,校验:可调用|None=None)->object:
         '模式缺省，然后基线，然后用户层。校验通过才交出叠好的值'
         叠成=叠层(基线,段落)
-        模式对象.校验数据(叠成)
+        模式对象.model_validate(叠成)
         if 校验 is not None:
             校验(叠成)
         return 叠成
@@ -566,7 +578,9 @@ def 安装设置段(上下文:上下文,命名空间:str,模式对象:object,入
         作用域=子上下文.settings.登记命名空间(命名空间,模式对象,选项)
 
         def 读取作用域值()->object:
-            return 作用域.获取解析值()
+            '设置层内部一律按字典存；pydantic 模式在交出去这一处收成模型实例'
+            值=作用域.获取解析值()
+            return 模式对象.model_validate(值)
 
         钩子.设读取源(读取作用域值)
         子上下文.副作用(返回拆除器)

@@ -9,7 +9,7 @@ from .接口 import gitlab接口
 from .提供方读取 import 提供方读取
 from .提供方写入 import 提供方写入
 if 仅类型检查:
-    from .. import gitlab限额
+    from ..配置 import gitlab限额
 
 __all__=['做成字典']
 

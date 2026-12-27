@@ -7,7 +7,7 @@ __all__=['折SGR','屏幕缓冲','切出未完转义','按键序列','样式键�
 CSI尾=re.compile(r'\x1b\[([\x30-\x3f]*)[\x20-\x2f]*([\x40-\x7e])')#ECMA-48 完整 CSI
 清屏序列=re.compile(r'\x1b\[([0-9;]*)J')#ED 擦屏
 SGR序列=re.compile(r'\x1b\[([\x30-\x3f]*)m')#SGR 颜色与装饰
-命令键表={
+命令键表=frozendict({
     'Enter':'\r',
     'Backspace':'\x7f',
     'Tab':'\t',
@@ -22,15 +22,15 @@ SGR序列=re.compile(r'\x1b\[([\x30-\x3f]*)m')#SGR 颜色与装饰
     'Insert':'\x1b[2~',
     'PageUp':'\x1b[5~',
     'PageDown':'\x1b[6~',
-}#浏览器键名到终端序列
-控制键表={
+})#浏览器键名到终端序列
+控制键表=frozendict({
     'a':'\x01','b':'\x02','c':'\x03','d':'\x04','e':'\x05','f':'\x06','g':'\x07',
     'h':'\x08','i':'\x09','j':'\x0a','k':'\x0b','l':'\x0c','m':'\x0d','n':'\x0e',
     'o':'\x0f','p':'\x10','q':'\x11','r':'\x12','s':'\x13','t':'\x14','u':'\x15',
     'v':'\x16','w':'\x17','x':'\x18','y':'\x19','z':'\x1a','[':'\x1b','\\':'\x1c',
     ']':'\x1d',
-}#Ctrl 组合到 C0
-样式键表={
+})#Ctrl 组合到 C0
+样式键表=frozendict({
     'backgroundColor':'background-color',
     'color':'color',
     'fontWeight':'font-weight',
@@ -38,10 +38,10 @@ SGR序列=re.compile(r'\x1b\[([\x30-\x3f]*)m')#SGR 颜色与装饰
     'textDecoration':'text-decoration',
     'opacity':'opacity',
     'visibility':'visibility',
-}#解析ansi行的驼峰键到 CSS 属性名
+})#解析ansi行的驼峰键到 CSS 属性名
 标准前景码={str(号码) for 号码 in list(range(30,38))+list(range(90,98))}#SGR 前景
 标准背景码={str(号码) for 号码 in list(range(40,48))+list(range(100,108))}#SGR 背景
-关闭属性={
+关闭属性=frozendict({
     '22':('1','2'),
     '23':('3',),
     '24':('4',),
@@ -49,7 +49,7 @@ SGR序列=re.compile(r'\x1b\[([\x30-\x3f]*)m')#SGR 颜色与装饰
     '27':('7',),
     '28':('8',),
     '29':('9',),
-}#SGR 关闭码到被关掉的属性码
+})#SGR 关闭码到被关掉的属性码
 默认SGR={'前景':'','背景':'','属性':[]}#无样式
 
 

@@ -13,7 +13,7 @@ from ...基础设施.通用工具 import 是否有限数,紧凑json编码
 from ...工具.值 import 解析数据类,字段
 from ...模型后端.llm import 调用配置工具
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 布尔字段,字符串字段,列表字段
+from pydantic import BaseModel,ConfigDict,Field
 from ..作用域 import (
     具名条目,
     匿名条目,
@@ -53,6 +53,7 @@ class 放置顺序表:
 段落顺序表=放置顺序表.建表((
     ('HARNESS_IDENTITY',-1000),
     ('DEPLOYMENT_PERSONA_PREFIX',0),
+    ('BEHAVIOR_PROGRESS_UPDATES',100),
     ('PLAN_POLICY',500),
     ('TEAM_POLICY',600),
     ('PTC_ONLY',800),
@@ -71,15 +72,12 @@ class 放置顺序表:
     ('TOOL_LSP',2200),
     ('TOOL_SESSION_QUERY',2300),
     ('TOOL_GOAL',2400),
-    ('TOOL_WORKFLOW',2600),
-    ('TOOL_RALPH',2700),
     ('TOOL_SUBAGENT',2800),
     ('TOOL_REPORT',2900),
     ('TOOL_COMPUTER_USE',3000),
     ('MCP_SERVERS',3100),
     ('TOOLS_SDK',5000),
     ('DELIVERABLE_FILE_REFERENCES',9000),
-    ('STRUCTURED_OUTPUT',9900),
     ('HARNESS_SOURCE',10000),
     ('WEB_SURFACE',10100),
     ('DEPLOYMENT_PERSONA_SUFFIX',10200),
@@ -90,6 +88,7 @@ class 放置顺序表:
 上下文顺序表=放置顺序表.建表((
     ('WORKING_DIRECTORY',100),
     ('WORKSPACE_ROOT_LISTING',105),
+    ('OTHER_DIRECTORIES',108),
     ('SANDBOX_POLICY',110),
     ('APPROVAL_POLICY',115),
     ('SUBAGENT_DELEGATION',120),
@@ -264,18 +263,12 @@ class 已登记段落:
     完整:bool=False
 
     @classmethod
-    def 从登记(类,登记:dict)->已登记段落:
-        '校验一份登记描述并收成值对象；序号必须是有限数'
-        名称=登记['name']
-        顺序=登记['order']
+    def 从登记(类,名称:str,顺序:int|float,文本:object,
+               插值:bool|None=None,完整:bool=False)->已登记段落:
+        '校验一份登记并收成值对象；序号必须是有限数'
         if not 是否有限数(顺序):
             raise TypeError('提示词段落 "'+名称+'" 的 order 必须是有限数')
-        带插值='interpolate' in 登记
-        return 类(
-            名称,顺序,登记['text'],
-            登记['interpolate'] if 带插值 else None,带插值,
-            'complete' in 登记 and 登记['complete'] is True,
-        )
+        return 类(名称,顺序,文本,插值,插值 is not None,完整)
 
     def 排序键(自身)->tuple:
         '按显式放置再按名确定性排序'
@@ -302,18 +295,12 @@ class 已登记上下文:
     必需:bool=False
 
     @classmethod
-    def 从登记(类,登记:dict)->已登记上下文:
-        '校验一份上下文登记并收成值对象；序号必须是有限数'
-        名称=登记['name']
-        顺序=登记['order']
+    def 从登记(类,名称:str,顺序:int|float,文本:object,
+               插值:bool|None=None,必需:bool=False)->已登记上下文:
+        '校验一份登记并收成值对象；序号必须是有限数'
         if not 是否有限数(顺序):
             raise TypeError('提示词上下文 "'+名称+'" 的 order 必须是有限数')
-        带插值='interpolate' in 登记
-        return 类(
-            名称,顺序,登记['text'],
-            登记['interpolate'] if 带插值 else None,带插值,
-            'required' in 登记 and 登记['required'] is True,
-        )
+        return 类(名称,顺序,文本,插值,插值 is not None,必需)
 
     def 排序键(自身)->int|float:
         '按登记顺序升序；同序保持登记先后'
@@ -370,71 +357,55 @@ class 提示词层:
         return bool(自身.段落 or 自身.上下文表 or 自身.运行时上下文抑制器 or 自身.工具提供方 or 自身.变量)
 
 ################################ 注册表服务 ################################
+class 系统提示词配置(BaseModel):
+    '内建段落的开关与人设文本。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    含身份:bool=Field(True,alias='includeHarnessIdentity',description='是否带 harness 身份开场')
+    含运行时上下文:bool=Field(True,alias='includeRuntimeContext',description='是否带运行时上下文')
+    人设前缀:str=Field('',alias='personaPrefix',description='人设前缀段落的文本')
+    人设后缀:str=Field('',alias='personaSuffix',description='人设后缀段落的文本')
+    工具顺序:tuple[str,...]|None=Field(None,alias='toolOrder',description='工具名的排列顺序，必须含其余项标记')
+
+
 class 系统提示词(服务):
     '每次模型步骤前组装的提示词输入的注册表服务（ctx 键：`systemPrompt`）'
-    配置={
-        'includeHarnessIdentity':布尔字段(默认值=True),
-        'includeRuntimeContext':布尔字段(默认值=True),
-        'personaPrefix':字符串字段(默认值=''),
-        'personaSuffix':字符串字段(默认值=''),
-        'toolOrder':列表字段(字符串字段(),默认值=None),#省略与空数组不同：空数组缺其余项标记，加载时就要失败
-    }
+    配置=系统提示词配置
 
-    def __init__(自身,ctx:上下文,配置:dict):
+    def __init__(自身,ctx:上下文,配置:系统提示词配置):
         """构造服务并登记内建段落。
         harness 拥有的开场独立于所选循环插件"""
         # 先挂上服务名和工具顺序，提供方一变就广播
         super().__init__(ctx,'systemPrompt')#服务名是 Cordis 键，保持字面量
-        自身.工具顺序=工具顺序配置.从配置(配置['toolOrder'] if 'toolOrder' in 配置 else None)
+        自身.工具顺序=工具顺序配置.从配置(配置.工具顺序)
         def 发出变更():
             '任一提示词提供方变更时发出；本注册表通知不过滤，因为全局变更影响每个作用域'
             自身.ctx.广播('system-prompt/change')
         自身.层集=作用域层集(提示词层,发出变更)
 
         # 身份、人设前缀、人设后缀三条内建段落。缺省按默认值补上
-        含身份=配置['includeHarnessIdentity'] if 'includeHarnessIdentity' in 配置 else None
-        if 含身份 is None:
-            含身份=True
-        if 含身份:
-            自身.段落({
-                'name':'harness:identity',
-                'order':自身.获取段落顺序('HARNESS_IDENTITY'),
-                'text':'你是由 DeepSeek Harness 驱动的 AI 智能体。',
-            })
-        人设前缀=配置['personaPrefix'] if 'personaPrefix' in 配置 else None
-        if 人设前缀 is None:
-            人设前缀=''
-        自身.段落({
-            'name':人设前缀段落名,
-            'order':自身.获取段落顺序('DEPLOYMENT_PERSONA_PREFIX'),
-            'text':人设前缀,
-        })
-        人设后缀=配置['personaSuffix'] if 'personaSuffix' in 配置 else None
-        if 人设后缀 is None:
-            人设后缀=''
-        自身.段落({
-            'name':人设后缀段落名,
-            'order':自身.获取段落顺序('DEPLOYMENT_PERSONA_SUFFIX'),
-            'text':人设后缀,
-        })
+        if 配置.含身份:
+            自身.段落('harness:identity',自身.获取段落顺序('HARNESS_IDENTITY'),
+                '你是由 DeepSeek Harness 驱动的 AI 智能体。')
+        自身.段落(人设前缀段落名,自身.获取段落顺序('DEPLOYMENT_PERSONA_PREFIX'),配置.人设前缀)
+        自身.段落(人设后缀段落名,自身.获取段落顺序('DEPLOYMENT_PERSONA_SUFFIX'),配置.人设后缀)
 
         # 配置关掉运行时上下文时，在这一层挂一条抑制
-        含运行时=配置['includeRuntimeContext'] if 'includeRuntimeContext' in 配置 else None
-        if 含运行时 is None:
-            含运行时=True
-        if not 含运行时:
+        if not 配置.含运行时上下文:
             自身.抑制运行时上下文()
 
-    def 段落(自身,登记:dict)->可调用:
+    def 段落(自身,名称:str,顺序:int|float,文本:object,
+             插值:bool|None=None,完整:bool=False)->可调用:
         """在调用上下文的作用域登记一段有序提示词。
         作用域段落遮蔽同名全局段落；同一层内重复与非有限顺序会抛。
         登记与拆除发出 `system-prompt/change`。
         返回精确 Cordis effect 拆除器"""
-        段落=已登记段落.从登记(登记)
+        段落=已登记段落.从登记(名称,顺序,文本,插值,完整)
         def 插入(当前层:提示词层)->可调用:
             '插入本段落到该层具名表'
             return 当前层.段落.插入(段落.名称,段落)
-        return 自身.层集.副作用(自身.ctx,插入,{'标签':'systemPrompt.section()'})
+        #登记必须挂在调用方纤程上：段落提供方是调用方的闭包，会读调用方的依赖服务；
+        #挂在 systemPrompt 自己的纤程上会让段落比插件活得久，插件卸载后组装仍去读它，撞上快照已清
+        return 自身.层集.副作用(自身.所属上下文,插入,{'标签':'systemPrompt.section()'})
 
     def 获取段落顺序(自身,段落键:str)->int:
         '解析仓库提示词段落的中央放置序号'
@@ -444,15 +415,17 @@ class 系统提示词(服务):
         '解析仓库运行时上下文的中央放置序号'
         return 上下文顺序表.取序号(上下文键)
 
-    def 上下文(自身,登记:dict)->可调用:
+    def 上下文(自身,名称:str,顺序:int|float,文本:object,
+              插值:bool|None=None,必需:bool=False)->可调用:
         """在调用上下文的作用域登记有序动态上下文。
         作用域条目遮蔽同名全局条目。
         返回精确 Cordis effect 拆除器"""
-        上下文=已登记上下文.从登记(登记)
+        上下文=已登记上下文.从登记(名称,顺序,文本,插值,必需)
         def 插入(当前层:提示词层)->可调用:
             '插入本上下文到该层具名表'
             return 当前层.上下文表.插入(上下文.名称,上下文)
-        return 自身.层集.副作用(自身.ctx,插入,{'标签':'systemPrompt.context()'})
+        #同 段落()：登记挂调用方纤程，条目提供方是调用方的闭包
+        return 自身.层集.副作用(自身.所属上下文,插入,{'标签':'systemPrompt.context()'})
 
     def 抑制运行时上下文(自身)->可调用:
         """在调用上下文的作用域抑制可选动态运行时上下文贡献，不改拥有或强制那些事实的服务。
@@ -461,7 +434,7 @@ class 系统提示词(服务):
         def 追加(当前层:提示词层)->可调用:
             '追加一条独立可拆除的抑制标记'
             return 当前层.运行时上下文抑制器.追加(True)
-        return 自身.层集.副作用(自身.ctx,追加,{'标签':'systemPrompt.suppressRuntimeContext()'})
+        return 自身.层集.副作用(自身.所属上下文,追加,{'标签':'systemPrompt.suppressRuntimeContext()'})
 
     def 工具(自身,提供方:可调用)->可调用:
         """在调用上下文的作用域登记一个工具模式提供方。
@@ -470,7 +443,8 @@ class 系统提示词(服务):
         def 追加(当前层:提示词层)->可调用:
             '追加本工具模式提供方'
             return 当前层.工具提供方.追加(提供方)
-        return 自身.层集.副作用(自身.ctx,追加,{'标签':'systemPrompt.tools()'})
+        #同 段落()：提供方是调用方的闭包，会读调用方的依赖服务
+        return 自身.层集.副作用(自身.所属上下文,追加,{'标签':'systemPrompt.tools()'})
 
     def 变量(自身,变量名:str,提供方:可调用)->可调用:
         """在调用上下文的作用域登记一个提示词变量。
@@ -482,7 +456,7 @@ class 系统提示词(服务):
         def 插入(当前层:提示词层)->可调用:
             '插入本变量提供方到该层具名表'
             return 当前层.变量.插入(变量名,提供方)
-        return 自身.层集.副作用(自身.ctx,插入,{'标签':'systemPrompt.variable()'})
+        return 自身.层集.副作用(自身.所属上下文,插入,{'标签':'systemPrompt.variable()'})
 
     def 是否抑制运行时上下文(自身,作用域:object)->bool:
         '全局或作用域链上是否有一条运行时上下文抑制器'

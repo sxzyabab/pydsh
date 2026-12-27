@@ -42,13 +42,13 @@ class 文件系统沙箱控制器:
             },
         }
 
-    def 解析政策(自身,工具名:str,参数:dict,执行:工具执行)->沙箱政策|None:
+    def 解析政策(自身,工具名:str,沙箱许可:object,理由:object,执行:工具执行)->沙箱政策|None:
         '已批准的升级在执行前盖住常驻模式。会话 cwd 由策略解析带上，作为 workspace 根。'
-        校验升级参数(参数['sandbox_permissions'] if 'sandbox_permissions' in 参数 else None,参数['justification'] if 'justification' in 参数 else None)
+        校验升级参数(沙箱许可,理由)
         智能体=执行.智能体
         请求=政策解析请求(智能体.session if 智能体 is not None else None)
         常驻政策=自身.政策.解析(请求) if 自身.政策 is not None else None
-        if ('sandbox_permissions' not in 参数) or 参数['sandbox_permissions'] is None or ('justification' not in 参数) or 参数['justification'] is None:
+        if 沙箱许可 is None or 理由 is None:
             return 常驻政策
         if len(自身.升级模式)==0:
             raise 工具文件系统错误('sandbox_permissions 在此组合中不可用（没有可升级的隔离文件系统）')
@@ -59,7 +59,7 @@ class 文件系统沙箱控制器:
             'toolName':工具名,
         }
         批准模式=批准升级(
-            {'requestedMode':参数['sandbox_permissions'],'justification':参数['justification'],'effectiveMode':常驻政策.模式,'subject':'operation'},
+            {'requestedMode':沙箱许可,'justification':理由,'effectiveMode':常驻政策.模式,'subject':'operation'},
             审批上下文,
         )
         return 替换(常驻政策,模式=批准模式)

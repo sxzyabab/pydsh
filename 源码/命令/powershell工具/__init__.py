@@ -1,11 +1,11 @@
 '面向模型的 PowerShell 消费方。后台进程交给任务收集器，沙箱升级是批准后盖到常驻政策上的更宽模式'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
 import math,os
 from dataclasses import replace as 替换
 from ...基础设施.通用工具 import 紧凑json编码
-from ...依赖.schemastery import 布尔字段
-from ...内核.工具 import 工具定义工具
+from pydantic import BaseModel,ConfigDict,Field
+from ...内核.工具 import 外部声明,构造外部定义
 from ..命令 import (
     解析退出状态,前台结果,后台结果,渲染前台结果,命令请求,
     收成进程结果,创建进程作业,构建进程源列表,
@@ -23,15 +23,13 @@ if 仅类型检查:
     from ...沙盒.沙盒策略 import 沙箱政策
     from ..命令 import 后台进程句柄
 
-__all__=['powershell工具插件','配置']
+__all__=['powershell工具插件','powershell工具配置']
 
-配置={
-    'enableRunInBackground':布尔字段(默认值=True),
-}
-后台输出字段={
-    'kind':{'type':'string','required':True,'const':'background'},
-    'jobId':{'type':'string','required':True},
-}
+
+class powershell工具配置(BaseModel):
+    'pwsh 工具的部署开关。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    允许后台运行:bool=Field(True,alias='enableRunInBackground',description='是否允许命令转后台')
 
 def 校验命令参数(参数:dict):
     '已解析工具参数；校验 ParameterSchemaSpec 没有的值约束'
@@ -107,21 +105,18 @@ def 规范前台结果(结果:object)->前台结果:
 class powershell工具插件:
     '注册面向模型的 pwsh 工具、系统提示词段落，以及按组合广告的后台/升级参数面'
     依赖=['tools','shell','systemPrompt','shellEnv','workingDirectory']
-    Config=配置
+    Config=powershell工具配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:powershell工具配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         '读部署开关，登记 pwsh 工具和系统提示词'
         上下文=自身.上下文
-        配置值=自身.配置值
-        if 配置值 is None:
-            配置值={}
         #部署开关和执行器是否隔离，决定后台参数和升级目标
-        启用后台=配置值['enableRunInBackground'] if 'enableRunInBackground' in 配置值 else True
+        启用后台=自身.配置值.允许后台运行
         默认模式=上下文.shell.沙箱模式
         升级模式=[] if 默认模式 is None else list(升级目标)
         沙箱政策服务=None if 默认模式 is None else 上下文.获取服务('sandboxPolicy',False)
@@ -147,37 +142,14 @@ class powershell工具插件:
                 },
             )
         #系统提示词提醒非零退出，以及 Windows 上退出码 1 表示被杀死
-        上下文.systemPrompt.段落({
-            'name':'tool:pwsh',
-            'order':上下文.systemPrompt.获取段落顺序('TOOL_PWSH'),
-            'text':('非零退出会报告为 `[exit code: N]` 标记；先查清失败再继续。'
+        上下文.systemPrompt.段落(
+            'tool:pwsh',
+            上下文.systemPrompt.获取段落顺序('TOOL_PWSH'),
+            ('非零退出会报告为 `[exit code: N]` 标记；先查清失败再继续。'
                 +'在 Windows 上，被杀死的进程以 `[exit code: 1]` 收场，且没有信号标记；把中断之后单独出现的退出码 1 当作终止，而不是命令失败。'),
-        })
+        )
         #基础参数始终给模型，后台和升级按组合才出现
-        参数表={
-            'command':{'type':'string','required':True,'description':'要执行的 PowerShell 命令。'},
-            'description':{
-                'type':'string',
-                'required':True,
-                'description':('用主动语态写清这条命令做什么，'
-                    +'5-10 个词（显示在界面上）。示例："ls" → "列出当前目录的文件"；'
-                    +'"git status" → "显示工作区状态"；"Get-Process" → "列出正在运行的进程"。'),
-            },
-            'timeoutMs':{'type':'number','description':'超时毫秒数。执行器会套用配置的默认值与上限，到期时杀死该命令。'},
-            'workdir':{'type':'string','description':'本命令的工作目录。默认是会话工作区；相对路径相对它解析。'},
-        }
-        if 启用后台 is True:
-            参数表['run_in_background']={'type':'boolean','description':'在后台运行并立刻返回任务 id（用 job_output 收集，用 job_kill 停止）。不应用超时。'}
-        if len(升级模式)>0:
-            参数表['sandbox_permissions']={
-                'type':'string',
-                'enum':list(升级模式),
-                'description':'本命令需要的更宽沙箱模式。仅可作为沙箱刚刚拒绝的命令的一次性重试；需要 justification 和用户批准。',
-            }
-            参数表['justification']={
-                'type':'string',
-                'description':'与 sandbox_permissions 一起必填：给用户的一句话，说明为什么这条命令需要更宽的访问。',
-            }
+        超时说明='超时毫秒数。执行器会套用配置的默认值与上限，到期时杀死该命令。'
         def 渲染(参数:dict,值:dict)->list:
             '后台只报任务号；前台渲染运行结果。值是工具系统存下的原键字典'
             if 值['kind']=='background':
@@ -297,69 +269,64 @@ class powershell工具插件:
             elif 解析.退出码 is not None:
                 卡片['exitCode']=解析.退出码
             return 卡片
-        #输出是后台任务号或前台结果二选一
-        上下文.tools.登记(工具定义工具.定义工具({
-            'name':'pwsh',
-            'description':拼命令描述(启用后台,升级模式),
-            'parameters':参数表,
-            'output':{
-                'schema':{
-                    'oneOf':[
-                        {
-                            'type':'object',
-                            'additionalProperties':False,
-                            'properties':后台输出字段,
-                        },
-                        {
-                            'type':'object',
-                            'additionalProperties':False,
-                            'properties':{
-                                'kind':{'type':'string','required':True,'const':'foreground'},
-                                'exitCode':{'required':True,'oneOf':[{'type':'integer'},{'type':'null'}]},
-                                'signal':{'required':True,'oneOf':[{'type':'string'},{'type':'null'}]},
-                                'timedOut':{'type':'boolean','required':True},
-                                'aborted':{'type':'boolean','required':True},
-                                'timeoutMs':{'type':'number','required':True},
-                                'stdout':{
-                                    'type':'object',
-                                    'additionalProperties':False,
-                                    'required':True,
-                                    'properties':{
-                                        'text':{'type':'string','required':True},
-                                        'truncated':{'type':'boolean','required':True},
-                                        'spillPath':{'type':'string'},
-                                    },
-                                },
-                                'stderr':{
-                                    'type':'object',
-                                    'additionalProperties':False,
-                                    'required':True,
-                                    'properties':{
-                                        'text':{'type':'string','required':True},
-                                        'truncated':{'type':'boolean','required':True},
-                                        'spillPath':{'type':'string'},
-                                    },
-                                },
-                                'sandbox':{
-                                    'type':'object',
-                                    'additionalProperties':False,
-                                    'properties':{
-                                        'mode':{'type':'string','required':True},
-                                        'denied':{'type':'boolean','required':True},
-                                        'enforcement':{'type':'string'},
-                                        'runnerFailed':{'type':'boolean'},
-                                    },
-                                },
-                            },
-                        },
-                    ],
-                },
-                'render':渲染,
-                'presentationMeta':呈现元数据,
-            },
-            'execute':执行,
-            'presentCall':呈现调用,
-            'presentResult':呈现结果,
-        }))
+        #输出是后台任务号或前台结果二选一；参数与输出随配置增减，用运行时记录类型承载
+        def 参数类型()->type:
+            '按当前部署造出 pwsh 的参数记录类型'
+            字段={
+                'command':Annotated[str,'要执行的 PowerShell 命令。'],
+                'description':Annotated[str,
+                    '用主动语态写清这条命令做什么，'
+                    +'5-10 个词（显示在界面上）。示例："Get-ChildItem" → "列出当前目录的文件"。'],
+                'timeoutMs':NotRequired[Annotated[float,超时说明]],
+                'workdir':NotRequired[Annotated[str,'本命令的工作目录。默认是会话工作区；相对路径相对它解析。']],
+            }
+            if 启用后台:
+                字段['run_in_background']=NotRequired[Annotated[bool,'在后台运行并立刻返回任务 id。不应用超时。']]
+            if len(升级模式)>0:
+                字段['sandbox_permissions']=NotRequired[Annotated[str,'本命令需要的更宽沙箱模式。仅可作为沙箱刚刚拒绝的命令的一次性重试；需要 justification 和用户批准。']]
+                字段['justification']=NotRequired[Annotated[str,'与 sandbox_permissions 一起必填：给用户的一句话，说明为什么这条命令需要更宽的访问。']]
+            return TypedDict('pwsh参数',字段)
+
+        def 输出类型()->type:
+            '后台与前台两种结果的联合'
+            输出行=TypedDict('pwsh输出行',{
+                'text':str,
+                'truncated':bool,
+                'spillPath':NotRequired[str],
+            })
+            沙箱=TypedDict('pwsh沙箱',{
+                'mode':str,
+                'denied':bool,
+                'enforcement':NotRequired[str],
+                'runnerFailed':NotRequired[bool],
+            })
+            后台=TypedDict('pwsh后台',{
+                'kind':Literal['background'],
+                'jobId':str,
+            })
+            前台=TypedDict('pwsh前台',{
+                'kind':Literal['foreground'],
+                'exitCode':int|None,
+                'signal':str|None,
+                'timedOut':bool,
+                'aborted':bool,
+                'timeoutMs':float,
+                'stdout':输出行,
+                'stderr':输出行,
+                'sandbox':NotRequired[沙箱],
+            })
+            return 后台|前台
+
+        定义=构造外部定义(
+            'pwsh',
+            拼命令描述(启用后台,升级模式),
+            执行,
+            外部声明.从注解(参数类型(),输出类型()),
+            渲染=渲染,
+            呈现元数据=呈现元数据,
+            呈现调用=呈现调用,
+            呈现结果=呈现结果,
+        )
+        上下文.tools.登记定义(定义)
 
 default=powershell工具插件

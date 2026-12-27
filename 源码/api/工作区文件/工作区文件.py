@@ -3,7 +3,7 @@ from __future__ import annotations
 import ntpath,posixpath,re
 from typing import TYPE_CHECKING as 仅类型检查
 from urllib.parse import unquote as 百分号解码,urlparse as 解析网址
-from ...依赖.schemastery import 正整数字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...基础设施.通用工具 import utf8字节数
 from ...依赖.cordis import 服务
 from ...文件系统.文件系统 import 文件过大,不是文本,解析选项,字节窗口
@@ -34,43 +34,21 @@ def 目录条目(子项:目录子项)->dict:
     return 条目
 
 
-class 工作区文件配置:
+class 工作区文件配置(BaseModel):
     '一页、一整文件、一行窗和一次列举的部署上限'
-    def __init__(自身):
-        '四个上限都是正整数'
-        自身.字段={
-            'maxBytes':正整数字段(默认值=2*1024*1024,最小=1),#单页和单窗字节，含上限
-            'maxFileBytes':正整数字段(默认值=32*1024*1024,最小=1),#整文件字节
-            'maxLines':正整数字段(默认值=5000,最小=1),#页行数的缺省和上限
-            'maxEntries':正整数字段(默认值=2000,最小=1),#目录条目上限
-        }
-
-    def 校验数据(自身,数据:dict|None=None)->dict:
-        '缺的键填缺省。不是整数或超出上限就拒绝，并交回四个数字'
-        if 数据 is None:
-            数据={}
-        if not isinstance(数据,dict):
-            raise TypeError('workspace-files 配置必须是对象')
-        结果={}
-        for 键,字段 in 自身.字段.items():
-            if 键 in 数据:
-                值=数据[键]
-            else:
-                值=字段.默认值
-            if isinstance(值,bool) or not isinstance(值,int) or 值<字段.最小:
-                raise TypeError(键+' 必须是不超过其上限的整数')
-            if 字段.最大 is not None and 值>字段.最大:
-                raise TypeError(键+' 必须是不超过其上限的整数')
-            结果[键]=值
-        return 结果
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    页字节上限:int=Field(2*1024*1024,alias='maxBytes',ge=1,description='单页和单窗的字节上限，含上限')
+    文件字节上限:int=Field(32*1024*1024,alias='maxFileBytes',ge=1,description='整文件读取的字节上限')
+    行数上限:int=Field(5000,alias='maxLines',ge=1,description='页行数的缺省与上限')
+    条目上限:int=Field(2000,alias='maxEntries',ge=1,description='目录条目上限')
 
 
 class 工作区文件(服务):
     '经组合文件系统做宿主读取，以及工作区目录观察'
     依赖=['fs','sandboxPolicy','sessions']#文件系统、沙箱回落根、会话
-    Config=工作区文件配置()#加载器先校验再构造
+    Config=工作区文件配置
     name='workspace-files'#插件显示名
-    def __init__(自身,上下文:上下文,配置:dict):
+    def __init__(自身,上下文:上下文,配置:工作区文件配置):
         '挂上 workspaceFiles'
         super().__init__(上下文,'workspaceFiles')
         自身._配置=配置
@@ -118,7 +96,7 @@ class 工作区文件(服务):
             结果['eof']=到末
             return 结果
         #超过整文件上限映射 too-large，不截断
-        上限=自身._配置['maxFileBytes']
+        上限=自身._配置.文件字节上限
         try:
             数据=自身.ctx.fs.读取字节(目标,上限)
         except BaseException as 原因:
@@ -161,7 +139,7 @@ class 工作区文件(服务):
                     {'path':路径,'kind':'symlink'},
                 )
         子项列表=自身.ctx.fs.列目录(目标)
-        上限=自身._配置['maxEntries']
+        上限=自身._配置.条目上限
         #用 file URI 算出工作区相对路径，条目截到上限
         根网址=自身.ctx.fs.文件网址(根)
         目标网址=自身.ctx.fs.文件网址(目标)
@@ -201,9 +179,9 @@ class 工作区文件(服务):
         if 'limit' in 范围:
             限额=至少整数(范围['limit'],1,'limit')
         else:
-            限额=自身._配置['maxLines']
-        if 限额>自身._配置['maxLines']:
-            raise 远程错误('gateway/bad-request',f'limit 至多 {自身._配置["maxLines"]}',{})
+            限额=自身._配置.行数上限
+        if 限额>自身._配置.行数上限:
+            raise 远程错误('gateway/bad-request',f'limit 至多 {自身._配置.行数上限}',{})
         return {'offset':偏移,'limit':限额}
 
     def _解析窗(自身,范围:dict,路径:str)->dict:
@@ -215,12 +193,12 @@ class 工作区文件(服务):
         if 'length' in 范围:
             长度=至少整数(范围['length'],1,'length')
         else:
-            长度=自身._配置['maxBytes']
-        if 长度>自身._配置['maxBytes']:
+            长度=自身._配置.页字节上限
+        if 长度>自身._配置.页字节上限:
             raise 远程错误(
                 'workspace-file/too-large',
-                f'{长度} 字节的 "{路径}" 超过 {自身._配置["maxBytes"]} 字节上限',
-                {'path':路径,'limit':自身._配置['maxBytes']},
+                f'{长度} 字节的 "{路径}" 超过 {自身._配置.页字节上限} 字节上限',
+                {'path':路径,'limit':自身._配置.页字节上限},
             )
         return {'offset':偏移,'length':长度}
 
@@ -285,11 +263,11 @@ class 工作区文件(服务):
                 '加上这段字节。超过 maxBytes 就失败，不截短'
                 nonlocal 字节数
                 字节数=字节数+增量
-                if 字节数>自身._配置['maxBytes']:
+                if 字节数>自身._配置.页字节上限:
                     raise 远程错误(
                         'workspace-file/too-large',
-                        f'"{路径}" 的第 {偏移}-{末行} 行超过 {自身._配置["maxBytes"]} 字节上限',
-                        {'path':路径,'limit':自身._配置['maxBytes']},
+                        f'"{路径}" 的第 {偏移}-{末行} 行超过 {自身._配置.页字节上限} 字节上限',
+                        {'path':路径,'limit':自身._配置.页字节上限},
                     )
 
             def 完成一行():

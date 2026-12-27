@@ -33,21 +33,16 @@ def 校验一基坐标(坐标值:object,名称:str)->int:
         raise 工具参数错误([名称+' 必须是正整数（从 1 起算）'])
     return 坐标值
 
-def 解析语言服务器参数(参数:dict)->工具查询输入:
-    'operation 必须是四种之一；line/character 为正整数。参数是工具入参 dict'
-    if 'operation' not in 参数:
-        raise 工具参数错误(['operation 必须是 '+', '.join(语言服务器操作列表)+' 之一'])
-    操作=参数['operation']
+def 解析语言服务器参数(操作:object,路径:object,行值:object,列值:object)->工具查询输入:
+    '操作必须是四种之一；行与列为正整数'
     if 操作 not in 语言服务器操作:
         raise 工具参数错误(['operation 必须是 '+', '.join(语言服务器操作列表)+' 之一'])
-    if 'file_path' not in 参数:
+    路径文本=str(路径).strip()
+    if 路径文本=='':
         raise 工具参数错误(['file_path 必须是非空字符串'])
-    路径=str(参数['file_path']).strip()
-    if 路径=='':
-        raise 工具参数错误(['file_path 必须是非空字符串'])
-    行=校验一基坐标(参数['line'] if 'line' in 参数 else None,'line')
-    列=校验一基坐标(参数['character'] if 'character' in 参数 else None,'character')
-    return 工具查询输入(操作,路径,语言服务器位置(行-1,列-1))#一基改成缝的零基
+    行=校验一基坐标(行值,'line')
+    列=校验一基坐标(列值,'character')
+    return 工具查询输入(操作,路径文本,语言服务器位置(行-1,列-1))#一基改成缝的零基
 
 def 限制结果(文本:str,最大字符:int,种类:str)->str:
     '完整结果含截断说明本身，按字符计'
@@ -206,11 +201,11 @@ def 格式化悬停(悬停:object,最大结果字符数:int)->str:
     文本='没有悬停信息。' if 悬停 is None else str(悬停['contents'])
     return 限制结果(文本,最大结果字符数,'hover')
 
-def 呈现语言服务器调用(参数:dict)->dict:
-    '只依赖原始参数，不校验、不触 I/O。参数是工具入参 dict'
+def 呈现语言服务器调用(操作:str,路径:str,行:int,列:int)->dict:
+    '只依赖原始参数，不校验、不触 I/O'
     return {
         'card':'generic',
         'kind':'search',
-        'title':'LSP '+str(参数['operation'])+' '+str(参数['file_path'])+':'+str(参数['line'])+':'+str(参数['character']),
-        'locations':[{'path':参数['file_path'],'line':参数['line']}],
+        'title':'LSP '+str(操作)+' '+str(路径)+':'+str(行)+':'+str(列),
+        'locations':[{'path':路径,'line':行}],
     }

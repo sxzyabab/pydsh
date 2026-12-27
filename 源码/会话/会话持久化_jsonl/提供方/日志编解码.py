@@ -107,7 +107,7 @@ class 日志编解码面:
                 raise
             return
         #POSIX：独占写临时、硬链接发布、fsync 目录
-        os.makedirs(目录,mode=0o700,exist_ok=True)
+        os.makedirs(目录,exist_ok=True)
         临时=自身.写已同步临时(最终,内容)
         try:
             os.link(临时,最终)
@@ -128,7 +128,7 @@ class 日志编解码面:
         if isinstance(内容,str):
             内容=内容.encode('utf-8')
         临时=f'{最终路径}.{secrets.token_hex(6)}.tmp'
-        描述符=os.open(临时,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)#独占创建，避免撞上已有临时文件
+        描述符=os.open(临时,os.O_CREAT|os.O_EXCL|os.O_WRONLY)#独占创建，避免撞上已有临时文件
         try:
             os.write(描述符,内容)
             os.fsync(描述符)

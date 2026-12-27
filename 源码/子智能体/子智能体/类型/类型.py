@@ -55,7 +55,6 @@ class 子智能体运行结束信息:
 class 子智能体能力:
     '委托 start 前要检查的启动能力'
     智能体选项:bool
-    输出模式:bool
     深度上限:bool
     工具过滤:bool
     人设:bool
@@ -70,7 +69,6 @@ class 子智能体启动请求:
     标签:str|None=None
     信号:object=None
     智能体选项:object=None
-    输出模式:object=None
     最大深度:int|None=None
     工具过滤:object=None
     人设:str|None=None
@@ -79,7 +77,7 @@ class 子智能体启动请求:
         '外部启动前补上已解析目录与展示标签'
         return 子智能体启动请求(
             自身.提示,自身.父智能体,工作目录,标签,自身.信号,
-            自身.智能体选项,自身.输出模式,自身.最大深度,自身.工具过滤,自身.人设,
+            自身.智能体选项,自身.最大深度,自身.工具过滤,自身.人设,
         )
 
 
@@ -92,7 +90,6 @@ class 已解析子智能体启动请求:
     标签:str|None=None
     信号:object=None
     智能体选项:object=None
-    输出模式:object=None
     最大深度:int|None=None
     工具过滤:object=None
     人设:str|None=None
@@ -118,14 +115,11 @@ class 子智能体结果:
     '一次跑决议的终态'
     输出:tuple
     停止原因:str
-    结构化:object=None
     诊断:str|None=None
 
     def 转字典(自身)->dict:
         '写成结果载荷。缺席的可选字段省略'
         结果={'output':list(自身.输出),'stopReason':自身.停止原因}
-        if 自身.结构化 is not None:
-            结果['structured']=自身.结构化
         if 自身.诊断 is not None:
             结果['diagnostic']=自身.诊断
         return 结果
@@ -137,9 +131,8 @@ class 子智能体结果:
             raise TypeError('子智能体结果必须是对象')
         输出=tuple(数据['output']) if 'output' in 数据 and 数据['output'] is not None else ()
         停止原因=数据['stopReason'] if 'stopReason' in 数据 else 'error'
-        结构化=数据['structured'] if 'structured' in 数据 else None
         诊断=数据['diagnostic'] if 'diagnostic' in 数据 else None
-        return 类(输出,停止原因,结构化,诊断)
+        return 类(输出,停止原因,诊断)
 
 
 @数据类(frozen=True)
@@ -167,7 +160,6 @@ class 子智能体激活规格:
             请求数据['label'] if 'label' in 请求数据 else None,
             请求数据['signal'] if 'signal' in 请求数据 else None,
             请求数据['agentOptions'] if 'agentOptions' in 请求数据 else None,
-            请求数据['outputSchema'] if 'outputSchema' in 请求数据 else None,
             请求数据['maxDepth'] if 'maxDepth' in 请求数据 else None,
             请求数据['toolFilter'] if 'toolFilter' in 请求数据 else None,
             请求数据['persona'] if 'persona' in 请求数据 else None,

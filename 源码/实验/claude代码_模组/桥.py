@@ -4,11 +4,12 @@ from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 import json,threading
 from dataclasses import dataclass as 数据类
+from pydantic import BaseModel,ConfigDict,Field
 from ...基础设施.通用工具 import 当前毫秒
 from ...工具.线程调度 import 线程调度器
 from ...内核.会话 import 会话标识
 from ...内核.作用域 import 上下文作用域标签
-from ...内核.工具 import 模式校验工具
+from ...类型化远程调用.协议 import 线模式校验
 from ...依赖.cordis import 服务
 if 仅类型检查:
     from ...依赖.cordis import 上下文
@@ -21,7 +22,7 @@ from .宿主操作 import 创建宿主操作,工具调用结果来自,模组接�
 from .表面 import 表面表
 from .工具名 import 创建工具名别名,默认工具别名
 from .匹配器 import 已知事件
-from .定义模组 import 定义模组,模组配置模式
+from .定义模组 import 定义模组
 from .提示改写 import (
     断言正数,块文本,人的消息,改写提示文本,附上上下文,收下提示提交,折助手,
     json值,读取键,严格同,模组代答,
@@ -50,43 +51,22 @@ class 模组部署配置:
     条带行:object
     工具别名:object
 
-class 桥配置:
-    '钩子时限、工具别名，以及条带报给 ui.render 的列数行数'
-    def 校验数据(自身,数据:object=None)->模组部署配置:
-        '缺省补上数字。toolAliases 没有就省略。非法值在挂载时失败'
-        if 数据 is None:
-            数据={}
-        if not isinstance(数据,dict):
-            raise ValueError('claude-code-mods：配置必须是对象')
-        结果={
-            'hookTimeoutMs':10000,
-            'catchTimeoutMs':1000,
-            'processTimeoutMs':30000,
-            'bandColumns':120,
-            'bandRows':10,
-        }
-        for 字段名 in 结果:
-            if 字段名 not in 数据 or 数据[字段名] is None:
-                continue
-            配置数字=数据[字段名]
-            if isinstance(配置数字,bool) or not isinstance(配置数字,(int,float)):
-                raise ValueError('claude-code-mods：'+字段名+'必须是数字')
-            结果[字段名]=配置数字#收下，正数留给构造器
-        别名=None
-        if 'toolAliases' in 数据 and 数据['toolAliases'] is not None:
-            别名=数据['toolAliases']
-            if not isinstance(别名,dict):
-                raise ValueError('claude-code-mods：toolAliases 必须是对象')
-            for 模组侧名,宿主名 in 别名.items():
-                if not isinstance(模组侧名,str) or not isinstance(宿主名,str):
-                    raise ValueError('claude-code-mods：toolAliases 的键和值都必须是字符串')
-            别名=dict(别名)
-        return 模组部署配置(
-            结果['hookTimeoutMs'],结果['catchTimeoutMs'],结果['processTimeoutMs'],
-            结果['bandColumns'],结果['bandRows'],别名,
-        )
+class 桥配置(BaseModel):
+    '钩子时限、工具别名，以及条带报给 ui.render 的列数行数。缺席的键取默认值'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    钩子超时毫秒:int=Field(10000,alias='hookTimeoutMs',gt=0,description='一条钩子的墙钟上限')
+    捕获超时毫秒:int=Field(1000,alias='catchTimeoutMs',gt=0,description='一次捕获的墙钟上限')
+    进程超时毫秒:int=Field(30000,alias='processTimeoutMs',gt=0,description='一次子进程的墙钟上限')
+    条带列:int=Field(120,alias='bandColumns',gt=0,description='条带报给界面的列数')
+    条带行:int=Field(10,alias='bandRows',gt=0,description='条带报给界面的行数')
+    工具别名:dict[str,str]|None=Field(None,alias='toolAliases',description='模组侧工具名到宿主工具名')
 
-配置模式=桥配置()#框架 Config 槽
+    def 转部署配置(自身)->模组部署配置:
+        '收成包内认的冻结值'
+        return 模组部署配置(
+            自身.钩子超时毫秒,自身.捕获超时毫秒,自身.进程超时毫秒,
+            自身.条带列,自身.条带行,自身.工具别名,
+        )
 
 class 分离运行:
     '桥卸掉时要等的那些后台运行。失败记一行，不变成没人接的异常'
@@ -121,23 +101,16 @@ class 分离运行:
 
 class 克劳德代码模组(服务):
     '已加载的模组、它们的钩子，以及从宿主扩展点把事件引发出去的监听器'
-    def __init__(自身,上下文:上下文,配置值:object=None):
+    def __init__(自身,上下文:上下文,配置值:桥配置):
         '登记 claudeCodeMods，并接上会话、回合、提示和工具'
         super().__init__(上下文,'claudeCodeMods')
-        #直接构造没走配置槽时，仍用同一套缺省
-        if type(配置值) is not 模组部署配置:
-            配置值=配置模式.校验数据(配置值)
-        钩子超时=配置值.钩子超时毫秒
-        捕获超时=配置值.捕获超时毫秒
-        进程超时=配置值.进程超时毫秒
-        条带列=配置值.条带列
-        条带行=配置值.条带行
-        断言正数('hookTimeoutMs',钩子超时)
-        断言正数('catchTimeoutMs',捕获超时)
-        断言正数('processTimeoutMs',进程超时)
-        断言正数('bandColumns',条带列)
-        断言正数('bandRows',条带行)
-        别名=创建工具名别名(配置值.工具别名)
+        部署=配置值.转部署配置()
+        钩子超时=部署.钩子超时毫秒
+        捕获超时=部署.捕获超时毫秒
+        进程超时=部署.进程超时毫秒
+        条带列=部署.条带列
+        条带行=部署.条带行
+        别名=创建工具名别名(部署.工具别名)
         调用来源={}
         模组命令=set()
         模组工具=set()
@@ -440,7 +413,7 @@ class 克劳德代码模组(服务):
                 作用域=None if 智能体 is None else 上下文作用域标签.读取(智能体.ctx)
                 定义=工具们.获取(执行.工具名,作用域)
             值=json值(答案.get('result') if isinstance(答案,dict) else None)
-            if 定义 is not None and 值 is not None and len(模式校验工具.校验值(定义.输出模式,值))==0:#符合它自己的输出
+            if 定义 is not None and 值 is not None and len(定义.检查输出(值))==0:#符合它自己的输出
                 return {'isError':False,'value':值,'content':定义.渲染结果(执行,值)}
             return 模组代答(文本,'MOD_ANSWERED')
         上下文.监听('tools/execute',执行工具)
@@ -549,18 +522,15 @@ class 克劳德代码模组(服务):
         return 卸下
 
 class claude代码_模组插件:
-    '构造桥。配置缺省时按模式补齐'
+    '构造桥'
     依赖=['workingDirectory']
     可选依赖=['agents']#按会话取智能体；缺了对应通道不登记
-    Config=配置模式
+    Config=桥配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:桥配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
-        配置值=自身.配置值
-        if 配置值 is None:
-            配置值=配置模式.校验数据(None)
-        克劳德代码模组(自身.上下文,配置值)
+        克劳德代码模组(自身.上下文,自身.配置值)

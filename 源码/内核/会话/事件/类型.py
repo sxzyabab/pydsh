@@ -23,13 +23,13 @@ __all__=[
 会话事件信封字段=('type','seq','time','data','ignorable','sourceEventSeqs','surfaceOp')
 
 #消息事件类型到消息角色的映射。表面可进类型、角色校验、模型输入都从这里派生
-消息角色按类型={
+消息角色按类型=frozendict({
     'system/message':'system',
     'developer/message':'developer',
     'user/message':'user',
     'assistant/message':'assistant',
     'tool/result':'tool',
-}
+})
 
 表面事件类型=frozenset(消息角色按类型)
 

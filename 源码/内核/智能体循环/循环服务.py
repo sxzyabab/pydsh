@@ -5,7 +5,7 @@ from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 from ...依赖.cordis import 服务
 from ...依赖.工具 import 获取内部数据,聚合错误#获取内部数据读的是事件总线内部成员
-from ...依赖.schemastery import 字符串字段,整数字段,列表字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...模型后端.llm import 异常工具
 from ...模型后端.llm import 调用配置工具
 from ...配置.配置 import 设置命名空间,安装设置段,设置段钩子
@@ -23,23 +23,47 @@ if 仅类型检查:
     from ..会话 import 会话,会话准备
     from .驱动器 import 循环智能体
 
-__all__=['智能体循环','智能体循环设置命名空间','智能体循环设置模式','配置智能体身份键']
+__all__=['智能体循环','智能体循环设置命名空间','智能体循环设置','智能体循环配置','配置智能体身份键']
 
 生成UUID=uuid.uuid4
 配置智能体身份键='configuredAgentIdentities'#启动器身份表键
 智能体循环设置命名空间=设置命名空间('agent-loop')
-智能体循环设置模式={
-    'maxParallelToolCalls':整数字段(最小=1,默认值=默认最大并行工具调用),
-}
+class 智能体循环设置(BaseModel):
+    '智能体循环设置段：并行上限可以运行中改'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    并行上限:int=Field(
+        默认最大并行工具调用,alias='maxParallelToolCalls',ge=1,description='同时最多几个工具调用')
+
+
+class 配置智能体(BaseModel):
+    '一条按配置启动的智能体。id 是配置条目的标签，不是会话 id'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    标识:str=Field(alias='id',min_length=1,description='配置条目的标签')
+    会话标识:str|None=Field(None,alias='sessionId',min_length=1,description='要收养的会话')
+    提供方:str|None=Field(None,alias='provider',description='模型提供方')
+    模型:str|None=Field(None,alias='model',description='模型名')
+    推理力度:str|None=Field(None,alias='reasoningEffort',min_length=1,description='推理力度')
+    最大令牌:int|None=Field(None,alias='maxTokens',ge=1,description='生成上限')
+    工作目录:str|None=Field(None,alias='cwd',description='工作目录')
+    恢复会话标识:str|None=Field(None,alias='resumeSessionId',description='要恢复的会话')
+
+
+class 智能体循环配置(BaseModel):
+    '插件配置：并行上限与按配置启动的智能体列表。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    并行上限:int=Field(
+        默认最大并行工具调用,alias='maxParallelToolCalls',ge=1,description='同时最多几个工具调用')
+    智能体列表:tuple[配置智能体,...]=Field(
+        (),alias='agents',description='插件装载时按配置启动的智能体')
 
 class 智能体循环(服务):
     '具体 Agent 工厂与驱动服务'
     依赖=['agents','sessions','llm','tools','systemPrompt','sessionProjections']
-    def __init__(自身,上下文:上下文,配置:dict):
+    def __init__(自身,上下文:上下文,配置:智能体循环配置):
         '插件装载时建工厂，并按配置启动智能体'
         # 先注册服务，并行上限交给可更换的设置源
         super().__init__(上下文,'agentLoop')
-        入口={'maxParallelToolCalls':配置校验工具.解析并行上限(配置['maxParallelToolCalls'] if 'maxParallelToolCalls' in 配置 else None)}
+        入口={'maxParallelToolCalls':配置.并行上限}
         def 读入口()->dict:
             '当前设置源'
             return 入口
@@ -57,9 +81,11 @@ class 智能体循环(服务):
         def 变更():
             '上限没有派生物'
             return
-        条目列表=配置校验工具.叠启动器身份(配置['agents'] if 'agents' in 配置 and 配置['agents'] is not None else [],上下文.获取服务(配置智能体身份键))
+        条目列表=配置校验工具.叠启动器身份(
+            [条目.model_dump(by_alias=True,exclude_none=True) for 条目 in 配置.智能体列表],
+            上下文.获取服务(配置智能体身份键))
         自身.配置=已解析配置(条目列表,读取上限)
-        安装设置段(上下文,智能体循环设置命名空间,智能体循环设置模式,入口,设置段钩子(设源,变更,校验))
+        安装设置段(上下文,智能体循环设置命名空间,智能体循环设置,入口,设置段钩子(设源,变更,校验))
 
         # 身份冲突在启动前拒绝，两份投影随工厂登记
         配置校验工具.校验配置智能体(自身.配置.智能体列表)
@@ -482,16 +508,4 @@ class 智能体循环(服务):
         finally:
             清理残留()
 
-智能体循环.Config={
-    'maxParallelToolCalls':整数字段(最小=1,默认值=默认最大并行工具调用),
-    'agents':列表字段(({
-        'id':字符串字段(可空=False),#配置条目的标签，不是会话 id
-        'sessionId':字符串字段(最小长度=1),
-        'provider':字符串字段(),
-        'model':字符串字段(),
-        'reasoningEffort':字符串字段(最小长度=1),
-        'maxTokens':整数字段(最小=1),
-        'cwd':字符串字段(),
-        'resumeSessionId':字符串字段(),
-    }),默认值=[]),
-}#Cordis Config 槽
+智能体循环.Config=智能体循环配置#Cordis Config 槽

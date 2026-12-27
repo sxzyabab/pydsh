@@ -6,6 +6,7 @@ from dataclasses import dataclass as 数据类
 from ...基础设施.通用工具 import 紧凑json编码,utf8字节数
 from ...基础设施.通用工具 import 获取内部数据,设置内部数据
 from ...内核.会话 import 已知会话事件类型,会话标识
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from .异常 import 会话日志错误
 from . import (
     类型,
@@ -16,31 +17,22 @@ if 仅类型检查:
     from ...内核.会话 import 会话,会话事件
 
 包名='@deepseek-ai/dsh-session-log-deepseek'
-@数据类
-class 会话日志配置:
-    '是否带增量日志，以及单次字段字节上限。启用可以是布尔或活开关。'
-    启用:object
-    最大字节:int
 
-class 会话日志配置模式:
-    '缺省打开，上限 8 MiB'
-    def 校验数据(自身,数据:dict|None=None)->会话日志配置:
-        '缺省当空对象。上限必须是正整数'
-        if 数据 is None:
-            数据={}
-        if type(数据) is not dict:
-            raise 会话日志错误('session-log-deepseek：配置必须是对象')
-        启用=True
-        if 'enabled' in 数据 and 数据['enabled'] is not None:
-            启用=数据['enabled']
-        最大字节=8*1024*1024
-        if 'maxBytes' in 数据 and 数据['maxBytes'] is not None:
-            最大字节=数据['maxBytes']
-        if isinstance(最大字节,bool) or type(最大字节) is not int or 最大字节<=0:
-            raise 会话日志错误('session-log-deepseek：maxBytes 必须是正整数')
-        return 会话日志配置(启用,最大字节)
+class 会话日志配置(BaseModel):
+    '是否带增量日志，以及单次字段字节上限。启用可以是布尔或活开关'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    启用:object=Field(True,alias='enabled',description='布尔，或设置页给的活开关')
+    最大字节:int=Field(8*1024*1024,alias='maxBytes',ge=1,description='单次增量日志字段的字节上限')
 
-配置模式=会话日志配置模式()
+    @field_validator('启用')
+    @classmethod
+    def 核对启用(类,待验:object)->object:
+        '活开关要能被 启用中 读到值；其余类型在加载期就拒绝'
+        if isinstance(待验,bool):
+            return 待验
+        if callable(getattr(待验,'get',None)):
+            return 待验
+        raise ValueError('enabled 必须是布尔或活开关')
 __all__=['包名','会话日志_deepseek插件','已接受至','会话日志错误','线路头','线路事件','会话日志配置']
 
 @数据类
@@ -176,18 +168,16 @@ def 启用中(配置值:会话日志配置)->bool:
 class 会话日志_deepseek插件:
     '注册增量日志字段。每次请求再读启用开关，只带放得进上限的最长前缀'
     依赖=['deepseekLlmApiExtensions','sessions']
-    Config=配置模式
+    Config=会话日志配置
 
-    def __init__(自身,上下文:上下文,配置值:会话日志配置|dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:会话日志配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
         配置值=自身.配置值
-        if not isinstance(配置值,会话日志配置):
-            配置值=配置模式.校验数据(配置值)
         最大字节=配置值.最大字节
         def 准备(请求:dict)->dict|None:
             '为官方 DeepSeek 请求附加放得进上限的增量日志'

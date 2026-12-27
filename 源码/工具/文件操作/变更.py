@@ -3,7 +3,6 @@
 '''
 from __future__ import annotations
 import os,secrets,shutil,stat
-from ...基础设施.通用工具 import 新建私有目录
 from ...文件系统.文件系统 import (
     权限不足,沙箱拒绝,读写失败,不是普通文件,尚未观察,同一目标,失败码表,
 )
@@ -30,9 +29,8 @@ class 发布工具:
     def 写临时文件(临时路径:str,内容:object):
         '以独占创建写临时文件并同步落盘。文本按 UTF-8，字节原样'
         标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY|(os.O_BINARY if os.name=='nt' else 0)
-        描述符=os.open(临时路径,标志,0o600)
+        描述符=os.open(临时路径,标志)
         try:
-            os.chmod(临时路径,0o600)#open 的权限位会被 umask 削减，这里设成精确值，暂存内容对同组与其他用户都不可读
             数据=内容.encode('utf-8') if isinstance(内容,str) else bytes(内容)
             已写字节=0
             while 已写字节<len(数据):
@@ -63,10 +61,8 @@ class 发布工具:
         raise 错误分类工具.构造(读写失败,f'不能写入「{展示}」：{错误分类工具.描述(错误)}',错误)
 
     @staticmethod
-    def 提交(临时路径:str,路径:str,展示:str,权限:int|None,创建若不存:bool):
-        '把已经写好的临时文件提交到目标：按需设权限，再改名或对受守卫的创建改用硬链接'
-        if 权限 is not None:
-            os.chmod(临时路径,权限)#改名之前设好权限，新 inode 带着目标权限一次性出现
+    def 提交(临时路径:str,路径:str,展示:str,创建若不存:bool):
+        '把已经写好的临时文件提交到目标：改名或对受守卫的创建改用硬链接'
         if not 创建若不存:
             os.replace(临时路径,路径)
             return
@@ -76,7 +72,7 @@ class 发布工具:
             发布工具.受守卫创建失败(链接错误,路径,展示)
 
     @staticmethod
-    def 发布(路径:str,展示:str,内容:object,权限:int|None,创建若不存:bool):
+    def 发布(路径:str,展示:str,内容:object,创建若不存:bool):
         '''把内容原子地发布到路径。
 
         先在同目录的私有暂存目录里建临时文件、写入、同步，再提交给目标。
@@ -87,10 +83,9 @@ class 发布工具:
         临时路径=os.path.join(暂存目录,os.path.basename(路径)+'.tmp')
         try:
             os.makedirs(目录,exist_ok=True)
-            新建私有目录(暂存目录)
-            os.chmod(暂存目录,0o700)#umask 之后仍要是只有本用户能进的目录；Windows 上 chmod 只清只读位
+            os.mkdir(暂存目录)
             发布工具.写临时文件(临时路径,内容)
-            发布工具.提交(临时路径,路径,展示,权限,创建若不存)
+            发布工具.提交(临时路径,路径,展示,创建若不存)
         except (OSError,文件操作错误) as 错误:
             失败=错误 if isinstance(错误,文件操作错误) else 错误分类工具.写入失败(展示,错误)
             try:
@@ -143,8 +138,7 @@ class 变更规则:
         既有=元数据工具.校验写目标(路径,展示,期望)
         可给基准=既有 is not None and isinstance(内容,str) and len(内容.encode('utf-8'))<基准上限
         之前=文本工具.读取差异基准(路径,基准上限) if 可给基准 else None#发布之前取，发布之后同一路径已是新内容
-        权限=None if 既有 is None else 既有.权限
-        发布工具.发布(路径,展示,内容,权限,期望 is not None and 期望['kind']=='createIfAbsent')
+        发布工具.发布(路径,展示,内容,期望 is not None and 期望['kind']=='createIfAbsent')
         return {'operation':'update' if 既有 is not None else 'create','version':元数据工具.写后版本(路径,展示),'before':之前}
 
     @staticmethod
@@ -152,7 +146,7 @@ class 变更规则:
         '''字面量编辑。
 
         版本守卫在匹配之前，所以基于旧内容的编辑报告版本过期，而不是报告找不到字面量。
-        写回按文件原有行尾，权限沿用原文件
+        写回按文件原有行尾
         '''
         路径=请求['path']
         展示=请求['display']
@@ -163,7 +157,7 @@ class 变更规则:
         读出=文本工具.为编辑读取(路径,展示)
         之后=文本工具.应用字面量编辑(读出.正文,请求['edit'],展示)
         容量.要求容纳(容量.码元数(读出.正文)+容量.码元数(之后),'编辑',展示)
-        发布工具.发布(路径,展示,行尾工具.恢复(之后,读出.用CRLF),既有.权限,False)
+        发布工具.发布(路径,展示,行尾工具.恢复(之后,读出.用CRLF),False)
         return {'version':元数据工具.写后版本(路径,展示),'before':读出.正文,'after':之后}
 
     @staticmethod
@@ -190,7 +184,7 @@ class 变更规则:
         路径=请求['path']
         展示=请求['display']
         既有=元数据工具.要求普通文件(路径,展示,请求['verb'],请求['version'])
-        发布工具.发布(路径,展示,行尾工具.恢复(请求['content'],请求['crlf']),既有.权限,False)
+        发布工具.发布(路径,展示,行尾工具.恢复(请求['content'],请求['crlf']),False)
         return {'version':元数据工具.写后版本(路径,展示)}
 
     @staticmethod
@@ -229,7 +223,7 @@ class 变更规则:
         存储正文=行尾工具.恢复(请求['content'],请求['crlf'])
         可给基准=既有 is not None and len(存储正文.encode('utf-8'))<基准上限
         基准=文本工具.读取差异基准(目的地,基准上限) if 可给基准 else None#发布之前取，发布之后同一路径已是新内容
-        发布工具.发布(目的地,目的地展示,存储正文,源状态.权限,期望 is not None and 期望['kind']=='createIfAbsent')
+        发布工具.发布(目的地,目的地展示,存储正文,期望 is not None and 期望['kind']=='createIfAbsent')
         失败=发布工具.移除文件(源路径,源展示)
         return {
             'operation':'update' if 既有 is not None else 'create',

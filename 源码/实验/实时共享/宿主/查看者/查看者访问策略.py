@@ -32,7 +32,7 @@ class 分享或拒绝:
     'actions':[
         'commands/list','fileUploads/upload','goals/get','session/attachment','session/control','session/events',
         'session/follow','session/list','session/observeEvent','session/observeProjections','session/observeState',
-        'session/page','session/projections','session/state','session/wait','skills/list','toolResults/watch',
+        'session/projections','session/state','session/wait','skills/list','toolResults/watch',
         'workspace/follow',
         'event:api-session/activity','event:api-session/added','event:api-session/error',
         'event:api-session/removed','event:api-session/status',

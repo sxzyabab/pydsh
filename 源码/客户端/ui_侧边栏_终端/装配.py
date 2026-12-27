@@ -135,20 +135,21 @@ class 侧边栏终端界面插件:
 
         def 登记终端页签类型()->object:
             'terminal 可以多开'
-            return 上下文.sidebarRightTabs.登记({
-                'id':包标识,
-                'kind':'terminal',
-                'multiple':True,
-                'priority':'builtin',
-                'title':页签类型名,
-                'guide':[{
-                    'id':'new',
-                    'order':20,
-                    'title':向导标题,
-                    'description':向导说明,
-                    'icon':终端图形,
-                }],
-            })
+            return 上下文.sidebarRightTabs.登记(
+                包标识,
+                'terminal',
+                页签类型名,
+                多开=True,
+                向导表=(
+                    {
+                        'id':'new',
+                        'order':20,
+                        'title':向导标题,
+                        'description':向导说明,
+                        'icon':终端图形,
+                    },
+                ),
+            )
         上下文.副作用(登记终端页签类型,'ui-sidebar-terminal.type')
 
         def 登记关闭页签()->object:

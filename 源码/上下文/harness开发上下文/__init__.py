@@ -128,30 +128,30 @@ class harness开发上下文插件:
         上下文.sessionProjections.登记(投影定义(
             既往提示投影键,1,None,创建初始既往,重放既往提示,
         ))
-        上下文.systemPrompt.段落({
-            'name':检出上下文名,
-            'order':上下文.systemPrompt.获取段落顺序('HARNESS_SOURCE'),
-            'interpolate':False,
-            'text':选取检出段文本,
-        })
-        上下文.systemPrompt.上下文({
-            'name':检出上下文名,
-            'order':上下文.systemPrompt.获取上下文顺序('HARNESS_SOURCE'),
-            'interpolate':False,
-            'text':'当前 DeepSeek Harness 实现检出：'+json.dumps(检出根)+'。',
-        })
-        上下文.systemPrompt.段落({
-            'name':网页表面上下文名,
-            'order':上下文.systemPrompt.获取段落顺序('WEB_SURFACE'),
-            'interpolate':False,
-            'text':选取网页段文本,
-        })
-        上下文.systemPrompt.上下文({
-            'name':网页表面上下文名,
-            'order':上下文.systemPrompt.获取上下文顺序('WEB_SURFACE'),
-            'interpolate':False,
-            'text':生成网页地址文本,
-        })
+        上下文.systemPrompt.段落(
+            检出上下文名,
+            上下文.systemPrompt.获取段落顺序('HARNESS_SOURCE'),
+            选取检出段文本,
+            插值=False,
+        )
+        上下文.systemPrompt.上下文(
+            检出上下文名,
+            上下文.systemPrompt.获取上下文顺序('HARNESS_SOURCE'),
+            '当前 DeepSeek Harness 实现检出：'+json.dumps(检出根)+'。',
+            插值=False,
+        )
+        上下文.systemPrompt.段落(
+            网页表面上下文名,
+            上下文.systemPrompt.获取段落顺序('WEB_SURFACE'),
+            选取网页段文本,
+            插值=False,
+        )
+        上下文.systemPrompt.上下文(
+            网页表面上下文名,
+            上下文.systemPrompt.获取上下文顺序('WEB_SURFACE'),
+            生成网页地址文本,
+            插值=False,
+        )
 
 __all__=['包名','harness开发上下文插件']
 

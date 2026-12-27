@@ -4,14 +4,14 @@ from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 字符串字段,常量字段,复合类型字段
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from ...配置.配置 import 安装设置段,设置命名空间,设置段钩子
 from ...沙盒.沙盒策略 import 设沙盒模式
 from ...会话.会话投影 import 投影定义
 from ..用户审批 import 审批日志工具
 from . import 异常
 from .异常 import 权限预设错误
-from ...交互.命令 import 命令成功结果,命令失败结果
+from ...交互.命令 import 命令成功结果,命令失败结果,命令输入
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -19,7 +19,7 @@ if 仅类型检查:
     from ...交互.命令 import 命令调用
 
 __all__=[
-    '权限预设插件','权限预设错误','权限目录','预设选项',
+    '权限预设插件','权限预设错误','权限目录','预设选项','权限预设配置',
 ]
 
 ################################ 固定值 ################################
@@ -40,9 +40,10 @@ __all__=[
         'description':'完整文件访问，没有审批提示。',
     },
 }
-配置模式={
-    'defaultPreset':字符串字段(),
-}
+class 权限预设配置(BaseModel):
+    '部署默认预设。defaultPreset 可以不给，presets 走设置段'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    默认预设:str|None=Field(None,alias='defaultPreset',description='新会话默认档的预设名')
 ################################ 预设表 ################################
 @数据类(frozen=True)
 class 预设规格:
@@ -190,15 +191,13 @@ class 权限目录:
 ################################ 服务 ################################
 class 权限预设插件(服务):
     '部署上的预设表和写入路径。两个旋钮对不上任何一档时，当前值是 custom'
-    Config=配置模式
+    Config=权限预设配置
     依赖=['shell','approval','sessions']
-    def __init__(自身,ctx:上下文,配置:dict|None=None):
+    def __init__(自身,ctx:上下文,配置:权限预设配置):
         '以 permissionPresets 名安装。没有沙盒的执行器不能挂这个插件'
         #custom 与 auto 是保留名，执行器还必须带沙箱
-        if 配置 is None:
-            配置={}
         super().__init__(ctx,'permissionPresets')
-        原始表=配置['presets'] if 'presets' in 配置 else None
+        原始表=None
         自身.部署表=预设表.从原始(默认预设表 if 原始表 is None else 原始表)
         自身.自动准入=None
         if 自身.部署表.查找规格(自定义预设) is not None:
@@ -213,7 +212,7 @@ class 权限预设插件(服务):
                 '预设自带沙箱模式，把它组合到无限制执行器上属于配置错误')
         #默认档必须解析得了，并写进 permission 设置段
         推导默认=自身.派生(旋钮状态())
-        显式默认=配置['defaultPreset'] if 'defaultPreset' in 配置 else None
+        显式默认=配置.默认预设
         默认预设名=推导默认.名称 if 显式默认 is None else 显式默认
         if 默认预设名==自定义预设:
             raise 权限预设错误(
@@ -226,15 +225,23 @@ class 权限预设插件(服务):
             return 基础设置
 
         自身.默认设置源=获取基础设置
-        预设选项=[]
-        for 项 in 自身.部署表.条目:
-            if 项.规格.名称 is None:
-                预设选项.append(常量字段(项.名称))
-            else:
-                预设选项.append(常量字段(项.名称,描述=项.规格.名称))
-        设置模式={
-            'defaultPreset':复合类型字段(*预设选项,可空=False),
-        }
+        预设名集=frozenset(项.名称 for 项 in 自身.部署表.条目)
+        预设描述表={项.名称:(项.规格.名称 if 项.规格.名称 is not None else '') for 项 in 自身.部署表.条目}
+
+        class 权限设置(BaseModel):
+            '权限设置段：默认档必须来自运行时部署表'
+            model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+            默认预设:str=Field(
+                alias='defaultPreset',description='新会话用的默认权限档',
+                json_schema_extra={'enum':sorted(预设名集),'enumDescriptions':预设描述表})
+
+            @field_validator('默认预设')
+            @classmethod
+            def 核对预设(类,待验:str)->str:
+                '选项来自运行时部署表，按名查'
+                if 待验 not in 预设名集:
+                    raise ValueError(f'defaultPreset 必须是已配置的预设之一，收到 {待验!r}')
+                return 待验
 
         def 设源(当前:可调用):
             '设置服务上线或卸下时换默认档的读取源'
@@ -244,7 +251,7 @@ class 权限预设插件(服务):
             '默认档每次读取时现算，设置变化不需要额外动作'
             return None
 
-        安装设置段(ctx,权限设置命名空间,设置模式,基础设置,设置段钩子(设源,忽略设置变更))
+        安装设置段(ctx,权限设置命名空间,权限设置,基础设置,设置段钩子(设源,忽略设置变更))
 
         #已有会话和新会话都钉上初始权限
         def 会话已创建(派发对象:作用域载体,会话:会话):
@@ -298,13 +305,13 @@ class 权限预设插件(服务):
                 自身.应用(智能体.session,预设名,写入审批)
                 return 命令成功结果(f'预设 {预设名}')
 
-            命令上下文.commands.登记({
-                'definitionId':'@deepseek-ai/dsh-permission-presets',
-                'name':'permission',
-                'description':'切换权限预设（沙箱模式与审批策略）',
-                'input':{'hint':'<preset>'},
-                'handler':处理,
-            })
+            命令上下文.commands.登记(
+                名称='permission',
+                说明='切换权限预设（沙箱模式与审批策略）',
+                处理=处理,
+                定义标识='@deepseek-ai/dsh-permission-presets',
+                输入=命令输入('<preset>'),
+            )
 
         ctx.依赖启动(['commands'],命令安装)
 

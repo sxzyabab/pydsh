@@ -1,6 +1,7 @@
 '检索配置、游标载荷、命中与页的数据形态，以及配置解析与错误构造'
 from __future__ import annotations
 from dataclasses import dataclass as 数据类
+from pydantic import BaseModel,ConfigDict,Field,model_validator
 from ..会话查询 import (
     会话查询错误,会话查询索引失败,会话查询游标非法,会话查询读取窗口上限,会话查询默认持久检查并发,
 )
@@ -10,29 +11,36 @@ from .常量 import 会话查询sqlite默认页限制,会话查询sqlite最大�
 
 __all__=[
     '检索配置','游标载荷','事件命中','会话命中','检索页',
-    '错误详情','配置非法','索引已关闭','非法游标','解析配置',
+    '错误详情','配置非法','索引已关闭','非法游标',
 ]
 
-@数据类(frozen=True)
-class 检索配置:
-    '跑起来之后的检索配置。缺键已按包默认补上'
-    路径:str
-    打开时机:str
-    日志方式:str
-    默认页限制:int
-    最大页限制:int
-    摘要码点:int
-    读取窗口上限:int
-    持久检查并发:int
+
+class 检索配置(BaseModel):
+    '跑起来之后的检索配置。缺席的键按包默认补上，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    路径:str=Field(alias='path',min_length=1,description='索引库文件的路径')
+    打开时机:str=Field('startup',alias='openAt',description='何时打开索引：startup、first-search 或 never')
+    日志方式:str=Field('wal',alias='journalMode',description='SQLite 日志模式')
+    默认页限制:int=Field(会话查询sqlite默认页限制,alias='defaultLimit',ge=1,le=SQLITE最大页限制,description='默认页大小')
+    最大页限制:int=Field(会话查询sqlite最大页限制,alias='maxLimit',ge=1,le=SQLITE最大页限制,description='允许的最大页大小')
+    摘要码点:int=Field(会话查询sqlite摘要码点,alias='snippetChars',ge=1,description='摘要保留多少码点')
+    读取窗口上限:int=Field(会话查询读取窗口上限,alias='readWindowMax',ge=0,description='一次读取的事件窗口上限')
+    持久检查并发:int=Field(会话查询默认持久检查并发,alias='persistedInspectConcurrency',ge=1,description='持久会话对账的并发数')
+
+    @model_validator(mode='after')
+    def 核对组合(自身)->检索配置:
+        '时机、日志方式与页大小之间还有约束'
+        if 自身.打开时机 not in ('startup','first-search','never'):
+            raise ValueError('不支持 openAt')
+        if 自身.日志方式 not in 日志模式:
+            raise ValueError('不支持 journalMode')
+        if 自身.默认页限制>自身.最大页限制:
+            raise ValueError('defaultLimit 必须小于或等于 maxLimit')
+        return 自身
 
     def 转字典(自身)->dict:
         '交给会话查询基类时按原键组回'
-        return {
-            'path':自身.路径,'openAt':自身.打开时机,'journalMode':自身.日志方式,
-            'defaultLimit':自身.默认页限制,'maxLimit':自身.最大页限制,
-            'snippetChars':自身.摘要码点,'readWindowMax':自身.读取窗口上限,
-            'persistedInspectConcurrency':自身.持久检查并发,
-        }
+        return 自身.model_dump(by_alias=True)
 
 @数据类(frozen=True)
 class 游标载荷:
@@ -116,36 +124,3 @@ def 索引已关闭()->会话查询索引失败:
 def 非法游标(原因:object)->会话查询游标非法:
     '非法游标'
     return 会话查询游标非法('session-search 游标非法',原因=原因)
-
-def 解析配置(配置:dict)->检索配置:
-    '解析并校验运行时配置'
-    # 缺键时用包默认值，非法值立刻拒绝
-    解析结果=检索配置(
-        配置['path'] if 'path' in 配置 else None,
-        配置['openAt'] if 'openAt' in 配置 else 'startup',
-        配置['journalMode'] if 'journalMode' in 配置 else 'wal',
-        配置['defaultLimit'] if 'defaultLimit' in 配置 else 会话查询sqlite默认页限制,
-        配置['maxLimit'] if 'maxLimit' in 配置 else 会话查询sqlite最大页限制,
-        配置['snippetChars'] if 'snippetChars' in 配置 else 会话查询sqlite摘要码点,
-        配置['readWindowMax'] if 'readWindowMax' in 配置 else 会话查询读取窗口上限,
-        配置['persistedInspectConcurrency'] if 'persistedInspectConcurrency' in 配置 else 会话查询默认持久检查并发,
-    )
-    if (not isinstance(解析结果.路径,str)) or 解析结果.路径.strip()=='':
-        raise 配置非法('path 不得为空白')
-    if 解析结果.打开时机 not in ('startup','first-search','never'):
-        raise 配置非法('不支持 openAt')
-    if (not isinstance(解析结果.默认页限制,int)) or 解析结果.默认页限制<1 or 解析结果.默认页限制>SQLITE最大页限制:
-        raise 配置非法(f'defaultLimit 必须是 1 到 {SQLITE最大页限制} 的整数')
-    if (not isinstance(解析结果.最大页限制,int)) or 解析结果.最大页限制<1 or 解析结果.最大页限制>SQLITE最大页限制:
-        raise 配置非法(f'maxLimit 必须是 1 到 {SQLITE最大页限制} 的整数')
-    if (not isinstance(解析结果.摘要码点,int)) or 解析结果.摘要码点<1:
-        raise 配置非法('snippetChars 必须是正整数')
-    if (not isinstance(解析结果.读取窗口上限,int)) or 解析结果.读取窗口上限<0:
-        raise 配置非法('readWindowMax 必须是非负整数')
-    if (not isinstance(解析结果.持久检查并发,int)) or 解析结果.持久检查并发<1:
-        raise 配置非法('persistedInspectConcurrency 必须是正整数')
-    if 解析结果.默认页限制>解析结果.最大页限制:
-        raise 配置非法('defaultLimit 必须小于或等于 maxLimit')
-    if 解析结果.日志方式 not in 日志模式:
-        raise 配置非法('不支持 journalMode')
-    return 解析结果

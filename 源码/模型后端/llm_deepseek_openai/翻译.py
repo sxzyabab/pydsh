@@ -13,12 +13,12 @@ __all__=('流翻译器',)
     'tool_calls':{'kind':'tool-calls'},
 }
 
-用量键={
+用量键=frozendict({
     #prompt_cache_hit_tokens 是 prompt_tokens 的子集，不能加进总数
     'prompt_tokens':'inputTokens',
     'completion_tokens':'outputTokens',
     'prompt_cache_hit_tokens':'cacheReadTokens',
-}
+})
 
 class 流内容块:
     '一条正在组装的响应块。缓冲是文本或工具参数原文，封块时才写回'

@@ -23,7 +23,7 @@ def 基础条目(主目录:str,工作根:str)->list:
         会话持久化_sqlite,会话投影,会话投影缓存,会话日志_deepseek,会话标题,
         会话标题_首提示词_llm,会话检查点策略,工作目录,
     )
-    from ...上下文 import 工作目录上下文,工作区根目录上下文
+    from ...上下文 import 工作目录上下文,工作区根目录上下文,工作区预探索
     from ...会话检索 import 会话查询_sqlite
     from ...工作区 import 工作区
     from ...附件 import 本地附件
@@ -104,6 +104,7 @@ def 基础条目(主目录:str,工作根:str)->list:
         ('working-directory',工作目录,None),
         ('working-directory-context',工作目录上下文,None),
         ('workspace-root-context',工作区根目录上下文,None),
+        ('workspace-preexplore',工作区预探索,None),
         ('session-query-sqlite',会话查询_sqlite,{'path':':memory:','openAt':'never'}),
         #五、工具
         ('tool-jobs',工具_任务,None),

@@ -18,10 +18,10 @@ def 图标时钟(属性:dict|None=None)->object:
     ],14,常规描边)
 
 
-度量图标={
+度量图标=frozendict({
     'tokens':具名图标.数据16,
     'duration':图标时钟,
-}
+})
 
 
 @数据类(frozen=True)

@@ -24,7 +24,7 @@ def 写入插件启用(文件名:str,编号:str,模块名:str,启用:bool)->bool
     文档=读取配置(文本,文件名)
     if not isinstance(文档,list):
         raise 注册表错误('配置档补丁必须是序列')
-    加载可选补丁('dsh',文件名)
+    加载可选补丁('pydsh',文件名)
     #从末尾找最后一条同 id、非插入、名字相符的覆盖
     目标下标=None
     for 下标 in range(len(文档)-1,-1,-1):
@@ -48,5 +48,5 @@ def 写入插件启用(文件名:str,编号:str,模块名:str,启用:bool)->bool
     else:
         文档.append({'id':编号,'disabled':not 启用})
     写出=写出配置(文档,文件名)
-    原子替换工具.原子写文件(文件名,写出 if 写出.endswith('\n') else 写出+'\n',{'mode':0o600})
+    原子替换工具.原子写文件(文件名,写出 if 写出.endswith('\n') else 写出+'\n')
     return True

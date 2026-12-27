@@ -15,7 +15,7 @@ from . import (
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..终端 import 后端搭建规格
-    from .配置 import 本地终端配置
+    from .配置 import 终端bash配置
 
 __all__=['bash终端插件','Bash终端后端']
 
@@ -46,7 +46,7 @@ def 确保沙盒模式栅栏(上下文:上下文,所有者:object):
 
 class Bash终端后端:
     '以配置的类型注册的本地 shell 后端'
-    def __init__(自身,上下文:上下文,配置值:本地终端配置,搭建终端:可调用|None=None,创建会话:可调用|None=None):
+    def __init__(自身,上下文:上下文,配置值:终端bash配置,搭建终端:可调用|None=None,创建会话:可调用|None=None):
         '注入上下文、配置与可替换的搭建钩子'
         自身.上下文=上下文
         自身.配置=配置值
@@ -112,17 +112,16 @@ class Bash终端后端:
 class bash终端插件:
     '注册本地 PTY 后端'
     依赖=['terminals','sandboxPolicy','sessionProjections','subprocess','workingDirectory']
-    Config=配置.配置
+    Config=配置.终端bash配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:配置.终端bash配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
-        '校验配置并登记后端'
+        '登记后端'
         上下文=自身.上下文
-        已校验=配置.校验配置(自身.配置值)
-        上下文.terminals.登记后端(Bash终端后端(上下文,已校验))
+        上下文.terminals.登记后端(Bash终端后端(上下文,自身.配置值))
 
 default=bash终端插件

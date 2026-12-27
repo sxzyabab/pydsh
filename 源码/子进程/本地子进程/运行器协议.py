@@ -26,8 +26,7 @@ def 创建启动文件(请求:dict)->dict:
         'terminatePath':os.path.join(目录,终止标记名),
     }
     try:
-        os.chmod(目录,0o700)
-        描述符=os.open(文件['requestPath'],os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+        描述符=os.open(文件['requestPath'],os.O_CREAT|os.O_EXCL|os.O_WRONLY)
         try:
             os.write(描述符,紧凑json编码(请求).encode('utf-8'))
         finally:

@@ -1,4 +1,4 @@
-import types
+import types,pydantic#模型类判定要认 pydantic.BaseModel
 from time import monotonic as 单调时钟
 from ..工具 import (
     有序槽位表,#副作用与纤程的有序登记
@@ -19,35 +19,16 @@ class 纤程校验错误(TypeError):
         自身.问题列表=list(问题列表)#逐条问题
 
 def 纤程解析配置(运行时,配置):
-    """插件启动前解析配置：按声明的模式校验、补默认值，并交出归一化结果。"""
+    """插件启动前解析配置：按声明的 pydantic 模型校验并交出实例。"""
     模式=运行时.配置模式 if 运行时 is not None else None#插件声明的模式
     if 模式 is None:
         return 配置#没有模式，配置原样透传
     实参={} if 配置 is None else 配置#缺席按空对象
-    if isinstance(模式,dict):#普通字段字典：转结构式再走同一条路
-        from ..schemastery import 字典字段,推断字段
-        return 补默认值(字典字段(字典结构={键:推断字段(字段) for 键,字段 in 模式.items()}),实参)
-    if hasattr(模式,'字典结构') or hasattr(模式,'校验数据'):#schemastery 字段对象
-        return 补默认值(模式,实参)
+    if isinstance(模式,type) and issubclass(模式,pydantic.BaseModel):
+        return 模式.model_validate(实参)#校验后交出模型实例，插件用点号读字段
     if callable(模式):#插件自己写的校验函数，返回什么就用什么
         return 模式(实参)
-    raise 纤程校验错误([TypeError('Config 既不是字段对象也不是校验函数：'+type(模式).__name__)]) from None
-
-
-def 补默认值(模式,实参):
-    'schemastery 字段：校验后按字段默认值重建；非结构式只校验并原样交出'
-    结果=模式.校验数据(实参)#校验
-    结构=getattr(模式,'字典结构',None)#只有结构式字典才补默认值
-    if 结构 is None:
-        return 实参 if 结果 is None else 结果#字段不产出数据时用原值
-    from ..schemastery import 未传参
-    补全={}#按结构顺序重建，字段默认值填进缺席的键
-    for 键,字段 in 结构.items():
-        if 键 in 实参:
-            补全[键]=实参[键]#调用方给了值
-        elif 字段.默认值 is not 未传参:
-            补全[键]=字段.默认值#用字段声明的默认值
-    return 补全#缺席又无默认值的键不填，由插件自己回退
+    raise 纤程校验错误([TypeError('Config 必须是 pydantic 模型类或校验函数：'+type(模式).__name__)]) from None
 
 class Cordis错误(Exception):
     """带稳定错误码的框架错误。"""

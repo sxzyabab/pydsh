@@ -10,12 +10,12 @@ from ..样式_代码托管页 import 所有样式,样式模块
 
 __all__=['变更请求卡片']
 
-评审键表={
+评审键表=frozendict({
     'approved':'approved',
     'changes-requested':'changesRequested',
     'review-required':'required',
     'none':'none',
-}
+})
 
 
 class 说明行(div):

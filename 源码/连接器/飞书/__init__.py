@@ -1,8 +1,8 @@
 '登记飞书 CLI 账号与打包入口技能'
 from __future__ import annotations
 from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
 from typing import TYPE_CHECKING as 仅类型检查
+from pydantic import BaseModel,ConfigDict,Field
 from ...连接器.命令行账号 import 账号登记,命令行描述
 from .可执行 import 程序名,解析可执行
 from .账号 import 执行操作
@@ -15,37 +15,25 @@ if 仅类型检查:
 __all__=['飞书插件','可执行','账号','展示','技能']
 
 
-@数据类(frozen=True)
-class 飞书配置:
-    'lark-cli 所在目录'
-    程序目录:str|None
-
-
-def 校验配置(数据:object=None)->飞书配置:
-    if 数据 is None:
-        数据={}
-    if type(数据) is not dict:
-        raise TypeError('feishu 配置必须是对象')
-    目录=数据['binDir'] if 'binDir' in 数据 else None
-    if 目录 is not None and (not isinstance(目录,str) or len(目录.strip())==0):
-        raise ValueError('feishu：binDir 不得为空')
-    return 飞书配置(目录)
+class 飞书配置(BaseModel):
+    'lark-cli 所在目录。缺席表示按包内路径解析'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    程序目录:str|None=Field(None,alias='binDir',description='lark-cli 所在目录')
 
 
 class 飞书插件:
     '登记 CLI 账号与入口技能'
     依赖=['cliAccounts','skills']
-    Config=校验配置
+    Config=飞书配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:飞书配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        部署=校验配置(自身.配置值)
-        可执行路径=解析可执行(部署.程序目录)
+        可执行路径=解析可执行(自身.配置值.程序目录)
         上下文.cliAccounts.登记(账号登记(
             'feishu',飞书包名,
             命令行描述('Feishu',程序名,可执行路径),

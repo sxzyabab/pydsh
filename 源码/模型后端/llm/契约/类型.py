@@ -123,6 +123,7 @@ class 工具结果消息(TypedDict):
     content:list
     source:工具消息来源
     toolCallId:str
+    isError:bool
     isError:NotRequired[bool]
 
 class 请求用户输入(TypedDict):

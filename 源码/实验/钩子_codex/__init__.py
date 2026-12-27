@@ -5,7 +5,7 @@ from __future__ import annotations
 import json,os,time,threading
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 字符串字段,数字字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...模型后端.llm import 消息工具
 from ..钩子协议 import (
     追加钩子调用,
@@ -29,12 +29,6 @@ from .配置 import 解析科德克斯配置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-配置={
-    'configPath':字符串字段(),#必填，加载时读一次
-    'model':字符串字段(默认值=''),#Codex 每个事件都带 model
-    'defaultTimeoutMs':数字字段(默认值=默认钩子超时毫秒),#Codex 默认 600000
-    'stderrSummaryMaxChars':数字字段(默认值=默认标准错误摘要最大字节),
-}
 插件来源={'kind':'hooks-codex'}
 处理器计数=0
 
@@ -49,11 +43,6 @@ def 下一条处理器标识(钩子点:str)->str:
     global 处理器计数
     处理器计数+=1
     return 'codex:'+钩子点+':'+str(处理器计数)
-
-def 断言正整数(名字:str,数值:object):
-    '摘要上限约束的是持久事件字段——必须是正整数，否则切片会静默失常'
-    if isinstance(数值,bool) or (not isinstance(数值,int)) or 数值<1:
-        raise TypeError('hooks-codex: '+名字+' 必须是正整数')
 
 def 最后轮次(智能体:object)->int:
     '智能体日志里最后一个打开轮次号；没有智能体则为 0。智能体是对象'
@@ -137,35 +126,32 @@ def 工具后载荷(上下文:上下文,执行:object,结果:dict,模型:str)->d
     载荷['tool_response']=拼接块文本(结果['content'] if 'content' in 结果 else None)
     return 载荷
 
-__all__=['钩子codex插件','配置','钩子codex错误']
+class 钩子codex配置(BaseModel):
+    'Codex 钩子桥的部署配置。configPath 必填，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    配置路径:str=Field(alias='configPath',min_length=1,description='hooks 配置文件路径')
+    模型:str=Field('',alias='model',description='每份载荷上盖的模型名')
+    默认超时毫秒:int=Field(默认钩子超时毫秒,alias='defaultTimeoutMs',gt=0,description='一条钩子的默认超时')
+    标准错误摘要上限:int=Field(默认标准错误摘要最大字节,alias='stderrSummaryMaxChars',gt=0,description='写进钩子结果的标准错误截断字节数')
 
 class 钩子codex插件:
     '读或解析失败只记日志，不登记任何钩子'
     依赖=['shell']
     可选依赖=['sessionPersistence']#定位文本记录；没有就只按头里给的信息走
-    Config=配置
+    Config=钩子codex配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:钩子codex配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
-        #上限和超时在读文件前落定，上限不是正整数就抛掉。
+        #上限和超时取自已校验配置
         上下文=自身.上下文
         配置值=自身.配置值
-        if 配置值 is None:
-            配置值={}
-        if 'stderrSummaryMaxChars' in 配置值:
-            标准错误摘要上限=配置值['stderrSummaryMaxChars']
-        else:
-            标准错误摘要上限=默认标准错误摘要最大字节
-        断言正整数('stderrSummaryMaxChars',标准错误摘要上限)
-        if 'defaultTimeoutMs' in 配置值:
-            默认超时=配置值['defaultTimeoutMs']
-        else:
-            默认超时=默认钩子超时毫秒
-        配置路径=配置值['configPath'] if 'configPath' in 配置值 else None
+        标准错误摘要上限=配置值.标准错误摘要上限
+        默认超时=配置值.默认超时毫秒
+        配置路径=配置值.配置路径
         可跑配置={}
 
         #配置读或解析失败时只记一条日志并返回，监听器不会装上。
@@ -181,10 +167,7 @@ class 钩子codex插件:
             return
 
         #模型名盖到每份载荷上，拆除时排空还在跑的分离钩子。
-        if 'model' in 配置值 and 配置值['model'] is not None:
-            模型=配置值['model']
-        else:
-            模型=''
+        模型=配置值.模型
         分离=创建分离运行()
         def 取得排空()->可调用:
             '登记拆除时排空分离钩子运行'

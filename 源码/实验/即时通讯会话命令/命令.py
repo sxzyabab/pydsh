@@ -1,12 +1,12 @@
 '会话命令的派发：在即时通讯会话宿主、人类命令注册表、智能体注册表与耐久命令回执之上的一层。每条命令先把首条应答与受影响的会话落盘，再发出去，所以重投只会重放原来的应答，不会按改过的会话状态重算'
 from __future__ import annotations
 from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Literal
 import threading
+from pydantic import BaseModel,ConfigDict,Field
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 from ...基础设施.通用工具 import 当前毫秒
-from ...依赖.schemastery import 字典字段,字符串字段,数字字段,列表字段,任意字段
 from ...存储.存储域 import 域声明,域表
 from .异常 import 即时通讯会话命令错误
 from .文案 import 内置命令顺序,取文案,填数量,描述时长
@@ -15,15 +15,19 @@ __all__=['命令域声明','会话命令','归属名','内置命令集']
 
 归属名='session-commands'
 
+class 命令回执记录(BaseModel):
+    '一条斜杠命令的耐久回执'
+    model_config=ConfigDict(extra='allow',populate_by_name=True,frozen=True)
+    状态:Literal['pending','done']|None=Field(None,alias='status',description='处理状态')
+    应答:str=Field(alias='reply',description='首条应答文本')
+    会话列表:tuple[str,...]|None=Field(None,alias='sessions',description='受影响的会话')
+    创建时刻:float=Field(alias='createdAt',description='创建时刻的纪元毫秒')
+
+
 命令域声明=域声明(
     名称='im_session_commands',
     版本=1,
-    表声明项=(('commands',域表(字典字段(字典结构={
-        'status':字符串字段(可空=True,格式='^(pending|done)\\Z'),
-        'reply':字符串字段(),
-        'sessions':列表字段(字符串字段(),可空=True),
-        'createdAt':数字字段(),
-    }))),),
+    表声明项=(('commands',域表(命令回执记录)),),
 )
 
 内置命令集=set(内置命令顺序)
@@ -32,13 +36,13 @@ __all__=['命令域声明','会话命令','归属名','内置命令集']
 class 会话命令:
     '斜杠命令与配置过的 dsh 透传，挂在 im/message 最前面'
 
-    def __init__(自身,上下文:上下文,配置:dict):
+    def __init__(自身,上下文:上下文,配置:会话命令配置):
         '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置=配置
-        自身.文案=取文案(配置['locale'])
-        自身.透传集=set(配置['passthrough'])
-        自身.可重置集=set(配置['resettable'])
+        自身.文案=取文案(配置.语言)
+        自身.透传集=set(配置.透传命令)
+        自身.可重置集=set(配置.可重置项)
         自身.锁=threading.RLock()
         自身.域=None
         自身.链={}
@@ -248,7 +252,7 @@ class 会话命令:
 
     def 清理过期(自身,域:object,此刻:int|float):
         '删掉比保留期更旧的命令回执'
-        截止=此刻-自身.配置['retentionMs']
+        截止=此刻-自身.配置.保留毫秒
         表=域.commands
         过期=[]
         for 键,回执 in 表.entries():
@@ -299,12 +303,12 @@ class 会话命令:
 
     def 有权限(自身,消息:dict)->bool:
         '发送者能不能跑一条特权命令'
-        if 自身.配置['allow']=='all':
+        if 自身.配置.许可范围=='all':
             return True
         发送者=消息['sender']['id']
-        if 发送者 in 自身.配置['admins']:
+        if 发送者 in 自身.配置.管理员:
             return True
-        return 消息['chat']['bot']+'|'+发送者 in 自身.配置['admins']
+        return 消息['chat']['bot']+'|'+发送者 in 自身.配置.管理员
 
     def 要求域(自身)->object:
         '未打开时拒绝'

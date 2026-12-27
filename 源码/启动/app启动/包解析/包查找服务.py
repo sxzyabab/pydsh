@@ -1,13 +1,14 @@
-'经一次包路由登记解析出的包元数据'
+'经一次包路由登记解析出的发行版元数据'
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
-import os,json
+import os
+import importlib.metadata as 元数据
 from dataclasses import dataclass as 数据类
 from ....基础设施.通用工具 import 紧凑json编码
 from ....依赖.cordis import 服务
 from .包路由 import 裸包名,安装包路由,登记工作线程路由
 from .插件展示信息 import 读取插件展示信息
-from ..配置档.模块回退 import 创建配置解析世代
+from ..配置档.模块回退 import 创建配置解析世代,venv模块目录,配置档venv,原生包目录
 from ..配置档.补丁层 import 加载配置目录
 from ..异常 import 启动错误
 if 仅类型检查:
@@ -17,7 +18,7 @@ __all__=['插件包表','读包']#仅中文公开名
 
 @数据类(frozen=True)
 class 包记录:
-    '一个包目录上的清单。交给别的包时按原键组回'
+    '一个发行版目录上的元数据。交给别的包时按原键组回'
     名称:object
     版本:object
     目录:str
@@ -35,39 +36,19 @@ class 包记录:
         }
 
 def 读包(目录:str,回退名:str)->dict|None:
-    '读目录上的 package.json 收成包记录'
-    清单路径=os.path.join(目录,'package.json')
-    if not os.path.exists(清单路径):
-        return None
-    清单=json.loads(open(清单路径,encoding='utf-8').read())
-    声明名=清单['name'] if 'name' in 清单 else None
-    版本=清单['version'] if 'version' in 清单 else None
+    '读发行版元数据收成包记录。回退名是导入名，发行名从元数据取'
+    发行版=元数据.PathDistribution(目录)
+    声明名=发行版.metadata['Name']
+    版本=发行版.version
+    清单={'name':声明名 if isinstance(声明名,str) else 回退名,'importName':回退名}
+    if isinstance(版本,str):
+        清单['version']=版本
+    描述=发行版.metadata['Summary']
+    if isinstance(描述,str):
+        清单['description']=描述
     return 包记录(
-        声明名 if isinstance(声明名,str) else 回退名,
-        版本 if isinstance(版本,str) else None,
-        目录,清单路径,清单,
+        清单['name'],版本,目录,os.path.join(目录,'METADATA'),清单,
     ).组字典()
-
-def 从父解析包目录(名:str,父网址:str)->str|None:
-    '无运行时解析器时按父 URL 的 node_modules 查找'
-    if 父网址.startswith('file:'):
-        父=父网址[5:]
-        if 父.startswith('///'):
-            父=父[3:]
-        elif 父.startswith('//'):
-            父=父[2:]
-        父=父.replace('/',os.sep)
-    else:
-        父=父网址
-    当前=os.path.dirname(父)
-    while True:
-        候选=os.path.join(当前,'node_modules',名)
-        if os.path.exists(os.path.join(候选,'package.json')):
-            return 候选
-        上一=os.path.dirname(当前)
-        if 上一==当前:
-            return None
-        当前=上一
 
 class 插件包表(服务):
     '一次配置进程内元数据消费方共用的包查找'
@@ -129,9 +110,9 @@ class 插件包表(服务):
         if 包名 is None:
             return None
         if 自身._解析器 is None:
-            目录=从父解析包目录(包名,父网址)
+            目录=None
         else:
-            目录=自身._解析器.包目录(包名,父网址)
+            目录=自身._解析器.包目录(说明符,父网址)
         if 目录 is None:
             return None
         键=紧凑json编码({'dir':目录,'name':包名})

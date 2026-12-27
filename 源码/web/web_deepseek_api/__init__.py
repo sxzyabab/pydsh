@@ -1,8 +1,9 @@
 '向 web 注册 DeepSeek Search 与 Fetch API 提供方'
 from __future__ import annotations
 import types
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 字符串字段,整数字段,布尔字段
+from typing import TYPE_CHECKING as 仅类型检查,Annotated
+from pydantic import BaseModel,ConfigDict,Field
+from ...配置.配置 import 密钥,易变
 from .传输 import 凭据就绪,深度求索网页认证
 from .搜索 import (
     搜索接口提供方标识,
@@ -18,39 +19,26 @@ if 仅类型检查:
     from ..web import 搜索请求,抓取请求,搜索结果,抓取结果
 
 __all__=[
-    'web_deepseek_api插件','配置',
+    'web_deepseek_api插件','深求网页配置',
     '搜索接口提供方标识','抓取接口提供方标识','网页接口基址','默认条数',
     '深度求索搜索接口提供方','深度求索抓取接口提供方','映射搜索响应',
     '传输','搜索','抓取',
 ]
 
 
-def 读取易失(字段:object)->object:
-    '易失单元格读 get。普通值原样返回'
-    if isinstance(字段,(dict,list,str,bytes,bytearray,bool,int,float)) or 字段 is None:
-        return 字段
-    取值=getattr(字段,'get',None)
-    if callable(取值):
-        return 取值()
-    return 字段
-
-
-def 易失(字段:object,角色:str|None=None)->object:
-    '标记运行中可更新。角色是设置面的 secret 或 credential-ref'
-    元={'volatile':True}
-    if 角色 is not None:
-        元['role']=角色
-    字段.meta=元
-    return 字段
-
-
-配置={
-    'apiKey':易失(字符串字段(),'secret'),
-    'apiKeyEnv':易失(字符串字段(默认值='DEEPSEEK_API_KEY'),'credential-ref'),
-    'baseURL':易失(字符串字段(默认值=网页接口基址)),
-    'count':易失(整数字段(最小=1,最大=50,默认值=默认条数)),
-    'sendOriginalQuestion':易失(布尔字段(默认值=True)),
-}
+class 深求网页配置(BaseModel):
+    'DeepSeek 搜索与抓取的部署配置。五个字段都运行中可更新，apiKey 是密钥'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    接口密钥:Annotated[str|None,密钥(),易变()]=Field(
+        None,alias='apiKey',description='直接给出的 API 密钥，优先走 apiKeyEnv')
+    密钥环境:Annotated[str,易变()]=Field(
+        'DEEPSEEK_API_KEY',alias='apiKeyEnv',description='保存 API 密钥的环境变量或凭据名')
+    基址:Annotated[str,易变()]=Field(
+        网页接口基址,alias='baseURL',description='网页接口的根地址，使用时接上 /messages')
+    条数:Annotated[int,易变()]=Field(
+        默认条数,alias='count',ge=1,le=50,description='一次搜索最多要几条结果')
+    带原问题:Annotated[bool,易变()]=Field(
+        True,alias='sendOriginalQuestion',description='是否把触发搜索的用户提示一起发过去')
 
 
 def 最近用户问题(会话:object)->str|None:
@@ -77,10 +65,10 @@ def 最近用户问题(会话:object)->str|None:
 class web_deepseek_api插件:
     '注册两个提供方。每次操作重读这一份易失设置'
     依赖=['web']
-    Config=配置
+    Config=深求网页配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:深求网页配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
@@ -90,10 +78,7 @@ class web_deepseek_api插件:
         #每次操作通过这些闭包重读易失密钥、地址和条数
         def 密钥配置()->dict:
             '这一次的密钥和引用'
-            return {
-                'apiKey':读取易失(配置值['apiKey']) if 'apiKey' in 配置值 else None,
-                'apiKeyEnv':读取易失(配置值['apiKeyEnv']),
-            }
+            return {'apiKey':配置值.接口密钥,'apiKeyEnv':配置值.密钥环境}
 
         def 认证()->dict:
             '这一次的认证来源'
@@ -102,15 +87,15 @@ class web_deepseek_api插件:
         def 就绪(路由:object)->bool:
             '这一路由是否有可发送的凭据'
             当前=密钥配置()
-            当前['baseURL']=读取易失(配置值['baseURL'])
+            当前['baseURL']=配置值.基址
             return 凭据就绪(上下文,当前,路由)
 
         def 搜索选项()->dict:
             '这一次搜索的选项'
             选项=认证()
-            选项['baseURL']=读取易失(配置值['baseURL'])
-            选项['count']=读取易失(配置值['count'])
-            if 读取易失(配置值['sendOriginalQuestion']) is True:
+            选项['baseURL']=配置值.基址
+            选项['count']=配置值.条数
+            if 配置值.带原问题 is True:
                 def 原问题()->str|None:
                     '发起会话里最近一条用户提示'
                     智能体=上下文.获取服务('agents')
@@ -123,7 +108,7 @@ class web_deepseek_api插件:
         def 抓取选项()->dict:
             '这一次抓取的选项'
             选项=认证()
-            选项['baseURL']=读取易失(配置值['baseURL'])
+            选项['baseURL']=配置值.基址
             return 选项
 
         搜索接口=深度求索搜索接口提供方(搜索选项)

@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from ...依赖.schemastery import 字符串字段,自然数字段,列表字段
+from pydantic import BaseModel,ConfigDict,Field,model_validator
 
 from . import 异常,配置,landlock入口
 from ..沙盒 import 沙箱提供方,规范路径,隔离结果,运行器失败规则
@@ -26,12 +26,24 @@ from .异常 import 本地沙箱错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-配置模式={
-    'runnerCommand':列表字段(字符串字段(),默认值=[]),
-    'runnerFailureSignatures':列表字段(字符串字段(),默认值=[]),
-    'probeTimeoutMs':自然数字段(默认值=5000),
-}
+class 本地沙箱配置(BaseModel):
+    '本地沙箱的配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    运行器命令:tuple[str,...]=Field((),alias='runnerCommand',description='覆盖运行器的命令行')
+    运行器失败签名:tuple[str,...]=Field((),alias='runnerFailureSignatures',description='判运行器失败的输出签名')
+    探测超时毫秒:int=Field(5000,alias='probeTimeoutMs',gt=0,description='探测运行器可用的超时')
 
+    @model_validator(mode='after')
+    def 核对运行器(自身)->本地沙箱配置:
+        '运行器与失败签名必须成对给出，签名只能是单行'
+        if len(自身.运行器命令)==0 and len(自身.运行器失败签名)>0:
+            raise ValueError('runnerFailureSignatures 需要 runnerCommand')
+        if len(自身.运行器命令)>0 and len(自身.运行器失败签名)==0:
+            raise ValueError('runnerCommand 需要至少一条 runnerFailureSignatures')
+        for 签名 in 自身.运行器失败签名:
+            if len(签名.strip())==0 or re.search(r'[\r\n]',签名) is not None:
+                raise ValueError('runnerFailureSignatures 的每一项都必须是非空的单行字符串')
+        return 自身
 平台链={
     'linux':('bwrap','landlock'),
     'darwin':('seatbelt',),
@@ -107,31 +119,13 @@ def 载入访问控制()->tuple:
 
 class 本地沙箱提供方(沙箱提供方):
     '链裁决与 windows-acl 授权在生命周期内各算一次'
-    Config=配置模式
-    def __init__(自身,上下文:上下文,配置:dict|None):
+    Config=本地沙箱配置
+    def __init__(自身,上下文:上下文,配置:本地沙箱配置):
         '记下覆盖运行器与探测超时，并在拆除时撤销临时 ACL 授权'
         super().__init__(上下文)
-        if 配置 is None:
-            配置={}
-        if type(配置) is not dict:
-            raise 本地沙箱错误('sandbox-local: 配置必须是对象')
-        运行器=配置['runnerCommand'] if 'runnerCommand' in 配置 and 配置['runnerCommand'] is not None else []
-        失败签名=配置['runnerFailureSignatures'] if 'runnerFailureSignatures' in 配置 and 配置['runnerFailureSignatures'] is not None else []
-        if len(运行器)==0 and len(失败签名)>0:
-            raise 本地沙箱错误('sandbox-local: runnerFailureSignatures 需要 runnerCommand')
-        if len(运行器)>0 and len(失败签名)==0:
-            raise 本地沙箱错误('sandbox-local: runnerCommand 需要至少一条 runnerFailureSignatures')
-        for 签名 in 失败签名:
-            if len(签名.strip())==0 or re.search(r'[\r\n]',签名) is not None:
-                raise 本地沙箱错误('sandbox-local: runnerFailureSignatures 的每一项都必须是非空的单行字符串')
-        自身.运行器命令=tuple(运行器) if len(运行器)>0 else None
-        自身.运行器失败签名=tuple(失败签名)
-        if 'probeTimeoutMs' in 配置:
-            自身.探测超时毫秒=配置['probeTimeoutMs']
-        else:
-            自身.探测超时毫秒=5000
-        if isinstance(自身.探测超时毫秒,bool) or (not isinstance(自身.探测超时毫秒,int)) or 自身.探测超时毫秒<=0:
-            raise 本地沙箱错误('sandbox-local: probeTimeoutMs 必须是正的有限数')
+        自身.运行器命令=配置.运行器命令 if len(配置.运行器命令)>0 else None
+        自身.运行器失败签名=配置.运行器失败签名
+        自身.探测超时毫秒=配置.探测超时毫秒
         自身.已裁决=False
         自身.运行器选择=None
         自身.工作区授权表={}
@@ -365,5 +359,5 @@ class 本地沙箱提供方(沙箱提供方):
         运行器模块=__package__.rsplit('.',1)[0]+'.沙盒_windows访问控制.运行器'
         return [sys.executable,'-m',运行器模块]
 
-__all__=['配置模式','本地沙箱提供方','本地沙箱错误']
+__all__=['本地沙箱配置','本地沙箱提供方','本地沙箱错误']
 default=本地沙箱提供方

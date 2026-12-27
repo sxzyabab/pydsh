@@ -98,20 +98,21 @@ class 侧边栏文件界面插件:
 
         def 登记类型()->object:
             '登记 files 类型。向导图标用上游文件夹页字形'
-            return 上下文.sidebarRightTabs.register({
-                'id':定义.文件标识,
-                'kind':'files',
-                'priority':'builtin',
-                'title':类型名,
-                'guide':[{
-                    'id':'workspace',
-                    'commandId':'workspace.files',
-                    'order':10,
-                    'title':向导名,
-                    'description':向导说明,
-                    'icon':定义.引导文件标记,
-                }],
-            })
+            return 上下文.sidebarRightTabs.register(
+                定义.文件标识,
+                'files',
+                类型名,
+                向导表=(
+                    {
+                        'id':'workspace',
+                        'commandId':'workspace.files',
+                        'order':10,
+                        'title':向导名,
+                        'description':向导说明,
+                        'icon':定义.引导文件标记,
+                    },
+                ),
+            )
         上下文.副作用(登记类型,'ui-sidebar-files: files type')
 
         class 文件存储:

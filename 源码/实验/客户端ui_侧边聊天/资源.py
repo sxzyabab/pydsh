@@ -56,4 +56,4 @@ def 注册侧边会话资源(上下文:上下文,已归档:可调用,归档后:�
         finally:
             引用.release()
 
-    return 上下文.resources.登记({'protocol':'sidechat','open':打开})
+    return 上下文.resources.登记('sidechat',打开)

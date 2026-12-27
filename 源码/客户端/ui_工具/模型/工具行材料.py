@@ -36,7 +36,7 @@ class 行变体(StrEnum):
     其他='others'
 
 
-变体标题={
+变体标题=frozendict({
     行变体.搜索:'搜索',
     行变体.读取:'读取',
     行变体.命令:'运行命令',
@@ -44,10 +44,10 @@ class 行变体(StrEnum):
     行变体.编辑:'编辑',
     行变体.代码:'代码',
     行变体.其他:'工具调用',
-}
+})
 
 #工具名到行变体。缺席的落到 其他，通用行仍然画得出来
-工具变体={
+工具变体=frozendict({
     'bash':行变体.命令,
     'pwsh':行变体.命令,
     'read':行变体.读取,
@@ -73,10 +73,10 @@ class 行变体(StrEnum):
     'cordis_run':行变体.其他,
     'cordis_stop':行变体.其他,
     'cordis_undefine':行变体.其他,
-}
+})
 
 #工具自有标题。缺席时退回变体标题
-工具标题表={
+工具标题表=frozendict({
     'apply_patch':'应用补丁',
     'cordis_package_inspect':'查询 Cordis 环境',
     'cordis_runtime_inspect':'查询 Cordis 环境',
@@ -104,8 +104,6 @@ class 行变体(StrEnum):
     'cordis_inspect_list':'检查提供方',
     'cordis_inspect_query':'查询运行时',
     'cordis_inspect_self':'检查动态插件',
-    'workflow':'运行工作流',
-    'ralph':'运行循环工作流',
     'session_event_read':'读取事件',
     'session_event_search':'搜索事件',
     'session_event_trace':'追踪事件',
@@ -151,10 +149,10 @@ class 行变体(StrEnum):
     'timeline_tree':'查看时间线结构',
     'list_session':'查看会话',
     'list_workspace':'查看工作区',
-}
+})
 
 #网页获取的传输失败码到一句人话。展开后的输出仍保留码与细节
-网页抓取失败={
+网页抓取失败=frozendict({
     'WEB_FETCH_DNS_FAILED':'打不开这个域名',
     'WEB_FETCH_CONNECTION_REFUSED':'对方拒绝连接',
     'WEB_FETCH_CONNECTION_TIMEOUT':'连接超时',
@@ -162,10 +160,10 @@ class 行变体(StrEnum):
     'WEB_FETCH_CONNECTION_INTERRUPTED':'连接被中断',
     'WEB_FETCH_NETWORK_UNREACHABLE':'网络不可达',
     'WEB_FETCH_NETWORK_ERROR':'网络错误',
-}
+})
 
 #摘要按键优先取，键名是上游协议原文
-摘要键={
+摘要键=frozendict({
     行变体.命令:('description','command'),
     行变体.读取:('path','file_path','url'),
     行变体.搜索:('query','pattern','url'),
@@ -173,7 +171,7 @@ class 行变体(StrEnum):
     行变体.编辑:('path','file_path'),
     行变体.代码:('description',),
     行变体.其他:(),
-}
+})
 
 文件路径键=('path','file_path')
 文件路径变体=(行变体.读取,行变体.写入,行变体.编辑)

@@ -5,7 +5,7 @@ from ...ui_基础界面组件 import icons
 __all__=['活动工具','活动标题','活动图标']
 
 #活动到界面标题。键是活动名，值是用户看得懂的短语
-活动标题={
+活动标题=frozendict({
     'read':'读取文件',
     'search':'搜索',
     'edit':'编辑文件',
@@ -22,11 +22,10 @@ __all__=['活动工具','活动标题','活动图标']
     'skills':'技能',
     'deliverables':'产出',
     'plugins':'插件',
-    'workflows':'工作流',
-}
+})
 
 #活动到前导图标。一个活动一颗有代表性的字形
-活动图标={
+活动图标=frozendict({
     'read':icons.具名图标.浏览16,
     'search':icons.具名图标.检索16,
     'edit':icons.具名图标.编辑16,
@@ -43,11 +42,10 @@ __all__=['活动工具','活动标题','活动图标']
     'skills':icons.具名图标.技能16,
     'deliverables':icons.具名图标.清单14,
     'plugins':icons.具名图标.Cordis插件14,
-    'workflows':icons.具名图标.分支16,
-}
+})
 
 #工具名到活动。缺席的工具没有活动，程序行退成通用行
-工具活动表={
+工具活动表=frozendict({
     'read':'read',
     'read_image':'read',
     'grep':'search',
@@ -129,9 +127,7 @@ __all__=['活动工具','活动标题','活动图标']
     'cordis_inspect_self':'plugins',
     'cordis_package_inspect':'plugins',
     'cordis_runtime_inspect':'plugins',
-    'workflow':'workflows',
-    'ralph':'workflows',
-}
+})
 
 子智能体前缀='subagent_'
 智能体活动='agents'

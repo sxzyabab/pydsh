@@ -190,9 +190,7 @@ class 日程界面插件:
             def 标题()->str:
                 '打开时的占位标题'
                 return '任务详情'
-            return 上下文.sidebarRightTabs.register({
-                'id':任务标识,'kind':任务种类,'priority':'builtin','title':标题,
-            })
+            return 上下文.sidebarRightTabs.register(任务标识,任务种类,标题)
 
         上下文.effect(登记种类,'ui-schedule: task tab type')
 

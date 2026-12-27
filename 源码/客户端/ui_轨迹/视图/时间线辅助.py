@@ -12,10 +12,10 @@ __all__=[
 
 最小拖动像素=3
 最小缩放操作数=4
-种类名={
+种类名=frozendict({
     'system':'系统','user':'用户','context':'上下文','compacted':'已压缩',
     'message':'助手','tool':'工具','subtool':'子工具',
-}
+})
 
 
 @dataclass(frozen=True)

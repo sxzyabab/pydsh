@@ -2,7 +2,7 @@
 from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from ...工具.超时 import 定时器延迟上限毫秒
-from ..mcp客户端 import 默认最大指令字节
+from ..mcp客户端 import 默认最大指令字节,标准输入配置,流式http配置
 from .异常 import mcp管理器错误
 
 __all__=['默认启动超时毫秒','规范化条目','校验条目表','转客户端配置','服务器条目']
@@ -121,29 +121,26 @@ def _校验传输(名:str,条目:服务器条目):
         raise mcp管理器错误(f'{路径}：cwd 不是 streamable-http 的字段')
 
 
-def 转客户端配置(名:str,条目:服务器条目)->dict:
-    '把管理器条目转成 mcp 客户端的配置字典'
+def 转客户端配置(名:str,条目:服务器条目):
+    '把管理器条目转成 mcp 客户端的已校验配置'
     共享={
         'serverName':名,
         'failOnStartupError':False,#连接失败走状态，不让管理器启动崩掉
-        'startupTimeoutMs':条目.启动超时毫秒,
         'maxInstructionBytes':默认最大指令字节,#条目字段里没有这一项，始终取 mcp 客户端默认值
     }
-    for 键,值 in (('toolCallTimeoutMs',条目.工具调用超时毫秒),('closeTimeoutMs',条目.关闭超时毫秒),('reconnect',条目.重连)):
+    for 键,值 in (('toolCallTimeoutMs',条目.工具调用超时毫秒),('reconnect',条目.重连)):
         if 值 is not None:
             共享[键]=值
     if 条目.传输=='stdio':
-        return {
-            'transport':'stdio',
-            'command':条目.命令,
-            'args':list(条目.参数),
-            'env':dict(条目.环境),
-            'cwd':条目.工作目录,
+        return 标准输入配置(
+            command=条目.命令,
+            args=list(条目.参数),
+            env=dict(条目.环境),
+            cwd=条目.工作目录,
             **共享,
-        }
-    return {
-        'transport':'streamable-http',
-        'url':条目.网址,
-        'headers':dict(条目.请求头),
+        )
+    return 流式http配置(
+        url=条目.网址,
+        headers=dict(条目.请求头),
         **共享,
-    }
+    )

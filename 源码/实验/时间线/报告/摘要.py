@@ -10,6 +10,7 @@ from ....基础设施.通用工具 import 当前毫秒
 from ....工具.时间 import 毫秒转Z结尾文本
 from ..异常 import 时间线错误,记录无效
 from ..策略.策略 import 策略工具
+from ....模型后端.辅助模型.偏好 import 路由 as 路由对象
 from .提示 import 报告文风,摘要解析工具
 if 仅类型检查:
     from ....模型后端.llm import 语言模型运行时
@@ -31,6 +32,7 @@ class 报告摘要工具:
         先前=输入['previous']
         设置=输入['settings']
         记录=输入['record']
+        槽位=输入['slot']
         路由={
             'provider':快照['provider'],
             'model':快照['model'],
@@ -65,7 +67,7 @@ class 报告摘要工具:
                 'system':文风,
                 'messages':[{'role':'user','content':[{'type':'text','text':问题}]}],
             }
-        文本=报告摘要工具.查询(语言模型,请求,路由,设置,记录,到时)
+        文本=报告摘要工具.查询(语言模型,请求,路由,设置,记录,到时,槽位)
         try:
             return 摘要解析工具.解析摘要(文本,选定)
         except (记录无效,json.JSONDecodeError,ValueError) as 错误:
@@ -87,7 +89,7 @@ class 报告摘要工具:
                     }],
                 }],
             }
-            重写=报告摘要工具.查询(语言模型,修复,路由,设置,记录,到时)
+            重写=报告摘要工具.查询(语言模型,修复,路由,设置,记录,到时,槽位)
             try:
                 return 摘要解析工具.解析摘要(重写,选定)
             except (记录无效,json.JSONDecodeError,ValueError) as 原因:
@@ -123,38 +125,31 @@ class 报告摘要工具:
         return 文本.rstrip()
 
     @staticmethod
-    def 查询(语言模型:语言模型运行时,请求:dict,路由:dict,设置:报告设置,记录:可调用,该停下:可调用)->str:
+    def 查询(语言模型:语言模型运行时,请求:dict,路由:dict,设置:报告设置,记录:可调用,该停下:可调用,槽位:object)->str:
         '先准备调用并记下请求，再数内容字节。工具调用直接失败'
         if 该停下():
             raise 时间线错误('时间线摘要已停止')
 
         def 选择控件(_控件:object,模型信息:object)->dict:
-            '推理力度必须是这个模型声明过的。令牌上限取模型和配置里更小的那个'
-            请求力度=设置.报告推理力度
-            力度=None
-            if 请求力度 is not None:
-                推理=模型信息.推理
-                if 推理 is not None:
-                    for 项 in 推理.力度列表:
-                        if 项.标识==请求力度:
-                            力度=请求力度
-                            break
-                if 力度 is None:
-                    raise 时间线错误(
-                        '报告模型 '+路由['model']+' 不支持推理力度 "'+str(请求力度)+'"')
+            '令牌上限取模型和配置里更小的那个；推理力度由辅助模型槽位决定'
             默认上限=模型信息.默认最大令牌
             if 默认上限 is None:
                 上限=设置.报告令牌上限
             else:
                 上限=min(默认上限,设置.报告令牌上限)
-            结果={'maxTokens':上限}
-            if 力度 is not None:
-                结果['reasoningEffort']=力度
-            return 结果
+            return {'maxTokens':上限}
+
+        #路由与力度都由辅助模型槽位解析；请求头里的路由作为主模型回落
+        选择=槽位.解析(lambda: 路由对象(路由['provider'],路由['model']))
+        路由=选择.路由
+
+        def 合并控件(控件:object,模型信息:object)->dict:
+            '先算令牌上限，再让槽位把力度并进去'
+            return 选择.配置(选择控件(控件,模型信息),模型信息)
 
         try:
             准备=语言模型.准备调用(
-                {'provider':路由['provider'],'model':路由['model']},选择控件)
+                {'provider':路由.提供方,'model':路由.模型},合并控件)
         except 语言模型错误 as 错误:
             raise 时间线错误(str(错误)) from 错误
         if 该停下():

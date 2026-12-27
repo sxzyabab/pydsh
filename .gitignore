@@ -48,3 +48,4 @@ venv/
 .coverage
 *.log
 /开发工具/调试信息.txt
+/源码/草稿/

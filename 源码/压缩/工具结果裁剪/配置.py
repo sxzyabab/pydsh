@@ -1,30 +1,27 @@
-'确定性工具结果修剪的配置解析'
+'确定性工具结果修剪的配置'
 from __future__ import annotations
-from ...工具.值 import 解析数据类,字段
-from .异常 import 工具结果裁剪错误
+from pydantic import BaseModel,ConfigDict,Field,model_validator
+
+__all__=['修剪预算','修剪标记','默认预算']
 
 修剪标记='\n\n[... tool result middle pruned ...]\n\n'
 
-@解析数据类(错误=工具结果裁剪错误)
-class 修剪预算:
-    '一次修剪的码点预算。配置键 thresholdChars、headChars、tailChars 在解析时读入'
-    阈值:int=字段(键名='thresholdChars',最小值=1,默认值=8192)
-    开头:int=字段(键名='headChars',最小值=0,默认值=4096)
-    结尾:int=字段(键名='tailChars',最小值=0,默认值=1024)
 
-    def __post_init__(自身):
+class 修剪预算(BaseModel):
+    '一次修剪的码点预算。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    阈值:int=Field(8192,alias='thresholdChars',ge=1,description='超过这么多码点才修剪')
+    开头:int=Field(4096,alias='headChars',ge=0,description='保留开头的码点数')
+    结尾:int=Field(1024,alias='tailChars',ge=0,description='保留结尾的码点数')
+
+    @model_validator(mode='after')
+    def 核对预算(自身)->修剪预算:
         '头部、修剪标记与尾部保留的码点之和不能超过阈值'
         发出码点=自身.开头+len(修剪标记)+自身.结尾
         if 发出码点>自身.阈值:
-            raise 工具结果裁剪错误(
+            raise ValueError(
                 f'headChars + marker + tailChars ({发出码点}) 不能超过 thresholdChars ({自身.阈值})')
+        return 自身
 
-    @classmethod
-    def 从配置(类,配置:dict|None=None)->修剪预算:
-        '解析并校验修剪预算。thresholdChars、headChars、tailChars 是配置字段，只在这里读'
-        if 配置 is None:
-            配置={}
-        return 类.解析(配置)
 
 默认预算=修剪预算()
-

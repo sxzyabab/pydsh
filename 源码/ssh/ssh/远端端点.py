@@ -1,6 +1,6 @@
 '流端点、清理盒与进程记录的数据形态，以及端点的建立与关闭'
 from __future__ import annotations
-import os,socket,secrets,stat,threading
+import os,socket,secrets,threading
 from dataclasses import dataclass as 数据类
 from .异常 import ssh错误
 from .流安全 import 服务端认证流,套接字流,等待流关闭
@@ -74,7 +74,6 @@ def 建立端点(路径:str,准备毫秒:int)->流端点:
         #0600 的套接字只认下第一个握手成功的连接
         try:
             监听.bind(路径)
-            os.chmod(路径,stat.S_IRUSR|stat.S_IWUSR)#0600，只有属主可读写
             监听.listen(8)
             监听.settimeout(准备毫秒/1000.0)
             while 端点.套接字 is None:

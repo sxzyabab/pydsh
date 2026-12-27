@@ -231,4 +231,4 @@ def 写入所有者状态(文件:str,中继地址:str|None,实例标识:str,分�
         文档['pendingRemovals']=删除行
     内容=json.dumps(文档,ensure_ascii=False,indent=2)
     with 获取文件写锁(文件):
-        原子替换工具.原子写文件(文件,内容,{'mode':0o600,'dirMode':0o700})
+        原子替换工具.原子写文件(文件,内容)

@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from typing import TYPE_CHECKING as 仅类型检查
-from ...启动.插件装载 import 官方npm注册表,npmmirror注册表
+from ...启动.插件装载 import 官方PyPI索引,PyPI镜像索引
 from ..ui_槽位 import 解析槽标签
 from .异常 import 远程应答错误
 from .装载存储 import (
@@ -312,14 +312,14 @@ class 装载控制查询:
 
     @staticmethod
     def 可换镜像(组:注册表组)->官方注册表选择|None:
-        '官方源为空、回退里有 npmmirror 时给出它，否则没有'
+        '官方源为空、回退里有 PyPI 镜像时给出它，否则没有'
         if 组.首源 is not None or 组.已解析 is None:
             return None
-        if 注册表工具.键(组.已解析,None)!=官方npm注册表:
+        if 注册表工具.键(组.已解析,None)!=官方PyPI索引:
             return None
-        if npmmirror注册表 not in 组.回退:
+        if PyPI镜像索引 not in 组.回退:
             return None
-        return 官方注册表选择(注册表=npmmirror注册表)
+        return 官方注册表选择(注册表=PyPI镜像索引)
 
     def 追加日志(自身,块:dict):
         '把属于这次安装的日志折进 pnpm 命令。结束后的最后一块仍更新已有运行'

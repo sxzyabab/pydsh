@@ -1,10 +1,10 @@
 '面向模型的 grep：用 ripgrep 正则搜索文件内容；打包 ripgrep 缺失时走 Python 本地回退'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated
 from collections.abc import Callable as 可调用
 import json,os,re
 from dataclasses import dataclass
-from ...内核.工具 import 工具定义工具
+from ...内核.工具 import 线上键
 from ...工具.输出保留 import 条目保留器,文本保留器
 from .异常 import 搜索失败,搜索参数非法,搜索模式非法,搜索工具错误,收成搜索失败
 from .呈现 import 限制元字节,搜索视图自元
@@ -59,15 +59,12 @@ class 检索保留:
     看见条数:int
     留下:int
 
-def 解析检索参数(参数:dict)->检索参数:
-    'pattern 必须非空，空白仍是合法正则。include 必须是一条正向 glob：不得空白、不得以 ! 开头，花括号外不得有逗号。'
-    模式=参数['pattern']
+def 解析检索参数(模式:str,路径:str|None,包含:str|None)->检索参数:
+    '模式必须非空，空白仍是合法正则。包含必须是一条正向 glob：不得空白、不得以 ! 开头，花括号外不得有逗号'
     if len(模式)==0:
         raise 搜索参数非法('pattern 必须是非空字符串')
-    路径=参数['path'] if 'path' in 参数 else None
     if 路径 is not None and len(路径.strip())==0:
         raise 搜索参数非法('给出 path 时必须是非空字符串')
-    包含=参数['include'] if 'include' in 参数 else None
     if 包含 is not None:
         if len(包含.strip())==0:
             raise 搜索参数非法('给出 include 时必须是非空通配')
@@ -291,11 +288,11 @@ def 应用检索工具(上下文:上下文,上限:检索上限,启用:bool=True)
             提示文+=' 需要周围上下文时，对命中文件使用 read。'
         return 提示文
 
-    def 渲染(参数:dict,结果值:dict)->list:
+    def 渲染(模式:str,结果值:dict,路径:str|None=None,包含:str|None=None)->list:
         '按上限把命中排成模型看见的文本'
         return [{'type':'text','text':排版检索(保留检索命中(读命中(结果值),上限.最大命中数,上限.最大行字节))}]
 
-    def 呈现元(参数:dict,结果值:dict)->dict:
+    def 呈现元(模式:str,结果值:dict,路径:str|None=None,包含:str|None=None)->dict:
         '按文件分组投影搜索卡片，再把序列化大小压进 maxMetaBytes'
         保留=保留检索命中(读命中(结果值),上限.最大命中数,上限.最大行字节)
         按文件={}
@@ -309,33 +306,23 @@ def 应用检索工具(上下文:上下文,上限:检索上限,启用:bool=True)
                 顺序.append(命中.路径)
         return 限制元字节({
             'shape':'matches',
-            'files':[{'path':路径,'matches':按文件[路径]} for 路径 in 顺序],
+            'files':[{'path':路径项,'matches':按文件[路径项]} for 路径项 in 顺序],
             'truncated':bool(保留.已截断),
             'total':保留.看见条数,
         },上限.最大元字节)
 
-    def 执行(参数:dict,执行上下文:工具执行)->dict:
-        '校验入参后收集命中，再写成工具结果'
-        try:
-            if not 启用:
-                raise 搜索参数非法('grep 工具已被禁用')
-            命中列表=收集检索命中(上下文,执行上下文,解析检索参数(参数),上限)
-            return {'matches':[{'path':命中项.路径,'lineNumber':命中项.行号,'line':命中项.行文本} for 命中项 in 命中列表]}
-        except 搜索工具错误 as 错误:
-            收成搜索失败(错误)
-
-    def 呈现检索调用(参数:dict)->dict:
+    def 呈现检索调用(模式:str,路径:str|None=None,包含:str|None=None)->dict:
         '调用中的搜索卡片，标题带上 pattern、path 和 include'
-        何处=('，位于 '+参数['path']) if 'path' in 参数 else ''
-        过滤=(' ('+参数['include']+')') if 'include' in 参数 else ''
+        何处=('，位于 '+路径) if 路径 is not None else ''
+        过滤=(' ('+包含+')') if 包含 is not None else ''
         return {
             'card':'generic',
-            'title':'grep '+参数['pattern']+何处+过滤,
+            'title':'grep '+模式+何处+过滤,
             'kind':'search',
-            'rawInput':参数['pattern'],
+            'rawInput':模式,
         }
 
-    def 呈现检索结果(参数:dict,结果:dict)->dict|None:
+    def 呈现检索结果(模式:str,结果:dict,路径:str|None=None,包含:str|None=None)->dict|None:
         '完成后从 meta 投影搜索卡片。不是 matches 形态则不投影'
         if 'isError' in 结果 and 结果['isError']:
             return None
@@ -343,6 +330,35 @@ def 应用检索工具(上下文:上下文,上限:检索上限,启用:bool=True)
         if 视图 is None or 视图['shape']!='matches':
             return None
         return 视图
+
+    @上下文.tools.登记(
+        名称='grep',
+        描述='用 ripgrep 正则表达式搜索文件内容。返回带行号的匹配行，并按文件分组。'
+            +'内联返回前 '+str(上限.最大命中数)+' 条匹配；达到上限时会说明完整匹配列表存在何处。'
+            +'需要周围上下文时，对命中文件使用 read。',
+        渲染=渲染,
+        呈现元数据=呈现元,
+        呈现调用=呈现检索调用,
+        呈现结果=呈现检索结果,
+        最长耗时=上限.超时毫秒,
+    )
+    def 检索(
+        模式:Annotated[str,线上键('pattern'),'要搜索的正则表达式（ripgrep 语法）。'],
+        路径:Annotated[str|None,线上键('path'),'要搜索的文件或目录。默认是会话工作区；相对路径相对它解析。']=None,
+        包含:Annotated[str|None,线上键('include'),'一条用来筛选要搜索文件的 glob（例如 "*.ts"、"*.{js,jsx}"）。不是列表；不支持排除。']=None,
+        *,
+        执行:工具执行,
+    )->dict:
+        '校验入参后收集命中，再写成工具结果'
+        try:
+            if not 启用:
+                raise 搜索参数非法('grep 工具已被禁用')
+            命中列表=收集检索命中(上下文,执行,解析检索参数(模式,路径,包含),上限)
+            return {'matches':[{'path':命中项.路径,'lineNumber':命中项.行号,'line':命中项.行文本} for 命中项 in 命中列表]}
+        except 搜索工具错误 as 错误:
+            收成搜索失败(错误)
+
+    工具=检索
 
     def 事后溢出(派发对象:object,执行:工具执行,结果:dict,下一步:可调用)->dict:
         '命中超过内联上限时，把全部预览存出去，并换成带定位的内联页'
@@ -372,48 +388,9 @@ def 应用检索工具(上下文:上下文,上限:检索上限,启用:bool=True)
         return 接受
 
     #提示词、工具定义，以及超额时改写模型所见文本的事后监听
-    上下文.systemPrompt.段落({
-        'name':'tool:grep',
-        'order':上下文.systemPrompt.获取段落顺序('TOOL_GREP'),
-        'text':段落文本,
-    })
-    工具=工具定义工具.定义工具({
-        'name':'grep',
-        'description':'用 ripgrep 正则表达式搜索文件内容。返回带行号的匹配行，并按文件分组。'
-            +'内联返回前 '+str(上限.最大命中数)+' 条匹配；达到上限时会说明完整匹配列表存在何处。'
-            +'需要周围上下文时，对命中文件使用 read。',
-        'parameters':{
-            'pattern':{'type':'string','required':True,'description':'要搜索的正则表达式（ripgrep 语法）。'},
-            'path':{'type':'string','description':'要搜索的文件或目录。默认是会话工作区；相对路径相对它解析。'},
-            'include':{'type':'string','description':'一条用来筛选要搜索文件的 glob（例如 "*.ts"、"*.{js,jsx}"）。不是列表；不支持排除。'},
-        },
-        'timeoutMs':上限.超时毫秒,
-        'output':{
-            'schema':{
-                'type':'object',
-                'additionalProperties':False,
-                'properties':{
-                    'matches':{
-                        'type':'array',
-                        'required':True,
-                        'items':{
-                            'type':'object',
-                            'additionalProperties':False,
-                            'properties':{
-                                'path':{'type':'string','required':True},
-                                'lineNumber':{'type':'integer','required':True},
-                                'line':{'type':'string','required':True},
-                            },
-                        },
-                    },
-                },
-            },
-            'render':渲染,
-            'presentationMeta':呈现元,
-        },
-        'execute':执行,
-        'presentCall':呈现检索调用,
-        'presentResult':呈现检索结果,
-    })
-    上下文.tools.登记(工具)
+    上下文.systemPrompt.段落(
+        'tool:grep',
+        上下文.systemPrompt.获取段落顺序('TOOL_GREP'),
+        段落文本,
+    )
     上下文.监听('tools/post-execute',事后溢出)

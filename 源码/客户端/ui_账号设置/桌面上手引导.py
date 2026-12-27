@@ -32,12 +32,12 @@ class 引导步本轮:
     进度:object
 
 
-步类表={
+步类表=frozendict({
     'welcome':上手引导欢迎步,
     'credit':上手引导额度步,
     'purpose':上手引导目的步,
     'process':上手引导过程步,
-}
+})
 
 
 class 桌面上手引导(组件):

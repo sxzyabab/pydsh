@@ -2,15 +2,16 @@ from __future__ import annotations
 import json,re,threading
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 复合类型字段
+from ...内核.工具 import 外部声明,构造外部定义
+from ...类型化远程调用.协议 import 线模式校验
 from ...计算机操作.计算机操作 import 计算机操作提供方名
 from .异常 import 驱动错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['计算机操作_cua驱动_原生插件','配置']
+__all__=['计算机操作_cua驱动_原生插件']
 
-配置=复合类型字段({})
+#本插件不收配置：驱动的发现与工具目录全由 SDK 决定
 工具名模式=re.compile(r'^[A-Za-z0-9_-]{1,64}\Z',re.ASCII)
 指引=(
     'Cua Driver 原生计算机操作工具操作宿主桌面。先确定准确的应用程序和窗口，行动前取得该窗口的新快照。使用该快照中的 element_token，或其中截图的坐标。该窗口的新快照会让先前的 element_token 失效。target 与旧的 pid/window_id 字段二选一，不要同时使用。\n'
@@ -41,12 +42,10 @@ def 解析目录(原始:object)->dict:
 class 计算机操作_cua驱动_原生插件:
     '启动失败回滚全部登记。发现失败则抛出'
     依赖=['computerUse','tools','systemPrompt']
-    Config=配置
 
     def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+        '记下上下文'
         自身.上下文=上下文
-        自身.配置值=配置值
 
     def 初始化(自身):
         '登记运行时；发现失败在副作用返回后抛出'
@@ -103,10 +102,21 @@ def 挂运行时(插件上下文:object,在途:set,驱动箱:dict,就绪错误:d
                 结果=活动驱动.callTool(原始名,json.dumps(参数,ensure_ascii=False),{})
                 原文=结果['rawJson'] if isinstance(结果,dict) and 'rawJson' in 结果 else getattr(结果,'rawJson',None)
                 return json.loads(原文)
-            定义={'name':公开名,'description':工具.get('description') or '','parameters':工具['inputSchema'],'execute':调用}
-            if 'outputSchema' in 工具:
-                定义['output']=工具['outputSchema']
-            插件上下文.tools.登记(定义)
+            输入模式=工具['inputSchema']
+            输出模式=工具['outputSchema'] if 'outputSchema' in 工具 else {}
+            线模式校验.断言受支持(输入模式)
+            线模式校验.断言受支持(输出模式)
+            定义=构造外部定义(
+                公开名,
+                工具.get('description') or '',
+                调用,
+                外部声明(
+                    参数模式=输入模式,
+                    校验参数=lambda 值,模式=输入模式: 线模式校验.校验值(模式,值,''),
+                    校验输出=lambda 值,模式=输出模式: 线模式校验.校验值(模式,值,'value'),
+                ),
+            )
+            插件上下文.tools.登记定义(定义)
         # 只有本提供方的工具计入在途，拆除时要等它们落地
         def 执行钩(派发对象:object,执行:object,下一:可调用)->object:
             '本提供方工具计入在途'
@@ -120,7 +130,7 @@ def 挂运行时(插件上下文:object,在途:set,驱动箱:dict,就绪错误:d
                 在途.discard(完成)
                 完成.set()
         插件上下文.on('tools/execute',执行钩)
-        插件上下文.systemPrompt.段落({'name':'computer-use:cua-driver-native','order':插件上下文.systemPrompt.获取段落顺序('TOOL_COMPUTER_USE'),'text':指引})
+        插件上下文.systemPrompt.段落('computer-use:cua-driver-native',插件上下文.systemPrompt.获取段落顺序('TOOL_COMPUTER_USE'),指引)
         return
     except Exception as 错误:
         就绪错误['有']=True

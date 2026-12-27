@@ -1,11 +1,9 @@
 '登记面向模型的字符串替换编辑工具'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated
 import os
-import sys
-from dataclasses import dataclass
-from ...依赖.schemastery import 数字字段,字符串字段
-from ...内核.工具 import 工具定义工具
+from pydantic import BaseModel,ConfigDict,Field,field_validator
+from ...内核.工具 import 线上键
 from ..文件系统 import (
     文件系统错误,路径不存在,不是普通文件,编辑未找到,编辑不唯一,
     存在观察载荷,缺失观察载荷,
@@ -13,18 +11,17 @@ from ..文件系统 import (
 from .异常 import 错误,收成字符串替换失败
 from .变更政策 import 变更政策
 from ...基础设施.通用工具 import 截断utf8字节
-from ...基础设施.通用工具 import 是否整值数
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
     from ..文件系统 import 文件系统目标,文件元数据
 
 __all__=(
-    '截断消息','默认描述','配置',
+    '截断消息','默认描述','编辑器配置',
     '或许截断','匹配下标','行号列表','变更政策',
     '解析目标','要求目标可用','必填参数','格式化文件视图','列举目录',
     '查看路径','创建文件','文件内替换','文件内插入',
-    '呈现编辑器调用','登记字符串替换编辑器','解析配置',
+    '呈现编辑器调用','登记字符串替换编辑器',
 )
 
 截断消息='<response clipped><NOTE>为节省上下文，这里只向你展示了该文件的一部分。请先用 `grep -n` 在文件内搜索，找到所需内容的行号后，再重试此工具。</NOTE>'
@@ -42,16 +39,19 @@ __all__=(
     '* `new_str` 参数应包含用来替换 `old_str` 的编辑后各行'
 )
 
-配置={
-    'maxOutputChars':数字字段(默认值=16_000),
-    'description':字符串字段(默认值=默认描述),
-}
+class 编辑器配置(BaseModel):
+    '登记工具时用的输出上限和描述。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    最大输出字符:int=Field(16_000,alias='maxOutputChars',ge=1,description='view 输出的字符上限')
+    描述:str=Field(默认描述,alias='description',min_length=1,description='面向模型的工具描述')
 
-@dataclass(frozen=True)
-class 编辑器配置:
-    '登记工具时用的输出上限和描述。maxOutputChars、description 在解析配置时读入'
-    最大输出字符:int
-    描述:str
+    @field_validator('描述')
+    @classmethod
+    def 核对描述(类,待验:str)->str:
+        '空白描述会让模型看不到这个工具的用途'
+        if len(待验.strip())==0:
+            raise ValueError('description 不能是空白')
+        return 待验
 
 def 或许截断(内容:str,最大输出字节:int)->str:
     '''超长输出按 UTF-8 字节截到上限，并接上截断提示。
@@ -226,14 +226,12 @@ def 文件内插入(上下文:上下文,政策:变更政策,路径:str,插入行
     版本=信息.版本 if 意图 is None else 意图.版本
     return 政策.写回(上下文,目标,之后,版本,沙箱政策,执行上下文)
 
-def 呈现编辑器调用(参数:dict)->dict:
-    'view 和 insert 用通用卡片，create 和 str_replace 用 diff 卡片。command、path 及各命令参数只在这里读'
-    命令=参数['command']
-    路径=参数['path']
+def 呈现编辑器调用(命令:str,路径:str,文件文本:str|None,插入行:int|None,新串:str|None,
+                   旧串:str|None,范围:list|None)->dict:
+    'view 和 insert 用通用卡片，create 和 str_replace 用 diff 卡片'
     if 命令=='view':
         return {'card':'generic','title':'view '+路径,'kind':'read','locations':[{'path':路径}]}
     if 命令=='create':
-        文件文本=参数['file_text'] if 'file_text' in 参数 else None
         return {
             'card':'diff',
             'title':'create '+路径,
@@ -241,8 +239,6 @@ def 呈现编辑器调用(参数:dict)->dict:
             'locations':[{'path':路径}],
         }
     if 命令=='str_replace':
-        旧串=参数['old_str'] if 'old_str' in 参数 else None
-        新串=参数['new_str'] if 'new_str' in 参数 else None
         return {
             'card':'diff',
             'title':'str_replace '+路径,
@@ -250,7 +246,6 @@ def 呈现编辑器调用(参数:dict)->dict:
             'locations':[{'path':路径}],
         }
     if 命令=='insert':
-        插入行=参数['insert_line'] if 'insert_line' in 参数 else None
         定位={'path':路径}
         if 插入行 is not None:
             定位['line']=max(1,插入行+1)
@@ -260,87 +255,39 @@ def 呈现编辑器调用(参数:dict)->dict:
 def 登记字符串替换编辑器(上下文:上下文,编辑器配置值:编辑器配置):
     '注册 str_replace_editor。参数说明是模型看到的原文'
     政策=变更政策(上下文)
-    def 渲染输出(参数:dict,输出文本:str)->list:
+
+    def 渲染输出(_参数:object,输出文本:str)->list:
         return [{'type':'text','text':输出文本}]
-    def 执行(参数:dict,执行上下文:工具执行)->str:
+
+    @上下文.tools.登记(
+        名称='str_replace_editor',
+        描述=编辑器配置值.描述,
+        渲染=渲染输出,
+        呈现调用=呈现编辑器调用,
+    )
+    def 编辑器(
+        命令:Annotated[str,线上键('command'),'要运行的命令。允许的选项：`view`、`create`、`str_replace`、`insert`。'],
+        路径:Annotated[str,线上键('path'),'文件或目录的绝对路径，例如 `/repo/file.py` 或 `/repo`。'],
+        文件文本:Annotated[str|None,线上键('file_text'),'`create` 命令的必填参数，内容是要创建的文件正文。']=None,
+        插入行:Annotated[int|None,线上键('insert_line'),'`insert` 命令的必填参数。`new_str` 会插入到 `path` 的第 `insert_line` 行之后。']=None,
+        新串:Annotated[str|None,线上键('new_str'),'`str_replace` 命令的可选参数，内容是新字符串（未给出则不添加字符串）。也是 `insert` 命令的必填参数，内容是要插入的字符串。']=None,
+        旧串:Annotated[str|None,线上键('old_str'),'`str_replace` 命令的必填参数，内容是 `path` 中要替换的字符串。']=None,
+        范围:Annotated[list|None,线上键('view_range'),'当 `path` 指向文件时，`view` 命令的可选参数。未给出则显示整个文件。若给出，则按所指行号范围显示文件，例如 [11, 12] 显示第 11 和 12 行。行号从 1 开始。`[start_line, -1]` 表示从 `start_line` 显示到文件末尾。']=None,
+        *,
+        执行:工具执行,
+    )->str:
+        '按命令分发到查看、创建、替换或插入'
         try:
-            命令=参数['command']
-            路径=参数['path']
             if 命令=='view':
-                范围=参数['view_range'] if 'view_range' in 参数 else None
-                return 查看路径(上下文,路径,范围,编辑器配置值.最大输出字符,执行上下文)
+                return 查看路径(上下文,路径,范围,编辑器配置值.最大输出字符,执行)
             if 命令=='create':
-                文件文本=参数['file_text'] if 'file_text' in 参数 else None
-                return 创建文件(上下文,政策,路径,文件文本,执行上下文)
+                return 创建文件(上下文,政策,路径,文件文本,执行)
             if 命令=='str_replace':
-                旧串=参数['old_str'] if 'old_str' in 参数 else None
-                新串=参数['new_str'] if 'new_str' in 参数 else None
-                return 文件内替换(上下文,政策,路径,旧串,新串,执行上下文)
+                return 文件内替换(上下文,政策,路径,旧串,新串,执行)
             if 命令=='insert':
-                插入行=参数['insert_line'] if 'insert_line' in 参数 else None
-                新串=参数['new_str'] if 'new_str' in 参数 else None
-                return 文件内插入(上下文,政策,路径,插入行,新串,执行上下文)
+                return 文件内插入(上下文,政策,路径,插入行,新串,执行)
             raise 错误(f'不支持的 str_replace_editor 命令：{命令}')
         except (文件系统错误,错误) as 失败:
             收成字符串替换失败(失败)
-    #参数说明保持给模型的原文
-    上下文.tools.登记(工具定义工具.定义工具({
-        'name':'str_replace_editor',
-        'description':编辑器配置值.描述,
-        'parameters':{
-            'command':{
-                'type':'string',
-                'required':True,
-                'enum':['view','create','str_replace','insert'],
-                'description':'要运行的命令。允许的选项：`view`、`create`、`str_replace`、`insert`。',
-            },
-            'path':{
-                'type':'string',
-                'required':True,
-                'description':'文件或目录的绝对路径，例如 `/repo/file.py` 或 `/repo`。',
-            },
-            'file_text':{
-                'type':'string',
-                'description':'`create` 命令的必填参数，内容是要创建的文件正文。',
-            },
-            'insert_line':{
-                'type':'integer',
-                'description':'`insert` 命令的必填参数。`new_str` 会插入到 `path` 的第 `insert_line` 行之后。',
-            },
-            'new_str':{
-                'type':'string',
-                'description':'`str_replace` 命令的可选参数，内容是新字符串（未给出则不添加字符串）。也是 `insert` 命令的必填参数，内容是要插入的字符串。',
-            },
-            'old_str':{
-                'type':'string',
-                'description':'`str_replace` 命令的必填参数，内容是 `path` 中要替换的字符串。',
-            },
-            'view_range':{
-                'type':'array',
-                'items':{'type':'integer'},
-                'description':'当 `path` 指向文件时，`view` 命令的可选参数。未给出则显示整个文件。若给出，则按所指行号范围显示文件，例如 [11, 12] 显示第 11 和 12 行。行号从 1 开始。`[start_line, -1]` 表示从 `start_line` 显示到文件末尾。',
-            },
-        },
-        'output':{
-            'schema':{'type':'string'},
-            'render':渲染输出,
-        },
-        'execute':执行,
-        'presentCall':呈现编辑器调用,
-    }))
 
-def 解析配置(配置值:dict|None)->编辑器配置:
-    'maxOutputChars 必须是不超过这个进程 sys.maxsize 的正整数。description 不能是空白'
-    if 配置值 is None:
-        配置值={}
-    最大=配置值.get('maxOutputChars')
-    if 最大 is None:
-        最大=16_000
-    elif not 是否整值数(最大) or 最大<=0 or 最大>sys.maxsize:
-        raise 错误('tool-str-replace-editor：maxOutputChars 必须是正整数')
-    描述=配置值.get('description')
-    if 描述 is None:
-        描述=默认描述
-    elif len(描述.strip())==0:
-        raise 错误('tool-str-replace-editor：description 不能是空白')
-    return 编辑器配置(int(最大),描述)
+    return 编辑器

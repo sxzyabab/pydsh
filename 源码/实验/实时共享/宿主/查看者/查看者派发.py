@@ -311,11 +311,7 @@ def 创建查看者派发(输入:dict)->查看者分派:
             return 事后
         if 端点=='session/list':
             return 分叉().标注会话列表(回答,分享标识,行动者)
-        请求会话=请求的地址会话(正文) if 端点=='session/page' else None
-        谱系=None if 请求会话 is None else 分叉().谱系于(分享标识,请求会话,行动者)
-        if 谱系 is None:
-            return 回答
-        return 分叉().带谱系回答(回答,谱系)
+        return 回答
 
     def 打开流(分享标识:str,标识:object,端点:str,载荷:object,行动者:dict)->dict:
         #分享没了或网关不能开流

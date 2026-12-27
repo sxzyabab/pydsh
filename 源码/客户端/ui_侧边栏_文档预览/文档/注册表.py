@@ -66,18 +66,23 @@ class 文档预览注册表:
         '登记名单变了就通知。广播不带载荷，监听直接收'
         return 自身.上下文.监听(预览表变了,监听)
 
-    def 登记(自身,定义:dict)->可调用:
+    def 登记(自身,标识:str,扩展:list,标题:可调用,加载方式:str,换行:bool,
+             二进制扩展:list|None=None,优先:'str'='builtin')->可调用:
         '登记元数据。重复的实现名，或 binaryExtensions 不在 extensions 里，都抛错'
-        if 定义['id'] in 自身.已登记:
-            raise ValueError('documentPreviews: duplicate implementation "'+定义['id']+'"')
+        if 标识 in 自身.已登记:
+            raise ValueError('documentPreviews: duplicate implementation "'+标识+'"')
         已声明=set()
-        for 扩展 in 定义['extensions']:
-            已声明.add(规范化后缀(扩展))
-        二进制=定义['binaryExtensions'] if 'binaryExtensions' in 定义 and 定义['binaryExtensions'] is not None else []
-        for 扩展 in 二进制:
-            if 规范化后缀(扩展) not in 已声明:
-                raise ValueError('documentPreviews: "'+定义['id']+'" declares binary suffix "'+扩展+'" outside its extensions')
-        自身.已登记[定义['id']]=定义
+        for 后缀 in 扩展:
+            已声明.add(规范化后缀(后缀))
+        二进制=[] if 二进制扩展 is None else 二进制扩展
+        for 后缀 in 二进制:
+            if 规范化后缀(后缀) not in 已声明:
+                raise ValueError('documentPreviews: "'+标识+'" declares binary suffix "'+后缀+'" outside its extensions')
+        定义={'id':标识,'extensions':扩展,'priority':优先,'title':标题,
+            'loading':加载方式,'wrap':换行}
+        if 二进制扩展 is not None:
+            定义['binaryExtensions']=二进制扩展
+        自身.已登记[标识]=定义
         自身.发布()
         活动={'值':True}
         def 拆除():
@@ -85,7 +90,7 @@ class 文档预览注册表:
             if 活动['值'] is False:
                 return
             活动['值']=False
-            del 自身.已登记[定义['id']]
+            del 自身.已登记[标识]
             自身.发布()
         return 拆除
 

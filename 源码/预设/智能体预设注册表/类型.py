@@ -41,17 +41,6 @@ class 注册表配置:
     默认:str|None=None
     选定默认:str|None=None
 
-    @classmethod
-    def 从原始(类,数据:object)->注册表配置:
-        '从注册表配置字典读出两项默认'
-        if 数据 is None:
-            return 类()
-        if type(数据) is not dict:
-            raise 预设注册表错误('注册表配置必须是对象')
-        默认=数据['default'] if 'default' in 数据 else None
-        选定=数据['selectedDefault'] if 'selectedDefault' in 数据 else None
-        return 类(默认,选定)
-
 
 @数据类(frozen=True)
 class 智能体预设信息:

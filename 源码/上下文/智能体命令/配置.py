@@ -1,11 +1,10 @@
 '工作区指令发现与渲染的配置归一化'
 from __future__ import annotations
 import os
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from ...基础设施.通用工具 import 紧凑json编码
 from ...基础设施.通用工具 import 相对正斜杠路径
 from ...工具.主目录路径 import 展开家目录路径,解析主目录
-from ...工具.值 import 解析数据类,字段,任意json
-from ...依赖.schemastery import 字符串字段,数字字段,整数字段,列表字段
 from .异常 import 智能体命令错误
 
 默认项目根标记=('.git',)
@@ -16,40 +15,38 @@ from .异常 import 智能体命令错误
 智能体配置目录名='.agents'#与别的智能体工具共用的配置根
 
 
-@解析数据类(错误=智能体命令错误)
-class 运行时配置记录:
-    '发现指令文件用的家目录与候选名，加上渲染预算和单文件上限'
-    家目录:str=字段()
-    智能体家目录:str=字段()
-    项目根标记:tuple[str,...]=字段()
-    指令文件候选:tuple[str,...]=字段()
-    本地指令文件候选:tuple[str,...]=字段()
-    最大字节:任意json=字段()
-    最大源字节:int=字段()
+class 智能体命令配置(BaseModel):
+    '指令发现与渲染的部署配置。maxBytes 必填，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    家目录:str|None=Field(None,alias='dshHome',description='Harness 用户数据根，省略按环境与默认值解析')
+    智能体家目录:str|None=Field(None,alias='agentsHome',description='智能体配置根，省略按环境与默认值解析')
+    项目根标记:tuple[str,...]=Field(默认项目根标记,alias='projectRootMarkers',description='识别项目根的标记')
+    指令文件候选:tuple[str,...]=Field(默认指令文件候选,alias='instructionFileCandidates',description='指令文件名候选')
+    本地指令文件候选:tuple[str,...]=Field(默认本地指令文件候选,alias='localInstructionFileCandidates',description='本地指令文件名候选')
+    最大字节:float=Field(alias='maxBytes',description='渲染指令的总字节预算')
+    最大源字节:int=Field(默认单源字节,alias='maxSourceBytes',ge=1,description='单个指令文件的字节上限')
 
+    @field_validator('指令文件候选','本地指令文件候选')
     @classmethod
-    def 从原始(类,配置值:dict)->运行时配置记录:
-        '解析默认值、进程家目录以及合法的同目录候选。行里未声明的字段不能改写进程家目录'
-        根标记=配置值['projectRootMarkers'] if 'projectRootMarkers' in 配置值 else None
-        单源=配置值['maxSourceBytes'] if 'maxSourceBytes' in 配置值 else None
-        return 类(
-            解析主目录(配置值['dshHome'] if 'dshHome' in 配置值 else None),
-            类.解析智能体主目录(配置值['agentsHome'] if 'agentsHome' in 配置值 else None),
-            默认项目根标记 if 根标记 is None else tuple(根标记),
-            类.解析候选(配置值['instructionFileCandidates'] if 'instructionFileCandidates' in 配置值 else None,默认指令文件候选),
-            类.解析候选(配置值['localInstructionFileCandidates'] if 'localInstructionFileCandidates' in 配置值 else None,默认本地指令文件候选),
-            配置值['maxBytes'],
-            默认单源字节 if 单源 is None else 单源,
-        )
-
-    @staticmethod
-    def 解析候选(候选列表:object,回退:tuple)->tuple:
+    def 核对候选(类,待验:tuple)->tuple:
         '过滤空段、.、..以及含路径分隔符的名字'
-        候选名来源=回退 if 候选列表 is None else 候选列表
         return tuple(
-            候选名 for 候选名 in 候选名来源
+            候选名 for 候选名 in 待验
             if 候选名 not in 保留路径段 and ('\\' not in 候选名) and ('/' not in 候选名)
         )
+
+
+class 运行时配置记录:
+    '发现指令文件用的家目录与候选名，加上渲染预算和单文件上限'
+    def __init__(自身,配置值:智能体命令配置):
+        '从已校验配置补齐家目录与候选'
+        自身.家目录=解析主目录(配置值.家目录)
+        自身.智能体家目录=自身.解析智能体主目录(配置值.智能体家目录)
+        自身.项目根标记=配置值.项目根标记
+        自身.指令文件候选=配置值.指令文件候选
+        自身.本地指令文件候选=配置值.本地指令文件候选
+        自身.最大字节=配置值.最大字节
+        自身.最大源字节=配置值.最大源字节
 
     @staticmethod
     def 解析智能体主目录(显式路径:object|None=None)->str:
@@ -74,14 +71,6 @@ class 运行时配置记录:
             'localInstructionFileCandidates':自身.本地指令文件候选,
         })
 
-
-配置={#行里未声明的字段不能改写进程家目录
-    'projectRootMarkers':列表字段(字符串字段(),默认值=list(默认项目根标记)),
-    'maxBytes':数字字段(可空=False),
-    'maxSourceBytes':整数字段(最小=1,默认值=默认单源字节),
-    'instructionFileCandidates':列表字段(字符串字段(),默认值=list(默认指令文件候选)),
-    'localInstructionFileCandidates':列表字段(字符串字段(),默认值=list(默认本地指令文件候选)),
-}
 
 def 智能体主目录展示(绝对主目录:str)->str:
     '默认根标为 ~/.agents，其余标为 $DSH_AGENTS_HOME。不返回机器路径'

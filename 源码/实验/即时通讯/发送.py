@@ -1,14 +1,14 @@
 '出站发布（ctx.im.send 与 ctx.im.stream）：写授权核验、按 operationId 的耐久回执、自有消息归属'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Literal
 import threading
+from pydantic import BaseModel,ConfigDict,Field
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .协议 import 即时通讯配置
     from .会话 import 会话宿主
 from concurrent.futures import Future
 from ...基础设施.通用工具 import 当前毫秒
-from ...依赖.schemastery import 字典字段,字符串字段,数字字段
 from ...存储.存储域 import 域声明,域表
 from .异常 import 即时通讯错误,即时通讯冲突,即时通讯准入错误,即时通讯容量,即时通讯不可用
 from .协议 import 消息键,拆分键,摘要十六进制,键链
@@ -16,18 +16,23 @@ from .接收 import 准入聊天
 
 __all__=['发送器','回执域声明','加引用','授予链','在允许线程里']
 
+class 回执记录(BaseModel):
+    '一条出站派发的耐久回执'
+    model_config=ConfigDict(extra='allow',populate_by_name=True,frozen=True)
+    聊天:str=Field(alias='chat',description='聊天键')
+    会话:str|None=Field(None,alias='session',description='投递到的会话')
+    摘要:str=Field(alias='digest',description='内容摘要')
+    状态:Literal['pending','confirmed','failed','uncertain','partial']=Field(
+        alias='status',description='派发状态')
+    消息:str|None=Field(None,alias='message',description='平台返回的消息标识')
+    错误:str|None=Field(None,alias='error',description='失败说明')
+    创建时刻:float=Field(alias='createdAt',description='创建时刻的纪元毫秒')
+
+
 回执域声明=域声明(
     名称='im_receipts',
     版本=1,
-    表声明项=(('receipts',域表(字典字段(字典结构={
-        'chat':字符串字段(),
-        'session':字符串字段(可空=True),
-        'digest':字符串字段(),
-        'status':字符串字段(格式='^(pending|confirmed|failed|uncertain|partial)\\Z'),
-        'message':字符串字段(可空=True),
-        'error':字符串字段(可空=True),
-        'createdAt':数字字段(),
-    }))),),
+    表声明项=(('receipts',域表(回执记录)),),
 )
 
 未记录结局='这次操作先前那一次派发没有留下耐久回执；先看一眼聊天，确实没到再有意重发。'

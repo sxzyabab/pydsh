@@ -3,14 +3,15 @@ from __future__ import annotations
 from collections.abc import Callable as 可调用
 import hashlib,json,threading
 from dataclasses import dataclass as 数据类
-from ...依赖.schemastery import 字典字段,字符串字段,布尔字段,整数字段,数据校验错误
+from pydantic import BaseModel,ConfigDict,Field
 from ...工具.线程调度 import 线程调度器,线程调度错误
 from .异常 import 即时通讯错误,即时通讯配置错误,即时通讯不可用
 
 __all__=[
     '聊天键','消息键','消息键之','拆分键','规范json文本','输入字节数','摘要十六进制',
     '投递模式表','活动状态表','默认派发提示词','派发段落名','派发段落顺序',
-    '默认配置','配置模式','校验配置','规范化来源','检查来源标识','是绝对路径',
+    '即时通讯配置','媒体来源配置','媒体配置','发送配置','工具配置',
+    '规范化来源','检查来源标识','是绝对路径',
     '键链','限时平台读取','转义属性','转义文本','一行的',
 ]
 
@@ -103,150 +104,55 @@ class 键链:
 派发段落名='im:dispatcher'
 派发段落顺序=81
 
-默认配置={
-    'retentionMs':30*86400000,
-    'maxRecords':10000,
-    'maxInputBytes':262144,
-    'retryIntervalMs':5000,
-    'platformTimeoutMs':30000,
-    'compositionWarnMs':30000,
-    'sourceWaitMs':60000,
-    'media':{
-        'download':True,
-        'maxBytes':10485760,
-        'maxItems':9,
-        'timeoutMs':30000,
-        'source':{'file':False,'internal':False},
-    },
-    'send':{'maxMediaBytes':10485760,'operationTimeoutMs':30000},
-    'tools':{
-        'readOnly':False,
-        'maxReadBytes':65536,
-        'maxHistoryItems':50,
-        'maxMembers':200,
-        'maxMemberPages':10,
-        'fileDir':'.pydsh/im',
-    },
-}
-
-配置模式=字典字段(字典结构={
-    'retentionMs':整数字段(最小=3600000),
-    'maxRecords':整数字段(最小=1),
-    'maxInputBytes':整数字段(最小=1),
-    'retryIntervalMs':整数字段(最小=1),
-    'platformTimeoutMs':整数字段(最小=1),
-    'compositionWarnMs':整数字段(最小=1),
-    'sourceWaitMs':整数字段(最小=0),
-    'media':字典字段(字典结构={
-        'download':布尔字段(),
-        'maxBytes':整数字段(最小=1),
-        'maxItems':整数字段(最小=1,最大=50),
-        'timeoutMs':整数字段(最小=1),
-        'source':字典字段(字典结构={'file':布尔字段(),'internal':布尔字段()}),
-    }),
-    'send':字典字段(字典结构={
-        'maxMediaBytes':整数字段(最小=1),
-        'operationTimeoutMs':整数字段(最小=1),
-    }),
-    'tools':字典字段(字典结构={
-        'readOnly':布尔字段(),
-        'maxReadBytes':整数字段(最小=1),
-        'maxHistoryItems':整数字段(最小=1,最大=200),
-        'maxMembers':整数字段(最小=1,最大=1000),
-        'maxMemberPages':整数字段(最小=1,最大=100),
-        'fileDir':字符串字段(),
-    }),
-})
-
-@数据类(frozen=True)
-class 媒体来源配置:
+class 媒体来源配置(BaseModel):
     '媒体取回来源开关'
-    文件:bool
-    内部:bool
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    文件:bool=Field(False,alias='file',description='允许从文件来源取')
+    内部:bool=Field(False,alias='internal',description='允许从内部来源取')
 
-@数据类(frozen=True)
-class 媒体配置:
+
+class 媒体配置(BaseModel):
     '媒体下载限额'
-    下载:bool
-    最大字节:int
-    最大项数:int
-    超时毫秒:int
-    来源:媒体来源配置
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    下载:bool=Field(True,alias='download',description='是否允许下载媒体')
+    最大字节:int=Field(10485760,alias='maxBytes',ge=1,description='单个媒体的字节上限')
+    最大项数:int=Field(9,alias='maxItems',ge=1,le=50,description='一条消息最多几个媒体')
+    超时毫秒:int=Field(30000,alias='timeoutMs',ge=1,description='一次下载的时限')
+    来源:媒体来源配置=Field(default_factory=媒体来源配置,alias='source',description='取回来源开关')
 
-@数据类(frozen=True)
-class 发送配置:
+
+class 发送配置(BaseModel):
     '出站发送限额'
-    最大媒体字节:int
-    操作超时毫秒:int
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    最大媒体字节:int=Field(10485760,alias='maxMediaBytes',ge=1,description='一次发送的媒体字节上限')
+    操作超时毫秒:int=Field(30000,alias='operationTimeoutMs',ge=1,description='一次发送操作的时限')
 
-@数据类(frozen=True)
-class 工具配置:
+
+class 工具配置(BaseModel):
     '即时通讯工具限额'
-    只读:bool
-    最大读字节:int
-    最大历史项:int
-    最大成员:int
-    最大成员页:int
-    文件目录:str
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    只读:bool=Field(False,alias='readOnly',description='工具是否只读')
+    最大读字节:int=Field(65536,alias='maxReadBytes',ge=1,description='一次读取的字节上限')
+    最大历史项:int=Field(50,alias='maxHistoryItems',ge=1,le=200,description='历史消息的条数上限')
+    最大成员:int=Field(200,alias='maxMembers',ge=1,le=1000,description='群成员的上限')
+    最大成员页:int=Field(10,alias='maxMemberPages',ge=1,le=100,description='成员分页的上限')
+    文件目录:str=Field('.pydsh/im',alias='fileDir',description='工具落文件的目录')
 
-@数据类(frozen=True)
-class 即时通讯配置:
-    '校验后的即时通讯宿主部署设置'
-    保留毫秒:int
-    最大记录数:int
-    最大输入字节:int
-    重试间隔毫秒:int
-    平台超时毫秒:int
-    组合警告毫秒:int
-    来源等待毫秒:int
-    媒体:媒体配置
-    发送:发送配置
-    工具:工具配置
 
-def 校验配置(配置值:object)->即时通讯配置:
-    '补默认值再逐项校验。部署只覆盖它真正关心的字段'
-    if 配置值 is None:
-        配置值={}
-    if not isinstance(配置值,dict):
-        raise 即时通讯配置错误('即时通讯配置必须是对象')
-    完整={}
-    for 键,缺省 in 默认配置.items():
-        候选=配置值[键] if 键 in 配置值 else None
-        if 键 in ('media','send','tools'):
-            分组={} if 候选 is None else 候选
-            完整[键]={}
-            for 子键,子缺省 in 缺省.items():
-                if 子键=='source':
-                    continue
-                值=分组[子键] if 子键 in 分组 else None
-                完整[键][子键]=子缺省 if 值 is None else 值
-            continue
-        完整[键]=缺省 if 候选 is None else 候选
-    媒体=配置值['media'] if 'media' in 配置值 and 配置值['media'] is not None else {}
-    来源=媒体['source'] if 'source' in 媒体 and 媒体['source'] is not None else {}
-    完整['media']['source']={}
-    for 子键,子缺省 in 默认配置['media']['source'].items():
-        值=来源[子键] if 子键 in 来源 else None
-        完整['media']['source'][子键]=子缺省 if 值 is None else 值
-    try:
-        配置模式.校验数据(完整)
-    except 数据校验错误 as 错误:
-        raise 即时通讯配置错误(f'即时通讯配置不合法：{错误}') from None
-    return 即时通讯配置(
-        完整['retentionMs'],完整['maxRecords'],完整['maxInputBytes'],
-        完整['retryIntervalMs'],完整['platformTimeoutMs'],完整['compositionWarnMs'],
-        完整['sourceWaitMs'],
-        媒体配置(
-            完整['media']['download'],完整['media']['maxBytes'],完整['media']['maxItems'],
-            完整['media']['timeoutMs'],
-            媒体来源配置(完整['media']['source']['file'],完整['media']['source']['internal']),
-        ),
-        发送配置(完整['send']['maxMediaBytes'],完整['send']['operationTimeoutMs']),
-        工具配置(
-            完整['tools']['readOnly'],完整['tools']['maxReadBytes'],完整['tools']['maxHistoryItems'],
-            完整['tools']['maxMembers'],完整['tools']['maxMemberPages'],完整['tools']['fileDir'],
-        ),
-    )
+class 即时通讯配置(BaseModel):
+    '即时通讯宿主的部署配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    保留毫秒:int=Field(30*86400000,alias='retentionMs',ge=3600000,description='记录保留多久')
+    最大记录数:int=Field(10000,alias='maxRecords',ge=1,description='记录条数上限')
+    最大输入字节:int=Field(262144,alias='maxInputBytes',ge=1,description='一条输入的字节上限')
+    重试间隔毫秒:int=Field(5000,alias='retryIntervalMs',ge=1,description='失败重试的间隔')
+    平台超时毫秒:int=Field(30000,alias='platformTimeoutMs',ge=1,description='一次平台调用的时限')
+    组合警告毫秒:int=Field(30000,alias='compositionWarnMs',ge=1,description='组合超过多久就警告')
+    来源等待毫秒:int=Field(60000,alias='sourceWaitMs',ge=0,description='等来源就绪的时限')
+    媒体:媒体配置=Field(default_factory=媒体配置,alias='media',description='媒体下载限额')
+    发送:发送配置=Field(default_factory=发送配置,alias='send',description='出站发送限额')
+    工具:工具配置=Field(default_factory=工具配置,alias='tools',description='工具限额')
+
 
 ################################ 准入规则 ################################
 

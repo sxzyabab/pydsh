@@ -17,17 +17,17 @@ def 可执行文件名(平台:str|None=None)->str:
         平台=sys.platform
     return 程序名+('.exe' if 平台=='win32' else '')
 
-钉住发行={
+钉住发行=frozendict({
     'version':'1.0.64',
-    'archives':{
-        'darwin-arm64':{'name':'dws-darwin-arm64.tar.gz','bytes':16333159,'sha256':'6a33ac7573343ba1cfb26ef126cfa1bdd17e126ddfdff49e450bae336107da23'},
-        'darwin-x64':{'name':'dws-darwin-amd64.tar.gz','bytes':17987992,'sha256':'c3c7cde614012ef217debaeb80b42857b0f49e2227bfd8d88718c7aff8718e26'},
-        'linux-arm64':{'name':'dws-linux-arm64.tar.gz','bytes':17654096,'sha256':'351504a475b60c51a7b4abeb1a79f4e8de8b2ce1f06f97e0a5791a996bfe29a9'},
-        'linux-x64':{'name':'dws-linux-amd64.tar.gz','bytes':18807746,'sha256':'68fd68effdb05c4f7af5771dfc7bf6c10d97d219b3fb992dc99165b198fddb32'},
-        'win32-x64':{'name':'dws-windows-amd64.zip','bytes':20453705,'sha256':'c037bd1a66d50d8427b446ae479e60b8548600f0b5296c0d90d97c8ab898bdd6'},
-    },
-    'skills':{'name':'dws-skills.zip','bytes':3260967,'sha256':'106999fc60c713aabbcf67fc183553d62feae210bf650a148ed38670468389de'},
-}
+    'archives':frozendict({
+        'darwin-arm64':frozendict({'name':'dws-darwin-arm64.tar.gz','bytes':16333159,'sha256':'6a33ac7573343ba1cfb26ef126cfa1bdd17e126ddfdff49e450bae336107da23'}),
+        'darwin-x64':frozendict({'name':'dws-darwin-amd64.tar.gz','bytes':17987992,'sha256':'c3c7cde614012ef217debaeb80b42857b0f49e2227bfd8d88718c7aff8718e26'}),
+        'linux-arm64':frozendict({'name':'dws-linux-arm64.tar.gz','bytes':17654096,'sha256':'351504a475b60c51a7b4abeb1a79f4e8de8b2ce1f06f97e0a5791a996bfe29a9'}),
+        'linux-x64':frozendict({'name':'dws-linux-amd64.tar.gz','bytes':18807746,'sha256':'68fd68effdb05c4f7af5771dfc7bf6c10d97d219b3fb992dc99165b198fddb32'}),
+        'win32-x64':frozendict({'name':'dws-windows-amd64.zip','bytes':20453705,'sha256':'c037bd1a66d50d8427b446ae479e60b8548600f0b5296c0d90d97c8ab898bdd6'}),
+    }),
+    'skills':frozendict({'name':'dws-skills.zip','bytes':3260967,'sha256':'106999fc60c713aabbcf67fc183553d62feae210bf650a148ed38670468389de'}),
+})
 
 文件=可执行文件名()
 

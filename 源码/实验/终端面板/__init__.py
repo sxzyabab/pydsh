@@ -5,9 +5,9 @@ from . import (
     配置 as 配置模块,
     终端面板,
 )
-from .配置 import 配置
+from .配置 import 终端面板部署
 from .终端面板 import 终端面板插件,说明
 
-__all__=['终端面板插件','说明','配置']
+__all__=['终端面板插件','说明','终端面板部署']
 
 default=终端面板插件

@@ -16,6 +16,7 @@ from pywebbridge.异常 import 连接断开
 from .编解码 import 编码base64url
 if 仅类型检查:
     from ....依赖.cordis import 日志服务
+    from .. import 配对配置
 
 __all__=['配对会话']
 
@@ -33,7 +34,7 @@ def 单调毫秒()->float:
 
 class 配对会话:
     '一张登录页的配对流程。网络在后台线程跑，状态只经这一页的窗口写回'
-    def __init__(自身,窗口:object,配置:dict,已停判定:可调用,日志:日志服务,源:str,Cookie头:object):
+    def __init__(自身,窗口:object,配置:配对配置,已停判定:可调用,日志:日志服务,源:str,Cookie头:object):
         '按 id 取节点，随后由 开始 起线程。窗口是登录页自己的窗口，不是应用页的'
         自身.登录页窗口=窗口
         自身.配置=配置
@@ -90,7 +91,7 @@ class 配对会话:
 
     def 等待结束(自身):
         '等配对线程退出；超时要如实记录，不能当作已停止'
-        超时=自身.配置['requestTimeoutMs']/1000+5
+        超时=自身.配置.请求超时毫秒/1000+5
         自身.线程.join(超时)
         if 自身.线程.is_alive():
             自身.日志.警告('remote-connection: 配对线程在页面结束时仍未停止')
@@ -203,7 +204,7 @@ class 配对会话:
                 'id':str(uuid.uuid4()),
                 'secret':编码base64url(secrets.token_bytes(32)),
             }
-            自身.截止=单调毫秒()+自身.配置['requestTtlMs']
+            自身.截止=单调毫秒()+自身.配置.请求寿命毫秒
             自身.执行('request')
             return
         自身.执行('replace')
@@ -342,7 +343,7 @@ class 配对会话:
             try:
                 应答=打开网址(
                     请求,
-                    timeout=自身.配置['requestTimeoutMs']/1000,
+                    timeout=自身.配置.请求超时毫秒/1000,
                     context=自身.连接上下文,
                 )
             except Exception:
@@ -364,7 +365,7 @@ class 配对会话:
                 应答.close()
 
         线程(target=跑请求,daemon=True).start()
-        期限=单调毫秒()+自身.配置['requestTimeoutMs']
+        期限=单调毫秒()+自身.配置.请求超时毫秒
         while 单调毫秒()<期限:
             if not 自身.仍然当前(世代):
                 return None
@@ -381,13 +382,13 @@ class 配对会话:
             return None
         if 应答 is not None and 应答['状态']!=429 and 应答['状态']<500:
             return 应答
-        if 失败数==自身.配置['maxRetries']:
+        if 失败数==自身.配置.最大重试:
             return 应答
         if 应答 is not None and 应答['状态']==429:
             自身.显示(状态,'请求过于频繁，稍后自动重试…')
         else:
             自身.显示(状态,'正在自动重新连接…')
-        延迟=min(自身.配置['retryMaxDelayMs'],自身.配置['pollIntervalMs']*(2**失败数))
+        延迟=min(自身.配置.重试上限毫秒,自身.配置.轮询间隔毫秒*(2**失败数))
         if not 自身.等待(延迟,世代):
             return None
         return 自身.读取(操作,状态,世代,失败数+1)

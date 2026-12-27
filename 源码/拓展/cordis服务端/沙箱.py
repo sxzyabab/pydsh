@@ -13,7 +13,7 @@ __all__=[
     '查 Host Service.listService 的精确重载后调用 ctx.超时 / ctx.间隔。'
     '这些调用是纤程副作用，停止时会自动拆除。'
 )
-节点接口重定向={
+节点接口重定向=frozendict({
     'require':
         'Node 模块不可用。请改用 ctx 上的 cordis 服务——例如 inject: [\'fs\'] 处理文件，'
         '[\'web\'] 处理 HTTP，[\'bash\'] 处理进程；先用 cordis_inspect_query 查 Service.listService。',
@@ -25,7 +25,7 @@ __all__=[
     'fetch':
         '网络走 cordis web 服务：声明 inject: [\'web\'] 并调用 ctx.web'
         '（用 cordis_inspect_query 查 Host Service.listService 的方法）。',
-}
+})
 语言内建={
     'None':None,'True':True,'False':False,
     'object':object,'type':type,

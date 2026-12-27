@@ -7,7 +7,7 @@ from .样式_轨迹格 import 样式模块,所有样式
 
 __all__=['轨迹格','样式模块','所有样式']
 
-种类标签={
+种类标签=frozendict({
     'system':'系统',
     'user':'用户',
     'context':'上下文',
@@ -15,8 +15,8 @@ __all__=['轨迹格','样式模块','所有样式']
     'message':'消息',
     'tool':'工具',
     'subtool':'子项',
-}
-标签类={
+})
+标签类=frozendict({
     'system':'tagSystem',
     'user':'tagUser',
     'context':'tagContext',
@@ -24,7 +24,7 @@ __all__=['轨迹格','样式模块','所有样式']
     'message':'tagMessage',
     'tool':'tagTool',
     'subtool':'tagSubtool',
-}
+})
 
 
 class 轨迹格(组件):

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING as 仅类型检查
 from ...基础设施.通用工具 import 紧凑json编码
 from ...依赖.cordis import 服务
 from ...依赖.工具 import 获取内部数据
-from ...依赖.schemastery import 数字字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...内核.作用域 import 具名条目,作用域层集,上下文作用域标签,作用域父链
 from . import 类型,异常
 from .类型 import (
@@ -38,7 +38,7 @@ __all__=[
     '技能','技能调用策略','目录基址','网址基址','不透明基址',
     '查找选项','技能提供方观察','技能目录快照','提供方控制','技能提供方',
     '是否技能名','转义文本','捆绑技能排名','技能调用来源种类','技能调用形态',
-    '技能注册表','技能错误','技能定义非法','技能未找到','技能不可调用',
+    '技能注册表','技能注册表配置','技能错误','技能定义非法','技能未找到','技能不可调用',
     '技能登记冲突','技能配置非法','运行时排名','运行时提供方名',
 ]
 
@@ -130,21 +130,20 @@ def 错误消息(错误:object)->str:
     except Exception:
         return '[无法渲染的抛出值]'
 
+class 技能注册表配置(BaseModel):
+    '技能注册表的配置。未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    收集缓存上限:int=Field(默认收集缓存条目,alias='collectCacheMaxEntries',ge=1,description='收集缓存最多几条')
+
+
 class 技能注册表(服务):
     '分层技能注册表。同层看排名，近层同名直接盖过远层'
-    配置={'collectCacheMaxEntries':数字字段(默认值=默认收集缓存条目)}
-    Config=配置
+    Config=技能注册表配置
 
-    def __init__(自身,上下文:上下文,配置:dict|None=None):
+    def __init__(自身,上下文:上下文,配置:技能注册表配置):
         '安装 skills 服务'
         super().__init__(上下文,'skills')
-        if 配置 is None:
-            配置={}
-        上限=配置['collectCacheMaxEntries'] if 'collectCacheMaxEntries' in 配置 else None
-        if 上限 is None:
-            上限=默认收集缓存条目
-        自身.收集缓存上限=上限
-        校验正整数('collectCacheMaxEntries',自身.收集缓存上限)
+        自身.收集缓存上限=配置.收集缓存上限
         def 建层(作用域:object)->技能层:
             '新建一层'
             return 技能层(作用域)

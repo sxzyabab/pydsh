@@ -5,7 +5,7 @@ from __future__ import annotations
 import json,os,time,threading
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 数字字段,字符串字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...模型后端.llm import 消息工具
 from ..钩子协议 import (
     追加钩子调用,
@@ -28,13 +28,15 @@ from .配置 import 解析克劳德代码配置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-配置={
-    'configPath':字符串字段(),#hooks.json 路径，或 hooks 键里放配置的设置文件；必填
-    'pluginRoot':字符串字段(),#替换命令字符串里的 ${CLAUDE_PLUGIN_ROOT}
-    'projectDir':字符串字段(),#替换 ${CLAUDE_PROJECT_DIR} 并导出为钩子环境变量
-    'defaultTimeoutMs':数字字段(默认值=默认钩子超时毫秒),
-    'stderrSummaryMaxChars':数字字段(默认值=默认标准错误摘要最大字节),
-}
+class 钩子claude配置(BaseModel):
+    'Claude Code 钩子桥的部署配置。configPath 必填，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    配置路径:str=Field(alias='configPath',min_length=1,description='hooks.json 或带 hooks 键的设置文件')
+    插件根:str|None=Field(None,alias='pluginRoot',description='替换命令里的插件根变量')
+    项目目录:str|None=Field(None,alias='projectDir',description='替换项目目录变量并导出为钩子环境变量')
+    默认超时毫秒:int=Field(默认钩子超时毫秒,alias='defaultTimeoutMs',gt=0,description='一条钩子的默认超时')
+    标准错误摘要上限:int=Field(默认标准错误摘要最大字节,alias='stderrSummaryMaxChars',gt=0,description='写进钩子结果的标准错误截断字节数')
+
 插件来源={'kind':'hooks-claude-code'}
 子智能体类型='general-purpose'#桥在 SubagentStart/Stop 上报的 agent_type；harness 无按种类标签
 处理器计数=0
@@ -50,11 +52,6 @@ def 下一条处理器标识(钩子点:str)->str:
     global 处理器计数
     处理器计数+=1
     return 'claude-code:'+钩子点+':'+str(处理器计数)
-
-def 断言正整数(名字:str,数值:object):
-    '摘要上限约束的是持久事件字段——必须是正整数，否则切片会静默失常'
-    if isinstance(数值,bool) or (not isinstance(数值,int)) or 数值<1:
-        raise TypeError('hooks-claude-code: '+名字+' 必须是正整数')
 
 def 最后轮次(上下文:上下文,智能体:object)->int:
     '智能体日志里最后一个打开轮次号；没有智能体则为 0'
@@ -139,45 +136,36 @@ def 子智能体载荷(上下文:上下文,事件:str,信息:object,孩子:objec
         载荷['stop_hook_active']=False#恒为假
     return 载荷
 
-__all__=['钩子claude插件','配置','钩子claude错误']
+__all__=['钩子claude插件','钩子claude配置','钩子claude错误']
 
 class 钩子claude插件:
     '读或解析失败只记日志，不登记任何钩子'
     依赖=['shell','sessionProjections']#执行钩子必须有 bash；轮次号来自会话投影
     可选依赖=['agents']#按会话取在线智能体；拿不到就不带智能体信息
-    Config=配置
+    Config=钩子claude配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:钩子claude配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
-        #摘要上限和默认超时先落定，上限不是正整数就抛掉。
+        #摘要上限和默认超时取自已校验配置
         上下文=自身.上下文
         配置值=自身.配置值
-        if 配置值 is None:
-            配置值={}
-        if 'stderrSummaryMaxChars' in 配置值:
-            标准错误摘要上限=配置值['stderrSummaryMaxChars']
-        else:
-            标准错误摘要上限=默认标准错误摘要最大字节
-        断言正整数('stderrSummaryMaxChars',标准错误摘要上限)
-        if 'defaultTimeoutMs' in 配置值:
-            默认超时=配置值['defaultTimeoutMs']
-        else:
-            默认超时=默认钩子超时毫秒
-        配置路径=配置值['configPath'] if 'configPath' in 配置值 else None
+        标准错误摘要上限=配置值.标准错误摘要上限
+        默认超时=配置值.默认超时毫秒
+        配置路径=配置值.配置路径
 
         #读配置并替换占位符；失败只记日志并返回，不装监听。
         try:
             with open(配置路径,'r',encoding='utf-8') as 文件:
                 原始=json.loads(文件.read())
             替换变量={}
-            if 'pluginRoot' in 配置值 and 配置值['pluginRoot'] is not None:
-                替换变量['pluginRoot']=配置值['pluginRoot']
-            if 'projectDir' in 配置值 and 配置值['projectDir'] is not None:
-                替换变量['projectDir']=配置值['projectDir']
+            if 配置值.插件根 is not None:
+                替换变量['pluginRoot']=配置值.插件根
+            if 配置值.项目目录 is not None:
+                替换变量['projectDir']=配置值.项目目录
             解析结果=解析克劳德代码配置(原始,替换变量)
             for 跳过 in 解析结果.跳过:
                 上下文.日志.警告('hooks-claude-code: skipping unsupported "'+跳过.类型+'" hook on '+跳过.事件+' (only command hooks run)')
@@ -206,8 +194,8 @@ class 钩子claude插件:
                 会话头=智能体.session.header
                 if 'cwd' in 会话头:
                     工作目录=会话头['cwd']
-            if 'projectDir' in 配置值 and 配置值['projectDir'] is not None:
-                项目目录=配置值['projectDir']
+            if 配置值.项目目录 is not None:
+                项目目录=配置值.项目目录
             else:
                 项目目录=工作目录
             钩子环境={'CLAUDE_PROJECT_DIR':项目目录} if 项目目录 is not None else None

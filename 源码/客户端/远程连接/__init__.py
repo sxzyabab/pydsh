@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING as 仅类型检查
 import ipaddress
 from threading import Lock as 锁
 from urllib.parse import urlsplit,parse_qs
+from pydantic import BaseModel,ConfigDict,Field,model_validator
 from ...依赖.cordis import 服务
 from ...宿主.web服务器 import 桥接响应
 from pywebbridge.桥接服务 import 获取请求信息
@@ -54,60 +55,53 @@ if 仅类型检查:
 __all__=[
     '异常','类型','编解码','登录票据','远程认证','宿主路由','登录页',
     '配对申请','配对路由','登记界面',
-    '配置','远程连接','远程连接入口插件',
+    '配置','远程连接配置','配对配置','远程连接','远程连接入口插件',
     '远程连接控制器','登录链接控制器','配对审批','远程连接分区','远程连接设置',
     '配对申请界面','登录链接吐司','样式_远程连接分区','样式_配对申请',
 ]
 
-def 取自然数(值:object,缺省:int,下限:int=1,上限值:int=定时器延迟上限毫秒)->int:
-    '缺席用缺省。给出了必须是范围内整数'
-    if 值 is None:
-        return 缺省
-    if isinstance(值,bool) or not isinstance(值,int) or 值<下限 or 值>上限值:
-        raise 远程连接错误(f'远程连接配置项必须是 {下限} 到 {上限值} 的整数')
-    return 值
+class 配对配置(BaseModel):
+    '配对申请的数量、寿命与重试。缺席的键取默认值'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    请求寿命毫秒:int=Field(300000,alias='requestTtlMs',ge=1,le=定时器延迟上限毫秒,description='一条配对申请的存活时长')
+    最大请求数:int=Field(32,alias='maxRequests',ge=1,description='同时挂着的配对申请上限')
+    请求间隔毫秒:int=Field(1000,alias='requestIntervalMs',ge=1,le=定时器延迟上限毫秒,description='两次申请之间至少隔多久')
+    轮询间隔毫秒:int=Field(2000,alias='pollIntervalMs',ge=1,le=定时器延迟上限毫秒,description='页面查配对结果的最小间隔')
+    请求超时毫秒:int=Field(10000,alias='requestTimeoutMs',ge=1,le=定时器延迟上限毫秒,description='一次配对请求的墙钟上限')
+    最大重试:int=Field(3,alias='maxRetries',ge=0,description='失败后的重试次数')
+    重试上限毫秒:int=Field(10000,alias='retryMaxDelayMs',ge=1,le=定时器延迟上限毫秒,description='重试退避的间隔上限')
 
-def 校验配置(原始:object=None)->dict:
-    '部署时限。配对寿命必须大于轮询间隔'
-    if 原始 is None:
-        原始={}
-    if not isinstance(原始,dict):
-        raise 远程连接错误('远程连接配置必须是对象')
-    配对原文=原始.get('pairing') if isinstance(原始.get('pairing'),dict) else {}
-    配对={
-        'requestTtlMs':取自然数(配对原文.get('requestTtlMs'),300000),
-        'maxRequests':取自然数(配对原文.get('maxRequests'),32),
-        'requestIntervalMs':取自然数(配对原文.get('requestIntervalMs'),1000),
-        'pollIntervalMs':取自然数(配对原文.get('pollIntervalMs'),2000),
-        'requestTimeoutMs':取自然数(配对原文.get('requestTimeoutMs'),10000),
-        'maxRetries':取自然数(配对原文.get('maxRetries'),3,下限=0),
-        'retryMaxDelayMs':取自然数(配对原文.get('retryMaxDelayMs'),10000),
-    }
-    if 配对['requestTtlMs']<=配对['pollIntervalMs']:
-        raise 远程连接错误('pairing.requestTtlMs 必须大于 pairing.pollIntervalMs')
-    if 配对['retryMaxDelayMs']<配对['pollIntervalMs']:
-        raise 远程连接错误('pairing.retryMaxDelayMs 不得小于 pairing.pollIntervalMs')
-    return {
-        'cookieMaxAgeDays':取自然数(原始.get('cookieMaxAgeDays'),30),
-        'ticketLifetimeMs':取自然数(原始.get('ticketLifetimeMs'),120000),
-        'pollIntervalMs':取自然数(原始.get('pollIntervalMs'),1000,下限=100),
-        'pairing':配对,
-    }
+    @model_validator(mode='after')
+    def 核对时序(自身)->配对配置:
+        '寿命要盖过轮询间隔，退避上限不能比轮询间隔还短'
+        if 自身.请求寿命毫秒<=自身.轮询间隔毫秒:
+            raise ValueError('pairing.requestTtlMs 必须大于 pairing.pollIntervalMs')
+        if 自身.重试上限毫秒<自身.轮询间隔毫秒:
+            raise ValueError('pairing.retryMaxDelayMs 不得小于 pairing.pollIntervalMs')
+        return 自身
 
-配置=校验配置
+
+class 远程连接配置(BaseModel):
+    '部署时限与配对参数。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    Cookie寿命天数:int=Field(30,alias='cookieMaxAgeDays',ge=1,description='登录 Cookie 的存活天数')
+    票据寿命毫秒:int=Field(120000,alias='ticketLifetimeMs',ge=1,le=定时器延迟上限毫秒,description='一次登录票据的存活时长')
+    轮询间隔毫秒:int=Field(1000,alias='pollIntervalMs',ge=100,le=定时器延迟上限毫秒,description='页面查登录结果的最小间隔')
+    配对:配对配置=Field(default_factory=配对配置,description='配对申请的参数')
+
 
 class 远程连接(服务):
     '所有者授权的浏览器登录：二维码、私密链接或配对申请'
     #credentials 不放进注入：本清单未必挂凭据提供方，放入会让纤程一直等待；初始化时缺则明确抛错
     依赖=['webServer','webApp']
-    Config=配置
+    Config=远程连接配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '校验配置，建票仓、配对仓与页面会话表'
+    def __init__(自身,上下文:上下文,配置值:远程连接配置):
+        '建票仓、配对仓与页面会话表'
         super().__init__(上下文,'remoteConnection')
-        自身.配置=校验配置(配置值)
+        自身.配置=配置值
         自身.票仓=登录票据仓()
-        自身.配对=配对申请仓(自身.配置['pairing'])
+        自身.配对=配对申请仓(配置值.配对)
         自身.拥有者=上下文
         自身.已拆除=False
         自身.认证=None
@@ -124,7 +118,7 @@ class 远程连接(服务):
                 '远程连接需要 credentials 服务以持久化浏览器会话签名密钥；'
                 '当前树未挂凭据提供方，请先装配后再启用 remote-connection。'
             )
-        自身.认证=远程浏览器认证.创建(凭据,自身.配置['cookieMaxAgeDays'])
+        自身.认证=远程浏览器认证.创建(凭据,自身.配置.Cookie寿命天数)
         if 自身.已停:
             return
         def 寿命():
@@ -211,12 +205,12 @@ class 远程连接(服务):
     def status(自身,标识:str|None=None)->dict:
         '部署前提与一张邀请状态；不含凭据'
         自身.要求所有者()
-        return {**自身.部署(),'ticket':自身.票仓.状态(标识),'pollIntervalMs':自身.配置['pollIntervalMs']}
+        return {**自身.部署(),'ticket':自身.票仓.状态(标识),'pollIntervalMs':自身.配置.轮询间隔毫秒}
 
     def create(自身)->dict:
         '生成一次性登录邀请，替换旧票'
         自身.要求所有者()
-        return 自身.票仓.创建(自身.登录根('qr'),自身.配置['ticketLifetimeMs'])
+        return 自身.票仓.创建(自身.登录根('qr'),自身.配置.票据寿命毫秒)
 
     def loginUrl(自身)->str:
         '带进程启动 Token 的公告链接'
@@ -237,7 +231,7 @@ class 远程连接(服务):
         自身.要求所有者()
         if 自身.已停:
             raise 远程连接错误('remote-connection/disposed：远程登录已不可用。')
-        return {'requests':自身.配对.列表(),'pollIntervalMs':自身.配置['pairing']['pollIntervalMs']}
+        return {'requests':自身.配对.列表(),'pollIntervalMs':自身.配置.配对.轮询间隔毫秒}
 
     def decidePairing(自身,标识:str,决定:str)->str:
         '批准或拒绝。上游有 AbortSignal，本迁移用已停标志'
@@ -412,8 +406,9 @@ def 登记界面(上下文:上下文,配置值:object=None):
 class 远程连接入口插件:
     '构造宿主服务；有槽位后再挂设置界面（单树里宿主与界面同进程）'
     依赖=['webServer','webApp']
+    Config=远程连接配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
+    def __init__(自身,上下文:上下文,配置值:远程连接配置):
         自身.上下文=上下文
         自身.配置值=配置值
 

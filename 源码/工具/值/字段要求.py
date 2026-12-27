@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from math import isfinite as 是有限数
 from types import NoneType as 空类型,UnionType as 联合类型
-from typing import Union as 联合,get_args as 取参数,get_origin as 取来源
+from typing import Union as 联合,get_args as 取参数,get_origin as 取来源,Literal
 from .json值 import 快照json值
 
 class 任意json:
@@ -89,6 +89,10 @@ class 要求:
         '把 Python 值写回 JSON 值并再检查一次'
         return 自身.检查(值,字段名,错误类,规则)
 
+    def 模式节点(自身)->dict:
+        '这一类型在模型可见参数表里的模式节点'
+        return {}
+
     def 应用校验(自身,值:object,字段名:str,错误类:type,规则:字段规则)->object:
         '运行字段行上的自定义校验；返回新值时替换，返回空时不变'
         if 规则.校验 is None:
@@ -105,6 +109,9 @@ class 文本要求(要求):
     '字符串字段'
     支持约束=frozenset(('最小长度','最大长度','首尾无空白'))
 
+    def 模式节点(自身)->dict:
+        return {'type':'string'}
+
     def 检查(自身,值:object,字段名:str,错误类:type,规则:字段规则)->object:
         if not isinstance(值,str):
             raise 错误类(f'{字段名}（{值!r}）必须是字符串')
@@ -119,6 +126,9 @@ class 文本要求(要求):
 class 整数要求(要求):
     '整数字段：只收整数，拒绝布尔与浮点'
     支持约束=frozenset(('最小值','最大值'))
+
+    def 模式节点(自身)->dict:
+        return {'type':'integer'}
 
     def 说明(自身,规则:字段规则)->str:
         '给出值域的中文描述'
@@ -147,6 +157,9 @@ class 数字要求(要求):
     '有限数字字段：收整数或浮点，拒绝布尔，交出浮点'
     支持约束=frozenset(('最小值','最大值','正数'))
 
+    def 模式节点(自身)->dict:
+        return {'type':'number'}
+
     def 说明(自身,规则:字段规则)->str:
         '给出数字要求的中文描述'
         if 规则.正数:
@@ -169,9 +182,26 @@ class 数字要求(要求):
 class 布尔要求(要求):
     '布尔字段：只收 True 或 False'
 
+    def 模式节点(自身)->dict:
+        return {'type':'boolean'}
+
     def 检查(自身,值:object,字段名:str,错误类:type,规则:字段规则)->object:
         if not isinstance(值,bool):
             raise 错误类(f'{字段名}（{值!r}）必须是布尔')
+        return 自身.应用校验(值,字段名,错误类,规则)
+
+class 字面量要求(要求):
+    '字面量字段：只收声明过的那几个值，模型侧同时拿到 enum'
+    def __init__(自身,取值:tuple):
+        '记下允许值'
+        自身.取值=tuple(取值)
+
+    def 模式节点(自身)->dict:
+        return {'enum':list(自身.取值)}
+
+    def 检查(自身,值:object,字段名:str,错误类:type,规则:字段规则)->object:
+        if not any(值==项 and type(值) is type(项) for 项 in 自身.取值):
+            raise 错误类(f'{字段名}（{值!r}）必须是 '+'、'.join(str(项) for 项 in 自身.取值)+' 之一')
         return 自身.应用校验(值,字段名,错误类,规则)
 
 class 元组要求(要求):
@@ -185,6 +215,9 @@ class 元组要求(要求):
     def __init__(自身,元素:要求|None=None):
         '记下元素类型要求；缺席时不检查元素'
         自身.元素=元素
+
+    def 模式节点(自身)->dict:
+        return {'type':'array','items':{} if 自身.元素 is None else 自身.元素.模式节点()}
 
     @staticmethod
     def 元素规则(规则:字段规则)->字段规则:
@@ -252,6 +285,9 @@ class 元组要求(要求):
 class 任意json要求(要求):
     '任意 JSON 值字段：交出 JSON 往返后的分离副本'
 
+    def 模式节点(自身)->dict:
+        return {}
+
     def 检查(自身,值:object,字段名:str,错误类:type,规则:字段规则)->object:
         try:
             结果=快照json值(值)
@@ -263,6 +299,9 @@ class 对象要求(要求):
     '嵌套对象字段：线上是对象，解析成另一个解析数据类的实例'
     def __init__(自身,数据类:type):
         自身.数据类=数据类
+
+    def 模式节点(自身)->dict:
+        return 解析数据类模式(自身.数据类)
 
     def 检查(自身,值:object,字段名:str,错误类:type,规则:字段规则)->object:
         if not isinstance(值,dict):
@@ -284,6 +323,9 @@ class 可空要求(要求):
     '可空字段：值为 null 时通过，其余交给内层要求'
     def __init__(自身,内层:要求):
         自身.内层=内层
+
+    def 模式节点(自身)->dict:
+        return {'oneOf':[{'type':'null'},自身.内层.模式节点()]}
 
     def 检查规则(自身,规则:字段规则,归属:str):
         自身.内层.检查规则(规则,归属)
@@ -307,6 +349,9 @@ class 可缺席要求(要求):
     '可缺席字段：键不出现时属性是 缺席，出现时交给内层要求'
     def __init__(自身,内层:要求):
         自身.内层=内层
+
+    def 模式节点(自身)->dict:
+        return 自身.内层.模式节点()
 
     def 检查规则(自身,规则:字段规则,归属:str):
         自身.内层.检查规则(规则,归属)
@@ -369,6 +414,20 @@ class 联合要求(要求):
         '列出全部可接受的判别值'
         return '、'.join(str(判别值) for 判别值 in 自身.变体表)
 
+    def 模式节点(自身)->dict:
+        '常量联合给 enum；对象联合给判别键加各变体的属性并集'
+        if 自身.判别键 is None:
+            return {'enum':list(自身.变体表.keys())}
+        属性={}
+        必填=[自身.判别键]
+        for 变体 in 自身.变体表.values():
+            for 声明项 in getattr(变体,'__字段声明表__',()):
+                if 声明项.固定:
+                    属性[声明项.键名]={'const':声明项.固定值}
+                else:
+                    属性[声明项.键名]=声明项.要求.模式节点()
+        return {'type':'object','properties':属性,'required':必填,'additionalProperties':False}
+
     def 检查(自身,值:object,字段名:str,错误类:type,规则:字段规则)->object:
         if 自身.判别键 is None:
             if not isinstance(值,str) or 值 not in 自身.变体表:
@@ -397,6 +456,22 @@ class 联合要求(要求):
                 return 值.转字典()
         raise 错误类(f'{字段名} 必须是{自身.可选值文本()}')
 
+def 解析数据类模式(类:type)->dict:
+    '解析数据类的模型可见模式：线上键名、可缺席字段与字段级枚举都照声明给出'
+    属性={}
+    必填=[]
+    for 声明项 in getattr(类,'__字段声明表__',()):
+        if 声明项.固定:
+            属性[声明项.键名]={'const':声明项.固定值}
+            continue
+        属性[声明项.键名]=声明项.要求.模式节点()
+        if not 声明项.有默认:
+            必填.append(声明项.键名)
+    节点={'type':'object','properties':属性,'additionalProperties':False}
+    if len(必填)>0:
+        节点['required']=必填
+    return 节点
+
 def 换算类型(原始:object,归属:str)->要求:
     '把字段注解换算成类型要求'
     if 原始 is 任意json:
@@ -413,6 +488,8 @@ def 换算类型(原始:object,归属:str)->要求:
         return 数字要求()
     if 原始 is tuple:
         return 元组要求()
+    if 取来源(原始) is Literal:
+        return 字面量要求(取参数(原始))
     来源=取来源(原始)
     if 来源 is tuple:
         参数=取参数(原始)

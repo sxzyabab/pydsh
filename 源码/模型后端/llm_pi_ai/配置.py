@@ -2,8 +2,8 @@
 from __future__ import annotations
 import math
 from dataclasses import dataclass as 数据类
+from pydantic import BaseModel,ConfigDict,Field
 from .. import llm
-from ...依赖.schemastery import 字符串字段,整数字段,列表字段,复合类型字段,常量字段,布尔字段,枚举字段,自然数字段,数字字段
 from ...凭据.凭据 import 凭证引用
 from ...工具.超时 import 定时器延迟上限毫秒
 from .异常 import 配置错误,目录错误
@@ -20,8 +20,7 @@ from ...配置.配置 import json深度相等
 __all__=(#仅中文公开名
     '默认流空闲超时毫秒','默认上下文窗口','默认最大输出','默认输入',
     '默认最大请求图字节','默认请求图像素预算','默认请求图最大字节',
-    '思考预算模式','兼容配置模式','推理力度模式','模型字段','模型配置模式','模型覆盖模式',
-    '路由配置模式','配置模式','配置表解析工具',
+    '兼容配置','模型配置','模型目录项','路由配置','pi适配器配置','配置表解析工具',
     '已解析路由','路由表',
 )
 
@@ -33,64 +32,66 @@ __all__=(#仅中文公开名
 默认请求图像素预算=2048*2048
 默认请求图最大字节=1024*1024
 
-思考预算模式={
-    'minimal':数字字段(),
-    'low':数字字段(),
-    'medium':数字字段(),
-    'high':数字字段(),
-}
+class 兼容配置(BaseModel):
+    '提供方的兼容开关'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    思考格式:str=Field(alias='thinkingFormat',description='思考块在线上怎么拼')
+    支持推理力度:bool|None=Field(None,alias='supportsReasoningEffort',description='是否支持推理力度')
 
-兼容配置模式={
-    'thinkingFormat':枚举字段(*list(受支持思考格式)),
-    'supportsReasoningEffort':布尔字段(),
-}
 
-推理力度模式=枚举字段(*list(思考档位列表))#档位到线路拼写
+class 模型配置(BaseModel):
+    '一条模型目录条目'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    名称:str|None=Field(None,alias='name',description='展示名')
+    上下文窗口:int|None=Field(None,alias='contextWindow',ge=1,description='上下文窗口')
+    最大令牌:int|None=Field(None,alias='maxTokens',ge=1,description='生成上限')
+    输入:tuple[str,...]|None=Field(None,alias='input',description='支持的输入模态')
+    推理力度表:bool|dict|None=Field(None,alias='reasoningEfforts',description='false 关掉，否则是档位表')
+    兼容:兼容配置|None=Field(None,alias='compat',description='兼容开关')
 
-模型字段={
-    'name':字符串字段(),
-    'contextWindow':整数字段(最小=1),
-    'maxTokens':整数字段(最小=1),
-    'input':列表字段(枚举字段(*list(模态列表))),
-    'reasoningEfforts':复合类型字段(常量字段(False),推理力度模式),#false 关掉，否则是档位表
-    'compat':兼容配置模式,
-}
 
-模型配置模式={
-    'id':字符串字段(可空=False),
-    **模型字段,
-}
+class 模型目录项(模型配置):
+    '带标识的目录条目'
+    标识:str=Field(alias='id',min_length=1,description='模型标识')
 
-模型覆盖模式=模型字段#覆盖不带 id，标识就是字典键
 
-路由配置模式={
-    'apiKeyEnv':字符串字段(),
-    'displayName':字符串字段(),
-    #'api':枚举字段(*list(派提供方工具.受支持协议())),#协议
-    'baseURL':字符串字段(),
-    #'models':字典字段(模型配置模式),#模型列表
-    #'modelOverrides':字典字段(模型覆盖模式),#按id覆盖
-    'compat':兼容配置模式,
-    'defaultContextWindow':整数字段(最小=1,默认值=默认上下文窗口),
-    'defaultMaxTokens':整数字段(最小=1,默认值=默认最大输出),
-    'defaultInput':列表字段(枚举字段(*list(模态列表)),默认值=list(默认输入)),
-    #'headers':字典字段(字符串字段()),#头
-    'reasoning':枚举字段(*list(思考档位列表)),
-    'thinkingBudgets':思考预算模式,
-    'cacheRetention':枚举字段('none','short','long'),
-    'transport':枚举字段('sse','websocket','websocket-cached','auto'),
-    'timeoutMs':自然数字段(),
-    'websocketConnectTimeoutMs':自然数字段(),
-    'streamIdleTimeoutMs':数字字段(最小=5e-324,最大=定时器延迟上限毫秒,默认值=默认流空闲超时毫秒),
-    'maxRequestImageBytes':整数字段(最小=1,默认值=默认最大请求图字节),
-    'requestImagePixelBudget':整数字段(最小=1,默认值=默认请求图像素预算),
-    'requestImageMaxBytes':整数字段(最小=1,默认值=默认请求图最大字节),
-    #'retryPolicy':llm.重试政策模式,#重试政策
-}
+class 路由配置(BaseModel):
+    '一条提供方路由的配置。键名与上游 profile 一致'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    密钥环境:str|None=Field(None,alias='apiKeyEnv',description='保存密钥的环境变量或凭据名')
+    展示名:str|None=Field(None,alias='displayName',description='界面上的展示名')
+    协议:str|None=Field(None,alias='api',description='提供方协议')
+    基址:str|None=Field(None,alias='baseURL',description='接口根地址')
+    模型表:tuple[模型目录项,...]|None=Field(None,alias='models',description='模型目录')
+    模型覆盖:dict[str,模型配置]|None=Field(None,alias='modelOverrides',description='按标识覆盖目录项')
+    兼容:兼容配置|None=Field(None,alias='compat',description='兼容开关')
+    默认上下文窗口:int=Field(默认上下文窗口,alias='defaultContextWindow',ge=1,description='默认上下文窗口')
+    默认最大令牌:int=Field(默认最大输出,alias='defaultMaxTokens',ge=1,description='默认生成上限')
+    默认输入:tuple[str,...]=Field(默认输入,alias='defaultInput',min_length=1,description='默认输入模态')
+    请求头:dict[str,str]|None=Field(None,alias='headers',description='附加请求头')
+    推理档位:str|None=Field(None,alias='reasoning',description='默认推理档位')
+    思考预算:dict[str,float]|None=Field(None,alias='thinkingBudgets',description='各档位的思考预算')
+    缓存保留:str|None=Field(None,alias='cacheRetention',description='缓存保留策略')
+    传输:str|None=Field(None,alias='transport',description='传输方式')
+    超时毫秒:int|None=Field(None,alias='timeoutMs',ge=0,description='一次请求的时限')
+    连接超时毫秒:int|None=Field(None,alias='websocketConnectTimeoutMs',ge=0,description='建立连接的时限')
+    空闲超时毫秒:float=Field(
+        默认流空闲超时毫秒,alias='streamIdleTimeoutMs',gt=0,le=定时器延迟上限毫秒,
+        description='流空闲多久算断')
+    最大请求图字节:int=Field(
+        默认最大请求图字节,alias='maxRequestImageBytes',ge=1,description='请求图片的字节上限')
+    请求图像素预算:int=Field(
+        默认请求图像素预算,alias='requestImagePixelBudget',ge=1,description='请求图片的像素预算')
+    请求图最大字节:int=Field(
+        默认请求图最大字节,alias='requestImageMaxBytes',ge=1,description='单张请求图片的字节上限')
+    重试政策:object=Field(None,alias='retryPolicy',description='这条路由的重试政策')
 
-配置模式={
-    #'providers':字典字段(路由配置模式,默认值={}),#路由字典，默认空
-}#插件配置模式；中文名，无英文 Config 别名
+
+class pi适配器配置(BaseModel):
+    'pi-ai 适配器的插件配置：按路由键索引的提供方表'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    提供方表:dict[str,路由配置]=Field(
+        default_factory=dict,alias='providers',description='提供方路由键到配置')
 
 @数据类(frozen=True)
 class 已解析路由:
@@ -148,10 +149,10 @@ class 路由表:
 class 配置表解析工具:
     '提供方配置表的校验与解析：断言可服务、物化一代路由表、拒绝已删字段'
     @classmethod
-    def 断言可服务(类,配置:dict,先前:dict|None=None):
+    def 断言可服务(类,配置:object,先前:object=None):
         '拒绝新增或变更且无法服务的提供方配置。未变的已存配置不阻塞编辑另一提供方'
-        提供方表=配置['providers'] if 'providers' in 配置 else {}
-        先前表=(先前['providers'] if 先前 is not None and 'providers' in 先前 else {}) if 先前 is not None else {}
+        提供方表=类._朴素表(配置)
+        先前表=类._朴素表(先前) if 先前 is not None else {}
         变更={}
         for 提供方,配置项 in 提供方表.items():
             旧配置=先前表[提供方] if 提供方 in 先前表 else None
@@ -159,9 +160,20 @@ class 配置表解析工具:
                 变更[提供方]=配置项
         类.解析配置表(变更)
 
+    @staticmethod
+    def _朴素表(配置:object)->dict:
+        '模型或字典都收成 providers 那张表'
+        if isinstance(配置,pi适配器配置):
+            return 配置.model_dump(by_alias=True,exclude_none=True).get('providers',{})
+        if isinstance(配置,dict):
+            return 配置.get('providers',{}) or {}
+        return {}
+
     @classmethod
     def 解析配置表(类,提供方表:object,校验:str='strict')->路由表:
         '解析标量默认并物化每路由可服务模型。校验为 strict 或 deferred'
+        if isinstance(提供方表,pi适配器配置):
+            提供方表=提供方表.model_dump(by_alias=True,exclude_none=True).get('providers',{})
         if isinstance(提供方表,list):
             raise 配置错误('llm-pi-ai: providers 现在是按提供方路由键控的字典，不是配置数组')
         #缺席当空表。空 dict 仍要迭代，不能用 or，否则和 JS 真值分叉

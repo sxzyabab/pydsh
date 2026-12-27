@@ -17,14 +17,13 @@ def 登记(上下文:上下文,配置:object=None):
         return '代码'
     def 登记元数据()->object:
         '后缀跟代码高亮表'
-        return 上下文.documentPreviews.登记({
-            'id':标识,
-            'extensions':代码高亮扩展名,
-            'priority':'builtin',
-            'title':标题,
-            'loading':'text-pages',
-            'wrap':True,
-        })
+        return 上下文.documentPreviews.登记(
+            标识,
+            代码高亮扩展名,
+            标题,
+            'text-pages',
+            True,
+        )
     上下文.副作用(登记元数据)
     def 登记正文()->object:
         '挂上代码正文'

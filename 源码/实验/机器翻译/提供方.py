@@ -1,6 +1,5 @@
 '匿名端点协议、有界 JSON 读取和中文语言标签。配方是去掉本提供方查询键之后的端点指纹'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
 import json
 from http import client as 超文本
 from urllib.parse import parse_qsl as 解析查询项,urlencode as 编码查询串,urlsplit as 拆网址,urlunsplit as 拼网址
@@ -8,8 +7,7 @@ from ...基础设施.通用工具 import 紧凑json编码,摘要十六进制
 from ...工具.超时 import 到点句柄,取超时
 from .异常 import 翻译错误
 from .类型 import 匿名请求报文,谷歌翻译规格,必应翻译规格
-if 仅类型检查:
-    from .类型 import 翻译配置
+from .配置 import 翻译配置
 
 __all__=['匿名翻译线路']
 
@@ -24,7 +22,7 @@ class 匿名翻译线路:
         '协议修订加上去掉本提供方自有查询键之后的端点指纹'
         if not isinstance(规格,(谷歌翻译规格,必应翻译规格)):
             raise ValueError('匿名翻译线路只接受谷歌或必应规格')
-        地址=自身.配置.获取匿名端点(规格)
+        地址=自身.配置.匿名端点(规格.提供方)
         剩余=自身.改写查询(地址,删除=规格.自有查询键)
         return 紧凑json编码([规格.协议名,摘要十六进制(剩余)])
 
@@ -57,7 +55,7 @@ class 匿名翻译线路:
             raise ValueError('匿名翻译线路只接受谷歌或必应规格')
         来源=规格.改写语言标签(规格.源语言)
         目标=规格.改写语言标签(规格.目标语言)
-        地址=自身.配置.获取匿名端点(规格)
+        地址=自身.配置.匿名端点(规格.提供方)
         if isinstance(规格,谷歌翻译规格):
             清除后=自身.改写查询(地址,删除=规格.自有查询键)
             正文=编码查询串((('client','gtx'),('sl',来源),('tl',目标),('dt','t'),('q',规格.文本))).encode('utf-8')

@@ -3,11 +3,11 @@ from __future__ import annotations
 __all__=['调用分享','读远程','字段','错误码']
 
 
-方法名={
+方法名=frozendict({
     'create':'创建','list':'列表','stop':'停止','updatePermissions':'更新权限',
     'setCapabilities':'设置能力','capabilities':'能力','relay':'中继','setRelay':'设置中继',
     'identity':'身份','audit':'审计','testRelay':'测试中继','testPublish':'测试发布',
-}
+})
 
 
 def 调用分享(分享:object,方法:str,参数:object=None)->object:

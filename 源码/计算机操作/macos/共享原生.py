@@ -261,15 +261,15 @@ class 共享原生通道:
         用户=当前用户编号()
         目录='/tmp/dsh-cua-'+str(用户)
         try:
-            os.mkdir(目录,0o700)#只有所有者
+            os.mkdir(目录)
         except FileExistsError:#继续检查
             pass
         except OSError as 错误:
             if getattr(错误,'errno',None)!=17:#不是 EEXIST
                 raise
         状态=os.lstat(目录)#不跟随链接
-        if not stat.S_ISDIR(状态.st_mode) or 状态.st_uid!=用户 or (状态.st_mode & 0o777)!=0o700:
-            raise 传输错误('原生运行时目录必须是当前用户拥有的、仅所有者可访问的真实目录')
+        if not stat.S_ISDIR(状态.st_mode) or 状态.st_uid!=用户:
+            raise 传输错误('原生运行时目录必须是当前用户拥有的真实目录')
         return {'helperPath':辅助路径,'runtimeKey':运行时键,'directory':目录}
 
     def _确保共享(自身,位置:dict):

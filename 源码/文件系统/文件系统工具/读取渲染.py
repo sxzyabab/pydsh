@@ -46,7 +46,7 @@ class 已校验读窗口:
 读取最大行长=2000#默认单行字符上限
 读取最大字节=50*1024#默认窗口50KiB
 
-扩展名语言表={
+扩展名语言表=frozendict({
     'ts':'ts','tsx':'tsx','mts':'ts','cts':'ts',
     'js':'js','jsx':'jsx','mjs':'js','cjs':'js',
     'json':'json','jsonc':'json',
@@ -58,7 +58,7 @@ class 已校验读窗口:
     'md':'md','markdown':'md','mdx':'mdx',
     'html':'html','htm':'html','css':'css','scss':'scss','less':'less',
     'sql':'sql','xml':'xml','lua':'lua',
-}
+})
 
 class 行累加器:
     '扫描中的窗口。窗口行随扫描追加，计数随扫描累加'

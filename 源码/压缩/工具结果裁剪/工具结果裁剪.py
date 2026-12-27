@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 数字字段
 from ...模型后端.llm import 消息工具
 from .异常 import 工具结果裁剪错误
 from .配置 import 默认预算,修剪标记,修剪预算
@@ -14,12 +13,6 @@ if 仅类型检查:
 __all__=[#仅中文公开名；Cordis 槽英文别名不入表
     '默认预算','修剪标记','修剪预算','工具结果修剪器','工具结果裁剪错误',
 ]
-
-配置={#插件配置模式
-    'thresholdChars':数字字段(默认值=默认预算.阈值),
-    'headChars':数字字段(默认值=默认预算.开头),
-    'tailChars':数字字段(默认值=默认预算.结尾),
-}
 
 @数据类(frozen=True)
 class 修剪结果:
@@ -56,14 +49,12 @@ class 修剪会话结果:
 class 工具结果修剪器(服务):
     '确定性修剪超预算工具结果。影子价要 token-meter'
     依赖=['tokenMeter']
-    Config=配置
+    Config=修剪预算
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '以 toolResultPruner 名安装，并解析冻结的字符预算'
-        if 配置值 is None:
-            配置值={}
+    def __init__(自身,上下文:上下文,配置值:修剪预算):
+        '以 toolResultPruner 名安装'
         super().__init__(上下文,'toolResultPruner')
-        自身.配置=修剪预算.从配置(配置值)
+        自身.配置=配置值
 
     def 测量码点数(自身,块列表:list)->int:
         '按 Unicode 码点测量文本内容；非文本块代价为零'

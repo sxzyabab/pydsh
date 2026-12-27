@@ -18,15 +18,15 @@ __all__=[
     '探测','解析',
 ]
 
-后端包={
+后端包=frozendict({
     'native':'@deepseek-ai/dsh-host-directory-picker-native',
     'browse':'@deepseek-ai/dsh-host-directory-picker-browse',
-}
+})
 
-界面包={
+界面包=frozendict({
     'native':'@deepseek-ai/dsh-client-ui-directory-picker-native',
     'browse':'@deepseek-ai/dsh-client-ui-directory-picker-browse',
-}
+})
 
 class 目录选择器_自适应插件:
     '按启动时一次采样把后端和界面挂进同一棵加载器。失败或卸载时倒序摘掉这两条'

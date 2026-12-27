@@ -7,14 +7,17 @@ from pathlib import Path as 路径类
 from urllib.parse import urljoin as 拼接网址,urlparse as 解析网址
 from urllib.request import url2pathname as 网址转路径
 from ...依赖.cordis import 纤程状态
-from ...依赖.schemastery import 布尔字段
+from pydantic import BaseModel,ConfigDict,Field
 from .异常 import 清单错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-配置模式={'enabled':布尔字段(默认值=True)}
+class 清单配置(BaseModel):
+    '插件包清单的开关。未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    启用:bool=Field(True,alias='enabled',description='是否登记包清单字段')
 
-__all__=['清单错误','插件包清单_deepseek插件','配置模式']
+__all__=['清单错误','插件包清单_deepseek插件','清单配置']
 
 @数据类(frozen=True)
 class 包身份:
@@ -215,19 +218,16 @@ def 收集活动插件包(上下文:上下文,解析器:包身份解析器,宿�
 class 插件包清单_deepseek插件:
     '默认开启。关闭时不登记字段'
     依赖=['agents','deepseekLlmApiExtensions','加载器']
-    Config=配置模式
+    Config=清单配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:清单配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        配置=自身.配置值
-        if 配置 is None:
-            配置={}
-        if 'enabled' in 配置 and 配置['enabled'] is False:
+        if not 自身.配置值.启用:
             return
         宿主基础网址=上下文.基准网址
         if 宿主基础网址 is None:

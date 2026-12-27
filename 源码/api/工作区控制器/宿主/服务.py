@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING as 仅类型检查
 import ntpath as 窗口路径
 import posixpath as 正斜杠路径
 from ....工具.原生命令 import 运行原生命令
-from ....基础设施.通用工具 import 重载运算符
+from pydantic import BaseModel,ConfigDict,Field
 from ....依赖.cordis import 服务
 from ....api.远程访问 import 访问资源
 from .命令 import 工作区命令
@@ -19,50 +19,27 @@ from .默认工作区 import 默认工作区目录名
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
-__all__=['配置模式','配置','工作区控制器']
+__all__=['工作区控制器配置','工作区控制器']
 
-class 配置模式:
+
+class 工作区控制器配置(BaseModel):
     '首次使用目录策略。超时缺省 10000 毫秒，文档目录可以不给'
-
-    def 校验数据(自身,配置:dict|None=None)->dict:
-        '补上超时默认值。文档目录给出时必须是字符串，超时必须是大于等于 1 的整数'
-        if 配置 is None:
-            配置={}
-        if not isinstance(配置,dict):
-            raise TypeError('工作区控制器配置必须是字典')
-        结果={'documentsDirectory':None,'documentsLookupTimeoutMs':10000}
-        if 'documentsDirectory' in 配置 and 配置['documentsDirectory'] is not None:
-            目录=配置['documentsDirectory']
-            if not isinstance(目录,str):
-                raise TypeError('documentsDirectory 必须是字符串')
-            结果['documentsDirectory']=目录
-        if 'documentsLookupTimeoutMs' in 配置 and 配置['documentsLookupTimeoutMs'] is not None:
-            超时=配置['documentsLookupTimeoutMs']
-            if isinstance(超时,bool) or (not isinstance(超时,int)) or 超时<1:#布尔是 int 的子类
-                raise TypeError('documentsLookupTimeoutMs 必须是大于等于 1 的自然数')
-            结果['documentsLookupTimeoutMs']=超时
-        return 结果
-
-    @重载运算符('()')
-    def 解析配置(自身,配置:dict|None=None)->dict:
-        '直接调用时同样解析'
-        return 自身.校验数据(配置)
-
-
-配置=配置模式()#类上的 Config
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    文档目录:str|None=Field(None,alias='documentsDirectory',description='部署覆盖的文档目录')
+    文档查找超时毫秒:int=Field(10000,alias='documentsLookupTimeoutMs',ge=1,description='向系统要文档目录的超时')
 
 
 class 工作区控制器(服务):
     '生成远程 workspace 命名空间的宿主服务'
     依赖=['remoteAccess','workspaceRegistry']#访问过滤、工作区登记
-    Config=配置
+    Config=工作区控制器配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
+    def __init__(自身,上下文:上下文,配置值:工作区控制器配置):
         '登记命令、提要，并挂上目录选择子插件'
         super().__init__(上下文,'workspaceController')
-        自身.配置=工作区控制器.Config(配置值)
-        if 自身.配置['documentsDirectory'] is not None:
-            校验文档目录(自身.配置['documentsDirectory'])#覆盖值在启动时就要完全限定
+        自身.配置=配置值
+        if 自身.配置.文档目录 is not None:
+            校验文档目录(自身.配置.文档目录)#覆盖值在启动时就要完全限定
         自身.命令=工作区命令(上下文)
         自身.提要=工作区提要(上下文)
         上下文.启动插件(目录选择器控制器)#后端没接上时不回答挑选动词
@@ -79,7 +56,7 @@ class 工作区控制器(服务):
             '在文档目录下拼出默认工作区路径，不创建文件'
             平台=sys.platform
             路径模块=窗口路径 if 平台=='win32' else 正斜杠路径
-            目录=自身.配置['documentsDirectory']
+            目录=自身.配置.文档目录
             #没有部署覆盖时向操作系统要文档目录
             if 目录 is None:
                 if 平台=='darwin':

@@ -15,10 +15,10 @@ def 登记服务器上下文(上下文:上下文,服务器:str,连接:连接句�
     上下文.依赖启动(['mcpResources'],登记资源)
     def 登记提示(内部:上下文):
         '把已连通服务器的指令挂到系统提示词'
-        内部.systemPrompt.段落({
-            'name':'mcp:'+服务器,
-            'order':内部.systemPrompt.获取段落顺序('MCP_SERVERS'),
-            'interpolate':False,#不做插值，按字面量放入
-            'text':连接.指令,
-        })
+        内部.systemPrompt.段落(
+            'mcp:'+服务器,
+            内部.systemPrompt.获取段落顺序('MCP_SERVERS'),
+            连接.指令,
+            插值=False,#不做插值，按字面量放入
+        )
     上下文.依赖启动(['systemPrompt'],登记提示)

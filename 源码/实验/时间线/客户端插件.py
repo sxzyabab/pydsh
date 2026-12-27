@@ -119,19 +119,21 @@ class 时间线界面插件:
 
         def 登记页签()->object:
             '登记 timeline 这种侧栏页'
-            return 上下文.sidebarRightTabs.登记({
-                'id':'@deepseek-ai/dsh-timeline',
-                'kind':'timeline',
-                'priority':'extension',
-                'title':页签标题,
-                'guide':[{
-                    'id':'timeline',
-                    'order':50,
-                    'title':页签标题,
-                    'description':页签说明,
-                    'icon':向导图标,
-                }],
-            })
+            return 上下文.sidebarRightTabs.登记(
+                '@deepseek-ai/dsh-timeline',
+                'timeline',
+                页签标题,
+                优先='extension',
+                向导表=(
+                    {
+                        'id':'timeline',
+                        'order':50,
+                        'title':页签标题,
+                        'description':页签说明,
+                        'icon':向导图标,
+                    },
+                ),
+            )
         上下文.副作用(登记页签,'timeline: sidebar page')
 
         def 注入面板(会话标识:str,*位置参数:object)->dict:

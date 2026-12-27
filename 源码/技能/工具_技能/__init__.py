@@ -3,9 +3,9 @@ from ...基础设施.通用工具 import 紧凑json编码,摘要十六进制
 import re
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 数字字段
-from ...内核.工具 import 工具定义工具
+from typing import TYPE_CHECKING as 仅类型检查,Annotated
+from pydantic import BaseModel,ConfigDict,Field
+from ...内核.工具 import 工具参数错误,线上键
 from ...模型后端.llm import 消息工具
 from ..技能 import (
     技能,
@@ -26,14 +26,19 @@ if 仅类型检查:
     from ...内核.工具 import 工具执行
 
 __all__=[#仅中文公开名；Cordis 英文槽不入表
-    '工具_技能插件','目录描述默认最大长度','技能手势','配置','工具技能错误',
+    '工具_技能插件','目录描述默认最大长度','技能手势','技能工具配置','工具技能错误',
 ]#公开面结束
 
 目录描述默认最大长度=500
 技能手势=re.compile(r'(^|\s)/([a-z0-9]+(?:-[a-z0-9]+)*)(?=\s|\Z)',re.ASCII)#用户消息里以空白为界的 /name
-配置={
-    'catalogDescriptionMaxLength':数字字段(默认值=目录描述默认最大长度),
-}
+
+
+class 技能工具配置(BaseModel):
+    '技能工具的配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    目录描述最大长度:int=Field(
+        目录描述默认最大长度,alias='catalogDescriptionMaxLength',ge=3,
+        description='技能目录里一条描述的最大长度，至少留三个字符给省略号')
 
 def 本次查找(上下文:上下文,智能体:object)->查找选项:
     '当前工作目录和观察作用域'
@@ -72,15 +77,6 @@ def 目录源条目(技能列表:list,描述最大长度:int)->list:
     for 一份 in 技能列表:
         结果.append(目录条目(一份.技能名,目录描述(一份.描述,描述最大长度)))
     return 结果
-
-def 校验正整数(名:str,整数:object,下限:int=1):
-    '配置入口正整数断言，排除布尔，非法则在加载时大声失败'
-    if isinstance(整数,bool):#布尔是 int 的子类，不能当成配置数字
-        raise 工具技能错误('tool-skill: '+名+' 必须是大于等于 '+str(下限)+' 的整数')
-    if isinstance(整数,float) and 整数.is_integer():#整值浮点收成整数
-        整数=int(整数)
-    if not isinstance(整数,int) or 整数<下限:
-        raise 工具技能错误('tool-skill: '+名+' 必须是大于等于 '+str(下限)+' 的整数')
 
 def 目录描述(描述:str,最大长度:int)->str:
     '规范化、长度受限的描述，恰好是目录发布它的样子（未转义）。按字符数截断'
@@ -291,22 +287,18 @@ def 获取决策消息(决策:dict)->list:
 class 工具_技能插件:
     '登记 skill 工具，并只为同一次注册发布目录'
     依赖=['agents','tools','skills','workingDirectory']
-    Config=配置
+    Config=技能工具配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:技能工具配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         '装上 skill 工具，并在每步按同一次注册决定是否发目录'
         上下文=自身.上下文
-        配置值=自身.配置值
-        if 配置值 is None:
-            配置值={}
-        目录描述最大长度=配置值['catalogDescriptionMaxLength'] if 'catalogDescriptionMaxLength' in 配置值 else 目录描述默认最大长度
-        校验正整数('catalogDescriptionMaxLength',目录描述最大长度,3)#下限 3，给省略号留三个字符
-        def 渲染(参数:dict,结果值:dict)->list:
+        目录描述最大长度=自身.配置值.目录描述最大长度
+        def 渲染(技能名:str,结果值:dict)->list:
             '把结构化技能结果渲染成规范 skill_content 文本块'
             资源基址=None
             if 'resourceBase' in 结果值 and 结果值['resourceBase'] is not None:
@@ -325,13 +317,33 @@ class 工具_技能插件:
                 资源基址=资源基址,
             )
             return [{'type':'text','text':一份.渲染()}]
-        def 执行(参数:dict,执行上下文:工具执行)->dict:
+
+        def 呈现调用(技能名:str)->dict:
+            '调用时通用读卡片'
+            return {
+                'card':'generic',
+                'title':'Load skill '+技能名,
+                'kind':'read',
+                'rawInput':技能名,
+            }
+
+        #输出先是结构化结果，渲染回调再把它变成 skill_content
+        @上下文.tools.登记(
+            名称='skill',
+            描述='加载一个可用技能的完整指令。在处理点名该技能或明显符合该技能的任务之前，用会话技能目录里的准确技能名调用它。',
+            渲染=渲染,
+            呈现调用=呈现调用,
+        )
+        def 加载技能(
+            技能名:Annotated[str,线上键('name'),'可用技能列表中的准确技能名。'],
+            *,
+            执行,
+        )->dict:
             '按精确技能名加载模型可调用技能正文'
             try:
-                技能名=参数['name'] if 'name' in 参数 else None
                 if 是否技能名(技能名) is False:
                     raise 工具技能错误('非法技能名 "'+str(技能名)+'"')
-                智能体=执行上下文.智能体
+                智能体=执行.智能体
                 查找=本次查找(上下文,智能体)
                 摘要=None
                 for 目录项 in 上下文.skills.列出(查找):
@@ -350,65 +362,8 @@ class 工具_技能插件:
                 return 一份.工具结果()
             except (工具技能错误,技能错误) as 错误:
                 收成技能失败(错误)
-        def 呈现调用(参数:dict)->dict:
-            '调用时通用读卡片。参数是工具入参 dict'
-            return {
-                'card':'generic',
-                'title':'Load skill '+参数['name'],
-                'kind':'read',
-                'rawInput':参数['name'],
-            }
-        #输出先是结构化结果，渲染回调再把它变成 skill_content
-        技能工具=工具定义工具.定义工具({
-            'name':'skill',
-            'description':'加载一个可用技能的完整指令。在处理点名该技能或明显符合该技能的任务之前，用会话技能目录里的准确技能名调用它。',
-            'parameters':{
-                'name':{'type':'string','required':True,'description':'可用技能列表中的准确技能名。'},
-            },
-            'output':{
-                'schema':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'properties':{
-                        'name':{'type':'string','required':True},
-                        'provider':{'type':'string','required':True},
-                        'resourceBase':{
-                            'oneOf':[
-                                {
-                                    'type':'object',
-                                    'additionalProperties':False,
-                                    'properties':{
-                                        'kind':{'type':'string','required':True,'const':'directory'},
-                                        'path':{'type':'string','required':True},
-                                    },
-                                },
-                                {
-                                    'type':'object',
-                                    'additionalProperties':False,
-                                    'properties':{
-                                        'kind':{'type':'string','required':True,'const':'url'},
-                                        'url':{'type':'string','required':True},
-                                    },
-                                },
-                                {
-                                    'type':'object',
-                                    'additionalProperties':False,
-                                    'properties':{
-                                        'kind':{'type':'string','required':True,'const':'opaque'},
-                                        'description':{'type':'string','required':True},
-                                    },
-                                },
-                            ],
-                        },
-                        'content':{'type':'string','required':True},
-                    },
-                },
-                'render':渲染,
-            },
-            'execute':执行,
-            'presentCall':呈现调用,
-        })
-        上下文.tools.登记(技能工具)
+
+        技能工具=加载技能#装饰器已登记，这里只留句柄给目录监听比对身份
         def 用户调用监听(派发对象:object,载荷:dict,下一步:可调用)->dict:
             '用户显式技能调用：声称用户消息里以空白为界的 /name 若是用户可调用技能，则把渲染后的正文作为指令上下文追加在本步其余注入之后。载荷是跨包 dict'
             #瀑布先让后面的目录监听跑完，正文排在目录之后

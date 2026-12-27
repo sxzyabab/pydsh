@@ -6,7 +6,7 @@ from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
 from ...依赖.工具 import 聚合错误
-from ...依赖.schemastery import 字符串字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...模型后端.llm import 消息工具
 from ...模型后端.llm import 异常工具
 from ...内核.会话 import 会话标识
@@ -25,14 +25,16 @@ if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
 
-__all__=['包名','acp插件','配置']
+__all__=['包名','acp插件','acp配置']
 
 包名='@deepseek-ai/dsh-acp'
 
-配置={
-    'provider':字符串字段(),
-    'model':字符串字段(),
-}
+class acp配置(BaseModel):
+    'ACP 桥的默认路由与流开关。缺席表示按会话头或唯一可用者决定'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    提供方:str|None=Field(None,alias='provider',description='默认模型提供方')
+    模型:str|None=Field(None,alias='model',description='默认模型名')
+    流:bool|None=Field(None,alias='stream',description='是否流式返回')
 
 @数据类
 class 进行中提示:
@@ -79,14 +81,14 @@ def 校验会话参数(参数:dict)->已校验会话:
 
 class 自动化桥:
     '带 initialize、authenticate、newSession、prompt 的 ACP 智能体'
-    def __init__(自身,上下文:上下文,配置值:dict|None):
+    def __init__(自身,上下文:上下文,配置值:acp配置):
         '记下上下文。提供方和模型只在这里从配置读出'
         自身.上下文=上下文
         自身.日志器=上下文.日志
         自身.智能体服务=上下文.agents
-        自身.提供方=配置值['provider'] if 'provider' in 配置值 and 配置值['provider'] is not None else None
-        自身.模型=配置值['model'] if 'model' in 配置值 and 配置值['model'] is not None else None
-        自身.流=配置值['stream'] if 'stream' in 配置值 and 配置值['stream'] is not None else None
+        自身.提供方=配置值.提供方
+        自身.模型=配置值.模型
+        自身.流=配置值.流
         自身.会话表={}
         自身.已拆除=False
         自身.连接=None
@@ -349,10 +351,10 @@ class 自动化桥:
 class acp插件:
     '挂载仅自动化 ACP 服务器'
     依赖=['agents']
-    Config=配置
+    Config=acp配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:acp配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 

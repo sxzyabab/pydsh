@@ -63,12 +63,12 @@ class mcp资源运行时(服务):
                 return ('## MCP 资源服务器\n\n'
                     +'使用 list_mcp_resources、list_mcp_resource_templates 或 read_mcp_resource，并把下列名称之一'
                     +'作为 server 参数：'+紧凑json编码(名称表)+'。')
-            内上下文.systemPrompt.段落({
-                'name':'mcp-resource-servers',
-                'order':内上下文.systemPrompt.获取段落顺序('MCP_SERVERS'),
-                'interpolate':False,
-                'text':文案,
-            })
+            内上下文.systemPrompt.段落(
+                'mcp-resource-servers',
+                内上下文.systemPrompt.获取段落顺序('MCP_SERVERS'),
+                文案,
+                插值=False,
+            )
         上下文.依赖启动(['systemPrompt'],挂提示)
     def 登记服务器(自身,服务器:str,提供方:object)->object:
         '登记一台服务器，并在该作用域有提供方时暴露资源工具'

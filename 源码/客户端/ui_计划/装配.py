@@ -139,7 +139,7 @@ class 计划界面插件:
 
         def 登记()->object:
             '把提供方交给资源注册表'
-            return 上下文.resources.登记({'protocol':计划键,'open':打开流})
+            return 上下文.resources.登记(计划键,打开流)
         return 上下文.副作用(登记,'ui-plan: resources')
 
     def 登记侧栏类型(自身)->object:
@@ -157,14 +157,13 @@ class 计划界面插件:
 
         def 登记()->object:
             '把标签类型交给右侧栏'
-            return 上下文.sidebarRightTabs.登记({
-                'id':插件标识,
-                'kind':计划键,
-                'patterns':['dsh-resource://plan/**','dsh-resource://plan-review/**'],
-                'priority':'builtin',
-                'canOpen':能否打开,
-                'title':类型标题,
-            })
+            return 上下文.sidebarRightTabs.登记(
+                插件标识,
+                计划键,
+                类型标题,
+                模式表=('dsh-resource://plan/**','dsh-resource://plan-review/**'),
+                可打开=能否打开,
+            )
         return 上下文.副作用(登记,'ui-plan: sidebar type')
 
     def 登记回合尾(自身):

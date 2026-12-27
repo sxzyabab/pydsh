@@ -3,8 +3,8 @@ import threading
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from typing import TYPE_CHECKING as 仅类型检查
+from pydantic import BaseModel,ConfigDict,Field
 from ...依赖.工具 import 聚合错误
-from ...依赖.schemastery import 字符串字段,列表字段,字典字段,任意字段,数字字段
 from ...语言服务器.语言服务器 import 语言服务器提供方非法,语言服务器已拆除,扩展语言项
 from ...工具.超时 import 定时器延迟上限毫秒
 from .宿主 import 规范化工作区,读取宿主源
@@ -26,28 +26,31 @@ from . import (
 )
 
 __all__=[
-    '包名','语言服务器标准输入插件','配置模式','本地语言服务器提供方',
+    '包名','语言服务器标准输入插件','语言服务器配置','本地服务器模式','本地语言服务器提供方',
 ]
 
 包名='@deepseek-ai/dsh-lsp-stdio'
 
-本地服务器配置模式={
-    'command':字符串字段(可空=False),
-    'args':列表字段(字符串字段(),默认值=[]),
-    'env':字典字段(键值结构=(字符串字段(),字符串字段()),默认值={}),
-    'extensionToLanguage':字典字段(键值结构=(字符串字段(),字符串字段()),可空=False),
-    'initializationOptions':任意字段(默认值=None),
-    'configuration':任意字段(默认值=None),
-    'maxMessageBytes':数字字段(默认值=16000000),
-    'maxStderrBytes':数字字段(默认值=1000000),
-    'maxDocumentBytes':数字字段(默认值=4000000),
-    'shutdownTimeoutMs':数字字段(最大=定时器延迟上限毫秒,默认值=5000),
-    'killGraceMs':数字字段(最大=定时器延迟上限毫秒,默认值=2000),
-}
+class 本地服务器模式(BaseModel):
+    '一台本地语言服务器的部署配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    命令:str=Field(alias='command',min_length=1,description='语言服务器可执行文件')
+    参数:tuple[str,...]=Field((),alias='args',description='启动参数')
+    环境:dict[str,str]=Field(default_factory=dict,alias='env',description='叠加到擦洗后环境上的变量')
+    扩展到语言:dict[str,str]=Field(alias='extensionToLanguage',min_length=1,description='文件扩展名到语言标识')
+    初始化选项:object=Field(None,alias='initializationOptions',description='initialize 请求的选项')
+    配置:object=Field(None,alias='configuration',description='didChangeConfiguration 的载荷')
+    最大消息字节:int=Field(16000000,alias='maxMessageBytes',ge=1,description='一条消息的字节上限')
+    最大标准错误字节:int=Field(1000000,alias='maxStderrBytes',ge=1,description='标准错误收集的字节上限')
+    最大文档字节:int=Field(4000000,alias='maxDocumentBytes',ge=1,description='单份文档的字节上限')
+    关闭超时毫秒:int=Field(5000,alias='shutdownTimeoutMs',ge=1,le=定时器延迟上限毫秒,description='优雅关闭的时限')
+    终止宽限毫秒:int=Field(2000,alias='killGraceMs',ge=1,le=定时器延迟上限毫秒,description='强制终止前的宽限')
 
-配置模式={
-    'servers':字典字段(字典结构=本地服务器配置模式,可空=False),
-}
+
+class 语言服务器配置(BaseModel):
+    '按服务器标识索引的本地语言服务器表。至少要有一台'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    服务器表:dict[str,本地服务器模式]=Field(alias='servers',min_length=1,description='服务器标识到配置')
 
 
 @数据类(frozen=True)
@@ -66,27 +69,16 @@ class 本地服务器配置:
     终止宽限毫秒:int
 
     @classmethod
-    def 从原始(类,提供方标识:str,原始:object)->本地服务器配置:
-        'schema 填过默认值后，再拒绝非正整数与会被钳位的定时器'
-        if type(原始) is not dict:
-            raise 语言服务器提供方非法(f'语言服务器标准输入: 服务器「{提供方标识}」配置必须是对象')
-        断言定时器(提供方标识,'shutdownTimeoutMs',原始['shutdownTimeoutMs'])
-        断言定时器(提供方标识,'killGraceMs',原始['killGraceMs'])
-        断言正整数(提供方标识,'maxStderrBytes',原始['maxStderrBytes'])
-        断言正整数(提供方标识,'maxMessageBytes',原始['maxMessageBytes'])
-        断言正整数(提供方标识,'maxDocumentBytes',原始['maxDocumentBytes'])
-        扩展表=原始['extensionToLanguage']
+    def 从原始(类,提供方标识:str,原始:本地服务器模式)->本地服务器配置:
+        '把已校验的模型收成本包认的配置对象'
         扩展列表=[]
-        for 扩展名,语言标识 in 扩展表.items():
+        for 扩展名,语言标识 in 原始.扩展到语言.items():
             扩展列表.append(扩展语言项(扩展名,语言标识))
-        参数=tuple(原始['args'] if 'args' in 原始 else ())
-        环境=原始['env'] if 'env' in 原始 else {}
         return 类(
-            原始['command'],参数,环境,tuple(扩展列表),
-            原始['initializationOptions'] if 'initializationOptions' in 原始 else None,
-            原始['configuration'] if 'configuration' in 原始 else None,
-            原始['maxMessageBytes'],原始['maxStderrBytes'],原始['maxDocumentBytes'],
-            原始['shutdownTimeoutMs'],原始['killGraceMs'],
+            原始.命令,tuple(原始.参数),原始.环境,tuple(扩展列表),
+            原始.初始化选项,原始.配置,
+            原始.最大消息字节,原始.最大标准错误字节,原始.最大文档字节,
+            原始.关闭超时毫秒,原始.终止宽限毫秒,
         )
 
 
@@ -98,15 +90,6 @@ def 汇总拆除失败(失败列表:list,消息:str)->object:
         return 聚合错误(失败列表,消息)
     return None
 
-def 断言定时器(提供方标识:str,名称:str,整数值:object):
-    '拒绝会被 Node 钳位、而不是按配置调度的定时器值。排除布尔'
-    if isinstance(整数值,bool) or isinstance(整数值,int) is False or 整数值<1 or 整数值>定时器延迟上限毫秒:
-        raise 语言服务器提供方非法(f'语言服务器标准输入: servers.{提供方标识}.{名称} 必须是不超过 {定时器延迟上限毫秒} 的正整数')
-
-def 断言正整数(提供方标识:str,名称:str,整数值:object):
-    '加载时拒绝非正或非整数配置值。排除布尔'
-    if isinstance(整数值,bool) or isinstance(整数值,int) is False or 整数值<1:
-        raise 语言服务器提供方非法(f'语言服务器标准输入: servers.{提供方标识}.{名称} 必须是正整数')
 
 class 本地语言服务器提供方:
     '池化的通用提供方：每个规范工作区一个服务器进程，按需创建'
@@ -223,21 +206,17 @@ class 本地语言服务器提供方:
 class 语言服务器标准输入插件:
     '注册已配置的 stdio 语言服务器提供方。加载时解析每一个可执行文件，再发布任何提供方'
     依赖=['fs','lsp','subprocess']
-    Config=配置模式
+    Config=语言服务器配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:语言服务器配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         '解析可执行并登记提供方'
         上下文=自身.上下文
-        配置=自身.配置值
-        服务器表=配置['servers'] if 配置 is not None and 'servers' in 配置 else {}
-        条目表=list(服务器表.items()) if isinstance(服务器表,dict) else []
-        if len(条目表)==0:
-            raise 语言服务器提供方非法('语言服务器标准输入: servers 至少要有一台服务器')
+        条目表=list(自身.配置值.服务器表.items())
         查找列表=[]
         #注册前并行解析。校验中途失败也要等已经发出的解析
         try:

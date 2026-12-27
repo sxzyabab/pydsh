@@ -12,8 +12,8 @@ __all__=['配对申请仓','匹配']
 
 class 配对申请仓:
     '一次插件激活私有的申请票与决定'
-    def __init__(自身,限额:dict):
-        '限额含寿命、容量、创建间隔、轮询间隔'
+    def __init__(自身,限额):
+        '限额是 配对配置，含寿命、容量、创建间隔、轮询间隔'
         自身.限额=限额
         自身.记录={}
         自身.下次可创建于=0
@@ -25,9 +25,9 @@ class 配对申请仓:
         if 已有 is not None:
             if 已有['authority']!=权威 or not 匹配(凭据['secret'],已有['secret']):
                 return None
-            return {**自身._公开(已有),'secret':已有['secret'],'pollIntervalMs':自身.限额['pollIntervalMs']}
+            return {**自身._公开(已有),'secret':已有['secret'],'pollIntervalMs':自身.限额.轮询间隔毫秒}
         现在=int(time.time()*1000)
-        if 现在<自身.下次可创建于 or len(自身.记录)>=自身.限额['maxRequests']:
+        if 现在<自身.下次可创建于 or len(自身.记录)>=自身.限额.最大请求数:
             return None
         while True:
             码=''.join(字母表[字节&31] for 字节 in secrets.token_bytes(8))
@@ -39,13 +39,13 @@ class 配对申请仓:
             'code':码,
             'authority':权威,
             'sourceIp':来源IP,
-            'expiresAt':现在+自身.限额['requestTtlMs'],
-            'nextPollAt':现在+自身.限额['pollIntervalMs'],
+            'expiresAt':现在+自身.限额.请求寿命毫秒,
+            'nextPollAt':现在+自身.限额.轮询间隔毫秒,
             'outcome':{'status':'pending'},
         }
         自身.记录[记录['id']]=记录
-        自身.下次可创建于=现在+自身.限额['requestIntervalMs']
-        return {**自身._公开(记录),'secret':记录['secret'],'pollIntervalMs':自身.限额['pollIntervalMs']}
+        自身.下次可创建于=现在+自身.限额.请求间隔毫秒
+        return {**自身._公开(记录),'secret':记录['secret'],'pollIntervalMs':自身.限额.轮询间隔毫秒}
 
     def 列表(自身)->list:
         '仅未过期待批，不含私密凭据'
@@ -73,7 +73,7 @@ class 配对申请仓:
             记录['outcome']={'status':'cancelled'}
         if not 取消 and int(time.time()*1000)<记录['nextPollAt']:
             return {'status':'slow-down'}
-        记录['nextPollAt']=int(time.time()*1000)+自身.限额['pollIntervalMs']
+        记录['nextPollAt']=int(time.time()*1000)+自身.限额.轮询间隔毫秒
         if 记录['outcome']['status']=='approved':
             Cookie=签发Cookie()
             if Cookie is None:

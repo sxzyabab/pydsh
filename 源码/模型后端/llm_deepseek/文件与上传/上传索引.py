@@ -5,7 +5,6 @@ from dataclasses import dataclass as 数据类
 from hashlib import sha256 as 哈希256#SHA-256 摘要，用于派生作用域
 from json import loads as 解码,dumps as 编码,JSONDecodeError as JSON解析错误
 from ....工具.原子写入 import 写锁工具,原子替换工具#跨进程写锁与原子写盘
-from ....基础设施.通用工具 import 建私有目录
 from ....工具.主目录路径 import 解析主目录
 from ....附件.附件 import 图像变体标识
 from .文件标识 import 深求文件标识,深求文件作用域
@@ -137,9 +136,9 @@ class 深求上传索引:
             return 上传索引文档(格式版本,())
 
     def 保存(自身,索引:上传索引文档):
-        '原子写回整份索引，文件仅属主可读写，新建目录仅属主可进入'
+        '原子写回整份索引'
         正文=索引.成字典()
-        原子替换工具.原子写文件(自身.路径,编码(正文,ensure_ascii=False,indent=2)+'\n',{'mode':0o600,'dirMode':0o700})
+        原子替换工具.原子写文件(自身.路径,编码(正文,ensure_ascii=False,indent=2)+'\n')
 
     def 获取记录(自身,作用域:object,变体标识:object,现在:int,刷新边距毫秒:int)->上传记录|None:
         '读取一条仍可复用的映射，剩余寿命不足或不存在时返回 None'
@@ -150,7 +149,7 @@ class 深求上传索引:
 
     def 提交(自身,候选:上传记录,现在:int,刷新边距毫秒:int)->提交结果:
         '发布已完成的上传；别的进程已发布可复用映射时不写入'
-        建私有目录(os.path.dirname(自身.路径) or '.')#锁文件建在索引同目录，父目录必须先存在
+        os.makedirs(os.path.dirname(自身.路径) or '.',exist_ok=True)#锁文件建在索引同目录，父目录必须先存在
 
         def 在锁内()->提交结果:
             '持跨进程写锁，读改写索引'
@@ -167,7 +166,7 @@ class 深求上传索引:
 
     def 移除(自身,作用域:object,变体标识:object,文件号:object):
         '精确移除一条映射，不删并发装上的后继（文件号不同就不删）'
-        建私有目录(os.path.dirname(自身.路径) or '.')#锁文件建在索引同目录，父目录必须先存在
+        os.makedirs(os.path.dirname(自身.路径) or '.',exist_ok=True)#锁文件建在索引同目录，父目录必须先存在
 
         def 在锁内():
             '持跨进程写锁，过滤掉精确命中的一条'
@@ -180,7 +179,7 @@ class 深求上传索引:
 
     def 清空(自身,作用域:object):
         '移除一个远程命名空间的全部本地映射'
-        建私有目录(os.path.dirname(自身.路径) or '.')#锁文件建在索引同目录，父目录必须先存在
+        os.makedirs(os.path.dirname(自身.路径) or '.',exist_ok=True)#锁文件建在索引同目录，父目录必须先存在
 
         def 在锁内():
             '持跨进程写锁，按作用域过滤'

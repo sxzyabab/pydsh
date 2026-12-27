@@ -9,12 +9,14 @@ from ..安装流程.安装规格 import 安装规格
 from ..安装流程.安装失败 import 分类安装失败
 from ..注册表与操作.注册表 import 注册表计划,归因失败
 from ..注册表与操作.操作 import 查看配置档包,读取字符串字段
+from ..配置档.插件声明 import 插件入口点组,组合包入口点组
 from ..异常 import 非法安装规格错误,注册表错误
 from .查询面 import 读取错误消息
 
-__all__=['终端色码','从清单构造检查结果','合成印刷错误','构造拒绝检查']
+__all__=['终端色码','从清单构造检查结果','合成印刷错误','构造拒绝检查','声明了插件']
 
-终端色码=re.compile(r'\x1b\[[0-9;]*m',re.ASCII)#pnpm 色码
+终端色码=re.compile(r'\x1b\[[0-9;]*m',re.ASCII)#pip 色码
+版本行=re.compile(r'Available versions:\s*(.+)$',re.ASCII)
 
 @数据类(frozen=True)
 class 规格检查结果:
@@ -65,14 +67,16 @@ class 规格检查结果:
         return 换字段(自身,**更新)
 
 def 从清单构造检查结果(种类:str,清单:object,注册表:object)->规格检查结果:
-    '包清单所说：身份、一句话、是否组合包'
-    声明=None
-    if isinstance(清单,dict) and isinstance(清单.get('dsh'),dict):
-        声明=清单.get('dsh')
-    组合包=声明 is not None and isinstance(声明.get('bundle'),dict)
-    名称=读取字符串字段(清单,'name')
-    版本=读取字符串字段(清单,'version')
-    描述=读取字符串字段(清单,'description')
+    '发行版元数据所说：身份、一句话、是否组合包'
+    组合包=False
+    名称=None
+    版本=None
+    描述=None
+    if isinstance(清单,dict):
+        名称=读取字符串字段(清单,'name')
+        版本=读取字符串字段(清单,'version')
+        描述=读取字符串字段(清单,'description')
+        组合包=清单.get('bundle') is True
     return 规格检查结果(
         'accepted',种类,组合包,注册表,
         名称,名称 is not None,
@@ -81,20 +85,61 @@ def 从清单构造检查结果(种类:str,清单:object,注册表:object)->规�
     )
 
 def 合成印刷错误(印刷:object)->str:
-    'pnpm 印在 stdout 的 {error:{code,message}} 合成一行'
-    try:
-        解析=json.loads(印刷 or 'null')
-    except Exception:
-        return ''
-    错误=解析.get('error') if isinstance(解析,dict) else None
-    if not isinstance(错误,dict):
-        return ''
-    错误片段=[片段 for 片段 in (错误.get('code'),错误.get('message')) if isinstance(片段,str)]
-    return '  '.join(错误片段)
+    'pip 印在 stdout 的错误行合成一行'
+    for 行 in (印刷 or '').split('\n'):
+        修剪=行.strip()
+        if 修剪.startswith('ERROR:') or 修剪.startswith('error:'):
+            return 修剪
+    return ''
+
+def 解析最新版本(印刷:object)->str|None:
+    '从 pip index versions 输出里取最新版本。取不到则没有'
+    匹配=版本行.search(印刷 or '')
+    if 匹配 is None:
+        return None
+    候选=匹配.group(1).split(',')
+    if len(候选)==0:
+        return None
+    首=候选[0].strip().split(' ')[0]
+    return 首 if 首!='' else None
 
 def 构造拒绝检查(问题:str,理由:str)->规格检查结果:
     '拼出一次拒绝检查'
     return 规格检查结果('refused',问题=问题,理由=理由)
+
+def _声明了入口组(解析:dict,组名:str)->bool:
+    'pyproject.toml 的 [project.entry-points] 里该组是否非空'
+    项目=解析.get('project')
+    if not isinstance(项目,dict):
+        return False
+    入口段=项目.get('entry-points')
+    if not isinstance(入口段,dict):
+        return False
+    组段=入口段.get(组名)
+    return isinstance(组段,dict) and len(组段)>0
+
+def _声明了组合包(解析:dict)->bool:
+    'pyproject.toml 是否在 pydsh.bundle 入口点组里声明了补丁'
+    return _声明了入口组(解析,组合包入口点组)
+
+def _声明了插件(解析:dict)->bool:
+    'pyproject.toml 是否在 pydsh.plugin 入口点组里声明了插件模块'
+    return _声明了入口组(解析,插件入口点组)
+
+def 声明了插件(解析:object)->bool:
+    '一份 pyproject 解析结果是否声明了插件模块。给装载服务与界面共用'
+    return isinstance(解析,dict) and _声明了插件(解析)
+
+def _声明了入口组(解析:dict,组名:str)->bool:
+    'pyproject.toml 的 [project.entry-points] 里该组是否非空'
+    项目=解析.get('project')
+    if not isinstance(项目,dict):
+        return False
+    入口段=项目.get('entry-points')
+    if not isinstance(入口段,dict):
+        return False
+    组段=入口段.get(组名)
+    return isinstance(组段,dict) and len(组段)>0
 
 class _规格检查:
     '装载服务的安装前规格检查'
@@ -108,13 +153,8 @@ class _规格检查:
             解析=规格 >> 安装规格
         except 非法安装规格错误 as 错误:
             return 构造拒绝检查('invalid-spec',错误.reason).组字典()
-        清单=读取配置清单('dsh',自身.配置档['dir'])
-        安装文件=open(自身.配置档['installAnchor'],'r',encoding='utf-8')
-        try:
-            安装清单=json.loads(安装文件.read())
-        finally:
-            安装文件.close()
-        现有包名=set(list(((清单.get('dsh') or {}).get('profile') or {}).get('bundles') or [])+list((清单.get('dependencies') or {}).keys())+list((安装清单.get('dependencies') or {}).keys()))
+        清单=读取配置清单('pydsh',自身.配置档['dir'])
+        现有包名=set(list(清单.组合包)+list(清单.依赖.keys()))
         计划=注册表计划(选项.get('registry'),自身.列出注册表())
         注册表=计划[0]
         种类=解析.种类
@@ -135,23 +175,17 @@ class _规格检查:
         if 种类=='path':
             if not os.path.exists(解析.路径):
                 return 构造拒绝检查('not-a-package','路径不存在').组字典()
-            try:
-                包文件=open(os.path.join(解析.路径,'package.json'),'r',encoding='utf-8')
-                try:
-                    读出=json.loads(包文件.read())
-                finally:
-                    包文件.close()
-            except Exception as 错误:
-                return 构造拒绝检查('not-a-package','该路径没有可读的 package.json: '+读取错误消息(错误)).组字典()
-            检查=从清单构造检查结果('path',读出,注册表)
+            清单=自身.读本地包清单(解析.路径)
+            检查=从清单构造检查结果('path',清单,注册表)
             if not 检查.带名称:
-                return 构造拒绝检查('not-a-package','package.json 没有包名').组字典()
+                return 构造拒绝检查('not-a-package','该目录没有可读的 pyproject.toml 包名').组字典()
             if 检查.名称 in 现有包名:
                 return 构造拒绝检查('already-installed',检查.名称+' 已安装').组字典()
             if not 检查.组合包:
-                return 构造拒绝检查('not-a-bundle',检查.名称+' 未声明 dsh.bundle').组字典()
-            return 检查.组字典()
-        #注册表按计划逐个 view；失败还能怪注册表就换下一个，拒绝时带上问过的表
+                return 构造拒绝检查('not-a-bundle',检查.名称+' 未声明 pydsh.bundle').组字典()
+            if not 自身.声明了插件(清单):
+                return 构造拒绝检查('not-a-package',检查.名称+' 未声明任何 '+插件入口点组+' 插件模块').组字典()            return 检查.组字典()
+        #注册表按计划逐个问；失败还能怪注册表就换下一个，拒绝时带上问过的表
         if 种类=='registry':
             if 解析.名称 in 现有包名:
                 return 构造拒绝检查('already-installed',解析.名称+' 已安装').组字典()
@@ -178,26 +212,86 @@ class _规格检查:
                     失败种=分类安装失败(事实)
                     if len(问过的注册表)<len(计划) and 归因失败(失败种,日志,解析)=='registry':
                         continue
-                    理由=(f'pnpm view 超时，毫秒 {自身.检查超时毫秒}') if 查看.get('timedOut') else (日志 or 印刷 or (f'pnpm view 退出码 {查看.get("exitCode")}'))
+                    理由=(f'pip index 超时，毫秒 {自身.检查超时毫秒}') if 查看.get('timedOut') else (日志 or 印刷 or (f'pip index 退出码 {查看.get("exitCode")}'))
                     if 失败种 in ('not-found','no-matching-version'):
                         return 带表拒绝('not-found',理由)
                     if 失败种 in ('network','timeout'):
                         return 带表拒绝('network',理由)
                     return 带表拒绝('unknown',理由)
-                try:
-                    原文=印刷 or 'null'
-                    答复=json.loads(原文)
-                except Exception as 错误:
-                    return 带表拒绝('unknown','无法阅读 pnpm view 输出: '+读取错误消息(错误))
-                最新=答复[-1] if isinstance(答复,list) else 答复
-                if not isinstance(最新,dict) or 最新 is None:
-                    return 带表拒绝('unknown','pnpm view 没有返回包')
-                检查=从清单构造检查结果('registry',最新,当前)
-                if not 检查.带名称:
-                    命名=检查 | {'名称':解析.名称}
-                else:
-                    命名=检查
-                if not 命名.组合包:
-                    return 带表拒绝('not-a-bundle',命名.名称+' 未声明 dsh.bundle')
-                return 命名.组字典()
+                最新=解析最新版本(印刷)
+                if 最新 is None:
+                    return 带表拒绝('not-found','pip index 没有返回任何版本')
+                检查=自身.读注册表包清单(解析.名称,最新,当前,查看选项)
+                if 检查 is None:
+                    return 带表拒绝('not-found',解析.名称+' 在索引源里没有可安装的发行版')
+                return 检查.组字典()
         raise 注册表错误('不可达的安装规格种类')
+
+    @staticmethod
+    def 读本地包清单(目录:str)->dict|None:        '读本地目录的 pyproject.toml，收成与检查结果同形的字典'
+        import tomllib
+        路径=os.path.join(目录,'pyproject.toml')
+        try:
+            文件=open(路径,'rb')
+            try:
+                解析=tomllib.loads(文件.read().decode('utf-8'))
+            finally:
+                文件.close()
+        except (OSError,UnicodeDecodeError,tomllib.TOMLDecodeError):
+            return None
+        项目=解析.get('project')
+        if not isinstance(项目,dict):
+            return None
+        名称=项目.get('name')
+        if not isinstance(名称,str) or 名称.strip()=='':
+            return None
+        结果={'name':名称}
+        版本=项目.get('version')
+        if isinstance(版本,str):
+            结果['version']=版本
+        描述=项目.get('description')
+        if isinstance(描述,str) and 描述.strip()!='':
+            结果['description']=描述
+        #组合包与插件声明都在 entry point 里，本地目录可以直接读
+        if _声明了组合包(解析):
+            结果['bundle']=True
+        if _声明了插件(解析):
+            结果['plugins']=True
+        return 结果
+
+    @staticmethod
+    def 读注册表包清单(名称:str,版本:str,注册表:object,选项:dict)->规格检查结果|None:
+        '经 PyPI JSON 接口读该发行版的元数据。读不到则没有'
+        import urllib.request,urllib.error
+        基础=注册表 if isinstance(注册表,str) else 'https://pypi.org/'
+        根=基础.rstrip('/')
+        if 根.endswith('/simple'):
+            根=根[:-len('/simple')]
+        网址=根+'/pypi/'+名称+'/'+版本+'/json'
+        try:
+            请求=urllib.request.Request(网址,headers={'accept':'application/json'})
+            响应=urllib.request.urlopen(请求,timeout=选项.get('timeoutMs',20000)/1000.0)
+        except urllib.error.HTTPError as 错误:
+            if 错误.code==404:
+                return None
+            raise 注册表错误('PyPI 元数据请求失败 HTTP '+str(错误.code))
+        except Exception as 错误:
+            raise 注册表错误('PyPI 元数据请求失败：'+str(错误))
+        try:
+            正文=响应.read()
+        finally:
+            响应.close()
+        try:
+            解析=json.loads(正文.decode('utf-8'))
+        except (UnicodeDecodeError,json.JSONDecodeError) as 错误:
+            raise 注册表错误('PyPI 元数据不是合法 JSON：'+str(错误))
+        信息=解析.get('info') if isinstance(解析,dict) else None
+        if not isinstance(信息,dict):
+            return None
+        清单={'name':信息.get('name'),'version':信息.get('version')}
+        摘要=信息.get('summary')
+        if isinstance(摘要,str) and 摘要.strip()!='':
+            清单['description']=摘要
+        #索引不携带 entry point，组合包声明要装完才能读到。
+        #这里只能报可安装，组合包身份由装完后的 读取组合包补丁声明 定。
+        return 从清单构造检查结果('registry',清单,注册表)

@@ -8,7 +8,7 @@ import os
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
-from ...依赖.schemastery import 字符串字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...依赖.cordis import 服务
 from . import 异常
 from .异常 import (
@@ -20,7 +20,7 @@ if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
-    '包名','网络插件','网络错误','取失败码',
+    '包名','网络插件','网络配置','网络错误','取失败码',
     '网址非法','网址被拒绝','内容类型不支持','响应过大','抓取超时','重定向被拒',
     '提供方失败','缺少凭据','配置提供方缺失','配置提供方不可用','没有提供方','提供方歧义','提供方重复',
     '搜索提供方环境键','抓取提供方环境键','网络运行时配置字段',
@@ -126,14 +126,6 @@ class 抓取上限:
     最大重定向数:int
     用户代理:str
 
-    @classmethod
-    def 从原始(类,数据:dict)->抓取上限:
-        '从插件配置字典读出上限。键是配置字段名'
-        return 类(
-            数据['maxUrlLength'],数据['maxResponseBytes'],数据['maxBodyChars'],
-            数据['timeoutMs'],数据['maxRedirects'],数据['userAgent'],
-        )
-
 
 @数据类
 class 提供方选择:
@@ -173,23 +165,25 @@ def 截断来源(结果:搜索结果,上限:int|None)->搜索结果:
     return 搜索结果(结果.来源[:上限],True,结果.内容)
 
 
+class 网络配置(BaseModel):
+    '部署选定的搜索与抓取提供方。缺席表示按唯一可用提供方自动选'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    搜索提供方:str|None=Field(None,alias='searchProvider',description='搜索提供方标识，省略则用唯一可用者')
+    抓取提供方:str|None=Field(None,alias='fetchProvider',description='抓取提供方标识，省略则用唯一可用者')
+
+
 class 网络插件(服务):
     '每个上下文一份。执行时按配置 id 或唯一可用提供方选定'
-    Config={
-        'searchProvider':字符串字段(),
-        'fetchProvider':字符串字段(),
-    }
+    Config=网络配置
 
-    def __init__(自身,上下文:上下文,配置:dict|None=None):
+    def __init__(自身,上下文:上下文,配置:网络配置):
         """以 web 名注册服务。
         环境变量 DSH_WEB_*_PROVIDER 与配置字段等价，不是隐藏优先级链"""
         super().__init__(上下文,'web')
-        if 配置 is None:
-            配置={}
-        搜索标识=配置['searchProvider'] if 'searchProvider' in 配置 else None
+        搜索标识=配置.搜索提供方
         if 搜索标识 is None and 搜索提供方环境键 in os.environ:
             搜索标识=os.environ[搜索提供方环境键]
-        抓取标识=配置['fetchProvider'] if 'fetchProvider' in 配置 else None
+        抓取标识=配置.抓取提供方
         if 抓取标识 is None and 抓取提供方环境键 in os.environ:
             抓取标识=os.environ[抓取提供方环境键]
         自身.搜索提供方标识=搜索标识

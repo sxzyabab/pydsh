@@ -4,18 +4,18 @@ from collections.abc import Callable as 可调用
 import os
 from ....基础设施.通用工具 import 紧凑json编码
 from ....依赖.loader import 组,是组插件,模块加载器
-from ....依赖.include import 包含,应用插件补丁,读取yaml配置,读取json配置
+from ....依赖.include import 包含插件,应用插件补丁,读取yaml配置,读取json配置
 from ....依赖.工具 import 是否表达式节点,路径转文件url,文件url转路径
 from ..包解析.包路由 import 安装包路由
-from .模式投影 import 是否原生模式
+from .模式识别 import 是否pydantic模式
 from .模式文档 import 构建模式文档
 from ..配置档.目录与清单 import 配置文件路径
 from ..异常 import 启动错误
-from ....依赖.cordis import 读协议槽,配置模式槽,默认导出槽
+from ....依赖.cordis import 读协议槽,配置模式槽,默认插件槽
 
 __all__=['收集配置模式']
 
-内建={'group':组,'include':包含}
+内建={'group':组,'include':包含插件}
 
 def 像对象(值:object)->bool:
     '对象或函数；只要能有入口或配置模式就算'
@@ -26,10 +26,10 @@ def 配置于(插件:object)->object:
     return 读协议槽(配置模式槽,插件) if 像对象(插件) else None
 
 def 解包(导出:object)->object:
-    '取出默认导出。两个名字任一存在就取它，不存在才交回原导出'
+    '取出默认插件。几个名字任一存在就取它，不存在才交回原导出'
     if 导出 is None:
         return None
-    for 名 in 默认导出槽:
+    for 名 in 默认插件槽:
         if hasattr(导出,名):
             return getattr(导出,名)
     return 导出
@@ -83,16 +83,16 @@ def 收集配置模式(配置档:dict,条目:list,解析:dict,诊断:list|None=N
         加载器实例=模块加载器.从内部()
         if 加载器实例 is None:
             raise 启动错误('转储配置模式需要配置档解析所用的模块加载器')
-        原生载体={}
+        载体缓存={}
         def 载体(插件:object,基址:str)->str|None:
             '识别 group/include 载体'
             if 插件 is 组:
                 return 'group'
-            if 插件 is 包含:
+            if 插件 is 包含插件:
                 return 'include'
             if not 像对象(插件) or not 是组插件(插件):
                 return None
-            载体插件=原生载体.get(基址)
+            载体插件=载体缓存.get(基址)
             if 载体插件 is None:
                 try:
                     组导出=加载器实例.import_('@deepseek-ai/cordis-plugin-group',基址,{})
@@ -105,12 +105,12 @@ def 收集配置模式(配置档:dict,条目:list,解析:dict,诊断:list|None=N
                 except Exception:
                     含插件=None
                 载体插件={'group':组插件,'include':含插件}
-                原生载体[基址]=载体插件
+                载体缓存[基址]=载体插件
             if 插件 is 载体插件['group']:
                 return 'group'
             if 插件 is 载体插件['include']:
                 return 'include'
-            raise 启动错误('无法识别的 Loader 树载体；原生子收集请使用 cordis:group 或 cordis:include')
+            raise 启动错误('无法识别的 Loader 树载体；子收集请使用 cordis:group 或 cordis:include')
         祖先=set()
         def 报告(路径:str,错误:object):
             '记下错误诊断，不含绝对路径'
@@ -205,7 +205,7 @@ def 收集配置模式(配置档:dict,条目:list,解析:dict,诊断:list|None=N
                     continue
                 条目项['status']='absent'
                 按选项[id(值)]=条目项
-                #导入后只认原生 Config；group 与 include 再往下走。
+                #导入后只认 Config 槽；group 与 include 再往下走。
                 插件=None
                 try:
                     插件名=值['name']
@@ -219,12 +219,12 @@ def 收集配置模式(配置档:dict,条目:list,解析:dict,诊断:list|None=N
                     插件=解包(导出)
                     模式=配置于(插件)
                     if 模式 is not None:
-                        if not 是否原生模式(模式):
+                        if not 是否pydantic模式(模式):
                             条目项['status']='unsupported'
-                            报告(路径,'Config 不是原生 Schemastery 模式')
+                            报告(路径,'Config 不是 pydantic 模型类')
                         else:
                             条目项['status']='schema'
-                            条目项['native']=模式
+                            条目项['配置模式']=模式
                 except Exception as 错误:
                     条目项['status']='error'
                     报告(路径,错误)

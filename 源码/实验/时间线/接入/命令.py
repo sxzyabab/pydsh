@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 from ..异常 import 时间线错误
 from ..记录.记录 import 检查点字节
-from ....交互.命令 import 命令成功结果,命令失败结果
+from ....交互.命令 import 命令成功结果,命令失败结果,命令输入
 from ....文件系统.文件系统 import 解析选项 as 文件系统解析选项
 if 仅类型检查:
     from ....依赖.cordis import 上下文
@@ -86,12 +86,12 @@ class 命令工具:
 
             def 登记():
                 '命令随作用域卸下'
-                return 范围.commands.登记({
-                    'name':'timeline',
-                    'description':'Open Timeline or import a task-tree checkpoint',
-                    'input':{'hint':'@checkpoint.timeline.json [--continue] [--copy]'},
-                    'handler':处理,
-                })
+                return 范围.commands.登记(
+                    名称='timeline',
+                    说明='打开时间线，或导入任务树检查点',
+                    处理=处理,
+                    输入=命令输入('@checkpoint.timeline.json [--continue] [--copy]'),
+                )
 
             范围.副作用(登记,'timeline: checkpoint command')
 

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING as 仅类型检查
 from .挂载公共 import 页签标识,页签种类
 from .代码托管页 import 代码托管页
 from .变更页 import 变更页
-from ..差异视图.变更地址 import 变更标识,生成变更定义
+from ..差异视图.变更地址 import 变更标识,登记变更页签
 from ..差异视图.变更存储 import 创建变更存储
 from ..差异视图.变更标题 import 变更标题
 from ..会话与工作树.来源 import 创建流来源,折叠状态,变更状态变了
@@ -39,10 +39,12 @@ def 登记槽位(上下文:上下文,提示:提示来源,翻译:object,会话存
             '向导说明'
             return '查看代码变更与本会话的变更请求'
 
-        return 上下文.sidebarRightTabs.register({
-            'id':页签标识,'kind':页签种类,'title':标题,
-            'guide':[{'id':'review','order':15,'title':向导标题,'description':向导说明}],
-        })
+        return 上下文.sidebarRightTabs.register(
+            页签标识,
+            页签种类,
+            标题,
+            向导表=({'id':'review','order':15,'title':向导标题,'description':向导说明},),
+        )
     上下文.副作用(登记页签类型,'forge-panel: sidebar tab')
 
     def 挂页签()->可调用:
@@ -61,7 +63,7 @@ def 登记槽位(上下文:上下文,提示:提示来源,翻译:object,会话存
 
     def 登记变更类型()->可调用:
         '变更视图页签类型'
-        return 上下文.sidebarRightTabs.register(生成变更定义())
+        return 登记变更页签(上下文.sidebarRightTabs)
     上下文.副作用(登记变更类型,'forge-panel: changes tab')
 
     def 挂变更()->可调用:

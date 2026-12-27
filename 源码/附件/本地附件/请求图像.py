@@ -3,7 +3,7 @@ from __future__ import annotations
 import math,os,uuid
 from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 紧凑json编码,摘要十六进制,建私有目录
+from ...基础设施.通用工具 import 紧凑json编码,摘要十六进制
 from io import BytesIO
 from ..附件 import 图像变体标识
 from ..附件 import 附件错误
@@ -134,11 +134,11 @@ def _验证请求图像(图像:栅格字节,期望alpha:bool)->栅格字节:
 
 def _写入缓存(路径:str,数据:bytes):
     '先写临时文件，再原子替换到缓存路径'
-    建私有目录(os.path.dirname(路径))
+    os.makedirs(os.path.dirname(路径),exist_ok=True)
     临时=路径+'.'+str(uuid.uuid4())+'.tmp'
     try:
         标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY|(os.O_BINARY if os.name=='nt' else 0)
-        描述符=os.open(临时,标志,0o600)
+        描述符=os.open(临时,标志)
         try:
             已写字节=0
             while 已写字节<len(数据):

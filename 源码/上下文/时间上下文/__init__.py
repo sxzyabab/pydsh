@@ -4,10 +4,9 @@ from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 from dataclasses import dataclass as 数据类,replace as 替换
 from zoneinfo import ZoneInfoNotFoundError as 时区未找到
+from pydantic import BaseModel,ConfigDict,Field
 from ...基础设施.通用工具 import 当前毫秒
 from ...基础设施.通用工具 import 紧凑json编码
-from ...基础设施.通用工具 import 是否整值数
-from ...依赖.schemastery import 字符串字段,数字字段
 from ...模型后端.llm import 消息工具
 from ...会话.会话投影 import 投影定义
 from . import (
@@ -24,28 +23,15 @@ if 仅类型检查:
     from ...内核.作用域 import 作用域载体
 
 包名='@deepseek-ai/dsh-time-context'
-配置={#插件装载器按这张 schemastery 字段表校验外部配置
-    'timeZone':字符串字段(),
-    'refreshIntervalMs':数字字段(),
-}
 
-@数据类(frozen=True)
-class 时间上下文配置:
-    '插件配置：回退展示时区与两次注入之间的最小毫秒间隔，两者都可缺'
-    时区:str|None
-    刷新间隔毫秒:int|None
 
-    @classmethod
-    def 从原始(类,原始:dict|None)->时间上下文配置:
-        '把外部配置字典读成值对象。刷新间隔不是非负整数时插件加载即失败'
-        if 原始 is None:
-            原始={}
-        时区=原始['timeZone'] if 'timeZone' in 原始 else None
-        刷新间隔毫秒=原始['refreshIntervalMs'] if 'refreshIntervalMs' in 原始 else None
-        if 刷新间隔毫秒 is not None and (not 是否整值数(刷新间隔毫秒) or 刷新间隔毫秒<0):
-            raise TypeError('time-context：refreshIntervalMs 必须是非负整数，实际得到 '
-                +str(刷新间隔毫秒))
-        return 类(时区,刷新间隔毫秒)
+class 时间上下文配置(BaseModel):
+    '回退展示时区与两次注入之间的最小毫秒间隔，两者都可缺'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    时区:str|None=Field(None,alias='timeZone',description='回退展示时区，省略取系统时区')
+    刷新间隔毫秒:int|None=Field(
+        None,alias='refreshIntervalMs',ge=0,
+        description='两次注入之间的最小毫秒间隔，省略则每步都注入')
 
 @数据类(frozen=True)
 class 时间上下文状态:
@@ -151,17 +137,17 @@ class 时间读数工具:
 class 时间上下文插件:
     '读 timeZone 与 refreshIntervalMs，登记投影，并在预步骤追加时钟读数'
     依赖=['agents','sessionProjections']
-    Config=配置
+    Config=时间上下文配置
 
-    def __init__(自身,上下文:上下文,配置值:dict):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:时间上下文配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
-        '校验配置、登记投影，并挂上前置的预步骤监听'
+        '校验时区、登记投影，并挂上前置的预步骤监听'
         上下文=自身.上下文
-        配置值=时间上下文配置.从原始(自身.配置值)
+        配置值=自身.配置值
         try:
             回退格式化器=时间戳格式化器.从时区名(配置值.时区)
         except (时区未找到,时间戳错误,ValueError,KeyError,OSError) as 错误:
@@ -233,6 +219,6 @@ class 时间上下文插件:
 
         上下文.监听('agent/pre-step',监听预步骤,{'前置':True})
 
-__all__=['包名','时间上下文插件','配置']
+__all__=['包名','时间上下文插件','时间上下文配置']
 
 default=时间上下文插件

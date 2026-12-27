@@ -176,7 +176,7 @@ class 时刻文本工具:
         return 时间
 
 
-失败码文本={
+失败码文本=frozendict({
     'schedule_conflict':'编辑期间任务已变化，草稿已保留。请在刷新后取消并重新打开编辑器，以修改最新规则',
     'schedule_ended':'已结束的任务为只读，无法修改时间',
     'schedule_not_found':'此任务当前不可用，草稿已保留。请取消以关闭编辑器',
@@ -185,13 +185,13 @@ class 时刻文本工具:
     'not_future':'请选择未来的日期和时间',
     'frequency_too_high':'请输入至少 1 分钟的间隔',
     'internal_error':'无法确认时间修改是否已保存。草稿已保留，请在重试前检查任务',
-}
+})
 字段类失败码=('invalid_prompt','invalid_selector','invalid_rule','time_out_of_range')
-页面短句={
+页面短句=frozendict({
     'schedule_conflict':'任务在保存前已发生变化。当前显示已保存的规则，请重试',
     'schedule_not_found':'此任务当前不可用',
     'internal_error':'无法确认规则是否已更新。当前显示已保存的规则',
-}
+})
 
 
 class 时刻失败码:

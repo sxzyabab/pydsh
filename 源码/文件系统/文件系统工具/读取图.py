@@ -1,8 +1,8 @@
 '面向模型的 read_image 工具：读取 PNG/JPEG/WebP/GIF 文件，经附件服务持久提交其字节，并返回图像块'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
 from ...附件.附件 import 图像准入错误,保存图像附件
-from ...内核.工具 import 工具定义工具
+from ...内核.工具 import 线上键
 from dataclasses import dataclass as 数据类
 from .读取目标 import 读取目标解析器
 from ..文件系统 import 文件系统错误,存在观察载荷
@@ -28,6 +28,17 @@ class 原始尺寸:
     def 转字典(自身)->dict:
         '写成线协议字典'
         return {'width':自身.宽,'height':自身.高}
+
+@数据类(frozen=True)
+class 读图出参:
+    'read_image 的输出'
+    路径:str
+    图像:图像引用
+
+    def 转字典(自身)->dict:
+        '写成线协议值'
+        return {'path':自身.路径,'image':自身.图像.转字典()}
+
 
 @数据类(frozen=True)
 class 图像引用:
@@ -215,106 +226,73 @@ class 读取图工具:
     @staticmethod
     def 应用读取图工具(上下文:上下文,启用:bool=True):
         '注册 read_image。读盘之前先检查附件服务和当前路由是否接受图像；禁用时仍登记并返回明确错误。'
-        def 渲染(参数:dict,结果值:dict)->list:
-            return 读取图输出格式化工具.读取图内容(结果值)
-        def 呈现元数据(_参数:dict,结果值:dict)->dict:
+        def 渲染(_路径:str,结果值:读图出参)->list:
+            return 读取图输出格式化工具.读取图内容(结果值.转字典())
+        def 呈现元数据(_路径:str,结果值:读图出参)->dict:
             '图像已在结果内容里，meta 只留路径'
-            return {'path':结果值['path']}
-        def 并发安全(参数:dict)->bool:
+            return {'path':结果值.路径}
+        def 并发安全(_路径:str)->bool:
             '附件按内容寻址写入，重复提交是同一次'
             return True
-        def 执行(参数:dict,执行上下文:工具执行)->dict:
-            #读盘之前拒绝坏路径、非图像扩展名、缺失的附件服务和不能看图的路由
-            try:
-                if not 启用:
-                    raise 工具文件系统错误('read_image 工具已被禁用')
-                if len(参数['file_path'].strip())==0:
-                    raise 工具文件系统错误('file_path 必须是非空字符串')
-                扩展名=图像路径工具.获取扩展名(参数['file_path']).lower()
-                声明类型=图像路径工具.路径图像类型(参数['file_path'])
-                if 声明类型 is None and 扩展名!='':
-                    raise 工具文件系统错误('无法读取「'+参数['file_path']+'」：扩展名 '+扩展名+' 不是受支持的图像格式；read_image 接受 PNG/JPEG/WebP/GIF 文件，也包括没有扩展名但属于这些格式的文件')
-                附件=上下文.获取服务('attachments',False)
-                if 附件 is None:
-                    raise 工具文件系统错误('无法把「'+参数['file_path']+'」当作图像读取：未挂载附件服务')
-                限额=附件.图像限额
-                if 声明类型 is not None and 声明类型 not in 限额.媒体类型:
-                    raise 工具文件系统错误('无法读取「'+参数['file_path']+'」：此部署不接受 '+声明类型+' 图像')
-                图像路由断言工具.断言图像路由(上下文,执行上下文,参数['file_path'])
-                #门控通过后才解析路径并读取字节
-                解析结果=读取目标解析器.解析普通读取目标(上下文,执行上下文,参数['file_path'])
-                目标=解析结果.目标
-                信息=解析结果.信息
-                字节上限=min(限额.单图最大字节,限额.每消息最大字节)#取更严的上限
-                数据=上下文.fs.读取字节(目标,字节上限)
-                媒体类型=声明类型 if 声明类型 is not None else 图像签名工具.嗅探图像媒体类型(数据)#无扩展名时看签名
-                if 媒体类型 is None:
-                    raise 工具文件系统错误('无法读取「'+目标.展示路径+'」：文件内容不是受支持的图像格式；read_image 接受 PNG/JPEG/WebP/GIF')
-                if 声明类型 is None and 媒体类型 not in 限额.媒体类型:
-                    raise 工具文件系统错误('无法读取「'+目标.展示路径+'」：此部署不接受 '+媒体类型+' 图像')
-                try:
-                    引用=附件.保存图像(保存图像附件(数据=数据,媒体类型=媒体类型,名称=图像路径工具.获取基名(目标.展示路径)))
-                except 图像准入错误 as 准入错误:
-                    #附件在抛出处已写完整事实（上限多少、实际多少、声明什么），这里只补路径
-                    raise 工具文件系统错误(
-                        '无法读取「'+目标.展示路径+'」：'+str(准入错误)
-                    ) from 准入错误
-                上下文.广播('fs/observed',目标,存在观察载荷(信息.版本),执行上下文)
-                原图尺寸=None if 引用.原始宽 is None or 引用.原始高 is None else 原始尺寸(引用.原始宽,引用.原始高)
-                图像=图像引用(
-                    引用.附件标识,引用.媒体类型,引用.字节数,引用.宽度,引用.高度,
-                    引用.名称,原图尺寸,
-                )
-                return {'path':上下文.fs.进程路径(目标),'image':图像.转字典()}
-            except (文件系统错误,工具文件系统错误) as 错误:
-                失败收成工具.收成工具失败(错误)
-        def 呈现调用(参数:dict)->dict:
+        def 呈现调用(路径:str)->dict:
             '调用卡片指向这个图像路径'
             return {
                 'card':'generic',
-                'title':'读取图像 '+参数['file_path'],
+                'title':'读取图像 '+路径,
                 'kind':'read',
-                'locations':[{'path':参数['file_path']}],
+                'locations':[{'path':路径}],
             }
-        上下文.tools.登记(工具定义工具.定义工具({
-            'name':'read_image',
-            'description':'读取 PNG/JPEG/WebP/GIF 文件并返回图像本身。大图会自动缩小；不要为了查看图像而安装图像库或制作缩略图。',
-            'parameters':{
-                'file_path':{'type':'string','required':True,'description':'图像文件路径，由文件系统后端解析。'},
-            },
-            'output':{
-                'schema':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'properties':{
-                        'path':{'type':'string','required':True},
-                        'image':{
-                            'type':'object',
-                            'additionalProperties':False,
-                            'required':True,
-                            'properties':{
-                                'attachmentId':{'type':'string','required':True},
-                                'mediaType':{'type':'string','enum':['image/png','image/jpeg','image/webp','image/gif'],'required':True},
-                                'bytes':{'type':'integer','required':True},
-                                'width':{'type':'integer','required':True},
-                                'height':{'type':'integer','required':True},
-                                'name':{'type':'string'},
-                                'originalDimensions':{
-                                    'type':'object',
-                                    'additionalProperties':False,
-                                    'properties':{
-                                        'width':{'type':'integer','required':True},
-                                        'height':{'type':'integer','required':True},
-                                    },
-                                },
-                            },
-                        },
-                    },
-                },
-                'render':渲染,
-                'presentationMeta':呈现元数据,
-            },
-            'isConcurrencySafe':并发安全,
-            'execute':执行,
-            'presentCall':呈现调用,
-        }))
+
+        @上下文.tools.登记(名称='read_image',渲染=渲染,呈现元数据=呈现元数据,呈现调用=呈现调用,可并行=并发安全)
+        def 读图(
+            路径:Annotated[str,线上键('file_path'),'图像文件路径，由文件系统后端解析。'],
+            *,
+            执行:工具执行,
+        )->读图出参:
+            '''读取 PNG/JPEG/WebP/GIF 文件并返回图像本身。
+
+            大图会自动缩小；不要为了查看图像而安装图像库或制作缩略图。
+            '''
+            #读盘之前拒绝坏路径、非图像扩展名、缺失的附件服务和不能看图的路由
+            if not 启用:
+                raise 工具文件系统错误('read_image 工具已被禁用')
+            if len(路径.strip())==0:
+                raise 工具文件系统错误('file_path 必须是非空字符串')
+            扩展名=图像路径工具.获取扩展名(路径).lower()
+            声明类型=图像路径工具.路径图像类型(路径)
+            if 声明类型 is None and 扩展名!='':
+                raise 工具文件系统错误('无法读取「'+路径+'」：扩展名 '+扩展名+' 不是受支持的图像格式；read_image 接受 PNG/JPEG/WebP/GIF 文件，也包括没有扩展名但属于这些格式的文件')
+            附件=上下文.获取服务('attachments',False)
+            if 附件 is None:
+                raise 工具文件系统错误('无法把「'+路径+'」当作图像读取：未挂载附件服务')
+            限额=附件.图像限额
+            if 声明类型 is not None and 声明类型 not in 限额.媒体类型:
+                raise 工具文件系统错误('无法读取「'+路径+'」：此部署不接受 '+声明类型+' 图像')
+            图像路由断言工具.断言图像路由(上下文,执行,路径)
+            #门控通过后才解析路径并读取字节
+            解析结果=读取目标解析器.解析普通读取目标(上下文,执行,路径)
+            目标=解析结果.目标
+            信息=解析结果.信息
+            字节上限=min(限额.单图最大字节,限额.每消息最大字节)#取更严的上限
+            数据=上下文.fs.读取字节(目标,字节上限)
+            媒体类型=声明类型 if 声明类型 is not None else 图像签名工具.嗅探图像媒体类型(数据)#无扩展名时看签名
+            if 媒体类型 is None:
+                raise 工具文件系统错误('无法读取「'+目标.展示路径+'」：文件内容不是受支持的图像格式；read_image 接受 PNG/JPEG/WebP/GIF')
+            if 声明类型 is None and 媒体类型 not in 限额.媒体类型:
+                raise 工具文件系统错误('无法读取「'+目标.展示路径+'」：此部署不接受 '+媒体类型+' 图像')
+            try:
+                引用=附件.保存图像(保存图像附件(数据=数据,媒体类型=媒体类型,名称=图像路径工具.获取基名(目标.展示路径)))
+            except 图像准入错误 as 准入错误:
+                #附件在抛出处已写完整事实（上限多少、实际多少、声明什么），这里只补路径
+                raise 工具文件系统错误(
+                    '无法读取「'+目标.展示路径+'」：'+str(准入错误)
+                ) from 准入错误
+            上下文.广播('fs/observed',目标,存在观察载荷(信息.版本),执行)
+            原图尺寸=None if 引用.原始宽 is None or 引用.原始高 is None else 原始尺寸(引用.原始宽,引用.原始高)
+            图像=图像引用(
+                引用.附件标识,引用.媒体类型,引用.字节数,引用.宽度,引用.高度,
+                引用.名称,原图尺寸,
+            )
+            return 读图出参(上下文.fs.进程路径(目标),图像)
+
+        return 读图

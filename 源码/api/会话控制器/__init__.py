@@ -5,7 +5,7 @@ import socket
 import threading
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 数字字段,布尔字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...依赖.cordis import 服务
 from ...模型后端.llm import 异常工具
 from ...会话检索.会话查询 import 会话不存在
@@ -28,14 +28,17 @@ if 仅类型检查:
     from ...内核.会话 import 会话,会话事件
     from ...会话检索.会话查询 import 会话观测
 
-__all__=['包名','配置','会话控制器','会话控制器入口插件','模型名录工具','会话文件引用','会话媒体引用插件','会话技能名录','远程错误']
+__all__=['包名','会话控制器配置','会话控制器','会话控制器入口插件','模型名录工具','会话文件引用','会话媒体引用插件','会话技能名录','远程错误']
 
 包名='@deepseek-ai/dsh-api-session-controller'
 
-配置={
-    'listWorkSliceMs':数字字段(默认值=16),
-    'nativeOpen':布尔字段(),
-}
+
+class 会话控制器配置(BaseModel):
+    '会话控制器的配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    列表工作切片毫秒:int=Field(16,alias='listWorkSliceMs',ge=1,description='列会话时一片工作多久')
+    原生打开:bool|None=Field(None,alias='nativeOpen',description='是否用原生命令打开路径，省略则按平台探测')
+
 
 class 会话控制器入口插件:
     '挂载会话拥有者'
@@ -43,18 +46,16 @@ class 会话控制器入口插件:
         'agentDefaultModel','agents','attachments','fileUploads','fs','llm','sessions',
         'sessionProjections','sessionQuery','workspaceRegistry',
     ]
-    Config=配置
+    Config=会话控制器配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:会话控制器配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         '构造会话控制器，构造时即登记'
-        上下文=自身.上下文
-        配置值=自身.配置值
-        会话控制器(上下文,配置值)
+        会话控制器(自身.上下文,自身.配置值)
 
 class 会话控制器(服务):
     'session 命名空间的拥有者'
@@ -62,14 +63,11 @@ class 会话控制器(服务):
         'agentDefaultModel','agents','attachments','fileUploads','fs','llm','sessions',
         'sessionProjections','sessionQuery','workspaceRegistry',
     ]
-    Config=配置
+    Config=会话控制器配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None,内部:dict|None=None):
-        '组装智能体、命令、控制与历史子控制器。配置值与内部为 dict'
+    def __init__(自身,上下文:上下文,配置值:会话控制器配置,内部:dict|None=None):
+        '组装智能体、命令、控制与历史子控制器'
         super().__init__(上下文,'sessionController')
-        #没传入时换成空 dict，后面用 in 判断才不会撞上 None
-        if 配置值 is None:
-            配置值={}
         if 内部 is None:
             内部={}
         模型选择投影工具.安装(上下文)
@@ -77,8 +75,7 @@ class 会话控制器(服务):
         自身._命令=会话命令控制器(上下文,自身._智能体控制器,os.getcwd())
         自身._控制=会话控制控制器(上下文)
         自身._历史=会话历史控制器(上下文,自身._晋升)
-        切片=配置值['listWorkSliceMs'] if 'listWorkSliceMs' in 配置值 and 配置值['listWorkSliceMs'] is not None else 16
-        自身._列表=会话列表(上下文,切片)
+        自身._列表=会话列表(上下文,配置值.列表工作切片毫秒)
         自身._打开路径=内部['openPath'] if 'openPath' in 内部 else None
         自身._揭示路径=内部['revealPath'] if 'revealPath' in 内部 else None
         自身._能否打开=内部['canOpenPath'] if 'canOpenPath' in 内部 else None
@@ -91,8 +88,8 @@ class 会话控制器(服务):
         if 自身._能否打开 is None:
             def 探测()->bool:
                 '配置或集成或平台'
-                if 'nativeOpen' in 配置值:
-                    return bool(配置值['nativeOpen'])
+                if 配置值.原生打开 is not None:
+                    return 配置值.原生打开
                 if 'openPath' in 内部:
                     return True
                 return bool(可打开原生路径())

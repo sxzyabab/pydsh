@@ -6,7 +6,7 @@ import threading
 from dataclasses import dataclass as 数据类
 from ...依赖.cordis import 服务
 from ...工具.值 import 快照json值
-from ...内核.工具 import 模式校验工具
+from ...类型化远程调用.协议 import 线模式校验
 from .异常 import 动态cordis错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
@@ -89,8 +89,8 @@ def 校验清单(清单:object)->巡检清单:
             raise 动态cordis错误(f'Cordis 巡检提供方 "{清单.标识}" 重复方法 "{方法.名称}"')
         if 方法.说明.strip()=='':
             raise 动态cordis错误(f'Cordis 巡检方法 {清单.标识}.{方法.名称} 需要说明')
-        模式校验工具.断言受支持(方法.输入模式)
-        模式校验工具.断言受支持(方法.输出模式)
+        线模式校验.断言受支持(方法.输入模式)
+        线模式校验.断言受支持(方法.输出模式)
         名集.add(方法.名称)
         方法表.append(方法)
     return 巡检清单(清单.标识,清单.说明,tuple(方法表),清单.平面)
@@ -105,7 +105,7 @@ def 查找方法(清单:巡检清单,方法名:str)->巡检方法:
 def 校验输入(平面:str,提供方:str,方法:巡检方法,输入:object):
     '对照输入模式校验；不合则抛'
     候选=输入 if 输入 is not None else {}
-    违规=模式校验工具.校验值(方法.输入模式,候选,'input')
+    违规=线模式校验.校验值(方法.输入模式,候选,'input')
     if len(违规)>0:
         raise 动态cordis错误(
             f'{平面} Cordis 巡检 {提供方}.{方法.名称} 拒绝了输入: '+'; '.join(违规)
@@ -117,7 +117,7 @@ def 校验输出(平面:str,提供方:str,方法:巡检方法,数据:object)->ob
         快照=快照json值(数据)
     except ValueError:
         raise 动态cordis错误(f'{平面} Cordis 巡检 {提供方}.{方法.名称} 返回了非 JSON 值') from None
-    违规=模式校验工具.校验值(方法.输出模式,快照,'output')
+    违规=线模式校验.校验值(方法.输出模式,快照,'output')
     if len(违规)>0:
         raise 动态cordis错误(
             f'{平面} Cordis 巡检 {提供方}.{方法.名称} 返回了非法输出: '+'; '.join(违规)

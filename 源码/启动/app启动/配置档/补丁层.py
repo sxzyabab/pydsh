@@ -8,7 +8,7 @@ from ..装配.补丁 import 加载覆盖补丁 as 加载覆盖,加载可选补�
 from .目录与清单 import (
     配置模板,初始化配置档,规范化随附配置,读取配置清单,解析配置目录,配置补丁路径,丢掉退役组合包,
 )
-from .组合包 import 组合包补丁路径,解析组合包目录
+from .组合包 import 组合包补丁路径,解析组合包目录,读取组合包补丁声明,组合包入口点组
 from .模块回退 import 拆开配置模块回退
 
 __all__=['加载配置档','加载配置目录','读取配置档补丁']
@@ -20,7 +20,7 @@ def 加载配置档(二进制名:str,名:str,安装锚点:str,主目录:str|None
     if 选项 is None:
         选项={}
     目录=解析配置目录(名,主目录)
-    if not os.path.exists(os.path.join(目录,'package.json')):
+    if not os.path.exists(os.path.join(目录,'pyproject.toml')):
         if 名 not in 配置模板:
             raise 启动错误(二进制名+': 配置档 '+紧凑json编码(名)+" 不存在；请用 'dsh plugin --profile "+名+" add <package>' 创建")
         模板=配置模板[名]
@@ -36,17 +36,16 @@ def 加载配置目录(二进制名:str,目录:str,安装锚点:str,选项:dict|
     if 选项 is None:
         选项={}
     清单=丢掉退役组合包(目录,读取配置清单(二进制名,目录))
-    配置段=((清单.get('dsh') or {}).get('profile') or {})
-    组合包列表=配置段.get('bundles') or []
+    组合包列表=list(清单.组合包)
     层列表=[]
     跳过=[]
     for 包名 in 组合包列表:
         try:#一层失败不中断其余组合包
             包目录=解析组合包目录(二进制名,包名,安装锚点,目录)
-            包清单=json.loads(open(os.path.join(包目录,'package.json'),encoding='utf-8').read())
-            组合包=((包清单.get('dsh') or {}).get('bundle'))
-            if not isinstance(组合包,dict):
-                raise 启动错误(二进制名+': 配置档组合包 '+紧凑json编码(包名)+' 的 package.json 未声明 dsh.bundle')
+            声明=读取组合包补丁声明(包目录,包名)
+            if 声明 is None:
+                raise 启动错误(二进制名+': 配置档组合包 '+紧凑json编码(包名)+' 未声明 '+组合包入口点组)
+            组合包={'patch':声明}
             补丁路径表=组合包补丁路径(包目录,组合包)
             补丁=[]
             for 补丁路径 in 补丁路径表:

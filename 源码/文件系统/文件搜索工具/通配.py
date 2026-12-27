@@ -1,11 +1,11 @@
 '面向模型的 glob：发现路径匹配 glob 的文件，按修改时间排序'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass
 import os
 from pathlib import PurePath
-from ...内核.工具 import 工具定义工具
+from ...内核.工具 import 线上键
 from .异常 import 搜索参数非法,搜索失败,搜索工具错误,收成搜索失败
 from .呈现 import 限制元字节,搜索视图自元
 from .搜索管道 import (
@@ -63,13 +63,10 @@ class 通配页:
     已截断:bool
     依据:str
 
-def 解析通配参数(参数:dict)->通配参数:
-    """pattern 去掉空白后不得为空。给出的 path 不得为空白。pattern、path 是模型工具参数，只在这里读。
-    """
-    模式=参数['pattern']
+def 解析通配参数(模式:str,路径:str|None)->通配参数:
+    '模式去掉空白后不得为空。给出的路径不得为空白'
     if len(模式.strip())==0:
         raise 搜索参数非法('pattern 必须是非空字符串')
-    路径=参数['path'] if 'path' in 参数 else None
     if 路径 is not None and len(路径.strip())==0:
         raise 搜索参数非法('给出 path 时必须是非空字符串')
     return 通配参数(模式,路径)
@@ -270,11 +267,11 @@ def 应用通配工具(上下文:上下文,上限:通配上限,启用:bool=True)
             return ''
         return '用 glob 工具按路径模式发现文件，不要用 shell 的 find。不含 "/" 的模式会在任意深度匹配基名，因此 "*" 匹配的是整棵树里的每个文件，而不是只匹配顶层。'+'结果只有文件、从不是目录，并且包含隐藏文件和被忽略的文件：能放进上限的结果按修改时间返回，'+超额指引
 
-    def 渲染(参数:dict,结果值:dict)->list:
+    def 渲染(模式:str,结果值:dict,路径:str|None=None)->list:
         '按上限把路径排成模型看见的文本'
         return [{'type':'text','text':排版通配(结果值['paths'],上限,结果值['root'])}]
 
-    def 呈现元(参数:dict,结果值:dict)->dict:
+    def 呈现元(模式:str,结果值:dict,路径:str|None=None)->dict:
         '与文本同一页路径，再把序列化大小压进 maxMetaBytes'
         页=选取通配页(结果值['paths'],上限,结果值['root'])
         return 限制元字节({
@@ -284,22 +281,12 @@ def 应用通配工具(上下文:上下文,上限:通配上限,启用:bool=True)
             'total':len(结果值['paths']),
         },上限.最大元字节)
 
-    def 执行(参数:dict,执行上下文:工具执行)->dict:
-        '校验入参后收集路径，再写成工具结果'
-        try:
-            if not 启用:
-                raise 搜索参数非法('glob 工具已被禁用')
-            搜索根,路径列表=收集通配路径(上下文,执行上下文,解析通配参数(参数),上限)
-            return {'root':搜索根,'paths':路径列表}
-        except 搜索工具错误 as 错误:
-            收成搜索失败(错误)
-
-    def 呈现通配调用(参数:dict)->dict:
+    def 呈现通配调用(模式:str,路径:str|None=None)->dict:
         '调用中的搜索卡片，标题带上 pattern 和 path'
-        何处=('，位于 '+参数['path']) if 'path' in 参数 else ''
-        return {'card':'generic','title':'glob '+参数['pattern']+何处,'kind':'search','rawInput':参数['pattern']}
+        何处=('，位于 '+路径) if 路径 is not None else ''
+        return {'card':'generic','title':'glob '+模式+何处,'kind':'search','rawInput':模式}
 
-    def 呈现通配结果(参数:dict,结果:dict)->dict|None:
+    def 呈现通配结果(模式:str,结果:dict,路径:str|None=None)->dict|None:
         '完成后从 meta 投影搜索卡片。不是 paths 形态则不投影'
         if 'isError' in 结果 and 结果['isError']:
             return None
@@ -307,6 +294,36 @@ def 应用通配工具(上下文:上下文,上限:通配上限,启用:bool=True)
         if 视图 is None or 视图['shape']!='paths':
             return None
         return 视图
+
+    @上下文.tools.登记(
+        名称='glob',
+        描述='查找路径匹配 glob 模式的文件。返回匹配的文件路径，从不是目录，'
+            +'并且包含隐藏文件和被忽略的文件（会排除版本控制元数据目录）。'
+            +'最多 '+str(上限.最大结果数)+' 条路径按修改时间返回；'+超额描述+'，'
+            +'会说明这一点，并报告完整排序列表存在何处。此工具不枚举目录项。',
+        渲染=渲染,
+        呈现元数据=呈现元,
+        呈现调用=呈现通配调用,
+        呈现结果=呈现通配结果,
+        最长耗时=上限.超时毫秒,
+    )
+    def 通配(
+        模式:Annotated[str,线上键('pattern'),'用来匹配文件路径的 glob 模式（例如 "**/*.ts"、"src/**/*.test.js"）。'
+            +'不含 "/" 的模式会在任意深度匹配基名，因此 "*" 和 "*.ts" 都会搜索整棵树；要限定深度请带上分隔符。'],
+        路径:Annotated[str|None,线上键('path'),'要搜索的目录。默认是会话工作区；相对路径相对它解析。']=None,
+        *,
+        执行:工具执行,
+    )->dict:
+        '校验入参后收集路径，再写成工具结果'
+        try:
+            if not 启用:
+                raise 搜索参数非法('glob 工具已被禁用')
+            搜索根,路径列表=收集通配路径(上下文,执行,解析通配参数(模式,路径),上限)
+            return {'root':搜索根,'paths':路径列表}
+        except 搜索工具错误 as 错误:
+            收成搜索失败(错误)
+
+    工具=通配
 
     def 事后臂(派发对象:object,执行上下文:工具执行,结果:dict,下一步:可调用)->dict:
         '路径超过内联上限时，把完整排序列表存出去，并换成带定位的内联页'
@@ -327,42 +344,9 @@ def 应用通配工具(上下文:上下文,上限:通配上限,启用:bool=True)
         return 接受
 
     #提示词、工具定义，以及超额时改写模型所见文本的事后监听
-    上下文.systemPrompt.段落({
-        'name':'tool:glob',
-        'order':上下文.systemPrompt.获取段落顺序('TOOL_GLOB'),
-        'text':段落文本,
-    })
-    工具=工具定义工具.定义工具({
-        'name':'glob',
-        'description':'查找路径匹配 glob 模式的文件。返回匹配的文件路径，从不是目录，'
-            +'并且包含隐藏文件和被忽略的文件（会排除版本控制元数据目录）。'
-            +'最多 '+str(上限.最大结果数)+' 条路径按修改时间返回；'+超额描述+'，'
-            +'会说明这一点，并报告完整排序列表存在何处。此工具不枚举目录项。',
-        'parameters':{
-            'pattern':{
-                'type':'string',
-                'required':True,
-                'description':'用来匹配文件路径的 glob 模式（例如 "**/*.ts"、"src/**/*.test.js"）。'
-                    +'不含 "/" 的模式会在任意深度匹配基名，因此 "*" 和 "*.ts" 都会搜索整棵树；要限定深度请带上分隔符。',
-            },
-            'path':{'type':'string','description':'要搜索的目录。默认是会话工作区；相对路径相对它解析。'},
-        },
-        'timeoutMs':上限.超时毫秒,
-        'output':{
-            'schema':{
-                'type':'object',
-                'additionalProperties':False,
-                'properties':{
-                    'root':{'type':'string','required':True},
-                    'paths':{'type':'array','required':True,'items':{'type':'string'}},
-                },
-            },
-            'render':渲染,
-            'presentationMeta':呈现元,
-        },
-        'execute':执行,
-        'presentCall':呈现通配调用,
-        'presentResult':呈现通配结果,
-    })
-    上下文.tools.登记(工具)
+    上下文.systemPrompt.段落(
+        'tool:glob',
+        上下文.systemPrompt.获取段落顺序('TOOL_GLOB'),
+        段落文本,
+    )
     上下文.监听('tools/post-execute',事后臂)

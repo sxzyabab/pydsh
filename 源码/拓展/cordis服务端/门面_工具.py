@@ -3,7 +3,8 @@ from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...内核.工具 import 工具定义工具,模式校验工具
+from ...内核.工具 import 外部声明,构造外部定义
+from ...类型化远程调用.协议 import 线模式校验
 from .异常 import 宿主运行器错误
 from .门面_json import 是否普通记录,克隆json,描述返回
 from .门面_模式 import 规范化参数模式规格
@@ -53,44 +54,43 @@ def 沙箱定义工具(选项:object)->object:
         raise 宿主运行器错误('harness.defineTool output.presentationMeta 若出现则必须是函数')
     if not callable(选项.get('execute')):
         raise 宿主运行器错误('harness.defineTool execute 必须是函数')
-    模式=克隆json(输出['schema'],'harness.defineTool output.schema')
+    参数模式=克隆json(规范化['spec'],'harness.defineTool parameters')
+    if 'rootAnnotations' in 规范化:
+        参数模式={**参数模式,**克隆json(规范化['rootAnnotations'],'harness.defineTool parameters')}
+    输出模式=克隆json(输出['schema'],'harness.defineTool output.schema')
+    线模式校验.断言受支持(参数模式)
+    线模式校验.断言受支持(输出模式)
     原始执行=选项['execute']
     原始渲染=输出['render']
     原始呈现=输出.get('presentationMeta')
-    输出体={'schema':模式}
+
     #render、呈现和 execute 的结果都先克隆
     def 渲染(参数:object,结果值:object)->list:
         '克隆并收窄内容块'
         return 断言已渲染内容(克隆json(原始渲染(参数,结果值),'harness.defineTool output.render result'))
-    输出体['render']=渲染
-    if 原始呈现 is not None:
-        def 呈现元数据(参数:object,结果值:object)->object:
-            '克隆呈现元数据'
-            return 克隆json(原始呈现(参数,结果值),'harness.defineTool output.presentationMeta result')
-        输出体['presentationMeta']=呈现元数据
+
+    def 呈现元数据(参数:object,结果值:object)->object:
+        '克隆呈现元数据'
+        return 克隆json(原始呈现(参数,结果值),'harness.defineTool output.presentationMeta result')
+
     def 执行(参数:object,执行上下文:object)->object:
         '克隆 execute 返回'
         return 克隆json(原始执行(参数,执行上下文),'harness.defineTool execute result')
-    #根注解并回参数后再标成动态工具
-    工具=工具定义工具.定义工具({
-        'name':选项['name'],
-        'description':选项['description'],
-        'parameters':规范化['spec'],
-        'output':输出体,
-        'execute':执行,
-        'timeoutMs':选项.get('timeoutMs'),
-        'deferLoading':选项.get('deferLoading'),
-        'projectContent':选项.get('projectContent'),
-        'finalizeContent':选项.get('finalizeContent'),
-        'presentCall':选项.get('presentCall'),
-        'presentResult':选项.get('presentResult'),
-        'isConcurrencySafe':选项.get('isConcurrencySafe'),
-    })
-    参数={**工具.参数模式}
-    if 'rootAnnotations' in 规范化:
-        参数={**参数,**规范化['rootAnnotations']}
-    模式校验工具.断言受支持(参数)
-    return 标记动态工具(工具.换参数模式(参数))
+
+    #参数与输出由 JS 侧的线协议模式给出，工具自带投影与校验
+    工具=构造外部定义(
+        选项['name'],
+        选项['description'],
+        执行,
+        外部声明(
+            参数模式=参数模式,
+            校验参数=lambda 值: 线模式校验.校验值(参数模式,值,''),
+            校验输出=lambda 值: 线模式校验.校验值(输出模式,值,'value'),
+        ),
+        渲染=渲染,
+        呈现元数据=呈现元数据 if 原始呈现 is not None else None,
+    )
+    return 标记动态工具(工具)
 
 @数据类(frozen=True)
 class 处理登记:
@@ -112,4 +112,4 @@ def 规范化处理函数(方法:object,函数:object)->处理登记:
 def 沙箱登记工具(上下文:object,工具:object)->object:
     '在真实 tools 服务上登记已标记的动态工具'
     断言动态工具(工具)
-    return 上下文.tools.登记(工具)
+    return 上下文.tools.登记定义(工具)

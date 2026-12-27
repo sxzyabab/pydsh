@@ -4,8 +4,8 @@ from . import (
     动画师,
     动画,
 )
-from .动画 import 动画插件,配置
+from .动画 import 动画插件,动画配置
 
-__all__=['动画插件','配置']
+__all__=['动画插件','动画配置']
 
 default=动画插件

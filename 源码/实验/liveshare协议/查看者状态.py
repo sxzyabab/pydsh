@@ -4,7 +4,7 @@ __all__=['查看者可达']
 # 条件名是线路词汇，不译：share-not-found、share-stopped、share-expired、owner-offline、sign-in-expired、access-denied、relay-unreachable。
 # retryable 可以再问，terminal 是对端的裁决。
 
-查看者可达={
+查看者可达=frozendict({
     'share-not-found':'terminal',
     'share-stopped':'terminal',
     'share-expired':'terminal',
@@ -12,4 +12,4 @@ __all__=['查看者可达']
     'sign-in-expired':'terminal',
     'access-denied':'terminal',
     'relay-unreachable':'retryable',
-}
+})

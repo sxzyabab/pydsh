@@ -1,12 +1,14 @@
 '计算机操作的共享执行、应用程序同意和对象运行时。平台提供方负责原生执行'
 from __future__ import annotations
-import base64,json,math,os,re,tempfile,threading
+import base64,json,os,re,tempfile,threading
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from dataclasses import replace as 替换
 from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.工具 import 聚合错误,未传参,获取内部数据,设置内部数据
+from pydantic import BaseModel,ConfigDict,Field,field_validator
+from ...依赖.工具 import 聚合错误,获取内部数据,设置内部数据
 from ...工具.原子写入 import 写锁工具
+from ...内核.工具 import 外部声明,构造外部定义
 from ...计算机操作.计算机操作 import 计算机操作提供方名
 from ...附件.附件 import 准入编码图像批次
 from ...基础设施.通用工具 import 紧凑json编码
@@ -29,7 +31,7 @@ if 仅类型检查:
     from ...配置.配置 import 设置提供方
     from ...模型后端.llm import 语言模型运行时
 
-__all__=['计算机操作配置','计算机操作后端','安装计算机操作','字节流','原生运行配置','应用程序许可']
+__all__=['计算机操作配置','计算机操作后端','安装计算机操作','字节流','原生运行配置','应用程序许可','整数上限']
 
 @数据类(frozen=True)
 class 操作所有者:
@@ -64,99 +66,56 @@ def 是易失(字段:object)->bool:
         return False
     return callable(getattr(字段,'get',None))
 
-def 读取整数(数据:dict,字段名:str,缺省:int,最小:int,最大:int|None=None)->int:
-    '缺省或越界都在加载时失败'
-    数值=缺省 if 字段名 not in 数据 or 数据[字段名] is None else 数据[字段名]
-    if isinstance(数值,bool) or not isinstance(数值,(int,float)) or not math.isfinite(数值) or 数值!=int(数值) or 数值<最小 or (最大 is not None and 数值>最大):
-        if 最大 is None:
-            raise ValueError(字段名+' 必须是至少 '+str(最小)+' 的整数')
-        raise ValueError(字段名+' 必须是 '+str(最小)+' 到 '+str(最大)+' 的整数')
-    return int(数值)
+def 收许可(待验:object)->object:
+    'allowedApps 可以是活开关单元格，也可以是静态列表；列表条目收成冻结值'
+    if 是易失(待验):
+        return 待验
+    if not isinstance(待验,list):
+        raise ValueError('allowedApps 必须是数组')
+    许可快照=[]
+    for 许可项 in 待验:
+        if not isinstance(许可项,dict):
+            raise ValueError('allowedApps 的条目必须是对象')
+        标识=许可项.get('id')
+        if not isinstance(标识,str) or 摘要64.fullmatch(标识) is None:
+            raise ValueError('allowedApps 的 id 必须是 64 位小写十六进制')
+        名称=许可项.get('name')
+        if not isinstance(名称,str):
+            raise ValueError('allowedApps 的 name 必须是字符串')
+        路径=许可项.get('executablePath')
+        if not isinstance(路径,str) or len(路径)<1:
+            raise ValueError('allowedApps 的 executablePath 必须是非空字符串')
+        许可快照.append(应用程序许可(标识,名称,路径))
+    return tuple(许可快照)
 
-def 读取数值(数据:dict,字段名:str,缺省:int|float,最小:int|float,最大:int|float)->int|float:
-    '允许小数。textEventIntervalMs 的缺省是 0.25'
-    数值=缺省 if 字段名 not in 数据 or 数据[字段名] is None else 数据[字段名]
-    if isinstance(数值,bool) or not isinstance(数值,(int,float)) or not math.isfinite(数值) or 数值<最小 or 数值>最大:
-        raise ValueError(字段名+' 必须是 '+str(最小)+' 到 '+str(最大)+' 的数字')
-    return 数值
 
-class 计算机操作配置:
+class 计算机操作配置(BaseModel):
     '原生可执行文件与单次操作的资源上限'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    允许的应用程序:object=Field(default_factory=tuple,alias='allowedApps',description='允许的应用程序，活开关单元格或列表')
+    辅助路径:str|None=Field(None,alias='helperPath',description='原生辅助程序路径，省略则准备包内可执行文件')
+    构建超时毫秒:int=Field(300000,alias='buildTimeoutMs',ge=1,le=整数上限,description='准备原生程序的时限')
+    超时毫秒:int=Field(30000,alias='timeoutMs',ge=1,le=整数上限,description='一次原生请求的时限')
+    连接超时毫秒:int=Field(5000,alias='connectTimeoutMs',ge=1,le=整数上限,description='建立原生连接的时限')
+    截图超时毫秒:int=Field(5000,alias='screenshotTimeoutMs',ge=1,le=整数上限,description='一次截图的时限')
+    辅助功能超时毫秒:int=Field(3000,alias='axTimeoutMs',ge=1,le=整数上限,description='一次辅助功能读取的时限')
+    最大响应字节:int=Field(32*1024*1024,alias='maxResponseBytes',ge=1024,description='原生响应的字节上限')
+    最大应用程序匹配数:int=Field(20,alias='maxAppMatches',ge=1,le=1000,description='findApps 最多交回几个')
+    最大剪贴板字节:int=Field(32*1024*1024,alias='maxClipboardBytes',ge=1024,description='粘贴读回的剪贴板字节上限')
+    粘贴读取超时毫秒:int=Field(1000,alias='pasteReadTimeoutMs',ge=1,le=整数上限,description='粘贴前读剪贴板的时限')
+    最大请求字节:int=Field(1024*1024,alias='maxRequestBytes',ge=1024,description='原生请求的字节上限')
+    拖拽时长毫秒:int=Field(400,alias='dragDurationMs',ge=1,le=5000,description='一次拖拽的时长')
+    拖拽步数:int=Field(20,alias='dragSteps',ge=1,le=240,description='一次拖拽拆成几步')
+    文本事件间隔毫秒:float=Field(0.25,alias='textEventIntervalMs',ge=0,le=1000,description='逐个文本事件之间隔多久')
+    宽限毫秒:int=Field(3000,alias='graceMs',ge=1,le=整数上限,description='关标准输入后留给辅助进程的时间')
+    最大元素数:int=Field(2000,alias='maxElements',ge=1,le=10000,description='一次观察最多带几个元素')
+    最大深度:int=Field(25,alias='maxDepth',ge=1,le=100,description='一次观察最多走多深')
 
-    def __init__(自身,允许的应用程序:object,辅助路径:str|None,构建超时毫秒:int,超时毫秒:int,连接超时毫秒:int,截图超时毫秒:int,辅助功能超时毫秒:int,最大响应字节:int,最大应用程序匹配数:int,最大剪贴板字节:int,粘贴读取超时毫秒:int,最大请求字节:int,拖拽时长毫秒:int,拖拽步数:int,文本事件间隔毫秒:int|float,宽限毫秒:int,最大元素数:int,最大深度:int):
-        '记下已经校验的上限。允许的应用程序可以是易失单元格'
-        自身.允许的应用程序=允许的应用程序
-        自身.辅助路径=辅助路径#空表示准备包内可执行文件
-        自身.构建超时毫秒=构建超时毫秒
-        自身.超时毫秒=超时毫秒
-        自身.连接超时毫秒=连接超时毫秒
-        自身.截图超时毫秒=截图超时毫秒
-        自身.辅助功能超时毫秒=辅助功能超时毫秒
-        自身.最大响应字节=最大响应字节
-        自身.最大应用程序匹配数=最大应用程序匹配数
-        自身.最大剪贴板字节=最大剪贴板字节
-        自身.粘贴读取超时毫秒=粘贴读取超时毫秒
-        自身.最大请求字节=最大请求字节
-        自身.拖拽时长毫秒=拖拽时长毫秒
-        自身.拖拽步数=拖拽步数
-        自身.文本事件间隔毫秒=文本事件间隔毫秒
-        自身.宽限毫秒=宽限毫秒
-        自身.最大元素数=最大元素数
-        自身.最大深度=最大深度
-
+    @field_validator('允许的应用程序',mode='before')
     @classmethod
-    def 校验数据(类,数据:object=未传参)->计算机操作配置:
-        '加载前校验宿主配置。运行时不下载驱动'
-        # 缺省当空对象；allowedApps 可以是还会变的单元格
-        if 数据 is 未传参 or 数据 is None:
-            数据={}
-        if not isinstance(数据,dict):
-            raise ValueError('CUA 配置必须是对象')
-        原始允许=数据['allowedApps'] if 'allowedApps' in 数据 and 数据['allowedApps'] is not None else []
-        明文=读取易失(原始允许)
-        if not isinstance(明文,list):
-            raise ValueError('allowedApps 必须是数组')
-        许可快照=[]
-        for 许可项 in 明文:
-            if not isinstance(许可项,dict):
-                raise ValueError('allowedApps 的条目必须是对象')
-            标识=许可项.get('id')
-            if not isinstance(标识,str) or 摘要64.fullmatch(标识) is None:
-                raise ValueError('allowedApps 的 id 必须是 64 位小写十六进制')
-            名称=许可项.get('name')
-            if not isinstance(名称,str):
-                raise ValueError('allowedApps 的 name 必须是字符串')
-            路径=许可项.get('executablePath')
-            if not isinstance(路径,str) or len(路径)<1:
-                raise ValueError('allowedApps 的 executablePath 必须是非空字符串')
-            许可快照.append(应用程序许可(标识,名称,路径))
-        # 覆盖路径只收下字符串，绝对路径由提供方再查
-        辅助路径=None
-        if 'helperPath' in 数据 and 数据['helperPath'] is not None:
-            if not isinstance(数据['helperPath'],str):
-                raise ValueError('helperPath 必须是字符串')
-            辅助路径=数据['helperPath']
-        # 单元格继续活着；数字越界在这里失败
-        return 类(
-            原始允许 if 是易失(原始允许) else tuple(许可快照),
-            辅助路径,
-            读取整数(数据,'buildTimeoutMs',300000,1,整数上限),
-            读取整数(数据,'timeoutMs',30000,1,整数上限),
-            读取整数(数据,'connectTimeoutMs',5000,1,整数上限),
-            读取整数(数据,'screenshotTimeoutMs',5000,1,整数上限),
-            读取整数(数据,'axTimeoutMs',3000,1,整数上限),
-            读取整数(数据,'maxResponseBytes',32*1024*1024,1024),
-            读取整数(数据,'maxAppMatches',20,1,1000),
-            读取整数(数据,'maxClipboardBytes',32*1024*1024,1024),
-            读取整数(数据,'pasteReadTimeoutMs',1000,1,整数上限),
-            读取整数(数据,'maxRequestBytes',1024*1024,1024),
-            读取整数(数据,'dragDurationMs',400,1,5000),
-            读取整数(数据,'dragSteps',20,1,240),
-            读取数值(数据,'textEventIntervalMs',0.25,0,1000),
-            读取整数(数据,'graceMs',3000,1,整数上限),
-            读取整数(数据,'maxElements',2000,1,10000),
-            读取整数(数据,'maxDepth',25,1,100),
-        )
+    def 核对允许的应用程序(类,待验:object)->object:
+        '活开关原样留着，静态列表在加载期收成冻结值'
+        return 收许可(待验)
 
 class 计算机操作后端:
     '平台准备好的可执行文件、传输和操作说明'
@@ -189,6 +148,13 @@ def 渲染结果(参数:object,原生值:object)->list:
         if 字段名 not in ('data','mimeType','attachment'):
             元数据[字段名]=字段值
     return [{'type':'text','text':紧凑json编码(元数据)},{'type':'image','attachment':原生值['attachment']}]
+
+def _请求违规(值:object)->tuple:
+    '模型操作不合声明时交回可读的违规说明'
+    成功,_数据,问题列表=操作参数.尝试请求(值)
+    if 成功:
+        return ()
+    return (校验基元.请求问题消息(问题列表) or '请求无效',)
 
 def 截图存储(上下文:上下文,执行:调用范围)->tuple:
     '请求截图之前先解析调用模型和附件存储'
@@ -352,7 +318,7 @@ def 安装计算机操作(上下文:上下文,配置:计算机操作配置,后�
             if 对照宽!=截图['pixelWidth'] or 对照高!=截图['pixelHeight']:
                 raise 原生错误('原生截图的尺寸与解码后的图像不一致')
             引用字典=引用.组字典()
-            图像:请求图像附件=附件.读取图像请求(引用字典,目标(引用字典),None)
+            图像:请求图像附件=附件.读取图像请求(引用字典,目标(引用字典))
             执行.坐标.截图(模型参数['appHandle'],截图['windowId'],截图['bounds'],{'width':图像.宽度,'height':图像.高度})
             数据=图像.数据
             if isinstance(数据,str):
@@ -394,6 +360,14 @@ def 安装计算机操作(上下文:上下文,配置:计算机操作配置,后�
                 raise 协议错误('能力数据无效')
             能力=dict(结果)
             能力['coordinateSpace']='screenshot-pixels'
+            #旧版 helper 不报这三项。systemInput 缺省为假，键盘作用域缺省为空，
+            #辅助功能能力缺省按平台声明推断，绝不当成支持
+            if 'systemInput' not in 能力:
+                能力['systemInput']=False
+            if 'keyboard' not in 能力:
+                能力['keyboard']=[]
+            if 'appLevelAccessibility' not in 能力:
+                能力['appLevelAccessibility']=False
             return 能力
         if 方法=='getState':
             状态=状态结果(结果)
@@ -468,13 +442,17 @@ def 安装计算机操作(上下文:上下文,配置:计算机操作配置,后�
             finally:
                 完成.set()
                 进行中.pop(完成,None)
-        yield 上下文.tools.登记({
-            'name':'cua',
-            'description':后端.描述,
-            'parameters':请求模式,
-            'output':{'schema':{},'render':渲染结果},
-            'execute':执行,
-        })
+        yield 上下文.tools.登记定义(构造外部定义(
+            'cua',
+            后端.描述,
+            执行,
+            外部声明(
+                参数模式=请求模式,
+                校验参数=_请求违规,
+                校验输出=lambda 值: (),
+            ),
+            渲染=渲染结果,
+        ))
         def 提示文本(_上下文:object=None)->str:
             '持久 REPL 才附上对象接口的初始化片段'
             运行时=上下文.获取服务('ptcRuntime',False)
@@ -483,9 +461,9 @@ def 安装计算机操作(上下文:上下文,配置:计算机操作配置,后�
                 return 后端.指引
             网址=文件网址(os.path.join(os.path.dirname(os.path.abspath(__file__)),'桥接.py'))
             return 后端.指引+'\n\nPersistent PTC initialization:\nvar { connectCua } = await import('+json.dumps(网址)+');\nvar cua = connectCua(() => tools.cua, text => console.log(text));'
-        yield 上下文.systemPrompt.段落({
-            'name':'computer-use:dsh-cua',
-            'order':上下文.systemPrompt.获取段落顺序('TOOL_COMPUTER_USE'),
-            'text':提示文本,
-        })
+        yield 上下文.systemPrompt.段落(
+            'computer-use:dsh-cua',
+            上下文.systemPrompt.获取段落顺序('TOOL_COMPUTER_USE'),
+            提示文本,
+        )
     上下文.副作用(运行时,'dsh-cua.runtime')

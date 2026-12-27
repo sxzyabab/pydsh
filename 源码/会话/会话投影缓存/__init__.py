@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING as 仅类型检查
 from collections.abc import Callable as 可调用
 import threading#脏状态与定时写的锁
 from dataclasses import dataclass as 数据类
+from pydantic import BaseModel,ConfigDict,Field
 from ...工具.线程调度 import 线程调度器
 from ...模型后端.llm import 调用配置工具#落盘前分离副本
 from ...依赖.cordis import 服务
@@ -23,29 +24,11 @@ if 仅类型检查:
 __all__=['会话投影缓存','投影缓存错误','投影缓存配置']
 
 ################################ 配置 ################################
-@数据类(frozen=True)
-class 投影缓存配置:
+class 投影缓存配置(BaseModel):
     '攒够多少条事件，或隔多久，就把投影检查点写下去'
-    每隔事件:int
-    间隔毫秒:int
-
-    @classmethod
-    def 校验数据(类,数据:dict|None=None)->投影缓存配置:
-        '缺省当空对象；两项都必须是正整数，显式 null 同样当缺省'
-        if 数据 is None:
-            数据={}
-        if type(数据) is not dict:
-            raise 投影缓存错误('session-projection-cache：配置必须是对象')
-        每隔=数据['writeEveryEvents'] if 'writeEveryEvents' in 数据 else None
-        间隔=数据['writeIntervalMs'] if 'writeIntervalMs' in 数据 else None
-        if 每隔 is None:
-            每隔=50
-        if 间隔 is None:
-            间隔=5000
-        for 键名,字段值 in (('writeEveryEvents',每隔),('writeIntervalMs',间隔)):
-            if isinstance(字段值,bool) or type(字段值) is not int or 字段值<=0:
-                raise 投影缓存错误('session-projection-cache：'+键名+' 必须是正整数')
-        return 类(每隔,间隔)
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    每隔事件:int=Field(50,alias='writeEveryEvents',ge=1,description='攒够这么多条已提交事件就写一次检查点')
+    间隔毫秒:int=Field(5000,alias='writeIntervalMs',ge=1,description='距上次写最多隔这么久也写一次')
 
 ################################ 折叠身份 ################################
 @数据类(frozen=True)
@@ -152,13 +135,11 @@ class 脏状态:
 class 会话投影缓存(服务):
     '节流写后端的投影检查点缓存；读走域内存表'
     依赖=['storageDomain','sessionProjections','sessions']
-    Config=投影缓存配置.校验数据#框架槽：加载器按可调用校验器调用，交出已校验的投影缓存配置
+    Config=投影缓存配置#框架槽：加载器按 pydantic 模型校验，交出已校验的投影缓存配置
 
-    def __init__(自身,上下文:上下文,配置值:投影缓存配置|dict|None):
-        '登记服务；存储域在依赖就绪后打开。直接构造时按 Config 的规则校验一次'
+    def __init__(自身,上下文:上下文,配置值:投影缓存配置):
+        '登记服务；存储域在依赖就绪后打开。配置已由加载器校验成模型'
         super().__init__(上下文,'sessionProjectionCache')
-        if not isinstance(配置值,投影缓存配置):
-            配置值=投影缓存配置.校验数据(配置值)
         自身.配置=配置值
         自身._会话缓存表=None
         自身._脏={}#会话 id→脏状态

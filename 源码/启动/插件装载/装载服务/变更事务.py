@@ -2,10 +2,7 @@
 from __future__ import annotations
 import threading
 from ...app启动 import 读取配置清单,解析组合包目录,加载覆盖补丁
-from ...app启动 import 组合包补丁路径
 from ..安装流程.安装规格 import 安装规格
-from ..安装流程.构建审批 import 批准构建,记下待决构建
-from ..安装流程.补丁 import 写入插件启用
 from ..注册表与操作.注册表 import 注册表计划,归因失败
 from ..注册表与操作.操作 import 组合包清单,注册表参数
 from ..异常 import 装载失败,非法安装规格错误,注册表错误
@@ -66,7 +63,7 @@ class _变更事务:
         return 自身.执行装载变更(作业,{'stage':'enable','target':名称,'enabled':启用},'bundle')
 
     def 安装组合包(自身,规格:str,选项:dict|None=None)->dict:
-        '用与 dsh plugin 相同的 pnpm 路径安装包；失败或取消恢复 package.json 与 pnpm-lock.yaml'
+        '用与 pydsh plugin 相同的 pip 路径安装包；失败或取消恢复 pyproject.toml'
         if 选项 is None:
             选项={}
         请求标识=选项.get('requestId')
@@ -82,18 +79,15 @@ class _变更事务:
                 自身.拥有上下文.广播('plugin-manager/install-state',事件)
         def 作业(结果:dict)->object:
             '安装变更体'
-            #空规格或横线开头直接拒绝；带了批准构建就先落盘
+            #空规格或横线开头直接拒绝
             if 规格.strip()=='' or 规格.startswith('-'):
                 raise 装载失败('invalid-spec')
-            if 'approvedBuilds' in 选项 and 选项['approvedBuilds'] is not None:
-                批准构建(自身.配置档['dir'],选项['approvedBuilds'])
-                结果['approvedBuilds']=选项['approvedBuilds']
             文件=自身.读取恢复文件()
-            之前=(读取配置清单('dsh',自身.配置档['dir']).get('dependencies') or {})
+            之前=读取配置清单('pydsh',自身.配置档['dir']).依赖
             名称=None
             版本=None
             try:
-                #按计划逐个 pnpm add；第二次起先恢复快照。包自己拒绝、被本服务终止，或落点不是注册表时停
+                #按计划逐个 pip install；第二次起先恢复快照。包自己拒绝、被本服务终止，或落点不是注册表时停
                 结果['registries']=[]
                 计划=注册表计划(选项.get('registry'),自身.列出注册表())
                 运行=None
@@ -102,14 +96,10 @@ class _变更事务:
                         自身.恢复文件(文件)
                     结果['registries'].append(注册表)
                     通告('installing',{'registry':注册表,'index':序号+1,'total':len(计划)})
-                    参数=['add',规格]
-                    if 选项.get('saveExact') is True:
-                        参数.append('--save-exact')
+                    参数=['install',规格]
                     参数.extend(注册表参数(注册表))
                     运行=自身.运行包管理(参数,None,请求标识)
                     结果['packageResult']=运行
-                    if 运行.get('incompatible') is not None:
-                        raise 装载失败('incompatible-version')
                     if 运行.get('exitCode')==0 and 运行.get('timedOut') is not True:
                         break
                     if 运行.get('kind') is None:
@@ -122,39 +112,34 @@ class _变更事务:
                         结果['failedAt']=失败点
                     if 失败点!='registry' or 序号==len(计划)-1:
                         break
-                #没有成功退出就记下待决构建再带输出失败；依赖没变时按规格猜包名
+                #没有成功退出就带输出失败；依赖没变时按规格猜包名
                 if 运行 is None:
-                    raise 注册表错误('没有询问任何注册表')
+                    raise 注册表错误('没有询问任何索引源')
                 成功=运行.get('exitCode')==0 and 运行.get('timedOut') is not True
                 if 成功:
                     结果.pop('failedAt',None)
                 if not 成功:
-                    try:
-                        结果['pendingBuilds']=记下待决构建(自身.配置档['dir'],运行.get('output') or '')
-                    except Exception as 错误:
-                        自身.拥有上下文.日志.警告('pnpm 失败后无法读取待决构建审批',错误)
                     raise 注册表错误(运行.get('output') or '')
-                之后=(读取配置清单('dsh',自身.配置档['dir']).get('dependencies') or {})
+                之后=读取配置清单('pydsh',自身.配置档['dir']).依赖
                 变化包名=[包名 for 包名 in 之后.keys() if 之前.get(包名)!=之后[包名]]
                 if len(变化包名)==0:
                     解析=准备注册表规格(规格)
                     本地名=None
                     if 解析.种类=='path':
-                        本地名=读取配置清单('dsh',解析.路径).get('name')
-                    变化包名=[包名 for 包名 in 之后.keys() if 包名==本地名 or 规格==包名 or 规格.startswith(包名+'@')]
+                        本地名=自身.读本地包名(解析.路径)
+                    变化包名=[包名 for 包名 in 之后.keys() if 包名==本地名 or 规格==包名 or 规格.startswith(包名)]
                 if len(变化包名)!=1:
                     raise 装载失败('ambiguous-install')
                 #恰好一个变化名时确认它是组合包，并加载补丁
                 名称=变化包名[0]
-                目录=解析组合包目录('dsh',名称,自身.配置档['installAnchor'],自身.配置档['dir'])
+                目录=解析组合包目录('pydsh',名称,自身.配置档['installAnchor'],自身.配置档['dir'])
                 清单=组合包清单(名称,自身.配置档['dir'],自身.配置档['installAnchor'])
-                if not isinstance(((清单 or {}).get('dsh') or {}).get('bundle'),dict):
+                if not isinstance(清单,dict) or not isinstance(清单.get('patch'),str):
                     raise 装载失败('not-bundle')
-                for 补丁文件 in 组合包补丁路径(目录,清单['dsh']['bundle']):
-                    加载覆盖补丁('dsh',补丁文件)
-                版本=清单.get('version') if isinstance(清单.get('version'),str) else None
+                加载覆盖补丁('pydsh',os.path.join(目录,清单['patch']))
+                版本=自身.读已装版本(名称)
             except Exception as 错误:
-                #任何失败都先把清单和锁文件放回再抛
+                #任何失败都先把清单放回再抛
                 自身.恢复文件(文件)
                 raise 错误
             #快照已保住后进入应用，选入和重载交给配置事务
@@ -182,6 +167,32 @@ class _变更事务:
             if 请求标识 is not None:
                 自身.安装控制表.pop(请求标识,None)
 
+    @staticmethod
+    def 读本地包名(目录:str)->str|None:
+        '本地目录 pyproject.toml 里的发行名'
+        import tomllib
+        路径=os.path.join(目录,'pyproject.toml')
+        try:
+            文件=open(路径,'rb')
+            try:
+                解析=tomllib.loads(文件.read().decode('utf-8'))
+            finally:
+                文件.close()
+        except (OSError,UnicodeDecodeError,tomllib.TOMLDecodeError):
+            return None
+        项目=解析.get('project')
+        名称=项目.get('name') if isinstance(项目,dict) else None
+        return 名称 if isinstance(名称,str) and 名称.strip()!='' else None
+
+    @staticmethod
+    def 读已装版本(名称:str)->str|None:
+        '配置档 venv 里该发行版的版本'
+        import importlib.metadata as 元数据
+        try:
+            return 元数据.version(名称)
+        except 元数据.PackageNotFoundError:
+            return None
+
     def 取消安装(自身,请求标识:object)->dict:
         '停止本服务拥有的安装并等到文件恢复'
         if 请求标识 not in 自身.安装控制表:
@@ -194,7 +205,7 @@ class _变更事务:
         return {'status':'cancelled'}
 
     def 移除组合包(自身,名称:str)->dict:
-        '经 dsh plugin 的 pnpm 路径卸载并移除配置档拥有的组合包依赖'
+        '经 pip 的卸载路径卸载并移除配置档拥有的组合包依赖'
         def 作业(结果:dict)->object:
             '移除变更体'
             def 操作()->bool:
@@ -224,11 +235,11 @@ class _变更事务:
                         for 贡献行 in 贡献:
                             if 贡献行.get('id')==配置.选项.get('id') and 贡献行.get('name')==配置.选项.get('name'):
                                 raise 装载失败('bundle-in-use')
-                return bool(组合.get('installed'))#是否还要 pnpm remove
+                return bool(组合.get('installed'))#是否还要 pip uninstall
             已装=自身.执行配置事务(操作)#先卸运行时
             if not 已装:#只取消选择
                 return
-            结果['packageResult']=自身.运行包管理(['remove',名称])
+            结果['packageResult']=自身.运行包管理(['uninstall','-y',名称])
             if 结果['packageResult'].get('exitCode')!=0 or 结果['packageResult'].get('timedOut') is True:
                 raise 注册表错误(结果['packageResult'].get('output') or '')
             自身.执行配置事务(lambda:自身.刷新包())

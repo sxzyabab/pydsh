@@ -2,9 +2,9 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 import re,uuid
-from ...内核.工具 import 模式校验工具
+from ...类型化远程调用.协议 import 线模式校验
 from ...模型后端.llm import 标识构造工具
-from ...交互.命令 import 命令名形态
+from ...交互.命令 import 命令名形态,命令成功结果,命令输入
 from .值 import 记录,要求字符串
 from .宿主值 import 模组工具名,工具调用结果来自
 if 仅类型检查:
@@ -37,13 +37,13 @@ def 创建命令与工具操作(环境:宿主操作环境)->dict:
             raise RuntimeError('$.command.register 需要命令注册表，这次部署没有装上')
         引擎=操作上下文['engine']
         模组=操作上下文['mod']
-        定义={'name':小写,'description':描述}
+        提示=None
         if isinstance(规格.get('argumentHint'),str):
             提示=规格['argumentHint']
             if len(提示.strip())==0:
                 raise TypeError('$.command.register 的 argumentHint 不能是空白')
-            定义['input']={'hint':提示}
-        def 处理(调用:命令调用)->dict:
+
+        def 处理(调用:命令调用)->命令成功结果:
             '人敲了这条命令。同步跑 command.run'
             原始=调用.原文 if isinstance(调用.原文,str) else ''
             def 没人答(事件:object)->dict:
@@ -54,12 +54,15 @@ def 创建命令与工具操作(环境:宿主操作环境)->dict:
                 'args':原始.strip(),
                 'origin':{'kind':'composer'},
             },没人答,{'binding':{'agent':调用.智能体}})
-            结果={'kind':'success'}
             if isinstance(跑出,dict) and isinstance(跑出.get('text'),str):
-                结果['text']=模组['name']+': '+跑出['text']
-            return 结果
-        定义['handler']=处理
-        拆除=注册表.登记(定义)
+                return 命令成功结果(模组['name']+': '+跑出['text'])
+            return 命令成功结果()
+        拆除=注册表.登记(
+            名称=小写,
+            说明=描述,
+            处理=处理,
+            输入=None if 提示 is None else 命令输入(提示),
+        )
         环境.选项['modCommands'].add(小写)#列表里标成插件
         环境.跟踪(拆除,智能体)
 
@@ -106,7 +109,9 @@ def 创建命令与工具操作(环境:宿主操作环境)->dict:
             raise RuntimeError('工具 "'+名字+'" 被拒绝：工具名是字母、数字、_ 和 -，最多 64 个字符')
         描述=要求字符串(规格.get('description'),'$.tool.register description')
         模式={'type':'object','properties':{}} if 'inputSchema' not in 规格 or 规格.get('inputSchema') is None else 记录(规格.get('inputSchema'))#默认空对象
-        模式校验工具.断言对象根(模式)#不支持的关键字在这里失败
+        线模式校验.断言受支持(模式)#不支持的关键字在这里失败
+        if 模式.get('type')!='object':
+            raise RuntimeError('$.tool.register inputSchema.type 必须是 "object"')
         智能体=操作上下文['binding'].get('agent')
         注册表=环境.从智能体获取(智能体,'tools')
         if 注册表 is None:

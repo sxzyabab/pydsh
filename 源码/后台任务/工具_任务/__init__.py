@@ -1,12 +1,12 @@
 '面向模型的 job_output、job_list、job_kill 工具，架在 jobs 服务上'
 from __future__ import annotations
 from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 from ...基础设施.通用工具 import utf8字节数
 from ...基础设施.通用工具 import 紧凑json编码
 from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...依赖.schemastery import 数字字段,枚举字段
-from ...内核.工具 import 工具定义工具,工具参数错误
+from ...内核.工具 import 工具参数错误,线上键
 from ...模型后端.llm import 消息工具
 from ...工具.输出保留 import 文本保留器
 from .渲染 import 公开任务,状态行,渲染模型增量
@@ -37,12 +37,24 @@ __all__=[
         'finishedAt':{'type':'integer'},
     },
 }
-配置={
-    'waitTimeoutMs':数字字段(最小=1,默认值=30000),
-    'maxWaitTimeoutMs':数字字段(最小=1,默认值=600000),
-    'completionDelivery':枚举字段('quiet','wakeup',默认值='wakeup'),
-    'maxConsecutiveWakes':数字字段(最小=1),
-}
+class 任务工具配置(BaseModel):
+    '任务工具的配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    等待缺省毫秒:int=Field(30000,alias='waitTimeoutMs',ge=1,description='job_output 默认等多久')
+    等待上限毫秒:int=Field(600000,alias='maxWaitTimeoutMs',ge=1,description='job_output 最多等多久')
+    完成投递:Literal['quiet','wakeup']=Field('wakeup',alias='completionDelivery',description='任务结束时是否唤醒智能体')
+    连续唤醒上限:int|None=Field(None,alias='maxConsecutiveWakes',ge=1,description='连续唤醒最多几个回合')
+
+    @field_validator('连续唤醒上限')
+    @classmethod
+    def 核对唤醒上限(类,待验:object)->object:
+        '整数值的浮点也收，布尔与小数拒绝'
+        if 待验 is None or isinstance(待验,int):
+            return 待验
+        if isinstance(待验,float) and 待验.is_integer():
+            return int(待验)
+        raise ValueError('maxConsecutiveWakes 必须是整数个回合')
+
 完成投递=('quiet','wakeup')
 
 def 保留尾部(文本:str,最大字节:int)->str:
@@ -163,35 +175,23 @@ class 工具_任务插件:
     '挂接控制器、完成投递、系统提示，并登记三个面向模型的任务工具'
     依赖=['tools','jobs','systemPrompt']
     可选依赖=['agents']#完成通知要投给在线智能体；缺了只记警告
-    Config=配置
+    Config=任务工具配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:任务工具配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
-        #读出等待和唤醒上限，非法组合直接拒绝
+        #等待与唤醒上限在模式里已校验过
         上下文=自身.上下文
         配置值=自身.配置值
-        等待缺省=配置值['waitTimeoutMs'] if 'waitTimeoutMs' in 配置值 else 30000
-        等待上限=配置值['maxWaitTimeoutMs'] if 'maxWaitTimeoutMs' in 配置值 else 600000
-        投递=配置值['completionDelivery'] if 'completionDelivery' in 配置值 else 'wakeup'
-        唤醒预算=配置值['maxConsecutiveWakes'] if 'maxConsecutiveWakes' in 配置值 else None
+        等待缺省=配置值.等待缺省毫秒
+        等待上限=配置值.等待上限毫秒
+        投递=配置值.完成投递
+        唤醒预算=配置值.连续唤醒上限
         if 等待缺省>等待上限:
             raise 工具任务错误('tool-jobs：waitTimeoutMs（'+str(等待缺省)+'）超过 maxWaitTimeoutMs（'+str(等待上限)+'）')
-        if 唤醒预算 is not None:
-            if isinstance(唤醒预算,bool):
-                整数预算=False
-            elif isinstance(唤醒预算,int):
-                整数预算=True
-            elif isinstance(唤醒预算,float) and 唤醒预算.is_integer():
-                整数预算=True
-            else:
-                整数预算=False
-            if not 整数预算:
-                raise 工具任务错误('tool-jobs：maxConsecutiveWakes（'+str(唤醒预算)+'）必须是整数个回合')
-            唤醒预算=int(唤醒预算)
         #用户发言时清掉连续唤醒计数
         if 投递=='wakeup' and 唤醒预算 is not None:
             def 认领收件箱(派发对象:object,载荷:dict):
@@ -236,11 +236,11 @@ class 工具_任务插件:
         #挂上控制器，并写入后台任务的系统提示
         上下文.jobs.挂接控制器('tool-jobs')
         段顺序=上下文.systemPrompt.获取段落顺序('TOOL_JOBS')
-        上下文.systemPrompt.段落({
-            'name':'tool:jobs',
-            'order':段顺序,
-            'text':'跟踪你启动的每一个后台任务 id。任务结束时你会在会话内收到通知——不要忙等或对某一个任务睡眠；继续做相互独立的步骤，不要重复正在运行的任务的工作。给出最终回答之前，用 job_output 收集每一个仍然相关的任务（只有当你确实被它挡住时才把 wait 设为 true），并用 job_kill 停掉已经不再重要的任务。',
-        })
+        上下文.systemPrompt.段落(
+            'tool:jobs',
+            段顺序,
+            '跟踪你启动的每一个后台任务 id。任务结束时你会在会话内收到通知——不要忙等或对某一个任务睡眠；继续做相互独立的步骤，不要重复正在运行的任务的工作。给出最终回答之前，用 job_output 收集每一个仍然相关的任务（只有当你确实被它挡住时才把 wait 设为 true），并用 job_kill 停掉已经不再重要的任务。',
+        )
         #未收集的完成按投递方式送给所属智能体
         模型已杀=set()
         def 收结算(事件:任务事件):
@@ -286,49 +286,37 @@ class 工具_任务插件:
             正文=文本 if len(文本)>0 else '（没有新输出）'
             分隔='' if 正文.endswith('\n') else '\n'
             return [{'type':'text','text':正文+分隔+状态行(结果值['job'])}]
-        def 执行输出(参数:dict,执行:工具执行)->dict:
-            '校验后可选等待，再读输出'
-            标识=校验任务号(参数['job_id'])
-            会话=调用方标识(执行)
-            if 'wait' in 参数 and 参数['wait'] is True:
-                超时毫秒=参数['timeout_ms'] if 'timeout_ms' in 参数 else None
-                if 超时毫秒 is None:
-                    超时毫秒=等待缺省
-                超时=min(超时毫秒,等待上限)
-                上下文.jobs.等待(标识,超时,会话)
-            return 读取正文(上下文.jobs.读取(标识,会话))
-        def 呈现输出(参数:dict)->dict:
+
+        def 呈现输出(任务号:str,等待:bool|None,超时毫秒:float|None)->dict:
             'job_output 待决卡片'
-            return 呈现任务调用('读取后台任务 '+str(参数['job_id'])+' 的输出','read',参数['job_id'])
-        公开任务必填=dict(公开任务模式)
-        公开任务必填['required']=True
-        上下文.tools.登记(工具定义工具.定义工具({
-            'name':'job_output',
-            'description':('读取一个后台任务。流式任务只返回上次读取之后的输出；'
+            return 呈现任务调用('读取后台任务 '+str(任务号)+' 的输出','read',任务号)
+
+        @上下文.tools.登记(
+            名称='job_output',
+            描述=('读取一个后台任务。流式任务只返回上次读取之后的输出；'
                 +'最终输出任务在结算后返回结果。每次响应都以 '
                 +'`[status: ...]` 结尾。读取默认不阻塞，除非 `wait: true`，那时最多等到配置的上限。'),
-            'parameters':{
-                'job_id':{'type':'string','required':True,'description':'启动此后台工作的工具所返回的任务 id。'},
-                'wait':{'type':'boolean','description':'阻塞到任务进入终态或超时。超时的等待返回 [status: running]，任务仍然存活。'},
-                'timeout_ms':{'type':'number','description':'最长等待毫秒数（只在 wait: true 时有意义）。默认是配置的等待超时，并受配置的最大值限制。'},
-            },
-            'finalizeContent':收口任务内容,
-            'output':{
-                'schema':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'properties':{
-                        'text':{'type':'string','required':True},
-                        'job':公开任务必填,
-                    },
-                },
-                'render':渲染输出,
-            },
-            'execute':执行输出,
-            'presentCall':呈现输出,
-        }))
+            渲染=渲染输出,
+            呈现调用=呈现输出,
+            最终化内容=收口任务内容,
+        )
+        def 读输出(
+            任务号:Annotated[str,线上键('job_id'),'启动此后台工作的工具所返回的任务 id。'],
+            等待:Annotated[bool|None,线上键('wait'),'阻塞到任务进入终态或超时。超时的等待返回 [status: running]，任务仍然存活。']=None,
+            超时毫秒:Annotated[float|None,线上键('timeout_ms'),'最长等待毫秒数（只在 wait: true 时有意义）。默认是配置的等待超时，并受配置的最大值限制。']=None,
+            *,
+            执行,
+        )->dict:
+            '校验后可选等待，再读输出'
+            标识=校验任务号(任务号)
+            会话=调用方标识(执行)
+            if 等待 is True:
+                收超时=等待缺省 if 超时毫秒 is None else 超时毫秒
+                上下文.jobs.等待(标识,min(收超时,等待上限),会话)
+            return 读取正文(上下文.jobs.读取(标识,会话))
+
         #登记 job_list
-        def 渲染列表(_参数:object,任务列表:list)->list:
+        def 渲染列表(_参数:object,任务列表:tuple)->list:
             '空列表占位或一行一条'
             if len(任务列表)==0:
                 文本='(no background jobs)'
@@ -338,27 +326,22 @@ class 工具_任务插件:
                     行列表.append(str(条['id'])+' ['+str(条['kind'])+'] '+str(条['status'])+' — '+str(条['label']))
                 文本='\n'.join(行列表)
             return [{'type':'text','text':文本}]
-        def 执行列表(_参数:object,执行:工具执行)->list:
-            '列出可见任务并投影公开快照'
-            任务列表=上下文.jobs.列出(调用方标识(执行))
-            公开=[]
-            for 条 in 任务列表:
-                公开.append(公开任务(条))
-            return 公开
-        def 呈现列表(_参数:object=None)->dict:
+
+        def 呈现列表()->dict:
             'job_list 待决卡片'
             return 呈现任务调用('列出后台任务','read')
-        上下文.tools.登记(工具定义工具.定义工具({
-            'name':'job_list',
-            'description':'列出你的后台任务（运行中和已结束），包括它们的 id、种类和状态。',
-            'parameters':{},
-            'output':{
-                'schema':{'type':'array','items':公开任务模式},
-                'render':渲染列表,
-            },
-            'execute':执行列表,
-            'presentCall':呈现列表,
-        }))
+
+        @上下文.tools.登记(
+            名称='job_list',
+            描述='列出你的后台任务（运行中和已结束），包括它们的 id、种类和状态。',
+            渲染=渲染列表,
+            呈现调用=呈现列表,
+        )
+        def 列任务(*,执行)->tuple:
+            '列出可见任务并投影公开快照'
+            任务列表=上下文.jobs.列出(调用方标识(执行))
+            return tuple(公开任务(条) for 条 in 任务列表)
+
         #登记 job_kill：只请求取消，不等工作停下
         def 渲染终止(_参数:object,结果值:dict)->list:
             '已结束或已请求取消文案'
@@ -367,45 +350,34 @@ class 工具_任务插件:
             else:
                 文本='requested cancellation of job '+str(结果值['job']['id'])
             return [{'type':'text','text':文本}]
-        def 执行终止(参数:dict,执行:工具执行)->dict:
+
+        def 呈现终止(任务号:str,原因:str|None)->dict:
+            'job_kill 待决卡片'
+            return 呈现任务调用('终止后台任务 '+str(任务号),'execute',任务号)
+
+        @上下文.tools.登记(
+            名称='job_kill',
+            描述='按任务 id 请求取消一个正在运行的后台任务。立即返回；工作真正停下后，任务会以 killed 结算。',
+            渲染=渲染终止,
+            呈现调用=呈现终止,
+            最终化内容=收口任务内容,
+        )
+        def 终止任务(
+            任务号:Annotated[str,线上键('job_id'),'启动此后台工作的工具所返回的任务 id。'],
+            原因:Annotated[str|None,线上键('reason'),'可选的简短原因，记入日志并转给该任务。']=None,
+            *,
+            执行,
+        )->dict:
             '请求取消并返回非消费公开快照'
-            标识=校验任务号(参数['job_id'])
+            标识=校验任务号(任务号)
             会话=调用方标识(执行)
-            原因=参数['reason'] if 'reason' in 参数 else None
             结果=上下文.jobs.终止(标识,会话,原因)
             if 结果=='requested':
                 模型已杀.add(标识)
             快照=公开任务(上下文.jobs.获取(标识,会话))
             结局='already-finished' if 结果=='already-finished' else 'cancellation-requested'
             return {'outcome':结局,'job':快照}
-        def 呈现终止(参数:dict)->dict:
-            'job_kill 待决卡片'
-            return 呈现任务调用('终止后台任务 '+str(参数['job_id']),'execute',参数['job_id'])
-        上下文.tools.登记(工具定义工具.定义工具({
-            'name':'job_kill',
-            'description':'按任务 id 请求取消一个正在运行的后台任务。立即返回；工作真正停下后，任务会以 killed 结算。',
-            'parameters':{
-                'job_id':{'type':'string','required':True,'description':'启动此后台工作的工具所返回的任务 id。'},
-                'reason':{'type':'string','description':'可选的简短原因，记入日志并转给该任务。'},
-            },
-            'finalizeContent':收口任务内容,
-            'output':{
-                'schema':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'properties':{
-                        'outcome':{
-                            'type':'string',
-                            'required':True,
-                            'enum':['cancellation-requested','already-finished'],
-                        },
-                        'job':公开任务必填,
-                    },
-                },
-                'render':渲染终止,
-            },
-            'execute':执行终止,
-            'presentCall':呈现终止,
-        }))
+
+        return 读输出,列任务,终止任务
 
 default=工具_任务插件

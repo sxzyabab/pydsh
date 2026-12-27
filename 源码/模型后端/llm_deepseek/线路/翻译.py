@@ -8,12 +8,12 @@ from ..模型与定价.回放 import 回放工具
 
 __all__=['消息流翻译器']
 
-用量键={
+用量键=frozendict({
     'input_tokens':'inputTokens',
     'output_tokens':'outputTokens',
     'cache_read_input_tokens':'cacheReadTokens',
     'cache_creation_input_tokens':'cacheWriteTokens',
-}
+})
 
 class 流内容块:
     '一条正在组装的响应块。内容与回放都是 Harness 流协议块'

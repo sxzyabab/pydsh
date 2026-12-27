@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING as 仅类型检查
 
 from ....基础设施.通用工具 import 获取内部数据,设置内部数据,存在内部键
 from ....依赖.cordis import 服务
+from pydantic import BaseModel,ConfigDict
 from ...llm import 助手流工具
 from ....内核.会话 import 请求头工具, 表面查询工具
 from ..异常 import 计量错误
@@ -23,16 +24,18 @@ if 仅类型检查:
 __all__=['令牌计量']
 
 
+class 令牌计量配置(BaseModel):
+    '计量服务不收配置。任何键都在加载期被拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+
+
 class 令牌计量(服务):
     '一份服务级估算器与按会话隔离折叠的回放所有者。空配置槽，状态跟会话对象一起回收'
-    Config={}
+    Config=令牌计量配置
 
-    def __init__(自身,ctx:上下文,配置:dict|None=None):
+    def __init__(自身,ctx:上下文,配置:令牌计量配置):
         '构造计量服务并以 tokenMeter 名登记'
-        if 配置 is None:
-            配置={}
         super().__init__(ctx,'tokenMeter')
-        自身.校验配置键(配置)
 
         def 挂投影(投影上下文:上下文,*位置参数:object):
             表=投影上下文.sessionProjections
@@ -87,14 +90,6 @@ class 令牌计量(服务):
         if 左头 is None or 右头 is None:
             return 左头 is 右头
         return 请求头工具.请求头是否相等(左头,右头)
-
-    @staticmethod
-    def 校验配置键(配置:dict):
-        '在默认值能把它们藏起来之前拒绝过时或拼错的键'
-        if len(配置)==0:
-            return
-        未知键=next(iter(配置))
-        raise 计量错误(f'令牌计量不接受配置，未知键 "{未知键}"')
 
     def _路由图像计价(自身,记录头:object)->dict|None:
         '解析路由模型的图片定价；llm 服务与路由声明时才有'

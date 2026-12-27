@@ -324,25 +324,36 @@ class 循环智能体:
                     raise 聚合错误([错误,落定错误],'助手流失败，且它的耐久落定被拒绝') from 错误
                 raise 错误
 
-            # 出错或中止时问瀑布要不要重试；否则提交助手消息并跑工具
+            # 每次尝试结束都问瀑布要不要重试；失败与否都走同一条事件
             try:
                 结束=在线.结束
-                if isinstance(结束,错误结束) or isinstance(结束,中止结束):
-                    失败=结束.转字典()
+                失败=isinstance(结束,错误结束) or isinstance(结束,中止结束)
+                if 失败:#失败的尝试在监听器之前先落定，重试时才不会重复记
                     在线.落定('assistant/attempt',落定尝试)
-                    def 默认动作(*_位置参数:object)->object:
-                        '默认不恢复'
-                        return None
-                    动作=自身.派发.瀑布('agent/request-error',{
-                        'turn':轮次号,
-                        'step':步骤号,
-                        'provider':请求['provider'],
-                        'failure':失败,
-                        'retryPolicy':准备好的调用['retryPolicy'] if 准备好的调用 is not None and 'retryPolicy' in 准备好的调用 else None,
-                    },默认动作)
-                    if 动作 is None or 'kind' not in 动作 or 动作['kind']!='retry':
-                        raise 语言模型错误(失败['message'],失败['code'],失败)
+                def 默认动作(*_位置参数:object)->object:
+                    '默认不恢复'
+                    return None
+                载荷={
+                    'turn':轮次号,
+                    'step':步骤号,
+                    'attemptId':在线.尝试标识,
+                    'config':配置,
+                    'reason':结束,
+                    'retryPolicy':准备好的调用['retryPolicy'] if 准备好的调用 is not None and 'retryPolicy' in 准备好的调用 else None,
+                }
+                if 在线.用量 is not None:
+                    载荷['usage']=在线.用量
+                动作=自身.派发.瀑布('agent/request-finish',载荷,默认动作)
+                if isinstance(动作,dict) and 动作.get('kind')=='retry':
+                    if not 在线.已结束:
+                        在线.落定('assistant/attempt',落定尝试)
+                    重发前=动作.get('beforeResend')
+                    if 重发前 is not None:
+                        重发前()
                     continue
+                if 失败:
+                    失败事实=结束.转字典()
+                    raise 语言模型错误(失败事实['message'],失败事实['code'],失败事实)
                 来源={'provider':请求['provider'],'model':请求['model']}
                 if 在线.回放状态 is not None:
                     来源['replayState']=在线.回放状态

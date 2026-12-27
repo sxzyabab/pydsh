@@ -9,16 +9,16 @@ __all__=['转录视图行']
 
 转录变了='chat/transcript-changed'#转录视图策略广播
 
-展示标签={
+展示标签=frozendict({
     'compact':'简洁',
     'standard':'标准',
     'detailed':'详细',
     'verbose':'完全展开',
-}
-收起标签={
+})
+收起标签=frozendict({
     'completion':'回答结束后',
     'next-input':'下次有新消息时',
-}
+})
 
 
 class 转录视图行(组件):

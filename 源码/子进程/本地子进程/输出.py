@@ -20,10 +20,6 @@ def 私有溢出目录()->str:
     with 溢出锁:
         if 默认溢出目录 is None:
             默认溢出目录=tempfile.mkdtemp(prefix='dsh-subprocess-')
-            try:
-                os.chmod(默认溢出目录,0o700)#仅属主
-            except OSError:#Windows 上 chmod 可能没有目录语义
-                pass
         return 默认溢出目录
 
 def 退出时摘空溢出目录():
@@ -104,7 +100,7 @@ class 输出收集器:
                 溢出计数+=1
                 序号=溢出计数
             自身.溢出文件=os.path.join(自身.溢出目录,'dsh-subprocess-'+str(os.getpid())+'-'+str(序号)+'-'+token_hex(6)+'-'+自身.标签+'.log')
-            自身.溢出fd=os.open(自身.溢出文件,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)#独占创建，仅属主
+            自身.溢出fd=os.open(自身.溢出文件,os.O_CREAT|os.O_EXCL|os.O_WRONLY)
             for 先前 in 自身.块列表:
                 os.write(自身.溢出fd,先前)
         os.write(自身.溢出fd,数据块)

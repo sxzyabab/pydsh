@@ -179,14 +179,14 @@ class 配置编辑器(服务):
                 生效配置=生效['config'] if 生效 is not None and 'config' in 生效 else {}
                 if not 深入比较(生效配置,下一份):
                     raise 配置编辑错误(f'配置 "{插件配置对象.选项["id"]}" 被主目录补丁或命令行覆盖层覆盖')
-                原子替换工具.原子写文件(路径,写出,{'mode':0o600})
+                原子替换工具.原子写文件(路径,写出)
                 try:
                     协调配置档补丁(自身._拥有.根,补丁,'dsh',[插件配置对象.选项['id']])
                 except Exception as 错误:
-                    原子替换工具.原子写文件(路径,先前,{'mode':0o600})
+                    原子替换工具.原子写文件(路径,先前)
                     协调配置档补丁(自身._拥有.根,先前补丁,'dsh')
                     raise 错误
-            return 写锁工具.带文件锁(os.path.join(配置档['dir'],'package.json'),锁内)
+            return 写锁工具.带文件锁(os.path.join(配置档['dir'],'pyproject.toml'),锁内)
         热更新服务=自身._拥有.获取服务('hmr',False)
         if 热更新服务 is None:
             执行编辑()

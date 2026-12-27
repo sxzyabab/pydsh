@@ -25,7 +25,7 @@ from ...配置.配置 import json深度相等,安装设置段,设置命名空间
 from .适配器 import 派爱适配器
 from .异常 import 配置错误
 from .目录 import 目录工具
-from .配置 import 配置模式,配置表解析工具
+from .配置 import pi适配器配置,配置表解析工具
 from .发现 import 发现工具
 from .提供方 import 派提供方工具
 from .认证 import 认证工具
@@ -39,7 +39,7 @@ if 仅类型检查:
     from .适配器 import 回放降级细节
 
 __all__=(#仅中文公开名；无英文别名
-    '设置空间','配置模式','派爱适配器','派提供方工具',
+    '设置空间','pi适配器配置','派爱适配器','派提供方工具',
     'llm_pi_ai插件','认证工具',
 )
 
@@ -54,7 +54,7 @@ class llm_pi_ai插件:
         '可配置提供方目录：能认证的已安装目录路由，加上当前配置声明的每条路由'
         return 目录工具.目录条目(配置表,设置空间)
 
-    def __init__(自身,上下文:上下文,配置值:dict):
+    def __init__(自身,上下文:上下文,配置值:pi适配器配置):
         '构造时只暂存，注册留到初始化'
         自身.上下文=上下文
         自身.配置值=配置值
@@ -76,8 +76,7 @@ class llm_pi_ai插件:
             原始=当前()
             if 原始 is 上次原始 and 记住的配置 is not None:
                 return 记住的配置
-            提供方表=原始['providers'] if 'providers' in 原始 else None
-            下一份=配置表解析工具.解析配置表(提供方表,'deferred')
+            下一份=配置表解析工具.解析配置表(原始,'deferred')
             上次原始=原始
             记住的配置=下一份
             return 下一份
@@ -218,11 +217,10 @@ class llm_pi_ai插件:
 
         def 校验设置(配置值:dict)->object:
             '装段期间延迟校验；装完后只拒绝无法服务的变更'
-            提供方表=配置值['providers'] if 'providers' in 配置值 else None
             if 正在装段:
-                return 配置表解析工具.解析配置表(提供方表,'deferred')
+                return 配置表解析工具.解析配置表(配置值,'deferred')
             return 配置表解析工具.断言可服务(配置值,当前())
-        安装设置段(上下文,设置空间,配置模式,配置,设置段钩子(设源,变更时,校验设置))
+        安装设置段(上下文,设置空间,pi适配器配置,配置,设置段钩子(设源,变更时,校验设置))
         正在装段=False
 
 default=llm_pi_ai插件

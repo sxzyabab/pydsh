@@ -16,9 +16,9 @@ from ...基础设施.通用工具 import utf8字节数
 from ...基础设施.通用工具 import 紧凑json编码
 from .异常 import 翻译错误
 from .类型 import 翻译工具
+from .配置 import 翻译配置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-    from .类型 import 翻译配置
     from .存储 import 翻译日志
     from .类型 import 翻译身份
 

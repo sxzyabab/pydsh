@@ -13,7 +13,7 @@ from ...客户端.ui_基础界面组件 import 文字闪烁所有样式
 
 __all__=['运行行']
 
-读数文={
+读数文=frozendict({
     'idle':'待激活',
     'awaiting-approval':'待审批',
     'failed':'运行失败',
@@ -21,7 +21,7 @@ __all__=['运行行']
     'running':'运行中',
     'removed':'已移除',
     'superseded':'已有更新',
-}
+})
 
 
 class 运行行(组件):

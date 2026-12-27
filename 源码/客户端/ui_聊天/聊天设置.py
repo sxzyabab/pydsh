@@ -1,11 +1,12 @@
 from __future__ import annotations
-from ...依赖.schemastery import 枚举字段
+from typing import Literal
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 
 __all__=[
     '聊天设置命名空间','转录视图字段','折叠时机字段','折叠时机表','默认折叠时机',
-    '转录视图模式表','遗留转录视图模式','遗留展开转录视图模式','转录视图设置值',
+    '转录视图模式表','遗留转录视图模式','遗留展开转录视图模式',
     '默认转录视图模式','性能用量模式表','默认性能用量','链接打开表','默认链接打开',
-    '聊天设置字段','聊天设置模式','聊天设置字段工具',
+    '聊天设置配置',
 ]
 
 聊天设置命名空间='ui-chat'
@@ -16,7 +17,6 @@ __all__=[
 转录视图模式表=('compact','standard','detailed','verbose')
 遗留转录视图模式='normal'
 遗留展开转录视图模式='expanded'
-转录视图设置值=转录视图模式表+(遗留转录视图模式,遗留展开转录视图模式)
 默认转录视图模式='detailed'
 性能用量模式表=('compact','detailed')
 默认性能用量='detailed'
@@ -24,37 +24,48 @@ __all__=[
 默认链接打开='sidebar'
 
 
-class 聊天设置字段工具:
-    '聊天设置字段的两种投影：持久模式与浏览器侧易失单元格'
-    @staticmethod
-    def 转录视图模式字段(易失:bool=False)->枚举字段:
-        '当前四档加上两份只读遗留值。认不出的值回落，不拒绝整份设置'
-        字段=枚举字段(*转录视图设置值)
-        元={'loose':True}
-        if 易失:
-            元['volatile']=True
-        字段.meta=元
-        return 字段
+class 聊天设置配置(BaseModel):
+    '聊天展示偏好。遗留的转录视图取值归一成 detailed，其余未知取值原样留着'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    转录视图:str=Field(
+        默认转录视图模式,alias=转录视图字段,description='工作步骤的展示档')
+    折叠时机:Literal['completion','next-input']=Field(
+        默认折叠时机,alias=折叠时机字段,description='完成的回合什么时候收回历史形态')
+    折叠回复:Literal['all','final']=Field(
+        'all',alias='foldedReplies',description='收起时保留哪些助手回复')
+    性能用量:Literal['compact','detailed']=Field(
+        默认性能用量,alias='performanceUsage',description='用量与统计的详细度')
+    链接打开:Literal['sidebar','new-tab']=Field(
+        默认链接打开,alias='linkOpening',description='普通点击 HTTP(S) 链接的去处')
 
-    @staticmethod
-    def 配置字段()->dict:
-        '浏览器投影。每一项都是易失单元格，和持久模式不是同一份字段'
-        def 易失枚举(常量表:tuple,默认值:str)->枚举字段:
-            '带默认值的易失枚举'
-            字段=枚举字段(*常量表,默认值=默认值)
-            字段.meta={'volatile':True}
-            return 字段
-        return {
-            转录视图字段:聊天设置字段工具.转录视图模式字段(True),
-            折叠时机字段:易失枚举(折叠时机表,默认折叠时机),
-            'performanceUsage':易失枚举(性能用量模式表,默认性能用量),
-            'linkOpening':易失枚举(链接打开表,默认链接打开),
-        }
+    @field_validator('转录视图',mode='before')
+    @classmethod
+    def 归一遗留转录视图(类,待验:object)->object:
+        '两份遗留取值读作 detailed。上游这一项是 loose 联合：认不出的取值也放过，由浏览器按默认档解释'
+        if 待验 is None or 待验==遗留转录视图模式 or 待验==遗留展开转录视图模式:
+            return 默认转录视图模式
+        return 待验
 
-聊天设置字段={
-    折叠时机字段:枚举字段(*折叠时机表,默认值=默认折叠时机),
-    'linkOpening':枚举字段(*链接打开表,默认值=默认链接打开),
-    'performanceUsage':枚举字段(*性能用量模式表,默认值=默认性能用量),
-    转录视图字段:聊天设置字段工具.转录视图模式字段(False),
-}
-聊天设置模式=聊天设置字段
+    @field_validator('折叠时机',mode='before')
+    @classmethod
+    def 折叠时机缺席用默认(类,待验:object)->object:
+        '缺席与 null 都按默认值读，与设置层的叠层语义一致'
+        return 默认折叠时机 if 待验 is None else 待验
+
+    @field_validator('折叠回复',mode='before')
+    @classmethod
+    def 折叠回复缺席用默认(类,待验:object)->object:
+        '缺席与 null 都按默认值读'
+        return 'all' if 待验 is None else 待验
+
+    @field_validator('性能用量',mode='before')
+    @classmethod
+    def 性能用量缺席用默认(类,待验:object)->object:
+        '缺席与 null 都按默认值读'
+        return 默认性能用量 if 待验 is None else 待验
+
+    @field_validator('链接打开',mode='before')
+    @classmethod
+    def 链接打开缺席用默认(类,待验:object)->object:
+        '缺席与 null 都按默认值读'
+        return 默认链接打开 if 待验 is None else 待验

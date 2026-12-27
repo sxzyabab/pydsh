@@ -5,7 +5,6 @@ import os,re,uuid,stat,codecs
 from operator import attrgetter
 from dataclasses import dataclass
 from .. import 文件系统 as fs
-from .win32 import Win32安全描述符工具
 if 仅类型检查:
     from ..文件系统 import 文件系统目标
 
@@ -32,12 +31,11 @@ class 本地目标:
 class 文件状态:
     '一次 stat 的结果。版本由设备号、inode、大小、两个时间戳合成'
     版本:str
-    权限:int
     类型:str
     大小:int
 
     def 转字典(自身)->dict:
-        '服务层状态只有版本、类型与大小；权限留在本层供写回沿用'
+        '服务层状态只有版本、类型与大小'
         return {'version':自身.版本,'type':自身.类型,'size':自身.大小}
 
 @dataclass(frozen=True)
@@ -159,8 +157,8 @@ class 状态读取工具:
 
     @staticmethod
     def 收成状态(信息:object)->文件状态:
-        '把 os.stat_result 收成 文件状态。权限只留低 9 位'
-        return 文件状态(状态读取工具.版本号(信息),信息.st_mode&0o777,状态读取工具.判定类型(信息),信息.st_size)
+        '把 os.stat_result 收成 文件状态'
+        return 文件状态(状态读取工具.版本号(信息),状态读取工具.判定类型(信息),信息.st_size)
 
     @staticmethod
     def 状态(路径:str)->文件状态|None:
@@ -175,7 +173,7 @@ class 状态读取工具:
         if 信息 is None:
             return None
         类型='symlink' if 是符号链接模式(信息.st_mode) else 状态读取工具.判定类型(信息)
-        return 文件状态(状态读取工具.版本号(信息),信息.st_mode&0o777,类型,信息.st_size)
+        return 文件状态(状态读取工具.版本号(信息),类型,信息.st_size)
 
     @staticmethod
     def 列举读写错误(展示路径:str,错误:Exception)->fs.文件系统错误:
@@ -378,7 +376,7 @@ class 原子写入工具:
         raise fs.读写失败(f'不能写入「{展示路径}」：{错误判据工具.消息(错误)}') from 错误
 
     @staticmethod
-    def 原子写文件(绝对路径:str,内容:str,模式:int|None,创建展示路径:str|None=None):
+    def 原子写文件(绝对路径:str,内容:str,创建展示路径:str|None=None):
         '''换上之后读者只看到完整旧文件或完整新文件。
         给出创建展示路径时用 os.link，目标已存在则失败。
         '''
@@ -386,10 +384,8 @@ class 原子写入工具:
         os.makedirs(os.path.dirname(绝对路径),exist_ok=True)
         临时=绝对路径+'.'+uuid.uuid4().hex+'.tmp'
         try:
-            描述符=os.open(临时,os.O_CREAT|os.O_EXCL|os.O_WRONLY|(os.O_BINARY if os.name=='nt' else 0),0o600)
+            描述符=os.open(临时,os.O_CREAT|os.O_EXCL|os.O_WRONLY|(os.O_BINARY if os.name=='nt' else 0))
             try:
-                if os.name=='nt' and 模式 is not None and os.path.exists(绝对路径):
-                    Win32安全描述符工具.复制文件Dacl(绝对路径,临时)
                 数据=内容.encode('utf-8')
                 写入字节=0
                 while 写入字节<len(数据):
@@ -397,15 +393,11 @@ class 原子写入工具:
                 os.fsync(描述符)
             finally:
                 os.close(描述符)
-            if 模式 is not None:
-                os.chmod(临时,模式)
             if 创建展示路径 is not None:
                 try:
                     os.link(临时,绝对路径)
                 except OSError as 错误:
                     原子写入工具.受守卫创建失败(错误,绝对路径,创建展示路径)
-            elif os.name=='nt' and 模式 is not None:
-                Win32安全描述符工具.替换文件(绝对路径,临时)
             else:
                 os.replace(临时,绝对路径)
         finally:

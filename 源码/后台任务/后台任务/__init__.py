@@ -57,6 +57,12 @@ class 任务注册表(服务):
         """
         raise NotImplementedError('任务注册表.终止')
 
+    def 脱离(自身,标识:object,调用方:object=None):
+        '''把前台附着的任务转入后台名册并宣布 detached。
+
+        已经脱离时是无操作；未知或他人的任务抛错。'''
+        raise NotImplementedError('任务注册表.脱离')
+
     def 等待(自身,标识:object,超时毫秒:object,调用方:object=None,信号:object=None)->任务投影:
         '等待结算或超时，不取消任务'
         raise NotImplementedError('任务注册表.等待')

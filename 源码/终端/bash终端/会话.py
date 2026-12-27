@@ -12,7 +12,7 @@ from .异常 import 终端bash错误
 from .清洗 import 受控提示符,终端清洗器
 if 仅类型检查:
     from ...子进程.子进程 import 前台组,退出事实
-    from .配置 import 本地终端配置
+    from .配置 import 终端bash配置
 
 @数据类(frozen=True)
 class 文本快照:
@@ -270,7 +270,7 @@ class 本地发送操作:
 
 class 本地PTY会话:
     '包着一次提供方拥有的终端进程的后端会话'
-    def __init__(自身,终端句柄:object,配置:本地终端配置):
+    def __init__(自身,终端句柄:object,配置:终端bash配置):
         '终端句柄是对象；配置是 dict'
         自身.motd=''
         自身.终端=终端句柄

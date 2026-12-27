@@ -1,10 +1,14 @@
-'''朴素配置是脱掉带 get 的运行时壳后的字典、列表和标量。字段树就是 schemastery 的字典字段，易变由字段自己标记。'''
+'''朴素配置是脱掉带 get 的运行时壳后的字典、列表和标量。
+
+易变由字段自己标记：pydantic 字段看类型标注上的 易变()。
+'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 字典字段
+import pydantic#模型类判定
+from .标记 import 是否易变 as 标注是易变
 from ...依赖.工具 import 是否表达式节点
-if 仅类型检查:
-    from ...依赖.schemastery import 字段
+
+__all__=['转成朴素配置','提取易变表单','投影表单','是否易变路径']
+
 
 def 转成朴素配置(输入值:object)->object:
     '脱掉带 get 的运行时壳，留下字典、列表和标量'
@@ -17,48 +21,59 @@ def 转成朴素配置(输入值:object)->object:
         return {字段键:转成朴素配置(孩子) for 字段键,孩子 in 输入值.items()}
     return 输入值
 
-def 是易变(模式:字段)->bool:
-    '字段自己标了易变。两种写法都认：属性 易变 与 meta.volatile'
-    if getattr(模式,'易变',False) is True:
-        return True
-    元=getattr(模式,'meta',None)
-    return isinstance(元,dict) and 元.get('volatile') is True
 
-def 提取易变表单(模式:字段)->字段|None:
+def 是模型类(节点:object)->bool:
+    '只认 pydantic 模型类，实例与字段对象都不算'
+    return isinstance(节点,type) and issubclass(节点,pydantic.BaseModel)
+
+
+def 是易变(模式:object)->bool:
+    '这个模式节点自己是不是易变的。pydantic 看类型标注'
+    if 是模型类(模式):
+        return False
+    标注=getattr(模式,'annotation',None)
+    return 标注 is not None and 标注是易变(标注)
+
+
+def 提取易变表单(模式:object)->object|None:
     '只留下标了易变的字段。对象里没有易变子字段时为空'
-    if 是易变(模式):
-        return 模式
-    if isinstance(模式,字典字段) and isinstance(模式.字典结构,dict):
-        子字段={}
-        for 字段键,孩子 in 模式.字典结构.items():
-            选出=提取易变表单(孩子)
-            if 选出 is not None:
-                子字段[字段键]=选出
-        if len(子字段)==0:
-            return None
-        表单=字典字段()
-        表单.字典结构=子字段
-        return 表单
-    return None
+    if not 是模型类(模式):
+        return None
+    子字段={}
+    for 字段名,字段信息 in 模式.model_fields.items():
+        if 标注是易变(字段信息.annotation):
+            子字段[字段名]=字段信息.annotation
+    if len(子字段)==0:
+        return None
+    return pydantic.create_model('易变表单_'+模式.__name__,**{
+        字段名:(标注,None) for 字段名,标注 in 子字段.items()
+    })
 
-def 投影表单(模式:字段,输入值:object)->object:
+
+def 投影表单(模式:object,输入值:object)->object:
     '对象只保留模式里声明的键'
-    if isinstance(模式,字典字段) and isinstance(模式.字典结构,dict) and isinstance(输入值,dict) and not 是否表达式节点(输入值):
+    if 是模型类(模式) and isinstance(输入值,dict) and not 是否表达式节点(输入值):
+        别名表={}
+        for 字段名,字段信息 in 模式.model_fields.items():
+            别名表[字段信息.alias if 字段信息.alias is not None else 字段名]=字段名
         结果={}
-        for 字段键,孩子 in 模式.字典结构.items():
-            if 字段键 not in 输入值:
+        for 键,值 in 输入值.items():
+            字段名=别名表.get(键)
+            if 字段名 is None:
                 continue
-            结果[字段键]=投影表单(孩子,输入值[字段键])
+            结果[键]=投影表单(模式.model_fields[字段名].annotation,值)
         return 结果
     return 输入值
 
-def 是否易变路径(模式:字段,路径:object)->bool:
+
+def 是否易变路径(模式:object,路径:object)->bool:
     '路径落在标了易变的字段上，或落在它下面'
     if 是易变(模式):
         return True
-    if len(路径)==0 or not isinstance(模式,字典字段) or not isinstance(模式.字典结构,dict):
+    if len(路径)==0 or not 是模型类(模式):
         return False
-    孩子=模式.字典结构.get(路径[0])
-    return 孩子 is not None and 是否易变路径(孩子,路径[1:])
-
-__all__=['转成朴素配置','提取易变表单','投影表单','是否易变路径']
+    for 字段名,字段信息 in 模式.model_fields.items():
+        别名=字段信息.alias if 字段信息.alias is not None else 字段名
+        if 路径[0]==别名 or 路径[0]==字段名:
+            return 是否易变路径(字段信息.annotation,路径[1:])
+    return False

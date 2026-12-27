@@ -19,7 +19,7 @@ from .异常 import (
     预设已锁定错误,
     预设无效错误,
 )
-from .预设 import 配置
+from .预设 import 预设注册表配置
 from .会话 import 智能体预设投影定义
 from .定义 import 查找插件行问题
 from .组合清单 import 声明行清单,挂载行清单,活动模块清单
@@ -50,12 +50,12 @@ class 作用域租约:
 class 智能体预设插件(服务):
     'YAML 声明的预设与智能体持留的修订'
     依赖=['加载器','sessionProjections']#加载器服务在本仓登记名是 加载器，不是 loader
-    Config=配置
+    Config=预设注册表配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
+    def __init__(自身,上下文:上下文,配置值:预设注册表配置):
         '登记投影，并把会话里记录的选中转发成进程事件'
         super().__init__(上下文,'agentPresets')
-        自身.配置=注册表配置.从原始(配置值)
+        自身.配置=注册表配置(配置值.default,配置值.selectedDefault)
         自身._拥有=上下文
         自身._定义表={}
         自身._世代表={}

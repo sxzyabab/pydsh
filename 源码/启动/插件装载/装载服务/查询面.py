@@ -1,7 +1,7 @@
 '配置档装载的只读面：插件、组合包、注册表与补丁声明'
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
-import os,json
+import os
 from ....依赖.include import 路径转文件url
 from ....工具.官方组合包 import 受保护插件 as 受保护模块#组合包名的唯一定义处在 工具.官方组合包
 from ...app启动 import 读取配置清单,解析组合包目录,组合条目,加载覆盖补丁,可选组合包
@@ -12,6 +12,7 @@ from ..安装流程.配置补丁 import 展平配置行,读取配置补丁
 from ..安装流程.安装规格 import 依赖规格
 from ..注册表与操作.操作 import 组合包清单,读取配置档注册表,读取字符串字段
 from ..异常 import 装载失败
+from ..配置档.插件声明 import 解析插件模块名,插件入口点组
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -62,7 +63,7 @@ class _查询面:
     def 列出插件(自身)->list:
         '读当前插件，含为何不能经配置档补丁改动'
         #补丁行对上活条目；受保护模块和本服务自己标成只读
-        配置行表=展平配置行(组合条目([读取配置补丁('dsh',自身.配置档)]))
+        配置行表=展平配置行(组合条目([读取配置补丁('pydsh',自身.配置档)]))
         快照=读取插件清单(自身.ctx)
         结果=[]
         for 条目 in 快照['entries']:
@@ -99,38 +100,32 @@ class _查询面:
 
     def 列出组合包(自身)->list:
         '读已装组合包、安装提供的组合包，及已选却非组合包的名字'
-        清单=读取配置清单('dsh',自身.配置档['dir'])
-        选中组合包名=list(((清单.get('dsh') or {}).get('profile') or {}).get('bundles') or [])
-        依赖=list((清单.get('dependencies') or {}).keys())
-        安装文件=open(自身.配置档['installAnchor'],'r',encoding='utf-8')
-        try:
-            安装清单=json.loads(安装文件.read())
-        finally:
-            安装文件.close()
-        安装依赖=安装清单.get('dependencies') or {}
-        组合包名集=list(dict.fromkeys(选中组合包名+依赖+list(安装依赖.keys())))
+        清单=读取配置清单('pydsh',自身.配置档['dir'])
+        选中组合包名=list(清单.组合包)
+        依赖=list(清单.依赖.keys())
+        组合包名集=list(dict.fromkeys(选中组合包名+依赖))
         组合包表=[]
-        记下的依赖=清单.get('dependencies') or {}
-        #名字来自已选、依赖和安装供给；逐个读元数据
+        记下的依赖=清单.依赖
+        #名字来自已选与依赖；逐个读元数据
         for 名称 in 组合包名集:
             已装=名称 in 依赖
             可选=名称 in 可选组合包
             启用=名称 in 选中组合包名
-            随附=名称 in 安装依赖
-            拥有=已装 and not 随附
-            可卸=拥有 or (启用 and not 已装 and not 随附)
+            随附=False
+            拥有=已装
+            可卸=拥有 or (启用 and not 已装)
             官方=可选
             版本=None
             可得性='missing'
-            def 来源(包名:str|None=None,名称:str=名称,记下的规格:str|None=记下的依赖.get(名称) if isinstance(记下的依赖.get(名称),str) else None)->dict:
-                '已装且非随附时给出 pnpm 规格'
+            def 来源(包名:str|None=None,名称:str=名称,记下的规格:str|None=记下的依赖.get(名称))->dict:
+                '已装时给出 pip 规格'
                 if not 拥有 or not isinstance(记下的规格,str):
                     return {}
                 return {'source':依赖规格(名称,记下的规格,自身.配置档['dir'],包名)}
             try:
                 #读到清单就填版本和声明行；已选却不是组合包也留下
                 信息=组合包清单(名称,自身.配置档['dir'],自身.配置档['installAnchor'])
-                可得性='installation' if 随附 else 'profile'
+                可得性='profile'
                 if 信息 is None:
                     if 启用:
                         组合行={'name':名称,'official':官方,'availability':可得性,'enabled':启用,'installed':已装,'optional':可选,'removable':可卸,'error':{'code':'not-bundle'},'rows':[],'overrides':[]}
@@ -138,20 +133,16 @@ class _查询面:
                         组合包表.append(组合行)
                     continue
                 只读='management-required' if 自身.判定保护装载(名称) else None
-                版本=读取字符串字段(信息,'version')
-                描述=读取字符串字段(信息,'description')
-                目录=解析组合包目录('dsh',名称,自身.配置档['installAnchor'],自身.配置档['dir'])
-                元=读取插件展示信息(信息.get('name') if isinstance(信息.get('name'),str) else 名称,路径转文件url(os.path.join(目录,'package.json')))
+                目录=解析组合包目录('pydsh',名称,自身.配置档['installAnchor'],自身.配置档['dir'])
+                元=读取插件展示信息(名称,路径转文件url(os.path.join(目录,'METADATA')))
                 组合行={'name':名称,'official':官方,'availability':可得性,'enabled':启用,'installed':已装,'optional':可选,'removable':可卸 and 只读 is None}
-                if 版本 is not None:
-                    组合行['version']=版本
-                if 描述 is not None and 描述!='':
-                    组合行['description']=描述
+                if 元 is not None and isinstance(元.get('title'),str):
+                    组合行['version']=None
                 if 元 is not None:
                     组合行['meta']=元
                 if 只读 is not None:
                     组合行['readOnlyReason']=只读
-                组合行.update(来源(信息.get('name') if isinstance(信息.get('name'),str) else None))
+                组合行.update(来源(名称))
                 组合行.update(自身.读取声明行(名称,信息))
                 组合包表.append(组合行)
             except Exception as 错误:
@@ -165,8 +156,8 @@ class _查询面:
         return 组合包表
 
     def 列出注册表(自身)->dict:
-        '读本装载询问的注册表：配置首选、回退、以及 pnpm 自己配置命名的那份'
-        包管理=自身.配置档.get('packageManager') or {'command':自身.包管理命令}
+        '读本装载询问的索引源：配置首选、回退、以及 pip 自己配置命名的那份'
+        包管理={'command':自身.解释器()}
         查看选项=dict(包管理)
         查看选项['timeoutMs']=自身.检查超时毫秒
         return {
@@ -178,13 +169,11 @@ class _查询面:
     def 读取声明行(自身,名称:str,信息:dict)->dict:
         '组合包补丁插入的行与其改写的已有行；不可读补丁则抛'
         #没有 bundle 声明就空；否则加载每个补丁文件
-        组合包=((信息.get('dsh') or {}).get('bundle'))
-        if not isinstance(组合包,dict):
+        补丁值=信息.get('patch') if isinstance(信息,dict) else None
+        if not isinstance(补丁值,str):
             return {'rows':[],'overrides':[]}
-        目录=解析组合包目录('dsh',名称,自身.配置档['installAnchor'],自身.配置档['dir'])
-        补丁列表=[]
-        for 补丁文件 in 组合包补丁路径(目录,组合包):
-            补丁列表.extend(加载覆盖补丁('dsh',补丁文件))
+        目录=解析组合包目录('pydsh',名称,自身.配置档['installAnchor'],自身.配置档['dir'])
+        补丁列表=加载覆盖补丁('pydsh',os.path.join(目录,补丁值))
         #活条目记下 id 和解析基址，插入行收成声明
         存活={}
         for 配置 in 自身.ctx.loader.列出插件配置():
@@ -199,7 +188,7 @@ class _查询面:
                 存活[编号]={'entryId':配置.编号,'baseUrl':基址}
         声明行表=[]
         插件包账=getattr(自身.ctx,'pluginPackages',None)
-        回退基址=路径转文件url(os.path.join(目录,'package.json'))
+        回退基址=路径转文件url(os.path.join(目录,'METADATA'))
         for 配置行 in 展平配置行(组合条目([[补丁项 for 补丁项 in 补丁列表 if 补丁项.get('insert') is not None]])):
             if not isinstance(配置行.get('id'),str) or not isinstance(配置行.get('name'),str) or 配置行.get('group') is True:
                 continue
@@ -211,6 +200,14 @@ class _查询面:
             元=插件包账.元属于(配置行['name'],基址) if 插件包账 is not None and hasattr(插件包账,'元属于') else 读取插件展示信息(配置行['name'],基址)
             if 元 is not None:
                 声明项['meta']=元
+            #该模块是否由某个发行版声明为可寻址插件；没有声明时记下原因
+            发行名,_=解析插件模块名(配置行['name'],自身.配置档['dir'])
+            if 发行名 is None:
+                声明项['addressable']=False
+                声明项['unaddressableReason']='未在 '+插件入口点组+' 里声明'
+            else:
+                声明项['addressable']=True
+                声明项['distribution']=发行名
             声明行表.append(声明项)
         #不是插入、且还没列入的 id，收成覆盖
         声明行标识=set(声明行['rowId'] for 声明行 in 声明行表)
@@ -224,12 +221,11 @@ class _查询面:
     def 读取组合包行(自身,名称:str)->list:
         '组合包补丁展平后的条目选项行'
         信息=组合包清单(名称,自身.配置档['dir'],自身.配置档['installAnchor'])
-        if 信息 is None or 'bundle' not in (信息.get('dsh') or {}):
+        补丁值=信息.get('patch') if isinstance(信息,dict) else None
+        if not isinstance(补丁值,str):
             return []
-        目录=解析组合包目录('dsh',名称,自身.配置档['installAnchor'],自身.配置档['dir'])
-        补丁=[]
-        for 补丁文件 in 组合包补丁路径(目录,信息['dsh']['bundle']):
-            补丁.extend(加载覆盖补丁('dsh',补丁文件))
+        目录=解析组合包目录('pydsh',名称,自身.配置档['installAnchor'],自身.配置档['dir'])
+        补丁=加载覆盖补丁('pydsh',os.path.join(目录,补丁值))
         return 展平配置行(组合条目([补丁]))
 
     def 判定保护装载(自身,名称:str)->bool:
@@ -243,10 +239,9 @@ class _查询面:
         '配置档关键文件拼接快照'
         快照文本表=[]
         for 路径 in (
-            os.path.join(自身.配置档['dir'],'package.json'),
+            os.path.join(自身.配置档['dir'],'pyproject.toml'),
             配置补丁路径(自身.配置档['dir']),#用户补丁，yml 或同名 json
-            os.path.join(自身.配置档['dir'],'pnpm-workspace.yaml'),
-            os.path.join(自身.配置档['dir'],'compatibility.json'),
+            os.path.join(自身.配置档['dir'],'pip.conf'),
         ):
             try:
                 句柄=open(路径,'r',encoding='utf-8')

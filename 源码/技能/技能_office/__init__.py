@@ -4,7 +4,7 @@ import os,re,yaml
 from dataclasses import dataclass as 数据类
 from dataclasses import replace as 替换
 from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 字符串字段
+from pydantic import BaseModel,ConfigDict,Field
 from ..技能 import 捆绑技能排名
 from ..技能 import 技能,技能调用策略,目录基址,技能提供方,技能提供方观察
 from .异常 import 办公技能错误
@@ -13,12 +13,18 @@ if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..技能 import 查找选项,提供方控制
 
-__all__=['技能_office插件','配置']
+__all__=['技能_office插件','办公技能配置']
 
-配置={'assetRoot':字符串字段(最小长度=1)}
+默认资源根=os.path.abspath(os.path.join(os.path.dirname(__file__),'资源'))
+
+
+class 办公技能配置(BaseModel):
+    'Office 技能的部署配置。缺席的键取随包资源目录，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    资源根:str=Field(默认资源根,alias='assetRoot',min_length=1,description='随包技能资源目录，必须是绝对路径')
+
 技能名列表=('office-docx','office-pptx','office-xlsx')
 前栏模式=re.compile(r'^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)')
-默认资源根=os.path.abspath(os.path.join(os.path.dirname(__file__),'资源'))
 
 @数据类(frozen=True)
 class 办公技能文本:
@@ -61,21 +67,17 @@ class 办公提供方(技能提供方):
 class 技能_office插件:
     '向技能注册表登记 Office 技能'
     依赖=['skills']
-    Config=配置
+    Config=办公技能配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:办公技能配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         '安装时读三份技能，再登记到 skills'
         上下文=自身.上下文
-        配置值=自身.配置值
-        if 配置值 is None:
-            配置值={}
-        #assetRoot 必须是绝对目录，且带上随包检查脚本
-        资源根=配置值['assetRoot'] if 'assetRoot' in 配置值 else 默认资源根
+        资源根=自身.配置值.资源根
         if not os.path.isabs(资源根):
             raise 办公技能错误('skill-office：assetRoot 必须是绝对目录')
         检查器=os.path.join(资源根,'scripts','check_office.py')

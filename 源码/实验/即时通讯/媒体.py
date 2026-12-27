@@ -226,7 +226,7 @@ class 媒体存储:
         引用表=附件.保存图像批次([输入])
         if len(引用表)==0:
             return {'ref':引用,'mime':媒体类型,'bytes':字节数,'skipped':'persistence'}
-        return {'ref':引用,'image':{'type':'image','attachment':引用表[0].组字典()},'mime':媒体类型,'bytes':字节数}
+        return {'ref':引用,'image':{'type':'image','attachment':引用表[0].转字典()},'mime':媒体类型,'bytes':字节数}
 
     def 存文件(自身,引用:dict,取回:dict,附件:object)->dict:
         '一份非图片媒体：把原字节存成耐久文件，由附件面交出宿主路径'

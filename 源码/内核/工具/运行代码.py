@@ -9,12 +9,12 @@ import json
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from dataclasses import replace as 替换
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
 from ...基础设施.通用工具 import 紧凑json编码,是否正有限数
 from ...模型后端.llm import 标识构造工具,消息工具
 from ...沙盒.沙盒 import 批准升级,校验升级参数,升级目标
 from ...工具.值 import 快照json值
-from .工具定义 import 工具定义,工具定义工具
+from .工具定义 import 工具定义,构造定义
 from .异常 import 代码模式错误,代码运行失败错误
 from .派发车道 import 派发车道
 from ...ptc运行时.ptc运行时 import 运行请求,绑定命名空间,绑定错误类
@@ -33,6 +33,29 @@ sdk段顺序=5000#与系统提示词 TOOLS_SDK 同一序号
 呈现缩进=2#模型可见 JSON 用两格缩进
 
 @数据类(frozen=True)
+class 运行代码沙箱(TypedDict):
+    '一次程序执行后的文件沙箱状态'
+    mode:Literal['read-only','workspace-write','danger-full-access']
+    denied:bool
+    enforcement:NotRequired[Literal['full','partial']]
+
+
+class 运行代码出参(TypedDict):
+    'run_code 的输出'
+    logs:list[str]
+    result:NotRequired[object]
+    sandbox:NotRequired[运行代码沙箱]
+
+
+class 运行代码入参(TypedDict):
+    'run_code 的参数。能力相关的可选字段由说明描述，不在这里列'
+    描述:str
+    代码:str
+    超时毫秒:NotRequired[float|None]
+    沙箱许可:NotRequired[str|None]
+    理由:NotRequired[str|None]
+
+
 class 运行代码选项:
     '构建 run_code 传输所需的全部能力回调。进程内传递，不出包'
     要求运行时:object
@@ -61,17 +84,6 @@ class 代码风味:
     描述:str
     代码描述:str
 
-typescript风味=代码风味(
-    描述=(
-        '针对可用工具执行一段 TypeScript 程序。需要两个必填'
-        +'参数：`description`，对程序做什么的简短摘要，以及 `code`，'
-        +'一个异步函数的函数体（仅可擦除语法；顶层 `await` 和 '
-        +'`return` 可用）。按系统提示词里的声明，以 `await tools.name(args)` 调用工具。'
-        +'只有你打印或返回的内容才是程序输出 —— 请自行筛选。带图片的'
-        +'子工具结果会在运行结束后附上。'
-    ),
-    代码描述='程序：一个异步 TypeScript 函数的函数体。',
-)
 python风味=代码风味(
     描述=(
         '针对可用工具执行一段 Python 程序。需要两个必填'
@@ -83,10 +95,9 @@ python风味=代码风味(
     ),
     代码描述='程序：一个异步 Python 函数的函数体。',
 )
-运行代码风味={
-    'typescript':typescript风味,
+运行代码风味=frozendict({
     'python':python风味,
-}
+})
 运行代码描述参数文案=(
     '用主动语态写清这个程序做什么，'
     +'5-10 个词（显示在界面上）。参数里先给 `description`，再给 `code`。'
@@ -133,7 +144,7 @@ class 运行代码风味工具:
         '按已加载运行时的语言解析 run_code 风味'
         运行时=窥探运行时()
         if 运行时 is None:
-            return typescript风味#运行时还没加载时按 TypeScript 呈现
+            return python风味#运行时还没加载时按 Python 呈现
         语言=运行时.语言()
         if 语言 not in 运行代码风味:
             已知=', '.join(紧凑json编码(名) for 名 in 运行代码风味.keys())
@@ -188,27 +199,29 @@ class 子派发执行器:
         自身.注册表=注册表
         自身.选项=选项
 
-    def 执行(自身,参数:dict,执行:工具执行)->dict:
+    def 执行(自身,参数:运行代码入参,执行:工具执行)->dict:
         '跑一次 run_code 程序；子派发全部交给唯一的派发车道'
         # 空描述、不支持的超时和沙箱升级都在开跑前拒绝
-        if len(参数['description'].strip())==0:
+        if len(参数['描述'].strip())==0:
             raise 代码模式错误('run_code 的 description 不能为空')
         运行时=自身.选项.要求运行时()
-        校验升级参数(参数.get('sandbox_permissions'),参数.get('justification'))
-        if 参数.get('timeoutMs') is not None and 运行时.超时() is None:
+        超时毫秒=参数.get('超时毫秒')
+        沙箱许可=参数.get('沙箱许可')
+        理由=参数.get('理由')
+        校验升级参数(沙箱许可,理由)
+        if 超时毫秒 is not None and 运行时.超时() is None:
             raise 代码模式错误('当前 PTC 运行时没有截止能力，不能传 timeoutMs')
-        超时毫秒=参数.get('timeoutMs')
         if 超时毫秒 is not None:
             if not 是否正有限数(超时毫秒):
                 raise 代码模式错误('timeoutMs 必须是正的有限数')
         站立政策=None if 运行时.沙箱模式() is None else 自身.选项.解析沙箱政策(执行)
         政策=站立政策
-        if 参数.get('sandbox_permissions') is not None and 参数.get('justification') is not None:
+        if 沙箱许可 is not None and 理由 is not None:
             if 站立政策 is None:
                 raise 代码模式错误('当前 PTC 运行时没有文件围栏，不能传 sandbox_permissions')
             批准模式=批准升级({
-                'requestedMode':参数['sandbox_permissions'],
-                'justification':参数['justification'],
+                'requestedMode':沙箱许可,
+                'justification':理由,
                 'effectiveMode':站立政策.模式,
                 'subject':'program',
             },{
@@ -333,7 +346,7 @@ class 子派发执行器:
             函数表[模式项['name']]=绑定(模式项)
 
         请求=运行请求(
-            参数['code'],
+            参数['代码'],
             (绑定命名空间(
                 'tools',tuple(函数表.items()),
                 绑定错误类('ToolCallError','toolName'),
@@ -385,17 +398,22 @@ class 子派发执行器:
             '渲染模型文本'
             return 程序输出渲染工具.渲染运行代码(值,已收.窥探运行时)
 
-        def 跑传输(参数:dict,执行:工具执行)->dict:
+        def 跑传输(描述:Annotated[str,线上键('description'),运行代码描述参数文案],
+                   代码:Annotated[str,线上键('code'),'程序：一个异步 Python 函数的函数体，可使用顶层 await 与 return。'],
+                   超时毫秒:Annotated[float|None,线上键('timeoutMs'),'整次运行的经过时间上限（毫秒）。执行器会套用配置的默认值与上限。']=None,
+                   沙箱许可:Annotated[str|None,线上键('sandbox_permissions'),'程序需要更宽文件访问时，声明最窄的更宽沙箱模式。']=None,
+                   理由:Annotated[str|None,线上键('justification'),'与 sandbox_permissions 一起必填：用一句话向用户说明为什么需要更宽的访问。']=None,
+                   *,执行:工具执行)->运行代码出参:
             '跑程序'
-            return 执行器.执行(参数,执行)
+            return 执行器.执行({'描述':描述,'代码':代码,'超时毫秒':超时毫秒,'沙箱许可':沙箱许可,'理由':理由},执行)
 
-        def 呈现运行代码调用(参数:dict)->dict:
+        def 呈现运行代码调用(描述:str,代码:str)->dict:
             '待处理呈现'
             return {
                 'card':'generic',
-                'title':参数['description'],
+                'title':描述,
                 'kind':'execute',
-                'rawInput':参数['code'],
+                'rawInput':代码,
             }
 
         def 读描述()->str:
@@ -409,41 +427,13 @@ class 子派发执行器:
                 文案=文案+' 每个程序都从会话的当前目录启动。正在运行的程序保持各自的初始目录。'
             return 文案+运行代码风味工具.升级指引(运行时)
 
-        def 读参数()->dict:
-            '按当前风味重编译参数模式'
-            规格={
-                'description':{'type':'string','required':True,'description':运行代码描述参数文案},
-                'code':{'type':'string','required':True,'description':运行代码风味工具.解析风味(已收.窥探运行时).代码描述},
-            }
-            规格.update(运行代码风味工具.控制参数(已收.窥探运行时()))
-            return 工具定义工具.参数模式规格转json模式(规格)
-
-        # 输出模式是固定的；说明、参数和执行体都晚绑定
-        输出模式=工具定义工具.值模式规格转json模式({
-            'type':'object',
-            'additionalProperties':False,
-            'properties':{
-                'logs':{'type':'array','required':True,'items':{'type':'string'}},
-                'result':{'type':'json'},
-                'sandbox':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'properties':{
-                        'mode':{'type':'string','required':True,'enum':['read-only','workspace-write','danger-full-access']},
-                        'denied':{'type':'boolean','required':True},
-                        'enforcement':{'type':'string','enum':['full','partial']},
-                    },
-                },
-            },
-        })
-        return 工具定义(
-            名称=运行代码名,
-            说明=读描述,
-            参数模式=读参数,
-            输出模式=输出模式,
+        # 说明晚绑定；参数与输出由注解决定，能力差异写进说明
+        return 构造定义(
+            运行代码名,
+            读描述(),
+            跑传输,
             渲染=渲染运行代码输出,
-            执行体=跑传输,
             呈现调用=呈现运行代码调用,
         )
 
-代码sdk语言=('typescript','python')
+代码sdk语言=('python',)

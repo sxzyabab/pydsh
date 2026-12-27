@@ -591,9 +591,10 @@ class 设置模式选项:
         节点=模式.路径节点(根,['providers',探测路由,'api'])
         if type(节点) is not dict:
             return ()
-        if ('type' not in 节点) or (节点['type']!='union'):
+        分支=节点.get('oneOf') or 节点.get('anyOf')
+        if not isinstance(分支,list):
             return ()
-        return 设置模式选项.取值列(设置模式选项.列表于(节点))
+        return 设置模式选项.取值列(tuple(分支))
 
     @staticmethod
     def 推理档位(命名空间:命名空间视图|None,模式:设置模式|None)->tuple:
@@ -602,36 +603,40 @@ class 设置模式选项:
             return ()
         路径=['providers',探测路由,'models','0','reasoningEfforts']
         节点=模式.路径节点(模式.再水合(命名空间.模式),路径)
-        键模式=None
-        if type(节点) is dict:
-            for 支 in 设置模式选项.列表于(节点):
-                if type(支) is not dict:
-                    continue
-                if ('type' in 支) and (支['type']=='dict'):
-                    键模式=支['sKey'] if 'sKey' in 支 else None
-                    break
-        return 设置模式选项.取值列(设置模式选项.列表于(键模式))
-
-    @staticmethod
-    def 列表于(节点:object)->tuple:
-        'schema 节点上的 list 子项。不是对象或没有列表时是空元组'
         if type(节点) is not dict:
             return ()
-        if 'list' not in 节点:
+        分支=节点.get('oneOf') or 节点.get('anyOf')
+        if isinstance(分支,list):
+            for 支 in 分支:
+                if type(支) is not dict:
+                    continue
+                附加=支.get('additionalProperties')
+                if isinstance(附加,dict):
+                    return 设置模式选项.取值列(设置模式选项.枚举于(附加))
+        return 设置模式选项.取值列(设置模式选项.枚举于(节点))
+
+    @staticmethod
+    def 枚举于(节点:object)->tuple:
+        '节点自己的 enum 分支。没有枚举时是空元组'
+        if type(节点) is not dict:
             return ()
-        列表=节点['list']
-        if type(列表) is not list:
-            return ()
-        return tuple(列表)
+        允许=节点.get('enum')
+        if isinstance(允许,list):
+            return tuple(允许)
+        return ()
 
     @staticmethod
     def 取值列(列表:tuple)->tuple:
-        '联合分支里每一项的 value。只收字符串'
+        '联合分支里每一项的 const 或 enum 单值。只收字符串'
         结果=[]
         for 项 in 列表:
             if type(项) is not dict:
                 continue
-            值=项['value'] if 'value' in 项 else None
+            值=项.get('const')
             if type(值) is str:
                 结果.append(值)
+                continue
+            允许=项.get('enum')
+            if isinstance(允许,list) and len(允许)==1 and type(允许[0]) is str:
+                结果.append(允许[0])
         return tuple(结果)

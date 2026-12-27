@@ -20,15 +20,14 @@ def 登记(上下文:上下文,配置:object=None):
         return '图片'
     def 登记元数据()->object:
         '登记图片后缀'
-        return 上下文.documentPreviews.登记({
-            'id':图像体标识,
-            'extensions':图像扩展,
-            'binaryExtensions':二进制图像扩展,
-            'priority':'builtin',
-            'title':标题,
-            'loading':'bytes-complete',
-            'wrap':False,
-        })
+        return 上下文.documentPreviews.登记(
+            图像体标识,
+            图像扩展,
+            标题,
+            'bytes-complete',
+            False,
+            二进制扩展=二进制图像扩展,
+        )
     上下文.副作用(登记元数据,'document-image: metadata')
     缩放表={}
     def 取(会话标识:object)->缩放存储:

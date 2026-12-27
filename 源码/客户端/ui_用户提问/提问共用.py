@@ -23,10 +23,10 @@ __all__=[
 
 推荐后缀=re.compile(r'\s*(?:\((?:recommended|推荐)\)|（(?:recommended|推荐)）)\s*$',re.I)
 
-代码标签={
+代码标签=frozendict({
     'copyLabel':'复制',
     'copiedLabel':'复制成功',
-}
+})
 
 
 class 提问图标按钮(button):

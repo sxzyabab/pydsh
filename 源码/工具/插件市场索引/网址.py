@@ -4,7 +4,7 @@ import re#模块层编译一次
 from urllib.parse import urljoin,urlparse
 from dataclasses import dataclass as 数据类
 from .读取与校验.字段 import 字段读取
-from .读取与校验.类型 import 市场仓库,市场npm来源,市场git来源
+from .读取与校验.类型 import 市场仓库,市场PyPI来源,市场git来源
 
 __all__=('最大内联图标字节',)
 
@@ -164,13 +164,13 @@ class 网址规则:
         return 网址规则.网页网址(值,路径,('https:','http:')).规范链接
 
     @staticmethod
-    def 读来源(值:object,路径:str)->市场npm来源|市场git来源:
+    def 读来源(值:object,路径:str)->市场PyPI来源|市场git来源:
         '读一个精确版本的安装来源'
         对象=字段读取.获取对象(值,路径)
         种类=对象['type'] if 'type' in 对象 else None
-        if 种类=='npm':
+        if 种类=='pypi':
             注册表=None if 'registry' not in 对象 else 网址规则.读注册表网址(对象['registry'],路径+'.registry')
-            return 市场npm来源(注册表)
+            return 市场PyPI来源(注册表)
         if 种类=='git':
             提交=字段读取.获取字符串(对象['commit'] if 'commit' in 对象 else None,路径+'.commit')
             if 提交哈希.fullmatch(提交) is None:
@@ -178,7 +178,7 @@ class 网址规则:
             包目录=None if 'path' not in 对象 else 网址规则.包路径(对象['path'],路径+'.path')
             网址=网址规则.git网址(对象['url'] if 'url' in 对象 else None,路径+'.url')
             return 市场git来源(网址,提交,包目录)
-        字段读取.失败(路径+'.type','must be "npm" or "git"')
+        字段读取.失败(路径+'.type','must be "pypi" or "git"')
 
     @staticmethod
     def 图标(值:object,路径:str,索引链接:str)->str:

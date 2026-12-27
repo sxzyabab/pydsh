@@ -30,7 +30,6 @@ class 工具执行:
     工具名:str
     智能体:object=None
     父令牌:object=None
-    模式:object=None#调用解析到的模型可见模式快照
     定义:object=None#调用解析到的工具定义，派发与归一都认同一份
     参数:object=None
     推迟的上下文:list=字段默认(default_factory=list)

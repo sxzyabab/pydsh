@@ -1,65 +1,34 @@
 '桌面上手引导写在宿主设置文档里的进度'
 from __future__ import annotations
+from typing import Literal
+from pydantic import BaseModel,ConfigDict,Field
 
-__all__=['桌面引导命名空间','引导步骤','引导目的','引导过程','新进度','引导设置']
+__all__=['桌面引导命名空间','上手引导进度','新进度','引导设置']
 
 桌面引导命名空间='ui-settings-account'
-引导步骤=('welcome','credit','purpose','process','done')
-引导目的=('office','development','both')
-引导过程=('compact','standard','detailed')
-完成原因=('completed','skipped','api-key')
+
+
+class 上手引导进度(BaseModel):
+    '设备本地的上手引导进度。没选过的项是 null'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    版本:Literal[1]=Field(1,alias='version',description='进度格式版本')
+    步骤:Literal['welcome','credit','purpose','process','done']=Field(
+        'welcome',alias='step',description='当前停在哪一步')
+    目的:Literal['office','development','both']|None=Field(
+        None,alias='purpose',description='用户选的用途，没选过是空')
+    过程:Literal['compact','standard','detailed']|None=Field(
+        None,alias='process',description='用户选的讲解详细度，没选过是空')
+    完成:Literal['completed','skipped','api-key']|None=Field(
+        None,alias='completion',description='怎么结束的，没结束是空')
+    用量:Literal['compact','detailed']=Field('compact',alias='usage',description='用量展示的详细度')
+    开发者工具:bool=Field(False,alias='developerTools',description='是否打开开发者工具')
+
 
 def 新进度()->dict:
     '一次全新安装的进度'
-    return {
-        'version':1,
-        'step':'welcome',
-        'purpose':None,
-        'process':None,
-        'completion':None,
-        'usage':'compact',
-        'developerTools':False,
-    }
+    return 上手引导进度().model_dump(by_alias=True)
 
-def 取枚举(原始:dict,键:str,允许:tuple,默认:str|None)->str|None:
-    '缺席用默认。null 保留。其余必须落在允许值里'
-    if 键 not in 原始:
-        return 默认
-    值=原始[键]
-    if 值 is None:
-        return None
-    if 值 not in 允许:
-        raise RuntimeError(键+'无效')
-    return 值
 
-def 引导设置(原始:dict|None=None)->dict:
-    '校验设备本地的上手引导进度。没选过的项是 null'
-    if 原始 is None:
-        原始={}
-    if isinstance(原始,dict) is False:
-        raise RuntimeError('上手引导设置必须是对象')
-    版本=原始['version'] if 'version' in 原始 else 1
-    if 版本!=1:
-        raise RuntimeError('version 必须为 1')
-    步=取枚举(原始,'step',引导步骤,'welcome')
-    if 步 is None:
-        raise RuntimeError('step 无效')
-    用量=取枚举(原始,'usage',('compact','detailed'),'compact')
-    if 用量 is None:
-        raise RuntimeError('usage 无效')
-    if 'developerTools' in 原始:
-        开发工具=原始['developerTools']
-        if isinstance(开发工具,bool) is False:
-            raise RuntimeError('developerTools 必须是布尔值')
-    else:
-        开发工具=False
-    return {
-        'version':版本,
-        'step':步,
-        'purpose':取枚举(原始,'purpose',引导目的,None),
-        'process':取枚举(原始,'process',引导过程,None),
-        'completion':取枚举(原始,'completion',完成原因,None),
-        'usage':用量,
-        'developerTools':开发工具,
-    }
-
+def 引导设置(原始:object=None)->dict:
+    '校验设备本地的上手引导进度，交出宿主侧认的字典'
+    return 上手引导进度.model_validate({} if 原始 is None else 原始).model_dump(by_alias=True)

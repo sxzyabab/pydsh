@@ -1,48 +1,60 @@
-'组合包层：补丁文件、包目录解析、层组合与跳过报告'
+'组合包层：补丁文件、包目录解析、层组合与跳过报告。组合包按导入名识别，与上游一致'
 from __future__ import annotations
 from collections.abc import Callable as 可调用
 import os,copy,sys
+import importlib.metadata as 元数据
 from ....依赖.include import 应用插件补丁 as 应用条目补丁
 from ....基础设施.通用工具 import 紧凑json编码
 from ..异常 import 启动错误
+from .模块回退 import 模块所属发行版,解析优先序
+from .插件声明 import 组合包入口点组
 
-__all__=['组合包补丁路径','解析组合包目录','组合条目','报告跳过组合包']
+__all__=['组合包补丁路径','解析组合包目录','组合条目','报告跳过组合包','读取组合包补丁声明']
+
+################################ 补丁声明 ################################
 
 def 组合包补丁文件(组合包:object)->list:
     '字符串是一个文件，列表则按声明顺序'
     声明=组合包.get('patch') if isinstance(组合包,dict) else None
     文件表=[声明] if isinstance(声明,str) else 声明
     if not isinstance(文件表,list) or not all(isinstance(文件,str) for 文件 in 文件表):
-        raise 启动错误('dsh.bundle.patch 必须是文件路径或文件路径列表')
+        raise 启动错误('pydsh.bundle 的 patch 必须是文件路径或文件路径列表')
     return 文件表
+
+def 读取组合包补丁声明(包目录:str,名称:str|None=None)->str|None:
+    '从发行版元数据读 pydsh.bundle entry point 指向的补丁声明。没有声明时没有返回'
+    组表=list(元数据.entry_points(group=组合包入口点组))
+    if 名称 is not None:
+        for 入口点 in 组表:
+            if 入口点.name==名称:
+                return 入口点.value
+    目标=os.path.realpath(包目录)
+    for 入口点 in 组表:
+        发行版=入口点.dist
+        if 发行版 is None:
+            continue
+        if os.path.realpath(str(发行版._path))==目标:
+            return 入口点.value
+    return None
 
 def 组合包补丁路径(包目录:str,组合包:object)->list:
     '按声明顺序解析成绝对路径'
     return [os.path.join(包目录,文件) for 文件 in 组合包补丁文件(组合包)]
 
-def 从锚点解析包目录(锚点:str,包名:str)->str|None:
-    '探测 node_modules 查找顺序'
-    当前=os.path.dirname(锚点)
-    while True:
-        候选=os.path.join(当前,'node_modules',包名)
-        if os.path.exists(os.path.join(候选,'package.json')):
-            return 候选
-        父=os.path.dirname(当前)
-        if 父==当前:
-            break
-        当前=父
-    return None
+################################ 包目录 ################################
 
-def 解析组合包目录(二进制名:str,包名:str,安装锚点:str,配置目录:str)->str:
-    '安装锚点优先，然后是配置目录'
-    for 锚点 in (安装锚点,os.path.join(配置目录,'package.json')):
-        目录=从锚点解析包目录(锚点,包名)
+def 解析组合包目录(二进制名:str,名称:str,安装锚点:str,配置目录:str)->str:
+    '按导入名解析组合包所在的发行版目录：安装级优先，配置档 venv 次之。这是上游的契约'
+    for 模块目录 in 解析优先序(配置目录):
+        目录=模块所属发行版(名称,模块目录)
         if 目录 is not None:
             return 目录
     raise 启动错误(
-        二进制名+': 无法解析配置档组合包 '+紧凑json编码(包名)
-        +"；若依赖未安装，请运行 'dsh plugin --profile "+os.path.basename(配置目录)+" install'"
+        二进制名+': 无法解析配置档组合包 '+紧凑json编码(名称)
+        +"；若依赖未安装，请运行 'pydsh plugin --profile "+os.path.basename(配置目录)+" install'"
     )
+
+################################ 层组合 ################################
 
 def 组合条目(各层:list,警告:可调用|None=None)->list:
     '在空根上把补丁层组合成有效条目列表'

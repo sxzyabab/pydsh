@@ -17,6 +17,7 @@ from .补丁缓存 import 补丁缓存
 from .面板 import 会话面板,检查缺失工作树
 from .状态 import 变更请求状态,变更请求状态域
 from .类型 import 判断分支前缀合法,默认配置
+from .配置 import 面板配置
 from .工作树 import 工作树创建,工作树记录,工作树投影,判断位于其下,转成错误文本
 from ...代码托管 import 变更请求键,托管失败,托管过大,托管已变
 if 仅类型检查:
@@ -26,26 +27,6 @@ if 仅类型检查:
 __all__=['代码托管面板插件']
 
 提交模式=re.compile(r'^(?:[a-f0-9]{40}|[a-f0-9]{64})$',re.I)
-
-
-def 读取配置(配置值:object)->dict:
-    '补上缺省并拒绝非法限额。分支前缀必须能构成合法分支名'
-    配置结果=dict(默认配置)
-    if isinstance(配置值,dict):
-        配置结果.update(配置值)
-    if not isinstance(配置结果['gitCommand'],str) or len(配置结果['gitCommand'].strip())==0:
-        raise RuntimeError('forge-panel：gitCommand 不能为空')
-    for 键名 in ('gitTimeoutMs','graceMs','maxOutputBytes','readinessTimeoutMs'):
-        字段值=配置结果[键名]
-        if not 是否整值数(字段值) or 字段值<=0 or 字段值>定时器延迟上限毫秒:
-            raise RuntimeError('forge-panel：'+键名+' 必须是不大于 '+str(定时器延迟上限毫秒)+' 的正整数')
-    for 键名 in ('maxBranches','maxDiffBytes','maxUntrackedFiles','maxCachedDiffBytes'):
-        字段值=配置结果[键名]
-        if not 是否整值数(字段值) or 字段值<=0:
-            raise RuntimeError('forge-panel：'+键名+' 必须是正整数')
-    if not 判断分支前缀合法(配置结果['worktreePrefix']):
-        raise RuntimeError('forge-panel：worktreePrefix 必须能作为合法的 Git 分支名开头')
-    return 配置结果
 
 
 class 工作树已开始(RuntimeError):
@@ -69,26 +50,19 @@ def 转换动作错误(失败:object)->动作头已变|RuntimeError:
     return RuntimeError(失败.消息+' (forgePanel/action-failed)')
 
 
-class 配置模式:
-    '供纤程在启动前调用的配置校验'
-    def 校验数据(自身,数据:dict|None=None)->dict:
-        '缺省补齐并拒绝非法配置'
-        return 读取配置(数据)
-
-
 class 代码托管面板插件(服务):
     '为界面提供一个会话的检出、变更请求、本地变更和工作树'
     依赖=[
         'forge','forgeSession','sessionProjections','workingDirectory','fs','subprocess',
         'sandbox','sandboxPolicy','agents',
     ]
-    Config=配置模式()
+    Config=面板配置
 
-    def __init__(自身,上下文:上下文,配置:object=None):
-        '校验配置，登记 forgePanel，并在卸载时停掉面板和状态流'
+    def __init__(自身,上下文:上下文,配置:面板配置):
+        '登记 forgePanel，并在卸载时停掉面板和状态流'
         super().__init__(上下文,'forgePanel')
         自身.宿主=上下文
-        自身.配置=读取配置(配置)
+        自身.配置=配置.转字典()
         自身.面板表={}
         自身.补丁=补丁缓存(自身.配置['maxCachedDiffBytes'])
         自身.状态枢纽=None

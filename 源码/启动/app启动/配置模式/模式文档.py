@@ -1,6 +1,7 @@
 '把 Loader 条目/补丁结构与发现的插件输入模式合成一份 JSON Schema 文档'
 from __future__ import annotations
-from .模式投影 import 创建配置投影器,装载器表达式模式
+from .模式投影 import 创建配置投影器
+from .模式识别 import 装载器表达式模式
 from ....基础设施.通用工具 import 紧凑json编码
 
 __all__=['构建模式文档']
@@ -36,7 +37,7 @@ def 补丁结构()->dict:
 
 def 构建模式文档(配置档:str,已收集:list,目标表:dict,初始诊断:list)->dict:
     '为组合条目列表与可单独寻址的根树补丁列表建模式'
-    #先投影已收集的原生模式，失败记成诊断。
+    #先投影已收集的 Config 模式，失败记成诊断。
     投影=创建配置投影器()
     诊断=list(初始诊断)
     定义={
@@ -53,7 +54,7 @@ def 构建模式文档(配置档:str,已收集:list,目标表:dict,初始诊断:
                 'patches':{'type':'array','items':引用('includePatch')},
                 'enableLogs':{'type':'boolean'},
             },
-            'description':'原生 Include 配置保持字面量。仅当文件不存在时使用 initial。被包含的文件有自己的模块解析基址和补丁目标索引。',
+            'description':'Include 配置保持字面量。仅当文件不存在时使用 initial。被包含的文件有自己的模块解析基址和补丁目标索引。',
         },
         'includePatch':补丁结构(),
     }
@@ -67,30 +68,28 @@ def 构建模式文档(配置档:str,已收集:list,目标表:dict,初始诊断:
         'cordis:include':set(['#/$defs/includeConfig']),
     }
     for 收集项 in 已收集:
-        输出={键:收集项[键] for 键 in 收集项 if 键!='native'}
+        输出={键:收集项[键] for 键 in 收集项 if 键!='配置模式'}
         if 收集项.get('tree'):
             输出['configRef']='#/$defs/entryList' if 收集项['tree']=='group' else '#/$defs/includeConfig'
-        elif 收集项.get('native') is not None:
-            原生=收集项['native']
-            投影结果=投影表.get(id(原生))
+        elif 收集项.get('配置模式') is not None:
+            模型类=收集项['配置模式']
+            投影结果=投影表.get(id(模型类))
             if 投影结果 is None:
                 定义名=f'config{len(投影表)}'
                 try:
-                    结果=投影(原生,定义名)
+                    结果=投影(模型类)
                     定义[定义名]=结果['schema']
                     定义.update(结果['definitions'])
-                    投影结果={'reference':'#/$defs/'+定义名,'required':结果['acceptsMissing'] is False,'limitations':结果['limitations']}
-                    投影表[id(原生)]=投影结果
+                    投影结果={'reference':'#/$defs/'+定义名,'required':结果['acceptsMissing'] is False}
+                    投影表[id(模型类)]=投影结果
                 except Exception as 错误:
                     输出['status']='error'
                     诊断.append({'level':'error','path':收集项['path'],'message':str(错误)})
             if 投影结果 is not None:
                 输出['configRef']=投影结果['reference']
-                输出['status']='partial' if len(投影结果['limitations'])>0 else 'schema'
+                输出['status']='schema'
                 if 投影结果['required']:
                     必需配置.add(投影结果['reference'])
-                for 消息 in 投影结果['limitations']:
-                    诊断.append({'level':'warning','path':收集项['path'],'message':消息})
         if 'configRef' not in 输出:
             输出['configRef']='#/$defs/unknownConfig'
         条目.append(输出)
@@ -137,12 +136,12 @@ def 构建模式文档(配置档:str,已收集:list,目标表:dict,初始诊断:
     定义['patch']=dict(补丁结构(),allOf=[引用('entryMetadata')]+补丁规则)
     位置={条目项['path']:下标 for 下标,条目项 in enumerate(条目)}
     诊断.sort(key=lambda 诊断项:位置.get(诊断项.get('path') or '',-1))
-    完整=not any(诊断项['level']=='error' for 诊断项 in 诊断) and not any(条目项['status'] in ('partial','unsupported','error') for 条目项 in 条目) and not any(len(选择)>1 for 选择 in 名表.values())
+    完整=not any(诊断项['level']=='error' for 诊断项 in 诊断) and not any(条目项['status'] in ('unsupported','error') for 条目项 in 条目) and not any(len(选择)>1 for 选择 in 名表.values())
     return {
         '$schema':配置json模式网址,
         'title':f'配置档 {配置档} 的 Cordis 配置',
         'description':'描述 --dump-config 打印的已解析条目列表 YAML。配置档、主目录或 CLI 覆盖层使用 $defs.patchList。用 Cordis 条目列表 YAML 方言解析 !!js。表达式结果、服务依赖、插件启动检查，以及依赖顺序的补丁目标，仍需要运行时校验。',
-        '$comment':'组合包、配置档、主目录和 CLI 层按此顺序应用。补丁的 config 会替换整个 config。JSON Schema 的默认值只是注解；除非 required 先拒绝，Schemastery 会在 null 或省略时校验回退值。Schemastery 的联合类型选用第一个成功的分支。根补丁的 id 约束描述的是当前索引，不是更早补丁引入或改掉的 id。include 局部补丁有单独的索引。相对插件插入需要其来源补丁目录；本文档不推断将来的覆盖位置。',
+        '$comment':'组合包、配置档、主目录和 CLI 层按此顺序应用。补丁的 config 会替换整个 config。JSON Schema 的默认值只是注解；除非 required 先拒绝，pydantic 会在 null 或省略时套用字段默认值。联合类型按 pydantic 的智能联合规则选分支。根补丁的 id 约束描述的是当前索引，不是更早补丁引入或改掉的 id。include 局部补丁有单独的索引。相对插件插入需要其来源补丁目录；本文档不推断将来的覆盖位置。',
         'type':'array','items':引用('entry'),'$defs':定义,
         'x-cordis':{
             'profile':配置档,

@@ -3,7 +3,7 @@
 __all__=['应用标签键']
 
 #本页支持的应用 → 展示名；未知 id 查不到。
-应用标签键={
+应用标签键=frozendict({
     'finder':'访达',
     'explorer':'文件资源管理器',
     'filemanager':'文件管理器',
@@ -38,4 +38,4 @@ __all__=['应用标签键']
     'gitbash':'Git Bash',
     'gnometerminal':'GNOME Terminal',
     'konsole':'Konsole',
-}
+})

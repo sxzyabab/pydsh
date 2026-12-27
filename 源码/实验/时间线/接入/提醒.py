@@ -62,13 +62,13 @@ class 提醒工具:
                 'when choosing the next task.'
             )
 
-        上下文.systemPrompt.上下文({
-            'name':'timeline:maintenance',
-            'order':121,
-            'required':True,
-            'interpolate':False,
-            'text':维护文本,
-        })
+        上下文.systemPrompt.上下文(
+            'timeline:maintenance',
+            121,
+            维护文本,
+            插值=False,
+            必需=True,
+        )
 
         def 请求(派发对象:作用域载体,载荷:dict,下一步:可调用)->object:
             '这一步的配置先交给后面的监听器，再给非工作者记一步'

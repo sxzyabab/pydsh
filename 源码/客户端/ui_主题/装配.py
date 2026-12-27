@@ -4,7 +4,7 @@ from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类,replace as 替换
 from typing import TYPE_CHECKING as 仅类型检查
 from .主题设置 import (
-    主题设置命名空间,主题偏好表,默认偏好,默认字号表,默认字体族,字体角色,字号规格,字体族字段,主题偏好字段,
+    主题设置命名空间,主题设置配置,主题偏好表,默认偏好,默认字号表,默认字体族,字体角色,字号规格,字体族字段,主题偏好字段,
     字体族变量,是否字号,规范化字体族,
 )
 from .异常 import 主题错误
@@ -491,6 +491,12 @@ class 主题界面插件:
 
     def 初始化(自身):
         上下文=自身.上下文
+
+        def 登记设置(子上下文:上下文):
+            '设置服务到位后登记 ui-theme 命名空间，客户端才读得到这一份'
+            子上下文.settings.登记命名空间(主题设置命名空间,主题设置配置)
+        上下文.依赖启动(['settings'],登记设置)
+
         宿主=上下文.configForms.get(主题设置命名空间)
         主题=主题运行时(上下文,宿主)
         上下文.提供服务('theme',主题)

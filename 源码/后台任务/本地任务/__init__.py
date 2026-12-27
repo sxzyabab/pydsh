@@ -9,7 +9,7 @@ from ...工具.线程调度 import 线程调度器
 from ...基础设施.通用工具 import 当前毫秒
 from ...基础设施.通用工具 import 紧凑json编码
 from ...基础设施.通用工具 import 是否整值数
-from ...依赖.schemastery import 整数字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...子进程.子进程 import 一次读取
 from ...内核.作用域 import 作用域层集,上下文作用域标签
 from ..后台任务 import (
@@ -35,39 +35,14 @@ if 仅类型检查:
 默认保留字节=256*1024
 默认结算保留字节=16*1024
 默认泵送轮询毫秒=150
-配置={
-    'maxConcurrentJobsPerOwner':整数字段(默认值=默认每所有者并发),
-    'retainBytes':整数字段(默认值=默认保留字节),
-    'settledRetainBytes':整数字段(默认值=默认结算保留字节),
-    'pumpPollMs':整数字段(默认值=默认泵送轮询毫秒),
-}
 
-@数据类(frozen=True)
-class 任务配置:
-    '注册表的四个字节与节拍上限，来自 cordis 配置字典'
-    每所有者并发上限:int
-    保留字节:int
-    结算保留字节:int
-    泵送轮询毫秒:int
-
-    @staticmethod
-    def 取值(配置值:dict|None,配置键:str,缺省值:object)->object:
-        '缺键与显式 None 都取缺省值，与 cordis 的默认填充一致'
-        if 配置值 is None:
-            return 缺省值
-        if 配置键 in 配置值 and 配置值[配置键] is not None:
-            return 配置值[配置键]
-        return 缺省值
-
-    @classmethod
-    def 从配置(类,配置值:dict)->任务配置:
-        '一次读全四个键'
-        return 类(
-            类.取值(配置值,'maxConcurrentJobsPerOwner',默认每所有者并发),
-            类.取值(配置值,'retainBytes',默认保留字节),
-            类.取值(配置值,'settledRetainBytes',默认结算保留字节),
-            类.取值(配置值,'pumpPollMs',默认泵送轮询毫秒),
-        )
+class 任务配置(BaseModel):
+    '注册表的四个字节与节拍上限。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    每所有者并发上限:int=Field(默认每所有者并发,alias='maxConcurrentJobsPerOwner',ge=1,description='同一所有者最多几个在跑任务')
+    保留字节:int=Field(默认保留字节,alias='retainBytes',ge=1,description='在跑任务保留的输出字节')
+    结算保留字节:int=Field(默认结算保留字节,alias='settledRetainBytes',ge=1,description='已结算任务保留的输出字节')
+    泵送轮询毫秒:int=Field(默认泵送轮询毫秒,alias='pumpPollMs',ge=1,description='泵送输出的轮询间隔')
 
 @数据类(frozen=True)
 class 任务结局:
@@ -93,17 +68,18 @@ class 任务状态:
 
 class 任务规格:
     '一次启动请求里已校验的部分。运行与输出源是回调，不做值包装'
-    def __init__(自身,种类:str,标签:str,输出上限字节:int|None,运行:可调用,输出源:tuple):
+    def __init__(自身,种类:str,标签:str,输出上限字节:int|None,运行:可调用,输出源:tuple,附着:bool=False):
         '记下已校验的字段'
         自身.种类=种类
         自身.标签=标签
         自身.输出上限字节=输出上限字节
         自身.运行=运行
         自身.输出源=输出源
+        自身.附着=附着
 
     @classmethod
     def 从原始(类,规格:dict)->任务规格:
-        '校验种类、标签与输出上限；输出源可缺席'
+        '校验种类、标签、输出上限与附着标记；输出源可缺席'
         种类=规格['kind'] if 'kind' in 规格 else None
         if 种类 is None or len(种类)==0:
             raise 本地任务参数非法('非法的任务种类：需要非空字符串')
@@ -115,6 +91,9 @@ class 任务规格:
             if not 是否整值数(输出上限) or 输出上限<=0:
                 raise 本地任务参数非法('非法的 outputLimitBytes：需要正整数，实际得到 '+紧凑json编码(输出上限))
             输出上限=int(输出上限)
+        附着=规格['attached'] if 'attached' in 规格 else None
+        if 附着 is not None and not isinstance(附着,bool):
+            raise 本地任务参数非法('非法的 attached：需要布尔，实际得到 '+紧凑json编码(附着))
         输出源=规格['output'] if 'output' in 规格 else None
         return 类(
             种类=种类,
@@ -122,6 +101,7 @@ class 任务规格:
             输出上限字节=输出上限,
             运行=规格['run'],
             输出源=() if 输出源 is None else tuple(输出源),
+            附着=True if 附着 else False,
         )
 
 class 生产者钩子:
@@ -168,6 +148,7 @@ class 任务记录:
     泵送器:object=None
     等待方:set=字段默认(default_factory=set)
     溢出路径:list=字段默认(default_factory=list)
+    附着:bool=False#前台调用方仍在等待时为真，脱离后转进后台名册
 
     def 是否终态(自身)->bool:
         'completed、killed、failed 三种结局'
@@ -198,17 +179,18 @@ class 任务记录:
             自身.标识,自身.种类,自身.标签,自身.状态名,自身.开始毫秒,
             任务输出摘要(自身.输出环.总量,自身.输出环.最早,tuple(溢出路径)),
             所有者会话,自身.输出上限字节,自身.进度状态.进度,自身.细节,自身.结束毫秒,
+            自身.附着,
         )
 
 class 本地任务插件(任务注册表):
     '内存里的 jobs 注册表'
     可选依赖=['agents']#解析所有者要在线智能体；没有注册表就当场报错
-    Config=配置
+    Config=任务配置
 
-    def __init__(自身,上下文:上下文,配置值:dict):
-        '构造进程内注册表。四个 cordis 键只在这里读'
+    def __init__(自身,上下文:上下文,配置值:任务配置):
+        '构造进程内注册表'
         super().__init__(上下文)
-        自身.配置项=任务配置.从配置(配置值)
+        自身.配置项=配置值
         自身.存储={}
         自身.计数器={}
         def 建层(作用域:object)->任务层:
@@ -268,6 +250,7 @@ class 本地任务插件(任务注册表):
             标识=标识,种类=种类,标签=已校验.标签,所有者=所有者,状态名='running',
             输出环=环,进度状态=状态,已结算=结算事件,标记已结算=标记已结算,
             取消=钩子.取消,输出上限字节=已校验.输出上限字节,开始毫秒=当前毫秒(),
+            附着=已校验.附着,
         )
         状态.任务=任务
         自身.存储[标识]=任务
@@ -302,9 +285,11 @@ class 本地任务插件(任务注册表):
         return 标识
 
     def 列出(自身,调用方:object=None)->list:
-        '列出调用方可见任务的新鲜快照。调用方是会话标识'
+        '列出调用方可见任务的新鲜快照。仍附着的前台任务不进名册'
         结果=[]
         for 任务 in list(自身.存储.values()):
+            if 任务.附着:
+                continue
             if 任务.属于(调用方):
                 结果.append(任务.转快照())
         return 结果
@@ -331,6 +316,14 @@ class 本地任务插件(任务注册表):
     def 终止(自身,标识:object,调用方:object=None,原因:object=None)->str:
         '只标记并等生产者自己跑完'
         return 自身.终止任务(自身.期望(标识,调用方),原因)
+
+    def 脱离(自身,标识:object,调用方:object=None):
+        '把前台附着的任务转入后台名册。已脱离时无操作'
+        任务=自身.期望(标识,调用方)
+        if not 任务.附着:
+            return
+        任务.附着=False
+        自身.发出(任务事件('detached',任务.转快照()),任务.所有者)
 
     def 等待(自身,标识:object,超时毫秒:object,调用方:object=None,信号:object=None)->任务投影:
         '阻塞到结算或超时，返回任务快照'

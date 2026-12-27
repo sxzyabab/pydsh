@@ -2,93 +2,41 @@
 from __future__ import annotations
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
-import sys,threading,uuid
+import threading,uuid
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 from ...依赖.cordis import 服务
-from ...基础设施.通用工具 import 是否整值数
-from ...工具.超时 import 定时器延迟上限毫秒
 from ...沙盒.沙盒策略 import 政策解析请求
 from . import (
     类型,
     目录,
     进程,
+    配置,
 )
+from .配置 import 工作树配置
 from .类型 import (
     工作树错误,工作树配置非法,工作树已存在,工作树命令失败,工作树输出过大,工作树已拆除,
-    创建请求字段,创建结果字段,是相对路径,创建结果,工作树配置,创建规格,
+    创建请求字段,创建结果字段,是相对路径,创建结果,创建规格,
 )
 from .目录 import 准备目录脚本
 from ...文件系统.文件系统 import 解析选项
 from .进程 import 运行命令
 
-默认目录='.agents/worktrees'#源仓库内的相对检出池
-默认名称前缀='worktree-'
-默认git命令='git'#Git 2.45 或更新的可执行名
-默认python命令=sys.executable#沙箱内分配目录用的解释器
-默认超时毫秒=60_000
-默认宽限毫秒=3_000
-默认输出字节=65_536
-整数键=('timeoutMs','graceMs','maxOutputBytes')
-
-def 读取配置(配置值:object,字段名:str,缺省:object)->object:
-    '缺席用缺省；显式给出的值交给后面的校验'
-    if not isinstance(配置值,dict) or 字段名 not in 配置值:
-        return 缺省
-    return 配置值[字段名]
-
-def 要求正整数(字段名:str,数值:object)->int:
-    '拒绝非整数和超过定时器上限的数'
-    if not 是否整值数(数值) or 数值<=0 or 数值>定时器延迟上限毫秒:
-        raise 工作树配置非法('工作树：'+字段名+' 必须是不超过 '+str(定时器延迟上限毫秒)+' 的正整数')
-    return int(数值)
-
-def 解析配置(配置值:object)->工作树配置:
-    '补上缺省，并按服务构造时的规则拒绝非法配置'
-    if 配置值 is None:
-        配置值={}
-    if not isinstance(配置值,dict):
-        raise 工作树配置非法('工作树：配置必须是对象')
-    目录=读取配置(配置值,'directory',默认目录)
-    if not 是相对路径(目录):
-        raise 工作树配置非法('工作树：directory 必须是不含点段的相对目录')
-    名称前缀=读取配置(配置值,'namePrefix',默认名称前缀)
-    if not isinstance(名称前缀,str) or 名称前缀.startswith('-') or not 是相对路径(名称前缀+'name'):
-        raise 工作树配置非法('工作树：namePrefix 必须能生成相对分支名')
-    命令表={}
-    for 字段名,缺省 in (('gitCommand',默认git命令),('pythonCommand',默认python命令)):
-        命令=读取配置(配置值,字段名,缺省)
-        if not isinstance(命令,str) or len(命令.strip())==0:
-            raise 工作树配置非法('工作树：'+字段名+' 不能为空')
-        命令表[字段名]=命令#保留原文，只拒绝空白
-    缺省整数={'timeoutMs':默认超时毫秒,'graceMs':默认宽限毫秒,'maxOutputBytes':默认输出字节}
-    整数表={}
-    for 字段名 in 整数键:
-        整数表[字段名]=要求正整数(字段名,读取配置(配置值,字段名,缺省整数[字段名]))
-    return 工作树配置(
-        目录,名称前缀,命令表['gitCommand'],命令表['pythonCommand'],
-        整数表['timeoutMs'],整数表['graceMs'],整数表['maxOutputBytes'],
-    )
-
-class 配置模式:
-    '供纤程在启动前调用的配置校验'
-    def 校验数据(自身,数据:object=None)->工作树配置:
-        '缺省补齐并拒绝非法配置，返回完整配置'
-        return 解析配置(数据)
 
 class 工作树服务(服务):
     '在已挂载的文件系统与沙箱下创建保留的 Git 工作树，成功后才进入它'
     依赖=['workingDirectory','fs','subprocess','sandbox','sandboxPolicy']
-    Config=配置模式()
+    Config=工作树配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '校验配置，以 worktrees 登记，并在拆除时等到在途创建结束'
+    def __init__(自身,上下文:上下文,配置值:工作树配置):
+        '以 worktrees 登记，并在拆除时等到在途创建结束'
         super().__init__(上下文,'worktrees')
-        自身.配置=解析配置(配置值)
+        自身.配置=配置值
         自身.上下文=上下文#服务查找走本插件上下文，不走没有这些依赖的调用方
         自身.拆除原因=None
         自身.锁=threading.Lock()
         自身.在途=set()
+        自身._会话状态={}#会话号到工作树界面状态
         def 寿命效果()->可调用:
             '拆除时记下原因并等到在途创建结束'
             def 拆除():
@@ -115,6 +63,91 @@ class 工作树服务(服务):
             门.set()
             with 自身.锁:
                 自身.在途.discard(门)
+
+    def 会话状态(自身,会话:object)->dict:
+        '读一个会话的工作树界面状态。没有请求时只报检出情况'
+        with 自身.锁:
+            状态=自身._会话状态.get(会话.id)
+        if 状态 is None:
+            return {}
+        return dict(状态)
+
+    def 请求(自身,会话:object,基线:str,名称:str|None=None):
+        '记录或替换一个工作树请求。等待中的消息据此在第一步创建'
+        with 自身.锁:
+            自身._会话状态[会话.id]={
+                'base':基线,'name':名称,'waiting':True,'creating':False,
+            }
+
+    def 撤回(自身,会话:object):
+        '撤回请求，让等待中的消息在当前检出里继续'
+        with 自身.锁:
+            状态=自身._会话状态.pop(会话.id,None)
+
+    def 停止创建(自身,会话:object):
+        '停止消息正在等待的创建。消息继续等待'
+        with 自身.锁:
+            状态=自身._会话状态.get(会话.id)
+            if 状态 is not None:
+                状态['creating']=False
+                状态['failure']='已停止'
+
+    def 重试(自身,会话:object,获取:bool=True):
+        '为等待中的消息再做一次尝试'
+        with 自身.锁:
+            状态=自身._会话状态.get(会话.id)
+            if 状态 is None:
+                raise 工作树错误('会话没有等待中的工作树请求')
+            状态['failure']=None
+
+    def 恢复(自身,会话:object):
+        '重新检出已删除的工作树'
+        with 自身.锁:
+            状态=自身._会话状态.get(会话.id)
+            if 状态 is None:
+                raise 工作树错误('会话没有工作树记录')
+            状态['missing']=False
+
+    def 移回项目(自身,会话:object):
+        '把会话移回源检出目录'
+        with 自身.锁:
+            状态=自身._会话状态.get(会话.id)
+            if 状态 is not None:
+                状态['waiting']=False
+
+    def 基线分支(自身,会话:object,查询:str='')->tuple:
+        '列出可选基线分支。查询为空时只给当前分支'
+        会话头=会话.header
+        目录=会话头['cwd'] if 'cwd' in 会话头 else None
+        if 目录 is None:
+            return ()
+        上下文=自身.上下文
+        政策=上下文.sandboxPolicy.解析(政策解析请求(会话))
+        def 跑(参数:list)->命令结局|None:
+            '在沙箱里跑一条只读 git 命令。失败交回 None'
+            try:
+                return 运行命令(
+                    上下文,自身.配置,政策,目录,
+                    [自身.配置.git命令,'--no-lazy-fetch','-c','core.fsmonitor=false']+参数,
+                    [0,1],
+                )
+            except Exception:
+                return None
+        当前结局=跑(['rev-parse','--abbrev-ref','HEAD'])
+        if 当前结局 is None or 当前结局.退出码!=0:
+            return ()
+        当前=当前结局.标准输出.strip()
+        if 当前=='' or 当前=='HEAD':
+            return ()
+        if 查询=='':
+            return ({'name':当前,'kind':'current'},)
+        列表结局=跑(['branch','--list','*'+查询+'*','--format=%(refname:short)'])
+        if 列表结局 is None or 列表结局.退出码!=0:
+            return ()
+        return tuple(
+            {'name':行.strip(),'kind':'local'}
+            for 行 in 列表结局.标准输出.splitlines() if 行.strip()
+        )
 
     def 解析请求(自身,请求:object)->创建规格:
         '缺省名称用前缀加 UUID，缺省修订用 HEAD'
@@ -199,7 +232,7 @@ class 工作树服务(服务):
 
 __all__=[
     '工作树服务','工作树错误','工作树配置非法','工作树已存在','工作树命令失败',
-    '工作树输出过大','工作树已拆除','创建请求字段','创建结果字段','解析配置',
+    '工作树输出过大','工作树已拆除','创建请求字段','创建结果字段',
     '工作树配置','创建规格','创建结果','命令结局',
 ]#框架槽不入表
 

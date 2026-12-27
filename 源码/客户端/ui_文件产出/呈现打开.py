@@ -426,11 +426,11 @@ class 文件引用引导插件:
     def 初始化(自身):
         上下文=自身.上下文
         登记呈现打开(上下文)
-        上下文.systemPrompt.段落({
-            'name':'ui:deliverable-file-references',
-            'order':上下文.systemPrompt.获取段落顺序('DELIVERABLE_FILE_REFERENCES'),
-            'text':文件引用引导,
-        })
+        上下文.systemPrompt.段落(
+            'ui:deliverable-file-references',
+            上下文.systemPrompt.获取段落顺序('DELIVERABLE_FILE_REFERENCES'),
+            文件引用引导,
+        )
 
 
 default=文件引用引导插件

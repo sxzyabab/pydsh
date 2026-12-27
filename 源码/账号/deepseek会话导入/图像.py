@@ -69,7 +69,7 @@ class 已存图片表:
         引用=自身.取引用(文件标识)
         if 引用 is None:
             return None
-        return {'type':'image','attachment':引用.组字典()}
+        return {'type':'image','attachment':引用.转字典()}
 
 
 class 图像工具:

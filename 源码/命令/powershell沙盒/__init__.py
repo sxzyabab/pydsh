@@ -2,7 +2,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 from ..命令 import 以沙箱执行,盖进程沙箱事实
-from ..本地powershell import 本地PowerShell执行器
+from ..本地powershell import 本地PowerShell执行器,powershell配置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...沙盒.沙盒 import 隔离结果
@@ -15,7 +15,7 @@ class 沙盒PowerShell执行器(本地PowerShell执行器):
     '登记为 shell，依赖 sandbox 与 sandboxPolicy。基类写明类名，避免零参 super() 比到上下文壳'
     依赖=['subprocess','sandbox','sandboxPolicy']
 
-    def __init__(自身,上下文:上下文,配置:dict):
+    def __init__(自身,上下文:上下文,配置:powershell配置):
         '记下部署默认模式，供工具层广告'
         super().__init__(上下文,配置)
         自身.模式=上下文.sandboxPolicy.默认模式

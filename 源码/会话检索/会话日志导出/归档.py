@@ -5,6 +5,7 @@ import io,json,re,zipfile
 from dataclasses import dataclass as 数据类
 from ...基础设施.通用工具 import 紧凑json编码#对齐 JSON.stringify
 from ...内核.会话 import 会话格式版本#当代格式版本
+from ...附件.本地附件 import 收引用
 from ...会话.会话格式 import 会话格式日志文件名#规范日志文件名
 from ...会话.会话持久化 import 会话持久化未找到错误#缺席不是失败
 if 仅类型检查:
@@ -245,8 +246,9 @@ class 会话日志归档工具:
         for 引用 in 引用表.图片引用们():
             图像结果=依赖.附件.读取图像(引用)
             # 未知媒体类型让这张表直接失败
-            扩展=会话日志归档工具.媒体类型扩展[引用['mediaType']]
-            yield 压缩包字节条目('media/'+str(引用['attachmentId'])+'.'+扩展,图像结果.数据)
+            收好的=收引用(引用)
+            扩展=会话日志归档工具.媒体类型扩展[收好的.媒体类型]
+            yield 压缩包字节条目('media/'+str(收好的.附件标识)+'.'+扩展,图像结果.数据)
         for 引用 in 引用表.文件引用们():
             摘要=str(引用['attachmentId'])
             if 摘要.startswith('sha256:'):

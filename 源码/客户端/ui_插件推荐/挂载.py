@@ -70,10 +70,7 @@ def 登记正文(上下文:上下文):
 
     def 登记卡片()->object:
         '登记官方插件卡片正文'
-        return 上下文.actionCards.登记({
-            'action':'enable_official_plugin',
-            'Body':正文,
-        })
+        return 上下文.actionCards.登记正文('enable_official_plugin',正文)
 
     上下文.副作用(登记卡片,'plugin-recommendations: card body')
 

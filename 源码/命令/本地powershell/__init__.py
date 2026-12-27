@@ -2,9 +2,8 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 from collections.abc import Callable as 可调用
-from ...依赖.schemastery import 字符串字段,数字字段
-from ...工具.超时 import 定时器延迟上限毫秒
-from ..命令 import 断言正有限数,获取收集流,后台进程句柄,本地执行器,到期分类,标记失败阶段
+from pydantic import ConfigDict,Field
+from ..命令 import 获取收集流,后台进程句柄,本地执行器,外壳配置,到期分类,标记失败阶段
 from .解析 import 解析可执行路径,列出候选可执行文件
 from .异常 import 本地执行错误
 if 仅类型检查:
@@ -12,32 +11,21 @@ if 仅类型检查:
     from ..命令 import 后台进程句柄
 
 __all__=[
-    '环境覆盖','编码前导','断言可用配置',
-    '本地PowerShell执行器','配置模式',
+    '环境覆盖','编码前导',
+    '本地PowerShell执行器','powershell配置',
     '解析可执行路径','列出候选可执行文件',
 ]
 
 环境覆盖={'NO_COLOR':'1','PAGER':'cat','GIT_PAGER':'cat'}
 编码前导='try { [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); $OutputEncoding = [System.Text.UTF8Encoding]::new($false) } catch { $null = $_ }; '
-默认宽限毫秒=3000
-默认溢出字节=64*1024*1024
-配置模式={
-    'cwd':字符串字段(),
-    'timeoutMs':数字字段(默认值=120000),
-    'maxTimeoutMs':数字字段(默认值=600000),
-    'maxOutputBytes':数字字段(默认值=64000),
-    'maxSpillBytes':数字字段(默认值=默认溢出字节),
-    'graceMs':数字字段(默认值=默认宽限毫秒),
-    'pwshPath':字符串字段(),
-}
 配置前缀='本地 PowerShell'
 
-def 断言可用配置(配置:dict):
-    '拒绝跑不起来的设置。宽限还得装得进定时器'
-    for 名称 in ('timeoutMs','maxTimeoutMs','maxOutputBytes','maxSpillBytes','graceMs'):
-        断言正有限数(本地执行错误,配置前缀,名称,配置[名称])
-    if 配置['graceMs']>定时器延迟上限毫秒:
-        raise 本地执行错误(f'{配置前缀}：graceMs 不能大于 {定时器延迟上限毫秒}')
+
+class powershell配置(外壳配置):
+    '本地 PowerShell 的时限与可执行文件。与共用外壳配置同一套字段，多一个 pwsh 路径'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    pwsh路径:str|None=Field(None,alias='pwshPath',description='pwsh 可执行名或路径，省略按包内路径解析')
+
 
 class 本地PowerShell执行器(本地执行器):
     '每条命令经同一个已解析的 pwsh 可执行文件运行。不认到期政策，总是设截止'
@@ -46,23 +34,23 @@ class 本地PowerShell执行器(本地执行器):
     超时标签='pwsh-local: request.timeoutMs'
     配置前缀=配置前缀
     启动失败前缀='spawn failed: '
-    Config=配置模式
+    Config=powershell配置
     认到期政策=False
 
-    def __init__(自身,上下文:上下文,配置:dict):
+    def __init__(自身,上下文:上下文,配置:powershell配置):
         '声明的 pwsh 路径变了才重新探测'
-        自身.声明路径=配置['pwshPath'] if 'pwshPath' in 配置 else None
+        自身.声明路径=配置.pwsh路径
         自身.解析路径=解析可执行路径(自身.声明路径)
 
         def 变更时():
             当前=自身.配置源()
-            声明=当前['pwshPath'] if 'pwshPath' in 当前 else None
+            声明=当前.pwsh路径
             if 声明==自身.声明路径:
                 return
             自身.声明路径=声明
             自身.解析路径=解析可执行路径(声明)
 
-        super().__init__(上下文,配置,断言可用配置,变更时)
+        super().__init__(上下文,配置,变更时)
 
     @property
     def 可执行路径(自身)->str:
@@ -93,7 +81,7 @@ class 本地PowerShell执行器(本地执行器):
         '后台运行忽略超时'
         当前=自身.配置
         try:
-            运行中=自身.ctx.subprocess.启动(自身.拉起规格(规格,当前['maxOutputBytes'],参数表))
+            运行中=自身.ctx.subprocess.启动(自身.拉起规格(规格,当前.最大输出字节,参数表))
         except BaseException as 错误:
             标记失败阶段(错误,'拉起后台子进程')
             自身.ctx.日志.警告('命令执行器：拉起后台子进程失败',错误)

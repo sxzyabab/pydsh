@@ -2,6 +2,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 import os
+import shutil
 from ....会话.会话持久化 import (
     会话持久化未找到错误,
     会话已存在错误,
@@ -17,7 +18,7 @@ from ..格式.格式 import 产物路径工具, 物理头工具
 from ..存储与代次.租约 import 会话写租约
 from ..存储与代次.存储 import jsonl会话句柄, jsonl写者登记, 句柄状态
 from ..存储与代次.代次.身份 import 代次文件工具
-from .jsonl持久化配置 import 配置, jsonl持久化配置
+from .jsonl持久化配置 import jsonl持久化配置
 from .代次查找 import 代次查找面
 from .日志编解码 import 日志编解码面
 if 仅类型检查:
@@ -32,14 +33,45 @@ __all__=[
 包名='@deepseek-ai/dsh-session-persistence-jsonl'
 
 
+class jsonl删除预留:
+    '''持有该会话跨进程写锁的删除预留。
+
+    持有期间写打开与 create 被拒，读取照常。删除后 stat 返回 None、list 不再包含该会话。'''
+    def __init__(自身,后端:object,标识:str,租约:object,目录:str|None):
+        '记下后端、身份、已持租约与真实会话目录。目录为 None 表示会话本来就不存在'
+        自身._后端=后端
+        自身.标识=标识
+        自身._租约=租约
+        自身._目录=目录
+        自身._已释放=False
+
+    def 删除(自身):
+        '删掉该会话的整份目录。幂等'
+        if 自身._已释放:
+            return
+        try:
+            if 自身._目录 is not None and os.path.isdir(自身._目录):
+                shutil.rmtree(自身._目录)
+        finally:
+            自身.释放()
+
+    def 释放(自身):
+        '放开租约与写声明。幂等'
+        if 自身._已释放:
+            return
+        自身._已释放=True
+        try:
+            if 自身._租约 is not None:
+                自身._租约.释放()
+        finally:
+            自身._后端.写者登记.释放声明(自身.标识)
+
+
 class jsonl会话持久化(代次查找面, 日志编解码面, 会话持久化):
     '每会话目录下不可变代文件；create/open 返回可追加的句柄'
-    def __init__(自身,上下文:上下文,配置值:jsonl持久化配置|dict|None):
-        '按配置登记 JSONL 后端、写者登记与协调器'
+    def __init__(自身,上下文:上下文,配置值:jsonl持久化配置):
+        '按已校验的配置登记 JSONL 后端、写者登记与协调器'
         super().__init__(上下文)
-        #配置值来自配置文件。还不是配置对象时，在进入本类的这一处核
-        if not isinstance(配置值,jsonl持久化配置):
-            配置值=配置.校验数据(配置值)
         自身.根=os.path.abspath(配置值.根目录)
         自身.压缩=配置值.压缩
         冷读容量=配置值.冷读容量
@@ -277,6 +309,25 @@ class jsonl会话持久化(代次查找面, 日志编解码面, 会话持久化)
         目录=产物路径工具.会话目录(自身.根,会话头.get('cwd'),会话头['id'])
         return 会话写租约.取得(目录,会话头['id'])
 
+    def 能力(自身)->dict:
+        'JSONL 后端按会话目录整份删除，支持删除'
+        return {'delete':True}
+
+    def 预留删除(自身,标识:str,选项:dict|None=None)->jsonl删除预留:
+        '占住跨进程写锁并交出可删除的预留。会话不存在时仍交出预留'
+        自身.写者登记.声明写(标识)
+        租约=None
+        目录=None
+        try:
+            选中=自身.查找日志(标识,None if 选项 is None else 选项.get('signal'))
+            if 选中 is not None:
+                目录=os.path.dirname(选中.当代路径)
+                租约=会话写租约.取得(目录,标识)
+        except BaseException:
+            自身.写者登记.释放声明(标识)
+            raise
+        return jsonl删除预留(自身,标识,租约,目录)
+
     def 加载已存日志(自身,标识:str,信号:object=None)->dict|None:
         '查找并解码；历史代明确拒绝'
         选中=自身.查找日志(标识,信号)
@@ -316,5 +367,5 @@ class jsonl会话持久化(代次查找面, 日志编解码面, 会话持久化)
 
 jsonl会话持久化.依赖=['sessions']
 jsonl会话持久化.name='session-persistence-jsonl'
-jsonl会话持久化.Config=配置
+jsonl会话持久化.Config=jsonl持久化配置
 default=jsonl会话持久化

@@ -2,13 +2,13 @@
 from __future__ import annotations
 import re
 from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated
 from dataclasses import dataclass as 数据类,replace as 替换
 from ...基础设施.通用工具 import 获取内部数据,设置内部数据
 from ...依赖.cordis import 服务
 from ...模型后端.llm import 消息工具
-from ...交互.命令 import 命令定义标识,命令成功结果,命令失败结果
-from ...内核.工具 import 工具定义工具
+from ...交互.命令 import 命令定义标识,命令成功结果,命令失败结果,命令输入
+from ...内核.工具 import 工具参数错误,线上键
 from ...交互.用户提问 import 用户取消提问,提问请求
 from ...会话.会话投影 import 投影定义
 from . import (
@@ -261,11 +261,11 @@ class 计划模式控制器(服务):
             if 激活:
                 return 自身.段落
             return ''
-        上下文.systemPrompt.段落({
-            'name':'plan:policy',
-            'order':上下文.systemPrompt.获取段落顺序('PLAN_POLICY'),
-            'text':政策文本,
-        })
+        上下文.systemPrompt.段落(
+            'plan:policy',
+            上下文.systemPrompt.获取段落顺序('PLAN_POLICY'),
+            政策文本,
+        )
         #有投影注册表时，把 plan/mode 与 /plan 折成 active 和 pending
         def 投影安装(投影上下文:上下文,*其余:object):
             '计划投影单元：纯双事件折叠，向客户端提供完整 {active, pending}'
@@ -325,27 +325,25 @@ class 计划模式控制器(服务):
                 else:
                     回执='将在下一步进入计划模式。用 /plan off 离开。'
                 return 命令成功结果(回执)
-            命令上下文.commands.登记({
-                'definitionId':命令定义标识('@deepseek-ai/dsh-plan-mode'),
-                'name':'plan',
-                'description':'进入或离开计划模式',
-                'input':{'hint':'[off|message]','attachments':True},
-                'handler':处理,
-            })
+            命令上下文.commands.登记(
+                名称='plan',
+                说明='进入或离开计划模式',
+                处理=处理,
+                定义标识=命令定义标识('@deepseek-ai/dsh-plan-mode'),
+                输入=命令输入('[off|message]',True),
+            )
         上下文.依赖启动(['commands'],命令安装)
         #exit_plan_mode 把计划交给用户，批准后排队离开
-        def 执行(参数:dict,执行上下文:object)->dict:
+        def 呈交(计划:str|None,执行:object)->dict:
             '向用户审阅计划，批准则排队离开'
             #不在计划模式、计划不以 # 标题起头、或没有提问通道时拒绝
-            智能体=执行上下文.智能体
+            智能体=执行.智能体
             if 智能体 is None:
                 raise 计划模式错误(退出计划模式+' 需要调用方智能体（没有可切换的会话）')
             if not 计划日志工具.折叠计划模式(智能体.session.events):
                 raise 计划模式错误(退出计划模式+' 仅在计划模式可用')
-            计划=参数['plan']
-            if 计划 is None:
-                计划=''
-            if 首级标题起头.search(计划.strip()) is None:
+            正文=计划 if 计划 is not None else ''
+            if 首级标题起头.search(正文.strip()) is None:
                 raise 计划模式错误(退出计划模式+' 需要一份以 # 标题开头的非空 markdown 计划')
             交互=上下文.获取服务('userQuestions',False)
             if 交互 is None:
@@ -357,12 +355,12 @@ class 计划模式控制器(服务):
                         'id':审阅标识,
                         'header':'计划审阅',
                         'question':'批准此计划并离开计划模式？',
-                        'detail':计划,
+                        'detail':正文,
                         'options':[
                             {'label':批准标签,'description':'离开计划模式；从下一步起执行该计划。'},
                             {'label':继续规划标签,'description':'保持计划模式；反馈会回到模型。'},
                         ],
-                        'intent':{'kind':'plan-review','approve':批准标签,'callId':执行上下文.调用号},
+                        'intent':{'kind':'plan-review','approve':批准标签,'callId':执行.调用号},
                     }],
                     'agent':智能体,
                 }))
@@ -390,9 +388,8 @@ class 计划模式控制器(服务):
                 raise 计划模式错误('用户选择继续规划；他们的反馈：'+反馈)
             设置内部数据(智能体.session,'plan模式.未决意图',未决选择(False,False))
             return {'approved':True}
-        def 呈现调用(参数:dict)->dict:
+        def 呈现调用(计划:str|None)->dict:
             '调用卡片：标题取计划首条 markdown 标题（任意级别）'
-            计划=参数['plan']
             标题=None
             if 计划 is not None:
                 for 计划行 in 计划.split('\n'):
@@ -415,29 +412,23 @@ class 计划模式控制器(服务):
                 'title':'计划审阅',
                 'content':结果['content'] if 'content' in 结果 else None,
             }
-        def 渲染成功(*位置参数:object)->list:
-            '模型可见成功文案'
+        def 渲染成功(计划:str|None=None)->list:
+            '模型可见成功文案；钩子按业务形参名收参，不能用 *args'
             return [{'type':'text','text':'计划已批准——已退出计划模式；从你的下一步起执行该计划。'}]
-        上下文.tools.登记(工具定义工具.定义工具({
-            'name':退出计划模式,
-            'description':退出说明,
-            'parameters':{
-                'plan':{'type':'string','required':True,'description':'完整计划，markdown 格式，以为其命名的 # 标题开头。'},
-            },
-            'output':{
-                'schema':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'properties':{
-                        'approved':{'type':'boolean','const':True,'required':True},
-                    },
-                },
-                'render':渲染成功,
-            },
-            'execute':执行,
-            'presentCall':呈现调用,
-            'presentResult':呈现结果,
-        }))
+
+        @上下文.tools.登记(
+            名称=退出计划模式,            描述=退出说明,
+            渲染=渲染成功,
+            呈现调用=呈现调用,
+            呈现结果=呈现结果,
+        )
+        def 呈交计划(
+            计划:Annotated[str,线上键('plan'),'完整计划，markdown 格式，以为其命名的 # 标题开头。'],
+            *,
+            执行,
+        )->dict:
+            '把计划交给用户审阅'
+            return 呈交(计划,执行)
 
     def 获取计划状态(自身,智能体:object)->计划读数:
         '读取已记录的计划状态，以及等待下一个被接受的回合内 pre-step 的所选状态'

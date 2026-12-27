@@ -3,10 +3,10 @@ from __future__ import annotations
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 import copy,os,sys,threading
+from pydantic import BaseModel,ConfigDict,Field
 from ...基础设施.通用工具 import 路径转正斜杠,相对正斜杠路径,紧凑json编码
 from watchfiles import watch as 监视变化,Change as 变化种类
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 字符串字段,列表字段,自然数字段
 from ...依赖.工具 import 路径转文件url,文件url转路径
 from ...依赖.hmr import 通配命中 as 匹配通配
 from . import 异常,监视配置,模块文件
@@ -73,15 +73,26 @@ class 缓存备份:
         for 模块名,模块 in 自身.模块表.items():
             sys.modules[模块名]=模块
 
+class 热更新配置(BaseModel):
+    '热更新的监视范围与防抖。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    基准:str|None=Field(None,alias='base',description='监视基准目录，省略表示进程工作目录')
+    根:tuple[str,...]=Field(('.',),alias='root',description='相对基准的监视根')
+    忽略:tuple[str,...]=Field(('**/__pycache__','**/.*','cache','data'),alias='ignored',description='忽略模式')
+    防抖毫秒:int=Field(100,alias='debounce',ge=0,description='同一拍的多次变更合并窗口')
+
+
 class 热更新(服务):
     '监视源文件与配置档补丁，串行重载受影响的插件入口'
-    def __init__(自身,上下文:上下文,配置:dict):
+    Config=热更新配置#Cordis Config 槽
+
+    def __init__(自身,上下文:上下文,配置:热更新配置):
         '登记 hmr 服务并解析基准目录'
         服务.__init__(自身,上下文,'hmr')#服务键线协议
         自身.配置=配置
         自身.拥有上下文=上下文
         自身.__dict__[服务.初始化]=自身.初始化#依赖就绪后再监视
-        基准=配置.get('base') if isinstance(配置,dict) else None
+        基准=配置.基准
         基准网址=getattr(上下文,'基准网址',None)
         if 基准网址:
             文本=str(基准网址)
@@ -176,7 +187,7 @@ class 热更新(服务):
                 自身.应用就绪值=True
                 自身.应用就绪事件.set()
             就绪.onReady(当就绪)#订阅留着，不在拆除时把等待中的重载改成跳过
-            清单路径=os.path.join(配置档['dir'],'package.json')
+            清单路径=os.path.join(配置档['dir'],'pyproject.toml')
             补丁文件=[配置档['patchPath'],配置补丁路径(配置档['home'])]#两层用户补丁，yml 或同名 json
             上次输入=None
             上次组合包=[紧凑json编码(list(配置档.get('startedBundles') or []))]
@@ -229,8 +240,8 @@ class 热更新(服务):
             for 文件 in 补丁文件:
                 自身.监视配置(文件,lambda 文件=文件:刷新配置档(False))
             自身.监视配置(清单路径,lambda:刷新配置档(True))
-        监视根表=自身.配置.get('root') or []
-        if 自身.配置.get('base'):
+        监视根表=list(自身.配置.根)
+        if 自身.配置.基准:
             自身.所属上下文.日志.信息('watching %o in %s',监视根表,自身.基准目录)
         else:
             自身.所属上下文.日志.信息('watching %o',监视根表)
@@ -248,7 +259,7 @@ class 热更新(服务):
     def 打开主监视(自身,监视基准:str,监视根表:list):
         '在后台线程监视模块根，变更经防抖进入独占队列'
         自身.监视器停止=threading.Event()
-        忽略模式=自身.配置.get('ignored') or []
+        忽略模式=list(自身.配置.忽略)
         变更路径集=set()
         变更锁=threading.Lock()
         def 触发派发():
@@ -257,7 +268,7 @@ class 热更新(服务):
                 批次=set(变更路径集)
                 变更路径集.clear()
             自身.派发变更(监视基准,批次)
-        防抖派发=自身.所属上下文.防抖(触发派发,自身.配置.get('debounce') or 100)
+        防抖派发=自身.所属上下文.防抖(触发派发,自身.配置.防抖毫秒)
         def 忽略路径(绝对路径:str)->bool:
             '任一忽略模式命中相对路径时为真'
             try:
@@ -517,10 +528,4 @@ class 热更新(服务):
             新纤程.等待()
 
 热更新.依赖=['加载器','定时器']#Cordis 依赖槽
-热更新.Config={#Cordis Config 槽
-    'base':字符串字段(),
-    'root':列表字段(字符串字段(),默认值=['.']),
-    'ignored':列表字段(字符串字段(),默认值=['**/__pycache__','**/.*','cache','data']),
-    'debounce':自然数字段(默认值=100),
-}
 default=热更新#Cordis 默认导出槽

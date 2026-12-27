@@ -69,6 +69,9 @@ if 仅类型检查:
     '从随后的消息直接继续任务，不要提及本检查点。'
 )
 
+近期开标签='<recent-messages>'#检查点闭标签之后引用近期对话的包裹开标签
+近期闭标签='</recent-messages>'
+
 @数据类(frozen=True)
 class 摘要产出:
     '一次摘要调用的产出。没有用量时用量是 None'
@@ -80,13 +83,112 @@ class 摘要产出:
     最大令牌:int
     用量:object=None
 
-    def 成检查点内容(自身)->list:
-        '返回检查点内容块列表：前言与开标签、摘要块、闭标签'
-        return [
+    def 成检查点内容(自身,近期:str|None=None)->list:
+        '返回检查点内容块列表：前言与开标签、摘要块、闭标签，闭标签后可选引用块'
+        内容=[
             {'type':'text','text':检查点前言+'\n\n'+摘要开标签},
             *[dict(内容块) for 内容块 in 自身.摘要],
             {'type':'text','text':摘要闭标签},
         ]
+        if 近期 is not None:
+            内容.append({'type':'text','text':近期})
+        return 内容
+
+class 近期对话引用:
+    '把被遮蔽区间里最新的对话与工具步骤记成文本，塞进检查点'
+    用户对话来源=frozenset((
+        'user','user-question-reply','im','agent-message','team-message',
+        'goal','schedule','webhook',
+    ))#只有这些来源算人写的对话
+    长文本阈值=2048#单条工具参数或结果超过这么多字符就截中段
+    保留头部=1536
+    保留尾部=448
+
+    @classmethod
+    def 选取(类,消息列表:tuple,预算令牌:int,计量器:object)->str|None:
+        '''从最新一条往前收，整条放不下就停。返回包好的引用块，或 None。
+
+        工具结果不单独出现，跟调用它的助手消息一起收。'''
+        if 预算令牌<=0:
+            return None
+        结果表={}
+        保留=[]
+        已用=0
+        下标=len(消息列表)-1
+        while 下标>=0:
+            消息=消息列表[下标]
+            下标-=1
+            if 消息['role']=='tool':
+                结果表[消息['toolCallId']]=消息
+                continue
+            条目=类.消息条目(消息,结果表)
+            if 消息['role']=='assistant':
+                结果表={}#同一调用标识可能在另一步重现
+            if len(条目)==0:
+                continue
+            整条='\n'.join(条目)
+            已用+=计量器.计价消息(消息工具.创建用户消息({
+                'content':[{'type':'text','text':整条}],
+                'source':{'kind':'user'},
+            }))
+            if 已用>预算令牌:
+                break
+            保留.append(整条)
+        if len(保留)==0:
+            return None
+        正文='\n\n'.join(reversed(保留))
+        return 近期开标签+'\n'+正文+'\n'+近期闭标签
+
+    @classmethod
+    def 消息条目(类,消息:dict,结果表:dict)->list:
+        '一条消息记成若干行；不是对话就交回空表'
+        角色=消息['role']
+        if 角色=='user':
+            if 消息['source']['kind'] not in 类.用户对话来源:
+                return []
+            正文=类.内容文本(消息['content'])
+            return [] if len(正文)==0 else ['[User] '+正文]
+        if 角色!='assistant':
+            return []
+        条目=[]
+        文本段=[块['text'] for 块 in 消息['content'] if 块['type']=='text']
+        if len(文本段)>0:
+            条目.append('[Assistant] '+'\n'.join(文本段).strip())
+        for 块 in 消息['content']:
+            if 块['type']!='tool-call':
+                continue
+            结果=结果表.get(块['id'])
+            if 结果 is not None and 结果['isError']:
+                continue#失败的调用不引用
+            条目.append('[Tool call] '+块['name']+'('+类.截中段(块['arguments'])+')')
+            if 结果 is not None:
+                条目.append('[Tool result] '+类.截中段(类.内容文本(结果['content'])))
+        return 条目
+
+    @classmethod
+    def 内容文本(类,内容块列表:list)->str:
+        '只取文本块；图片与文件只留一个占位名'
+        段=[]
+        for 块 in 内容块列表:
+            种类=块['type']
+            if 种类=='text':
+                段.append(块['text'])
+            elif 种类=='image':
+                名称=块['attachment'].get('name')
+                段.append('[image]' if 名称 is None else '[image: '+名称+']')
+            elif 种类=='file':
+                段.append('[file]')
+        return '\n'.join(段).strip()
+
+    @classmethod
+    def 截中段(类,文本:str)->str:
+        '超过阈值就把中段换成省略说明'
+        if len(文本)<=类.长文本阈值:
+            return 文本
+        省略=len(文本)-类.保留头部-类.保留尾部
+        return (文本[:类.保留头部]
+            +'\n[... '+str(省略)+' characters omitted ...]\n'
+            +文本[len(文本)-类.保留尾部:])
 
 class 摘要工具:
     '默认摘要流程的结束原因转换、文本筛选与调用'

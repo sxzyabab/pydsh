@@ -170,12 +170,11 @@ def 解析错误结果(待验:dict)->dict:
     return {'type':'error','error':待验['error']}
 
 def 创建Linux启动文件(请求:dict)->dict:
-    '创建私有 0700 目录与一份完整 0600 启动请求'
+    '创建启动目录与一份完整启动请求'
     目录=tempfile.mkdtemp(prefix='dsh-subprocess-launch-')
     文件={'directory':目录,'requestPath':os.path.join(目录,'launch-request.json'),'startupErrorPath':os.path.join(目录,'startup-error.json')}
     try:
-        os.chmod(目录,0o700)
-        描述符=os.open(文件['requestPath'],os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+        描述符=os.open(文件['requestPath'],os.O_CREAT|os.O_EXCL|os.O_WRONLY)
         try:
             os.write(描述符,锁json(请求).encode('utf-8'))
         finally:

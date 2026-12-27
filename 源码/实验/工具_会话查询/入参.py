@@ -43,18 +43,19 @@ class 精确时间:
 空白=re.compile(r'\s+',re.ASCII)
 ISO时间戳=re.compile(r'^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:\.([0-9]+))?)?(Z|([+-])([0-9]{2}):([0-9]{2}))\Z',re.ASCII)
 
-def 构建会话过滤器(参数:dict)->list:
+def 构建会话过滤器(session_ids:list|None,created_at_from:str|None,created_at_to:str|None,
+                    availability:list|None)->list:
     '从模型参数构建会话过滤器'
     过滤器列表=[]
-    if 'session_ids' in 参数 and 参数['session_ids'] is not None:
-        校验非空数组('session_ids',参数['session_ids'])
-        过滤器列表.append({'kind':'id','values':参数['session_ids']})
-    创建区间=时间戳区间('created_at',参数['created_at_from'] if 'created_at_from' in 参数 else None,参数['created_at_to'] if 'created_at_to' in 参数 else None)
+    if session_ids is not None:
+        校验非空数组('session_ids',session_ids)
+        过滤器列表.append({'kind':'id','values':session_ids})
+    创建区间=时间戳区间('created_at',created_at_from,created_at_to)
     if 创建区间 is not None:
         过滤器列表.append({'kind':'created-at',**创建区间})
-    if 'availability' in 参数 and 参数['availability'] is not None:
-        校验非空数组('availability',参数['availability'])
-        过滤器列表.append({'kind':'availability','values':参数['availability']})
+    if availability is not None:
+        校验非空数组('availability',availability)
+        过滤器列表.append({'kind':'availability','values':availability})
     return 过滤器列表
 
 def 物化父会话号列表(父会话号列表:list|None)->list|None:
@@ -64,21 +65,22 @@ def 物化父会话号列表(父会话号列表:list|None)->list|None:
     校验非空数组('parent_session_ids',父会话号列表)
     return list(dict.fromkeys(父会话号列表))
 
-def 构建事件过滤器(输入:dict)->list:
+def 构建事件过滤器(seq_from:int|None,seq_to:int|None,time_from:str|None,time_to:str|None,
+                   event_types:list|None,surfaces:list|None)->list:
     '从入参构建事件过滤器'
     过滤器列表=[]
-    序号=序号区间(输入['seqFrom'] if 'seqFrom' in 输入 else None,输入['seqTo'] if 'seqTo' in 输入 else None)
+    序号=序号区间(seq_from,seq_to)
     if ('from' in 序号) or ('to' in 序号):
         过滤器列表.append({'kind':'seq',**序号})
-    时间=时间戳区间('time',输入['timeFrom'] if 'timeFrom' in 输入 else None,输入['timeTo'] if 'timeTo' in 输入 else None)
+    时间=时间戳区间('time',time_from,time_to)
     if 时间 is not None:
         过滤器列表.append({'kind':'time',**时间})
-    if 'eventTypes' in 输入 and 输入['eventTypes'] is not None:
-        校验非空数组('event_types',输入['eventTypes'])
-        过滤器列表.append({'kind':'type','values':输入['eventTypes']})
-    if 'surfaces' in 输入 and 输入['surfaces'] is not None:
-        校验非空数组('surfaces',输入['surfaces'])
-        过滤器列表.append({'kind':'surface','values':输入['surfaces']})
+    if event_types is not None:
+        校验非空数组('event_types',event_types)
+        过滤器列表.append({'kind':'type','values':event_types})
+    if surfaces is not None:
+        校验非空数组('surfaces',surfaces)
+        过滤器列表.append({'kind':'surface','values':surfaces})
     return 过滤器列表
 
 def 规范化查询(查询文本:str)->str:

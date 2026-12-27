@@ -2,24 +2,19 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 from ...基础设施.通用工具 import 紧凑json编码
-from ...内核.工具 import 工具定义工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具定义
 
 __all__=['定义内容工具夹具','执行工具夹具','执行模型工具夹具']
 
-内容值模式={'type':'array','items':{'type':'json'}}#内容数组就是规范值
 
-
-def 定义内容工具夹具(选项:dict)->工具定义:
-    '把内容块当成规范 JSON 值。产品工具要声明自己的输出'
+def 定义内容工具夹具(上下文:上下文,函数,名称:str|None=None,描述:str|None=None)->工具定义:
+    '把内容块当成规范 JSON 值登记一个测试工具。产品工具要声明自己的输出'
     def 渲染(_参数:object,值:object)->object:
         '规范值就是内容块'
         return 值
-    定义选项=dict(选项)#执行体原样留下，类型包装在 Python 里没有对应物
-    定义选项['output']={'schema':内容值模式,'render':渲染}
-    return 工具定义工具.定义工具(定义选项)
+    return 上下文.tools.登记(函数,名称=名称,描述=描述,渲染=渲染)
 
 
 def 执行工具夹具(上下文:上下文,输入:dict)->dict:

@@ -41,14 +41,14 @@ class 登录被拦(登录失败):
 class 登录未完成(登录失败):
     '兑换没有得到已验证身份'
 
-失败码={
+失败码=frozendict({
     'owner-login-cancelled':登录已取消,
     'owner-login-expired':登录已过期,
     'owner-login-mismatch':登录不符,
     'owner-login-replayed':登录重放,
     'owner-login-unavailable':登录不可用,
     'owner-login-failed':登录未完成,
-}
+})
 
 
 def 读文本(来源:object,字段名:str)->str|None:

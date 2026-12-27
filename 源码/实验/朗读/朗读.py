@@ -21,7 +21,7 @@ from .异常 import 消息不存在,计划过期,合成失败
 from .分段 import 分段规则,切成段,按码元切片
 from .消息 import 读取回复,读取指定回复
 from .帧 import 切帧
-from .配置 import 配置
+from .配置 import 朗读配置
 from .语音文本 import 语音文本
 if 仅类型检查:
     from ...依赖.cordis import 上下文
@@ -35,11 +35,11 @@ __all__=[
 帧毫秒=200#一帧音频的时长。200 毫秒一帧，播放端排队不碎，整段也不会一次占满内存
 样本字节=2#16 位单声道 PCM 每样本两字节
 
-样本句表={
+样本句表=frozendict({
     'zh':'你好，这是语音朗读的试听。',
     'en':'Hello, this is how read aloud sounds.',
     'ja':'こんにちは、読み上げの試聴です。',
-}#试听句由宿主拥有，界面没办法让别人说别的话
+})#试听句由宿主拥有，界面没办法让别人说别的话
 
 缺省样本句='Hello, this is how read aloud sounds.'#没有对应语的试听句
 
@@ -103,13 +103,13 @@ class 音频帧:
 class 朗读服务(服务):
     '实验性的朗读能力。每条方法都按会话读已存日志，不激活智能体、不追加事件'
     依赖=['textToSpeech','sessions','sessionPersistence']
-    Config=配置
+    Config=朗读配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '登记 readAloud。加载器先按 Config 校验过，这里再归一一次，直接构造时也成立'
+    def __init__(自身,上下文:上下文,配置值:朗读配置|None=None):
+        '登记 readAloud。加载器已按 Config 校验成模型，这里直接收下'
         super().__init__(上下文,'readAloud')
         自身.上下文=上下文
-        自身.配置=配置.校验数据(配置值)
+        自身.配置=朗读配置() if 配置值 is None else 配置值
 
     def 当前状态(自身)->朗读状态:
         '此刻能不能读、有哪些音色。界面按需读这一份，不必维持一条状态流'

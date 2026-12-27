@@ -1,15 +1,17 @@
 'DeepSeek 云端语音合成的部署配置。providerId 是登记名，idleTimeoutMs 是等待下一块音频的上限，首块也计入'
 from __future__ import annotations
-from ...依赖.schemastery import 字符串字段,自然数字段,字典字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...工具.超时 import 定时器延迟上限毫秒
 
-__all__=['配置模式','解析选项']
+__all__=['合成配置']
 
-配置模式=字典字段(字典结构={
-    'providerId':字符串字段(最小长度=1,默认值='deepseek-tts'),
-    'idleTimeoutMs':自然数字段(最小=1,最大=定时器延迟上限毫秒,默认值=30000),
-})
 
-def 解析选项(配置值:dict)->dict:
-    '把已补过默认值的配置收成每次请求都要用的两份事实'
-    return {'providerId':配置值['providerId'],'idleTimeoutMs':配置值['idleTimeoutMs']}
+class 合成配置(BaseModel):
+    'DeepSeek 语音合成的配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    提供方名:str=Field('deepseek-tts',alias='providerId',min_length=1,description='登记到 textToSpeech 的提供方名')
+    空闲超时毫秒:int=Field(30000,alias='idleTimeoutMs',ge=1,le=定时器延迟上限毫秒,description='等待下一块音频的上限，首块也计入')
+
+    def 转选项(自身)->dict:
+        '收成每次请求都要用的线上字典'
+        return 自身.model_dump(by_alias=True)

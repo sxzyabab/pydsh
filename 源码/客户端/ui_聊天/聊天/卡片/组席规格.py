@@ -12,7 +12,7 @@ __all__=[
 ]
 
 标题最短毫秒=150
-活动图标={
+活动图标=frozendict({
     'thinking':'think-14',
     'read':'browse-16',
     'readImage':'browse-16',
@@ -27,8 +27,8 @@ __all__=[
     'plan':'checklist-14',
     'questions':'question-14',
     'tools':'sparkle-16',
-}
-进行标签={
+})
+进行标签=frozendict({
     'thinking':'正在分析请求',
     'read':'正在读取文件',
     'readImage':'正在读取图片',
@@ -43,8 +43,8 @@ __all__=[
     'plan':'正在更新计划',
     'questions':'等待你的操作',
     'tools':'正在调用工具',
-}
-准备标签={
+})
+准备标签=frozendict({
     'read':'准备读取文件',
     'readImage':'准备读取图片',
     'write':'准备写入文件',
@@ -58,7 +58,7 @@ __all__=[
     'plan':'准备更新计划',
     'questions':'准备提问',
     'tools':'准备调用工具',
-}
+})
 
 
 class 组席标题比较:

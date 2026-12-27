@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 from collections.abc import Callable as 可调用
 import urllib.parse
-from ...依赖.schemastery import 字典字段,整数字段
+from pydantic import BaseModel,ConfigDict,Field
 from ...交互.命令 import 命令定义标识,命令成功结果,命令失败结果
 from ...宿主.web服务器 import 桥接响应
 from . import (
@@ -14,10 +14,16 @@ from . import (
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-配置模式=字典字段(字典结构={'compressionLevel':整数字段(最小=0,最大=9,默认值=归档.默认会话日志压缩级别)})
+
+class 日志导出配置(BaseModel):
+    '会话日志导出的配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    压缩级别:int=Field(
+        归档.默认会话日志压缩级别,alias='compressionLevel',ge=0,le=9,
+        description='ZIP 归档的压缩级别')
 
 __all__=[#包根导出同目录模块，以及 index 再导出的值。不转发客户端里的类
-    '配置模式','会话日志导出插件','归档','路由列表',
+    '日志导出配置','会话日志导出插件','归档','路由列表',
     '会话日志导出路径','默认会话日志压缩级别','会话日志文本工具',
     '会话日志文件名','导出依赖','会话日志归档工具',
 ]
@@ -26,20 +32,17 @@ __all__=[#包根导出同目录模块，以及 index 再导出的值。不转发
 class 会话日志导出插件:
     '登记仅 Web 的 /export 命令，以及 GET、HEAD 下载路由'
     依赖=['commands','webServer']
-    Config=配置模式
+    Config=日志导出配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:日志导出配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         '登记命令、下载路由、下载服务与两条监听'
         上下文=自身.上下文
-        配置值=自身.配置值
-        if 配置值 is None:
-            配置值={}
-        压缩=配置值['compressionLevel'] if 'compressionLevel' in 配置值 else 归档.默认会话日志压缩级别
+        压缩=自身.配置值.压缩级别
 
         def 处理导出(调用:object)->dict:
             '没有尾部参数才请求下载。带路径则拒绝'
@@ -50,12 +53,12 @@ class 会话日志导出插件:
 
         def 登记命令()->object:
             '登记 export，拆除时卸掉'
-            return 上下文.commands.登记({
-                'definitionId':命令定义标识('@deepseek-ai/dsh-session-log-export'),
-                'name':'export',
-                'description':'把这份 Session 日志下载为 ZIP 归档',
-                'handler':处理导出,
-            })
+            return 上下文.commands.登记(
+                名称='export',
+                说明='把这份 Session 日志下载为 ZIP 归档',
+                处理=处理导出,
+                定义标识=命令定义标识('@deepseek-ai/dsh-session-log-export'),
+            )
 
         上下文.副作用(登记命令,'session-log-download: command')
 

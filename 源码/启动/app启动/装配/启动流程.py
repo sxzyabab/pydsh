@@ -4,7 +4,7 @@ from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 import os
 from ....依赖.cordis import 上下文 as 上下文类
-from ....依赖.include import 包含,应用插件补丁 as 应用条目补丁,读取配置文件,快照配置名,配置文件错误,路径转文件url
+from ....依赖.include import 包含插件,应用插件补丁 as 应用条目补丁,读取配置文件,快照配置名,配置文件错误,路径转文件url
 from ....依赖.loader import 组,加载器
 from ....工具.主目录路径 import 主目录路径
 from ..异常 import 启动错误
@@ -31,9 +31,9 @@ def 挂载根包含(上下文:上下文,绝对配置路径:str,补丁:list|None=
     if 补丁 is None:
         补丁=[]
     if 裸模块基址 is None:
-        上下文.加载器.内建表['include']=包含
+        上下文.加载器.内建表['include']=包含插件
     else:
-        class 宿主根包含(包含):
+        class 宿主根包含插件(包含插件):
             '宿主解析根 Include'
             def 导入(自身,名称:str,获取外层栈:object=None)->object:
                 '改写导入'
@@ -44,7 +44,7 @@ def 挂载根包含(上下文:上下文,绝对配置路径:str,补丁:list|None=
                 if 内部 is None:
                     return super().导入(说明符,获取外层栈)
                 return 内部.import_(说明符,裸模块基址,{})
-        上下文.加载器.内建表['include']=宿主根包含
+        上下文.加载器.内建表['include']=宿主根包含插件
     上下文.加载器.内建表['group']=组
     包含配置={'path':路径转文件url(绝对配置路径)}
     if len(补丁)>0:
@@ -98,7 +98,7 @@ def 按数据启动(二进制名:str,条目列表:object,补丁:list|None=None,�
             准备(上下文)
         阶段='插件树加载失败'
         启动数据表[id(上下文)]={'条目':条目列表}
-        上下文.加载器.内建表['include']=包含
+        上下文.加载器.内建表['include']=包含插件
         上下文.加载器.内建表['group']=组
         if 裸模块基址 is not None:
             原导入=上下文.加载器.导入

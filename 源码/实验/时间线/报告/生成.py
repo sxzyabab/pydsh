@@ -228,6 +228,7 @@ class 报告生成工具:
                 'children':子项,
                 'settings':设置,
                 'record':记录,
+                'slot':入口['slot'],
             },已停止)
         if 入口['停止']:
             raise 停止错误()

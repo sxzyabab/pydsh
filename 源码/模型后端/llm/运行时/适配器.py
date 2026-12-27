@@ -2,6 +2,7 @@
 from __future__ import annotations
 from collections.abc import Callable as 可调用
 from ....基础设施.通用工具 import 重载运算符
+from ....附件.附件 import 图像请求目标
 
 __all__=('语言模型适配器','适配器准备','适配器注册句柄','目录注册句柄')#公开面
 
@@ -25,6 +26,10 @@ class 语言模型适配器:
     def 图片请求定价(自身,提供方:str,模型:str):
         '解析一条精确模型路由的提供方侧请求图定价；默认声明无'
         return None
+
+    def 图像请求目标(自身,提供方:str,模型:str,图像:dict)->object:
+        '解析一条精确模型路由对一张源图的请求目标。默认保留源图，不做缩放'
+        return 图像请求目标(图像['width'],图像['height'],图像['bytes'],图像['bytes'])
 
     def 列出模型(自身,提供方:str)->list:
         '列出本适配器当前能为一条所拥有提供方通告的模型'

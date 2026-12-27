@@ -1,13 +1,13 @@
 from __future__ import annotations
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
+from pydantic import BaseModel,ConfigDict,Field
 from ....依赖.cordis import 服务
 from ....工具.时间 import 规范化客户端时区#浏览器时区
 from ....内核.作用域 import 作用域载体
-from ....内核.工具 import 模式校验工具
 from ....类型化远程调用.协议 import 远程错误 as 线远程错误
 from ..异常 import (
-    子智能体配置非法,子智能体能力不足,子智能体无权,子智能体提供方重复,
+    子智能体能力不足,子智能体无权,子智能体提供方重复,
     子智能体无提供方,子智能体续跑不可用,子智能体描述符错误,
 )
 from ..派生.深度 import 委托深度工具
@@ -41,23 +41,19 @@ class 提供方能力工具:
         '提供方是否实现本地准备可续运行'
         return callable(getattr(提供方,'准备可续运行',None))
 
+class 子智能体运行时配置(BaseModel):
+    '子智能体的委托深度与活子上限。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    最大深度:int=Field(1,alias='maxDepth',ge=0,description='允许的委托深度')
+    最大活跃子智能体:int=Field(8,alias='maxActiveSubagents',ge=1,description='同时活着的子智能体上限')
+
 class 子智能体运行时(服务):
     '具名提供方注册表。每次子执行都经激活管理器建立'
-    配置模式={'maxDepth':1,'maxActiveSubagents':8}
+    配置模式=子智能体运行时配置
 
-    def __init__(自身,ctx:上下文,配置:dict|None=None):
-        '用 Cordis 上下文安装子智能体服务。配置可含 maxDepth 与 maxActiveSubagents'
+    def __init__(自身,ctx:上下文,配置:子智能体运行时配置):
+        '用 Cordis 上下文安装子智能体服务。配置由加载器校验成模型'
         super().__init__(ctx,'subagents')
-        #缺省深度与活子上限先落进配置
-        配置={} if 配置 is None else dict(配置)
-        if 'maxDepth' not in 配置:
-            配置['maxDepth']=1
-        if 'maxActiveSubagents' not in 配置:
-            配置['maxActiveSubagents']=8
-        上限=配置['maxActiveSubagents']
-        if isinstance(上限,bool) or not isinstance(上限,int) or 上限<1:
-            raise 子智能体配置非法('maxActiveSubagents 必须是大于等于 1 的整数')
-        委托深度工具.断言子智能体最大深度(配置['maxDepth'])
         自身._配置=配置
         自身._提供方表={}
         自身._续运行=None
@@ -79,7 +75,7 @@ class 子智能体运行时(服务):
                 return 自身._观察激活(提供方,子标识,父智能体)
             def 最大活跃()->int:
                 '读活子上限'
-                return 自身._配置['maxActiveSubagents']
+                return 自身._配置.最大活跃子智能体
             管理器=子智能体管理器(子上下文,激活宿主(
                 启动外部宿主,准备可续运行宿主,观察激活宿主,
             ),最大活跃)
@@ -111,7 +107,7 @@ class 子智能体运行时(服务):
             return None
         if 已配置 is not None:
             return 已配置
-        深度=自身._配置['maxDepth']
+        深度=自身._配置.最大深度
         委托深度工具.断言子智能体最大深度(深度)
         return 深度
 
@@ -129,8 +125,6 @@ class 子智能体运行时(服务):
         父智能体=请求.父智能体
         if 智能体表 is None or 智能体表.获取(父智能体.id) is not 父智能体:
             raise 子智能体无权('创建子智能体需要那个仍在活动的精确父智能体')
-        if 请求.输出模式 is not None:
-            模式校验工具.断言对象根(请求.输出模式)
         if 提供方能力工具.有准备可续运行(提供方):
             return 管理器.启动本地(激活规格)
         return 管理器.启动外部(激活规格)
@@ -269,7 +263,6 @@ class 子智能体运行时(服务):
         提供方名=提供方.名称
         需要=[
             (请求.智能体选项 is not None,能力.智能体选项,'agentOptions'),
-            (请求.输出模式 is not None,能力.输出模式,'outputSchema'),
             (请求.最大深度 is not None,能力.深度上限,'depthLimit'),
             (请求.工具过滤 is not None,能力.工具过滤,'toolFilter'),
             (请求.人设 is not None,能力.人设,'persona'),

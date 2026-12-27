@@ -61,15 +61,14 @@ class 右侧侧栏标签注册表:
         自身.缓存=()
         自身.向导条目=()
 
-    def 登记(自身,定义:dict)->可调用:
-        '登记一种类型，返回拆除器'
-        标识=定义['id']
-        种类=定义['kind']
-        入口表=定义['guide'] if 定义.get('guide') is not None else ()
-        入口标识=[入口['id'] for 入口 in 入口表]
+    def 登记(自身,标识:str,种类:str,标题:可调用,优先:str=默认优先级带,
+             模式表:tuple=(),可打开:可调用|None=None,保留挂载:bool=False,
+             多开:bool=False,向导表:tuple=())->可调用:
+        '登记一种类型，返回拆除器。向导表每项是发给界面的入口描述'
+        入口标识=[入口['id'] for 入口 in 向导表]
         if len(set(入口标识))!=len(入口标识):
             raise 右侧侧栏错误('右侧侧栏：向导入口标识在 "'+标识+'" 里重复')
-        带=定义['priority'] if 定义.get('priority') is not None else 默认优先级带
+        带=优先
         if 标识 in 自身.标识集:
             raise 右侧侧栏错误('右侧侧栏：标签类型标识 "'+标识+'" 已经登记')
         持有=自身.种类表.get(种类)
@@ -77,7 +76,17 @@ class 右侧侧栏标签注册表:
         if 持有 is not None and not 可共存:
             raise 右侧侧栏错误('右侧侧栏：标签种类 "'+种类+'" 已经登记（'+持有['inForce']['band']+'）')
         自身.登记序+=1
-        模式表=定义['patterns'] if 定义.get('patterns') is not None else ()
+        定义={'id':标识,'kind':种类,'title':标题}
+        if 多开:
+            定义['multiple']=True
+        if len(模式表)>0:
+            定义['patterns']=list(模式表)
+        if 可打开 is not None:
+            定义['canOpen']=可打开
+        if 保留挂载:
+            定义['keepMounted']=True
+        if len(向导表)>0:
+            定义['guide']=list(向导表)
         条目={
             'definition':定义,
             'band':带,

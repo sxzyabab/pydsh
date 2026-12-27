@@ -1,13 +1,14 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.schemastery import 字符串字段,布尔字段,整数字段,列表字段,复合类型字段,常量字段,字典字段,自然数字段
-from ...内核.工具 import 工具定义工具
+from typing import TYPE_CHECKING as 仅类型检查,Annotated
+from dataclasses import dataclass as 数据类
 from ...模型后端.llm import harness错误
-from ..子智能体 import 委托深度工具,子智能体启动请求,子智能体激活规格
+from ...内核.工具 import 线上键
+from ..子智能体 import 子智能体启动请求,子智能体激活规格
+from .配置 import 子智能体工具配置
 from ..子智能体 import (
     子智能体错误,子智能体无权,子智能体不可恢复,子智能体不支持图片,
     子智能体正在排空,子智能体激活关闭中,子智能体数量已满,子智能体续跑不可用,
-    子智能体持久化不可用,子智能体父体不可用,子智能体输入已关闭,子智能体已存在,
+    子智能体持久化不可用,子智能体父体不可用,子智能体已存在,
     子智能体配置非法,子智能体能力不足,子智能体提供方重复,子智能体无提供方,
     子智能体不可续跑,子智能体超时非法,子智能体目录非法,子智能体没有目录,
     子智能体查询不可用,子智能体投影不可用,子智能体会话存储不可用,
@@ -16,28 +17,10 @@ from ..子智能体 import (
 )
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-    from ...内核.工具 import 工具执行
 
 委托工具集合=[]#可见委托工具定义，指引只列当前作用域看得到的
-配置={#部署配置：委托到哪个提供方以及子体默认值
-    'provider':字符串字段(可空=False),
-    'toolName':字符串字段(默认值='subagent'),
-    'modelSelectionSettings':布尔字段(默认值=False),
-    'agentOptions':字典字段(字典结构={
-        'provider':字符串字段(),
-        'model':字符串字段(),
-        'reasoningEffort':字符串字段(),
-        'maxTokens':整数字段(默认值=1),
-    },默认值=None),#省略时保持未定义
-    'persona':字符串字段(),
-    'toolFilter':字典字段(字典结构={
-        'allow':列表字段(字符串字段(),默认值=None),#省略allow时不物化空数组
-        'deny':列表字段(字符串字段(),默认值=None),#省略deny时不物化空数组
-    },默认值=None),#省略整个过滤
-    'maxDepth':复合类型字段(自然数字段(),常量字段('provider-managed')),#无默认；省略读 Host 设置
-}
 
-__all__=['子智能体工具插件','配置','工具子智能体错误','作为工具失败']
+__all__=['子智能体工具插件','子智能体工具配置','工具子智能体错误','作为工具失败']
 
 #一个领域类型一个已经落过盘的码。不登记父类，避免子类被父类的码盖住
 _失败码表=(
@@ -50,7 +33,6 @@ _失败码表=(
     (子智能体续跑不可用,'CONTINUATION_UNAVAILABLE'),
     (子智能体持久化不可用,'PERSISTENCE_UNAVAILABLE'),
     (子智能体父体不可用,'PARENT_UNAVAILABLE'),
-    (子智能体输入已关闭,'INPUT_CLOSED'),
     (子智能体已存在,'DUPLICATE_CHILD'),
     (子智能体配置非法,'INVALID_CONFIG'),
     (子智能体能力不足,'UNSUPPORTED_CAPABILITY'),
@@ -96,6 +78,16 @@ def 作为工具失败(错误:object):
         raise 错误
     raise 工具子智能体错误(str(错误),码) from 错误
 
+@数据类(frozen=True)
+class 委托结果:
+    'subagent 的输出：已启动的子体 id'
+    子标识:str
+
+    def 转字典(自身)->dict:
+        '写成线协议值'
+        return {'kind':'activation','subagentId':自身.子标识}
+
+
 def 提供方措辞(继承会话:bool)->dict:
     '由提供方的会话历史描述符得到面向模型的措辞'
     if 继承会话:
@@ -127,47 +119,43 @@ def 提供方措辞(继承会话:bool)->dict:
 class 子智能体工具插件:
     '安装委托工具。每次委托都启动一次受管理激活并立刻返回子 id'
     依赖=['tools','subagents','systemPrompt','sessionProjections']
-    Config=配置
+    Config=子智能体工具配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:子智能体工具配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
         配置值=自身.配置值
-        if 配置值.get('modelSelectionSettings') is True:
+        if 配置值.模型选择设置:
             raise 子智能体模型选择不可用(
                 'tool-subagent: `modelSelectionSettings` 需要在 Host 作用域挂上 '
                 +'@deepseek-ai/dsh-tool-subagent/model-selection-settings',
             )#本树没有该宿主模块，大声失败
         _安装委托(上下文,配置值)
 
-def _安装委托(上下文:上下文,配置值:dict):
+def _安装委托(上下文:上下文,配置值:子智能体工具配置):
     '登记面向模型的委托工具与多工具指引'
-    #深度和过滤先核对，工具名缺省为 subagent
-    最大深度=配置值['maxDepth'] if 'maxDepth' in 配置值 else None
-    if 最大深度!='provider-managed':
-        委托深度工具.断言子智能体最大深度(最大深度)
-    工具过滤=配置值['toolFilter'] if 'toolFilter' in 配置值 else None
-    if 工具过滤 is not None and ('allow' not in 工具过滤 or 工具过滤['allow'] is None) and ('deny' not in 工具过滤 or 工具过滤['deny'] is None):
-        raise 子智能体工具过滤空('tool-subagent: 配置了 `toolFilter`，但既没有 `allow` 也没有 `deny`——去掉该键或填上过滤')
-    工具名=配置值['toolName'] if 'toolName' in 配置值 and 配置值['toolName'] is not None else 'subagent'
-    提供方名=配置值['provider']
+    最大深度=配置值.最大深度
+    工具过滤=配置值.工具过滤.转字典() if 配置值.工具过滤 is not None else None
+    子体选项=配置值.子体选项.转字典() if 配置值.子体选项 is not None else None
+    工具名=配置值.工具名
+    提供方名=配置值.提供方
     拆除工具=None
     def 挂载(提供方:object):
         '提供方出现时登记面向模型的委托工具。提供方为对象'
         nonlocal 拆除工具
         #深度和选项必须是这份提供方广告过的能力
         能力=提供方.能力
-        解析深度=上下文.subagents.解析最大深度(配置值['maxDepth'] if 'maxDepth' in 配置值 else None)
+        解析深度=上下文.subagents.解析最大深度(最大深度)
         if 解析深度 is not None and 能力.深度上限 is not True:
             raise 子智能体能力不足(
                 'tool-subagent: 提供方 "'+提供方.名称+'" 无法强制 maxDepth（没有 depthLimit 能力）——'
                 +"把 maxDepth 设为 'provider-managed'，把递归预算留给提供方",
             )
-        if 'agentOptions' in 配置值 and 配置值['agentOptions'] is not None and 能力.智能体选项 is not True:
+        if 子体选项 is not None and 能力.智能体选项 is not True:
             raise 子智能体能力不足(
                 'tool-subagent: 提供方 "'+提供方.名称+'" 不支持子级 agentOptions',
             )
@@ -178,77 +166,57 @@ def _安装委托(上下文:上下文,配置值:dict):
             描述后缀=' 此工具启动一个独立管理的子智能体并立即返回其 id。运行时会在它结束时通知你。子智能体用 `send_message` 报告结果；在它运行时用 `send_message` 引导它，或在它结束后继续对话。'
         else:
             描述后缀=' 此工具启动一个独立管理的子智能体并立即返回其 id。运行时会在它结束时通知你。完成通知包含它的最终回答。此后端不接受后续消息。'
-        参数表={
-            'cwd':{
-                'type':'string',
-                'description':'子智能体的初始工作目录。相对路径相对于你的当前目录；省略则继承它。之后任一方的目录变更互不影响。',
-            },
-            'description':{
-                'type':'string',
-                'required':True,
-                'description':'委托任务的简短说明（3 到 5 个词），用于展示。',
-            },
-            'prompt':{
-                'type':'string',
-                'required':True,
-                'description':措辞['promptDescription'],
-            },
+        参数说明={
+            'cwd':'子智能体的初始工作目录。相对路径相对于你的当前目录；省略则继承它。之后任一方的目录变更互不影响。',
+            'description':'委托任务的简短说明（3 到 5 个词），用于展示。',
+            'prompt':措辞['promptDescription'],
         }
-        def 渲染(_参数:object,结果值:dict)->list:
+        def 渲染(_参数:object,结果值:委托结果)->list:
             '渲染已启动的子 id'
-            return [{'type':'text','text':'已启动子智能体 '+str(结果值['subagentId'])}]
+            return [{'type':'text','text':'已启动子智能体 '+结果值.子标识}]
         def 可并行()->bool:
             '子体从不改父会话'
             return True
-        def 执行(参数:dict,执行元数据:工具执行)->dict:
+        @上下文.tools.登记(
+            名称=工具名,
+            描述=措辞['description']+描述后缀,
+            渲染=渲染,
+            可并行=可并行,
+        )
+        def 委托(
+            任务说明:Annotated[str,线上键('prompt'),参数说明['prompt']],
+            简述:Annotated[str,线上键('description'),参数说明['description']],
+            目录:Annotated[str|None,线上键('cwd'),参数说明['cwd']]=None,
+            *,
+            执行,
+        )->委托结果:
             '启动一次受管理激活并返回子 id'
-            if 执行元数据.智能体 is None:
+            if 执行.智能体 is None:
                 raise 工具子智能体错误('子智能体工具需要调用方智能体（exec.agent 未定义）','NO_AGENT')
-            父智能体=执行元数据.智能体
-            解析深度=上下文.subagents.解析最大深度(配置值['maxDepth'] if 'maxDepth' in 配置值 else None)
+            父智能体=执行.智能体
+            解析深度=上下文.subagents.解析最大深度(最大深度)
             请求=子智能体启动请求(
-                ({'type':'text','text':参数['prompt']},),
+                ({'type':'text','text':任务说明},),
                 父智能体,
-                参数['cwd'] if 'cwd' in 参数 and 参数['cwd'] is not None else None,
-                None,None,
-                配置值['agentOptions'] if 'agentOptions' in 配置值 and 配置值['agentOptions'] is not None else None,
-                None,
-                解析深度,
-                工具过滤,
-                配置值['persona'] if 'persona' in 配置值 and 配置值['persona'] is not None else None,
+                目录,
+                标签=None,
+                智能体选项=子体选项,
+                最大深度=解析深度,
+                工具过滤=工具过滤,
+                人设=配置值.人设,
             )
-            规格=子智能体激活规格(提供方名,参数['description'],请求,'parent')
+            规格=子智能体激活规格(提供方名,简述,请求,'parent')
             try:
                 激活=上下文.subagents.启动激活(规格)#子体已启动
             except 子智能体错误 as 错误:
                 作为工具失败(错误)
-            return {'kind':'activation','subagentId':激活.子标识}
-        #登记进工具缝；拆除时从可见集合拿走
-        定义=工具定义工具.定义工具({
-            'name':工具名,
-            'description':措辞['description']+描述后缀,
-            'parameters':参数表,
-            'output':{
-                'schema':{
-                    'type':'object',
-                    'additionalProperties':False,
-                    'properties':{
-                        'kind':{'type':'string','required':True,'const':'activation'},
-                        'subagentId':{'type':'string','required':True},
-                    },
-                },
-                'render':渲染,
-            },
-            'isConcurrencySafe':可并行,
-            'execute':执行,
-        })
-        登记拆除=上下文.tools.登记(定义)
-        委托工具集合.append(定义)
+            return 委托结果(激活.子标识)
+        委托工具集合.append(委托)
         def 拆除本工具():
             '卸工具并移出可见集合'
-            if 定义 in 委托工具集合:
-                委托工具集合.remove(定义)
-            登记拆除()
+            if 委托 in 委托工具集合:
+                委托工具集合.remove(委托)
+            委托.拆除()
         拆除工具=拆除本工具
     def 提供方出现(提供方:object):
         '本提供方且尚未挂载则挂载。提供方为对象'
@@ -284,10 +252,10 @@ def _安装委托(上下文:上下文,配置值:dict):
         名字=' 或 '.join('`'+可见名+'`' for 可见名 in 可见)
         return '在同一条助手消息里用 '+名字+' 一起启动彼此独立的委托，并在它们运行时继续做有用的工作。'
     #系统提示只由排序后的第一份委托工具来写
-    上下文.systemPrompt.段落({
-        'name':'tool:'+工具名,
-        'order':上下文.systemPrompt.获取段落顺序('TOOL_SUBAGENT'),
-        'text':段落文本,
-    })
+    上下文.systemPrompt.段落(
+        'tool:'+工具名,
+        上下文.systemPrompt.获取段落顺序('TOOL_SUBAGENT'),
+        段落文本,
+    )
 
 default=子智能体工具插件

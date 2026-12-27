@@ -1,7 +1,7 @@
 '团队服务的插件装配：配置校验、投影登记与任务板接线'
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
-from ....依赖.schemastery import 正整数字段,布尔字段,字典字段
+from pydantic import BaseModel,ConfigDict,Field
 from ....依赖.cordis import 服务
 from ..异常 import 团队参数非法,团队身份不足,团队写入未确认,团队根不可达
 from ..投影.日志 import 团队日志
@@ -14,7 +14,7 @@ if 仅类型检查:
     from ..任务.任务 import 创建任务请求,更新任务请求,团队任务视图
 
 __all__=[
-    '智能体团队插件','配置','团队服务',
+    '智能体团队插件','团队配置','团队服务',
 ]
 
 默认最大任务=256
@@ -22,40 +22,23 @@ __all__=[
 # 队友改用子智能体后不再支持的部署配置，出现即大声失败
 已移除配置键=('maxMembers','maxMessageBytes','disposalTimeoutMs')
 
-配置=字典字段(字典结构={
-    'maxTasks':正整数字段(默认值=默认最大任务),
-    'defaultEnabled':布尔字段(默认值=False),
-})
-
-
-def _正限制(名:str,限制值:object)->int:
-    '校验一个正整数部署限制'
-    if isinstance(限制值,bool) or not isinstance(限制值,int) or 限制值<1:
-        raise 团队参数非法(f'{名} 必须是正整数')
-    return 限制值
+class 团队配置(BaseModel):
+    '智能体团队的部署配置。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    最大任务:int=Field(默认最大任务,alias='maxTasks',ge=1,description='一块任务板最多几条任务')
+    默认启用:bool=Field(False,alias='defaultEnabled',description='是否默认开启团队')
 
 
 class 团队服务(服务):
     '以精确在线 Lead 会话日志为后台的 Agent Teams 服务'
     依赖=['agents','sessions','sessionProjections']
-    Config=配置
+    Config=团队配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '校验配置、登记投影并接线任务板'
+    def __init__(自身,上下文:上下文,配置值:团队配置):
+        '登记投影并接线任务板'
         super().__init__(上下文,'agentTeams')
-        if 配置值 is None:
-            配置值={}
-        for 键 in 已移除配置键:
-            if 键 in 配置值:
-                raise 团队参数非法(
-                    f'agent-team: {键} 已不再支持；队友现在是子智能体，'
-                    '请改用子智能体限额与收件箱投递'
-                )
-        最大任务=默认最大任务
-        if 'maxTasks' in 配置值:
-            最大任务=配置值['maxTasks']
-        自身.最大任务数=_正限制('maxTasks',最大任务)
-        自身.默认启用='defaultEnabled' in 配置值 and 配置值['defaultEnabled'] is True#只有字面 True 才算开启
+        自身.最大任务数=配置值.最大任务
+        自身.默认启用=配置值.默认启用
 
         def 装投影()->object:
             '登记 Team 投影，并在本纤程拆除时卸下'
@@ -151,10 +134,10 @@ class 团队服务(服务):
 class 智能体团队插件:
     '构造并登记团队服务'
     依赖=['agents','sessions','sessionProjections']
-    Config=配置
+    Config=团队配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:团队配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 

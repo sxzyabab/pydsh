@@ -2,7 +2,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 import re
-from ...交互.命令 import 命令定义标识,命令成功结果,命令失败结果
+from ...交互.命令 import 命令定义标识,命令成功结果,命令失败结果,命令输入
 from ...模型后端.llm import 消息工具
 from ..目标 import (
     目标错误,目标引用,活跃阶段,暂停阶段,阻塞阶段,完成阶段,已武装,已解除,
@@ -178,13 +178,13 @@ class 命令_目标插件:
         上下文=自身.上下文
         def 处理(调用:命令调用)->命令成功结果|命令失败结果:
             return 执行目标命令(上下文,调用)
-        上下文.commands.登记({
-            'definitionId':命令定义标识('@deepseek-ai/dsh-command-goal'),
-            'name':'goal',
-            'description':'设置或查看长任务的目标',
-            'input':{'hint':'[<objective>|clear|edit <objective>|pause|resume]','attachments':True},
-            'handler':处理,
-        })
+        上下文.commands.登记(
+            名称='goal',
+            说明='设置或查看长任务的目标',
+            处理=处理,
+            定义标识=命令定义标识('@deepseek-ai/dsh-command-goal'),
+            输入=命令输入('[<objective>|clear|edit <objective>|pause|resume]',True),
+        )
 
 __all__=['命令_目标插件']
 

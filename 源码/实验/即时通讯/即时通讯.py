@@ -5,11 +5,12 @@ from ...依赖.cordis import 服务
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .协议 import 准入规则
-from ...依赖.schemastery import 字典字段
 from ...工具.线程调度 import 线程调度器
 from ...基础设施.通用工具 import 当前毫秒
 from .异常 import 即时通讯错误,即时通讯不可用,即时通讯准入错误,即时通讯容量
-from .协议 import 校验配置,拆分键,消息键,输入字节数,限时平台读取,派发段落名,派发段落顺序
+from .协议 import (
+    即时通讯配置,拆分键,消息键,输入字节数,限时平台读取,派发段落名,派发段落顺序,
+)
 from .来源 import 来源登记表
 from .存储 import 消息存储
 from .媒体 import 媒体存储
@@ -24,21 +25,19 @@ from .输出 import 输出登记表,输入面
 from .工具 import 登记工具,工具宿主
 from .接口 import 消息事件之,草稿之,含未读转发
 
-__all__=['即时通讯服务','配置']
-
-配置=字典字段()
+__all__=['即时通讯服务','即时通讯配置']
 
 
 class 即时通讯服务(服务):
     '单进程宿主：按顺序启动各子模块，按相反顺序拆除'
     依赖=['satori','agents','sessions','sessionPersistence','storageDomain','attachments']
-    Config=配置
+    Config=即时通讯配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
+    def __init__(自身,上下文:上下文,配置值:即时通讯配置):
         '装配全部子模块；启动与拆除在 初始化 里'
         super().__init__(上下文,'im')
         自身.主场=上下文
-        自身.配置=校验配置(配置值)
+        自身.配置=配置值
         自身.存储=消息存储(上下文,自身.配置)
         自身.媒体=媒体存储(上下文,自身.配置)
         自身.格式化=格式化器(上下文,自身.配置,自身.存储,自身.媒体)
@@ -78,12 +77,12 @@ class 即时通讯服务(服务):
 
         def 挂派发段落(作用域:上下文):
             '一个段落服务全部派发会话'
-            作用域.systemPrompt.段落({
-                'name':派发段落名,
-                'order':派发段落顺序,
-                'interpolate':False,
-                'text':自身.派发登记.指引,
-            })
+            作用域.systemPrompt.段落(
+                派发段落名,
+                派发段落顺序,
+                自身.派发登记.指引,
+                插值=False,
+            )
         上下文.依赖启动(['systemPrompt'],挂派发段落)
         自身.接收.放行()
         自身.会话宿主.放行()

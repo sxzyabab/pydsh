@@ -84,19 +84,8 @@ class 引导工具:
             快照[智能体]=文本
             return 文本
 
-        上下文.systemPrompt.段落({
-            'name':'timeline:planning',
-            'order':120,
-            'text':段落文本,
-            'interpolate':False,
-        })
-        上下文.systemPrompt.上下文({
-            'name':'timeline:state',
-            'order':120,
-            'required':True,
-            'interpolate':False,
-            'text':状态文本,
-        })
+        上下文.systemPrompt.段落('timeline:planning',120,段落文本,插值=False)
+        上下文.systemPrompt.上下文('timeline:state',120,状态文本,插值=False,必需=True)
 
         def 轮次结束(会话:会话,_事件:会话事件):
             '下一轮重新拍计划'

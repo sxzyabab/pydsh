@@ -7,6 +7,7 @@ from ...基础设施.通用工具 import 紧凑json编码
 from ...基础设施.通用工具 import utf8字节数
 from ...工具.值 import 解析数据类,字段
 from ...工具.超时 import 定时器延迟上限毫秒
+from pydantic import BaseModel,ConfigDict,Field
 from ...模型后端.llm import (
     消息工具,
     块组装器,
@@ -17,6 +18,7 @@ from ...模型后端.llm import (
     工具调用停止,
 )
 from ..会话标题 import 归一化会话标题,标题路由
+from ...模型后端.辅助模型.偏好 import 路由
 from . import (
     异常,
 )
@@ -38,35 +40,25 @@ __all__=[
 会话标题超时码='SESSION_TITLE_TIMEOUT'
 包名='@deepseek-ai/dsh-session-title-llm'
 
-@解析数据类(错误=会话标题模型错误)
+@数据类(frozen=True)
 class 会话标题模型配置:
-    '一次标题请求的输入上限、输出上限、超时，以及可选的提供方和模型'
-    最大输入字节:int=字段(键名='maxInputBytes',最小值=1)
-    最大输出令牌:int=字段(键名='maxOutputTokens',最小值=1)
-    超时毫秒:int=字段(键名='timeoutMs',最小值=1,最大值=定时器延迟上限毫秒)
-    提供方:str|None=字段(键名='provider',最小长度=1,默认值=None)
-    模型:str|None=字段(键名='model',最小长度=1,默认值=None)
+    '一次标题请求的输入上限、输出上限与超时。路由由辅助模型槽位解析'
+    最大输入字节:int
+    最大输出令牌:int
+    超时毫秒:int
 
-    def __post_init__(自身):
-        '提供方与模型必须同时给出或同时缺席'
-        if (自身.提供方 is None)!=(自身.模型 is None):
-            raise 会话标题模型错误('session-title-llm：provider 与 model 必须同时提供')
+class 会话标题模型配置模式(BaseModel):
+    '三项上限必填。路由由辅助模型会话标题任务决定'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    最大输入字节:int=Field(alias='maxInputBytes',ge=1,description='一次标题请求的输入字节上限')
+    最大输出令牌:int=Field(alias='maxOutputTokens',ge=1,description='标题模型的生成上限')
+    超时毫秒:int=Field(alias='timeoutMs',ge=1,le=定时器延迟上限毫秒,description='一次标题请求的墙钟上限')
 
-    def 解析路由(自身,请求:dict)->标题路由:
-        '显式成对覆盖，否则用请求里记下的路由'
-        if 自身.提供方 is not None and 自身.模型 is not None:
-            return 标题路由(自身.提供方,自身.模型)
-        if 'route' not in 请求 or 请求['route'] is None:
-            raise 会话标题模型错误('session-title-llm：没有已记录的请求路由；请同时配置 provider 与 model')
-        请求路由=请求['route']
-        return 标题路由(请求路由['provider'],请求路由['model'])
+    def 转配置值(自身)->会话标题模型配置:
+        '收成包内只读配置'
+        return 会话标题模型配置(自身.最大输入字节,自身.最大输出令牌,自身.超时毫秒)
 
-class 会话标题模型配置模式:
-    '三项上限必填。提供方和模型要么一起给，要么都不给'
-    @staticmethod
-    def 校验数据(数据:dict|None=None)->会话标题模型配置:
-        '空对象过不了，因为三项上限没有缺省'
-        return 会话标题模型配置.解析({} if 数据 is None else 数据)
+
 
 @数据类
 class 标题预备:
@@ -131,9 +123,9 @@ class 标题生成响应:
 class 会话标题模型策略:
     '模型会话标题共享策略：提供方登记与预备请求执行'
     @classmethod
-    def 登记会话标题模型提供方(类,上下文:上下文,配置:dict|None,标识:str,自动模式:str,选消息:可调用):
-        '把选消息交给调用方。这里只校验执行控件，不管各提供方自己的长度目标'
-        标题配置=会话标题模型配置.解析(配置)
+    def 登记会话标题模型提供方(类,上下文:上下文,配置:会话标题模型配置,标识:str,自动模式:str,选消息:可调用,槽位:object)->可调用:
+        '把选消息交给调用方。这里只收执行控件，不管各提供方自己的长度目标'
+        标题配置=配置
         def 系统提示()->str:
             '没有单独长度目标时，只要求短标题和消息所用的语言'
             return '\n'.join([
@@ -150,7 +142,7 @@ class 会话标题模型策略:
             帧='根据下面这个人类消息 JSON 数组生成会话标题：\n'+紧凑json编码(选中)
             来源序号=[消息项['seq'] for 消息项 in 选中]
             预备=标题预备(系统提示(),帧,来源序号,不改推理力度)
-            响应=类.用模型生成会话标题(上下文,标题配置,请求,标识,预备)
+            响应=类.用模型生成会话标题(上下文,标题配置,请求,标识,预备,槽位)
             if isinstance(响应.结束,达到令牌上限):
                 raise 会话标题模型错误('session-title-llm：标题输出达到了 maxOutputTokens')
             if isinstance(响应.结束,工具调用停止):
@@ -163,22 +155,26 @@ class 会话标题模型策略:
                 raise 会话标题模型错误('session-title-llm：标题模型没有产生文本')
             return {'title':标题,'messageSeqs':来源序号,'model':响应.模型.转字典()}
         提供方登记={'id':标识,'automatic':自动模式,'generate':生成}
-        上下文.sessionTitle.登记提供方(提供方登记)
+        return 上下文.sessionTitle.登记提供方(提供方登记)
 
     @staticmethod
-    def 用模型生成会话标题(上下文:上下文,配置:会话标题模型配置,请求:dict,标题提供方标识:str,预备:标题预备)->标题生成响应:
+    def 用模型生成会话标题(上下文:上下文,配置:会话标题模型配置,请求:dict,标题提供方标识:str,预备:标题预备,槽位:object)->标题生成响应:
         '执行提供方预备好的辅助标题请求，不解释标题正文'
         if len(预备.消息序号)==0:
             raise 会话标题模型错误('session-title-llm：至少需要一条来源消息')
         输入字节=utf8字节数(预备.输入)
         if 输入字节>配置.最大输入字节:
             raise 会话标题模型错误(f'session-title-llm：输入为 {输入字节} 字节，超过 maxInputBytes {配置.最大输入字节}')
-        路由=配置.解析路由(请求)
+        #路由由辅助模型槽位解析；没有已记录路由时回落到请求头
+        已记=请求['route'] if 'route' in 请求 and 请求['route'] is not None else None
+        主模型=(lambda: 路由(已记['provider'],已记['model'])) if 已记 is not None else None
+        选择=槽位.解析(主模型)
+        路由=标题路由(选择.路由.提供方,选择.路由.模型)
         消息=[消息工具.创建用户消息({'content':[{'type':'text','text':预备.输入}],
             'source':{'kind':'dsh-session-title-llm'}})]
         最大令牌=配置.最大输出令牌
         调用控件={'provider':路由.提供方,'model':路由.模型,'maxTokens':最大令牌}
-        调用=上下文.llm.准备调用(调用控件,预备.选择控件)
+        调用=上下文.llm.准备调用(调用控件,选择.配置)
         选项={**调用['config'],'messages':消息,'system':预备.系统,
             'sessionId':请求['session'].id,'purpose':'session-title'}
         记录={'titleProvider':标题提供方标识,

@@ -1,12 +1,12 @@
 '面向模型的 schedule_create、schedule_list、schedule_view 和 schedule_edit，叠在宿主 schedule 服务上'
 from __future__ import annotations
 from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+from typing import TYPE_CHECKING as 仅类型检查,Annotated
 from . import (
     入参模式,
 )
 from ...基础设施.通用工具 import 紧凑json编码
-from ...内核.工具 import 工具定义工具
+from ...内核.工具 import 工具参数错误,线上键
 from ...子智能体.子智能体 import 委托深度工具
 from ..日程 import (
     墙钟工具,
@@ -120,65 +120,56 @@ def 登记日程工具(日程上下文:上下文):
     限额=日程上下文.schedule.获取投递限额()
     目标说明=入参模式.目标帮助(限额['newSessionIntervalSeconds'])
 
-    def 执行创建(参数:dict,执行:工具执行)->dict:
+    @日程上下文.tools.登记(
+        名称='schedule_create',
+        描述=入参模式.创建说明,
+        渲染=渲染取值,
+        呈现调用=lambda 标题,指令,规则,目标: 呈现('创建定时任务','other',标题),
+    )
+    def 创建任务(
+        标题:Annotated[str,线上键('title'),入参模式.标题帮助],
+        指令:Annotated[str,线上键('prompt'),入参模式.指令帮助],
+        规则:Annotated[str,线上键('rrule'),入参模式.规则帮助],
+        目标:Annotated[str,线上键('target'),目标说明],
+        *,
+        执行,
+    )->dict:
         '按 rrule 创建定时任务'
         def 操作(智能体:object)->dict:
             '解析目标后交给 schedule.创建任务'
             请求={
-                'title':参数['title'],
-                'prompt':参数['prompt'],
-                'timing':{'kind':'rrule','rrule':参数['rrule']},
-                'target':目标请求(智能体,参数['target']),
+                'title':标题,
+                'prompt':指令,
+                'timing':{'kind':'rrule','rrule':规则},
+                'target':目标请求(智能体,目标),
             }
             return 模型任务(日程上下文.schedule.创建任务(请求,智能体.session.id))
         return 为调用方运行(执行,入参模式.创建错误码,操作)
 
-    def 呈现创建(参数:dict)->dict:
-        '创建卡片展示任务标题'
-        return 呈现('创建定时任务','other',参数['title'])
-
-    日程上下文.tools.登记(工具定义工具.定义工具({
-        'name':'schedule_create',
-        'description':入参模式.创建说明,
-        'parameters':{
-            'title':{
-                'type':'string',
-                'required':True,
-                'description':入参模式.标题帮助,
-            },
-            'prompt':{
-                'type':'string',
-                'required':True,
-                'description':入参模式.指令帮助,
-            },
-            'rrule':{
-                'type':'string',
-                'required':True,
-                'description':入参模式.规则帮助,
-            },
-            'target':{
-                'type':'string',
-                'required':True,
-                'enum':入参模式.目标选项,
-                'description':目标说明,
-            },
-        },
-        'output':{'schema':入参模式.创建输出模式,'render':渲染取值},
-        'execute':执行创建,
-        'presentCall':呈现创建,
-    }))
-
-    def 执行列出(参数:dict,执行:工具执行)->dict:
+    @日程上下文.tools.登记(
+        名称='schedule_list',
+        描述=入参模式.列出说明,
+        渲染=渲染取值,
+        呈现调用=lambda 活动=None,条数=None,偏移=None: 呈现('列出定时任务','read'),
+        可并行=总是并发安全,
+    )
+    def 列出任务(
+        活动:Annotated[bool|None,线上键('active'),入参模式.活动筛选帮助]=None,
+        条数:Annotated[int|None,线上键('limit'),入参模式.条数帮助]=None,
+        偏移:Annotated[int|None,线上键('offset'),入参模式.偏移帮助]=None,
+        *,
+        执行,
+    )->dict:
         '按分页条件列出宿主定时任务'
         def 操作(_智能体:object)->dict:
             '只提交声明过的分页字段'
             请求={}
-            if 'active' in 参数:
-                请求['active']=参数['active']
-            if 'limit' in 参数:
-                请求['limit']=参数['limit']
-            if 'offset' in 参数:
-                请求['offset']=参数['offset']
+            if 活动 is not None:
+                请求['active']=活动
+            if 条数 is not None:
+                请求['limit']=条数
+            if 偏移 is not None:
+                请求['offset']=offset
             页面=日程上下文.schedule.列出任务(请求)
             项目列表=[]
             for 项目 in 页面['items']:
@@ -190,130 +181,79 @@ def 登记日程工具(日程上下文:上下文):
                 'offset':页面['offset']}
         return 为调用方运行(执行,入参模式.列出错误码,操作)
 
-    def 呈现列出(_参数:object)->dict:
-        '列出只读卡片'
-        return 呈现('列出定时任务','read')
-
-    日程上下文.tools.登记(工具定义工具.定义工具({
-        'name':'schedule_list',
-        'description':入参模式.列出说明,
-        'parameters':{
-            'active':{'type':'boolean','description':入参模式.活动筛选帮助},
-            'limit':{'type':'integer','description':入参模式.条数帮助},
-            'offset':{'type':'integer','description':入参模式.偏移帮助},
-        },
-        'output':{'schema':入参模式.列出输出模式,'render':渲染取值},
-        'isConcurrencySafe':总是并发安全,
-        'execute':执行列出,
-        'presentCall':呈现列出,
-    }))
-
-    def 执行查看(参数:dict,执行:工具执行)->dict:
+    @日程上下文.tools.登记(
+        名称='schedule_get',
+        描述=入参模式.查看说明,
+        渲染=渲染取值,
+        呈现调用=lambda 标识: 呈现('查看定时任务','read',标识),
+        可并行=总是并发安全,
+    )
+    def 查看任务(
+        标识:Annotated[str,线上键('id'),入参模式.标识帮助],
+        *,
+        执行,
+    )->dict:
         '按 id 读取一条定时任务'
         def 操作(_智能体:object)->dict:
             '目录项带 kind；未找到没有，原样返回'
-            结果=日程上下文.schedule.查看任务({'id':参数['id']})
+            结果=日程上下文.schedule.查看任务({'id':标识})
             if 'kind' in 结果:
                 return 模型任务(结果)
             return 结果
         return 为调用方运行(执行,入参模式.调用方错误码,操作)
 
-    def 呈现查看(参数:dict)->dict:
-        '查看只读卡片'
-        return 呈现('查看定时任务','read',参数['id'])
-
-    日程上下文.tools.登记(工具定义工具.定义工具({
-        'name':'schedule_view',
-        'description':入参模式.查看说明,
-        'parameters':{
-            'id':{
-                'type':'string',
-                'required':True,
-                'description':入参模式.标识帮助,
-            },
-        },
-        'output':{'schema':入参模式.查看输出模式,'render':渲染取值},
-        'isConcurrencySafe':总是并发安全,
-        'execute':执行查看,
-        'presentCall':呈现查看,
-    }))
-
-    def 执行编辑(参数:dict,执行:工具执行)->dict:
+    @日程上下文.tools.登记(
+        名称='schedule_edit',
+        描述=入参模式.编辑说明,
+        渲染=渲染取值,
+        呈现调用=lambda 标识,动作,标题=None,指令=None,规则=None,目标=None,活动=None,期望修订=None: 呈现('删除定时任务' if 动作=='delete' else '编辑定时任务','other',标识),
+    )
+    def 编辑任务(
+        标识:Annotated[str,线上键('id'),入参模式.标识帮助],
+        动作:Annotated[str,线上键('action'),入参模式.动作帮助],
+        标题:Annotated[str|None,线上键('title'),入参模式.标题帮助]=None,
+        指令:Annotated[str|None,线上键('prompt'),入参模式.新指令帮助]=None,
+        规则:Annotated[str|None,线上键('rrule'),入参模式.编辑规则帮助]=None,
+        目标:Annotated[str|None,线上键('target'),入参模式.编辑目标帮助]=None,
+        活动:Annotated[bool|None,线上键('active'),入参模式.活动开关帮助]=None,
+        期望修订:Annotated[str|None,线上键('expectedUpdatedAt'),入参模式.期望修订帮助]=None,
+        *,
+        执行,
+    )->dict:
         '更新、暂停、恢复或删除一条定时任务'
         def 操作(智能体:object)->dict:
             '选择器不合法时直接返回错误，不再调用服务'
-            标识=参数['id']
-            if 参数['action']=='delete':
-                for 字段名 in 入参模式.补丁字段:
-                    if 字段名 in 参数:
+            if 动作=='delete':
+                for 字段值 in (标题,指令,规则,目标,活动):
+                    if 字段值 is not None:
                         return {'code':'invalid_selector',
                             'message':'delete 只接受 id、action 和 expectedUpdatedAt。'}
                 请求={'id':标识,'action':'delete'}
             else:
                 补丁={}
-                if 'title' in 参数:
-                    补丁['title']=参数['title']
-                if 'prompt' in 参数:
-                    补丁['prompt']=参数['prompt']
-                if 'rrule' in 参数:
-                    补丁['timing']={'kind':'rrule','rrule':参数['rrule']}
-                if 'target' in 参数:
-                    补丁['target']=目标请求(智能体,参数['target'])
-                if 'active' in 参数:
-                    补丁['active']=参数['active']
+                if 标题 is not None:
+                    补丁['title']=标题
+                if 指令 is not None:
+                    补丁['prompt']=指令
+                if 规则 is not None:
+                    补丁['timing']={'kind':'rrule','rrule':规则}
+                if 目标 is not None:
+                    补丁['target']=目标请求(智能体,目标)
+                if 活动 is not None:
+                    补丁['active']=活动
                 if len(补丁)==0:
                     return {'code':'invalid_selector',
                         'message':'update 至少需要 title、prompt、rrule、target 或 active 之一。'}
                 请求={'id':标识,'action':'update','patch':补丁}
-            if 'expectedUpdatedAt' in 参数:
-                请求['expectedUpdatedAt']=参数['expectedUpdatedAt']
+            if 期望修订 is not None:
+                请求['expectedUpdatedAt']=期望修订
             结果=日程上下文.schedule.编辑任务(请求,智能体.session.id)
             if 'kind' in 结果:
                 return 模型任务(结果)
             return 结果
         return 为调用方运行(执行,入参模式.编辑错误码,操作)
 
-    def 呈现编辑(参数:dict)->dict:
-        '删除与其他编辑用不同标题'
-        if 参数['action']=='delete':
-            标题='删除定时任务'
-        else:
-            标题='编辑定时任务'
-        return 呈现(标题,'other',参数['id'])
-
-    日程上下文.tools.登记(工具定义工具.定义工具({
-        'name':'schedule_edit',
-        'description':入参模式.编辑说明,
-        'parameters':{
-            'id':{
-                'type':'string',
-                'required':True,
-                'description':入参模式.标识帮助,
-            },
-            'action':{
-                'type':'string',
-                'required':True,
-                'enum':['update','delete'],
-                'description':入参模式.动作帮助,
-            },
-            'title':{'type':'string','description':入参模式.标题帮助},
-            'prompt':{'type':'string','description':入参模式.新指令帮助},
-            'rrule':{'type':'string','description':入参模式.编辑规则帮助},
-            'target':{
-                'type':'string',
-                'enum':入参模式.目标选项,
-                'description':入参模式.编辑目标帮助,
-            },
-            'active':{'type':'boolean','description':入参模式.活动开关帮助},
-            'expectedUpdatedAt':{
-                'type':'string',
-                'description':入参模式.期望修订帮助,
-            },
-        },
-        'output':{'schema':入参模式.编辑输出模式,'render':渲染取值},
-        'execute':执行编辑,
-        'presentCall':呈现编辑,
-    }))
+    return 创建任务,列出任务,查看任务,编辑任务
 
 class 工具_日程插件:
     '挂载作用域解析到 schedule 后，登记四个定时任务工具和共享授权段落'
@@ -330,11 +270,11 @@ class 工具_日程插件:
         def 等到日程(日程上下文:上下文,*其余:object):
             'schedule 解析后登记；多出来的配置参数不使用'
             #上游 TOOL_SCHEDULE 的槽位，本地段落表没有这个键
-            日程上下文.systemPrompt.段落({
-                'name':'tool:schedule',
-                'order':2500,
-                'text':入参模式.管理授权,
-            })
+            日程上下文.systemPrompt.段落(
+                'tool:schedule',
+                2500,
+                入参模式.管理授权,
+            )
             登记日程工具(日程上下文)
         上下文.依赖启动(['schedule'],等到日程)
 

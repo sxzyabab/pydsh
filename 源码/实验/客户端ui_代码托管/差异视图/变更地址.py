@@ -3,7 +3,7 @@ from __future__ import annotations
 from urllib.parse import quote,unquote
 import re
 
-__all__=['变更种类','变更标识','生成变更地址','解析变更地址','生成变更页标题','生成变更定义','读取编号']
+__all__=['变更种类','变更标识','生成变更地址','解析变更地址','生成变更页标题','登记变更页签','读取编号']
 
 变更种类='forge-changes'
 变更标识='@deepseek-ai/dsh-experimental-client-ui-forge/changes'
@@ -69,8 +69,8 @@ def 生成变更页标题(来源:dict)->str:
     return '#'+str(编号)+' 的变更'
 
 
-def 生成变更定义()->dict:
-    '右侧栏变更页签类型。访问过的正文保持挂载'
+def 登记变更页签(标签表:object)->object:
+    '把右侧栏变更页签类型登记进标签表。访问过的正文保持挂载'
     def 能打开(地址:object)->bool:
         '地址能解析才打开'
         return 解析变更地址(地址) is not None
@@ -82,11 +82,11 @@ def 生成变更定义()->dict:
             return 地址
         return 生成变更页标题(目标['source'])
 
-    return {
-        'id':变更标识,
-        'kind':变更种类,
-        'keepMounted':True,
-        'patterns':[前缀+'**'],
-        'canOpen':能打开,
-        'title':读取地址标题,
-    }
+    return 标签表.登记(
+        变更标识,
+        变更种类,
+        读取地址标题,
+        模式表=(前缀+'**',),
+        可打开=能打开,
+        保留挂载=True,
+    )

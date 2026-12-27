@@ -3,9 +3,9 @@ from __future__ import annotations
 from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from typing import TYPE_CHECKING as 仅类型检查
+from pydantic import BaseModel,ConfigDict,Field
 from ...依赖.cordis import 服务
 from ...工具.超时 import 定时器延迟上限毫秒
-from ...基础设施.通用工具 import 是否整值数
 from .异常 import 命令行账号错误
 from .执行器 import 命令执行器
 from .上下文 import 登记路径上下文,命令行描述
@@ -29,10 +29,10 @@ __all__=[
 默认超时=30000
 
 
-@数据类(frozen=True)
-class 命令行账号配置:
-    '所有已登记 CLI 共用的命令时限'
-    命令超时毫秒:int
+class 命令行账号配置(BaseModel):
+    '所有已登记 CLI 共用的命令时限。缺席取默认，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    命令超时毫秒:int=Field(默认超时,alias='commandTimeoutMs',ge=1,le=定时器延迟上限毫秒,description='一次 CLI 命令的墙钟上限')
 
 
 @数据类(frozen=True)
@@ -50,26 +50,14 @@ class 账号登记:
     展示:object
 
 
-def 校验配置(数据:object=None)->命令行账号配置:
-    '缺席时用默认超时'
-    if 数据 is None:
-        数据={}
-    if type(数据) is not dict:
-        raise TypeError('cli-account 配置必须是对象')
-    超时=数据['commandTimeoutMs'] if 'commandTimeoutMs' in 数据 else 默认超时
-    if not 是否整值数(超时) or 超时<=0 or 超时>定时器延迟上限毫秒:
-        raise ValueError(f'cli-account：commandTimeoutMs 必须是不大于 {定时器延迟上限毫秒} 的正整数')
-    return 命令行账号配置(int(超时))
-
-
 class 命令行账号服务(服务):
     '持有各插件登记的 CLI 路径与账号操作'
     依赖=['subprocess','systemPrompt']
-    Config=校验配置
+    Config=命令行账号配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
+    def __init__(自身,上下文:上下文,配置值:命令行账号配置):
         super().__init__(上下文,'cliAccounts')
-        自身.配置=校验配置(配置值)
+        自身.配置=配置值
         自身._拥有者=上下文
 
     def 登记(自身,登记项:账号登记)->登记句柄:
@@ -96,19 +84,17 @@ class 命令行账号服务(服务):
                 运行.拆除()
             def 挂页(作用域:上下文):
                 def 装页()->object:
-                    return 作用域.connectorAccounts.登记({
-                        'key':登记项.包名,
-                        'packageName':登记项.包名,
-                        'source':{
-                            'snapshot':自身._快照字典(运行),
-                            'observe':运行.观察,
-                            'refresh':运行.刷新,
-                            'start':运行.开始,
-                            'cancel':运行.取消,
-                        },
-                        'operations':[一项.转字典() for 一项 in 登记项.操作],
-                        'present':展示,
-                    })
+                    return 作用域.connectorAccounts.登记(
+                        登记项.包名,
+                        登记项.包名,
+                        [一项.转字典() for 一项 in 登记项.操作],
+                        展示,
+                        自身._快照字典(运行),
+                        运行.观察,
+                        运行.刷新,
+                        运行.开始,
+                        运行.取消,
+                    )
                 作用域.副作用(装页,登记项.名称+': Plugins page account')
             页=调用方.inject(['connectorAccounts'],挂页)
             def 拆():
@@ -133,10 +119,10 @@ class 命令行账号服务(服务):
 class 命令行账号插件:
     '挂上命令行账号服务'
     依赖=['subprocess','systemPrompt']
-    Config=校验配置
+    Config=命令行账号配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:命令行账号配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 

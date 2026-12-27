@@ -1,6 +1,7 @@
 from __future__ import annotations
 import io,re,zipfile,xml.etree.ElementTree as 元素树
 from ..异常 import 表格预览错误,表格打不开,表格过大
+from ..配置 import 表格上限
 from .模型 import 不支持特性表,格式化单元格,初始选区
 from .xlsx归档 import xlsx预览归档,解码xml
 
@@ -24,7 +25,7 @@ def 行号(地址:str)->int:
             数字+=字
     return int(数字)-1 if 数字 else 0
 
-def 转换xlsx(字节:bytes,上限:dict)->dict:
+def 转换xlsx(字节:bytes,上限:表格上限)->dict:
     '解码 xlsx 显示单元格，省略绘图且不重算公式'
     try:
         归档=xlsx预览归档(字节)
@@ -39,7 +40,7 @@ def 转换xlsx(字节:bytes,上限:dict)->dict:
         raise 表格打不开() from 错误
     return 表
 
-def 转换xlsx字节(字节:bytes,上限:dict,不支持:set)->dict:
+def 转换xlsx字节(字节:bytes,上限:表格上限,不支持:set)->dict:
     '把去掉绘图的包解成显示表。格子超上限抛 tooLarge'
     with zipfile.ZipFile(io.BytesIO(字节)) as 包:
         #共享串可缺；工作簿没有或没有任何可见表则无效
@@ -69,7 +70,7 @@ def 转换xlsx字节(字节:bytes,上限:dict,不支持:set)->dict:
                 raise 表格打不开()
             行数,列数,单元格,配置,缺=读工作表(数据,共享,上限)
             面积+=行数*列数
-            if 面积>上限['maxCells']:
+            if 面积>上限.最大格子:
                 raise 表格过大()
             缺结果+=缺
             显示=可见[序] if 序<len(可见) else True
@@ -113,7 +114,7 @@ def 读工作簿(数据:bytes)->tuple:
     关系=None
     return [(名,'xl/worksheets/sheet'+str(下+1)+'.xml') for 下,(名,_) in enumerate(表)],可见
 
-def 读工作表(数据:bytes,共享:list,上限:dict)->tuple:
+def 读工作表(数据:bytes,共享:list,上限:表格上限)->tuple:
     '读一张表的合并区与显示格。格子超上限抛 tooLarge'
     根=元素树.fromstring(解码xml(数据))
     行数=1
@@ -143,7 +144,7 @@ def 读工作表(数据:bytes,共享:list,上限:dict)->tuple:
         c=列号(地址)
         行数=行数 if 行数>=r+1 else r+1
         列数=列数 if 列数>=c+1 else c+1
-        if 行数*列数>上限['maxCells']:
+        if 行数*列数>上限.最大格子:
             raise 表格过大()
         类型=节点.get('t')
         公式=None

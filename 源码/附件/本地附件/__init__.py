@@ -4,9 +4,9 @@ import os,threading
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 from concurrent.futures import Future as 未来结果
-from dataclasses import dataclass as 数据类
+from pydantic import BaseModel,ConfigDict,Field
 from ...工具.主目录路径 import 解析主目录,缓存路径
-from ..附件 import 附件插件,图像媒体类型,图像附件限额,规范化策略
+from ..附件 import 附件插件,图像媒体类型,图像附件限额,规范化策略,图像附件引用,文件附件引用
 from .压缩限流 import 压缩限流器
 from .存储 import (
     提交已准备图像文件,准备图像文件,读取图像文件,校验图像文件,
@@ -40,7 +40,7 @@ __all__=[
     '提交已准备图像文件','准备图像文件','读取图像文件','保存图像文件','校验图像文件',
     '读取请求图像文件','请求图像变体标识',
     '保存文件原样','保存文件流原样','读取文件流原样','已存文件路径',
-    '本地附件插件',
+    '本地附件插件','收引用','收文件引用',
 ]
 
 默认最大图像字节=50*1024*1024#单图默认 50MiB，超出直接拒绝，不缩小
@@ -56,56 +56,53 @@ __all__=[
 默认请求图像最小缩小因子=1.1
 默认请求图像字节余量=0.95
 
-@数据类(frozen=True)
-class 本地附件配置:
-    '加载器校验之后的本地存储配置'
-    主目录:str
-    限额:图像附件限额
-    策略:规范化策略
-    压缩并发度:int
-    缩放策略:请求图像缩放策略
+def 收引用(引用:object)->图像附件引用:
+    '''把线上字典或已构造的引用收成 图像附件引用。
 
-class 本地附件配置模式:
-    'cordis.yml 里的数字和主目录。缺省用上面的默认值'
-    def 校验数据(自身,数据:object)->本地附件配置:
-        '缺省当空对象。布尔和小于 1 的数拒绝'
-        if 数据 is None:
-            数据={}
-        if type(数据) is not dict:
-            raise TypeError('attachment-local: 配置必须是对象')
-        def 取正整数(键:str,默认:int,上限:int|None=None)->int:
-            值=默认 if 键 not in 数据 or 数据[键] is None else 数据[键]
-            if isinstance(值,bool) or not isinstance(值,int) or 值<1 or (上限 is not None and 值>上限):
-                raise TypeError(f'attachment-local：{键} 必须是正整数')
-            return 值
-        主目录=数据['dshHome'] if 'dshHome' in 数据 else None
-        if 主目录 is not None and not isinstance(主目录,str):
-            raise TypeError('attachment-local: dshHome 必须是字符串')
-        限额=图像附件限额(
-            取正整数('maxImageBytes',默认最大图像字节),
-            取正整数('maxImagesPerMessage',默认每消息最大图像数),
-            取正整数('maxMessageImageBytes',默认每消息最大图像总字节),
-            取正整数('maxImagePixels',默认最大图像像素),
-            取正整数('maxImageDimension',默认最大图像边长),
-            图像媒体类型,
-        )
-        策略=规范化策略(
-            取正整数('normalizedImageMaxPixels',默认规范化图像最大像素),
-            取正整数('normalizedImageMaxDimension',默认规范化图像最大边长),
-            取正整数('normalizedImageMaxBytes',默认规范化图像最大字节),
-        )
-        并发度=取正整数('imageCompressionConcurrency',默认图像压缩并发度,最大图像压缩并发度)
-        缩小因子=默认请求图像最小缩小因子
-        if 'requestImageMinShrinkFactor' in 数据 and 数据['requestImageMinShrinkFactor'] is not None:
-            缩小因子=数据['requestImageMinShrinkFactor']
-        if isinstance(缩小因子,bool) or not isinstance(缩小因子,(int,float)) or 缩小因子<=1:
-            raise TypeError('attachment-local: requestImageMinShrinkFactor 必须是大于 1 的数')
-        字节余量=默认请求图像字节余量
-        if 'requestImageByteHeadroom' in 数据 and 数据['requestImageByteHeadroom'] is not None:
-            字节余量=数据['requestImageByteHeadroom']
-        if isinstance(字节余量,bool) or not isinstance(字节余量,(int,float)) or 字节余量<=0 or 字节余量>1:
-            raise TypeError('attachment-local: requestImageByteHeadroom 必须是大于 0 且不超过 1 的数')
-        return 本地附件配置(主目录,限额,策略,并发度,请求图像缩放策略(float(缩小因子),float(字节余量)))
+    图片块上的 attachment 是线路字典，调用方不必各自再转一次。
+    '''
+    if isinstance(引用,图像附件引用):
+        return 引用
+    return 图像附件引用.从原始(引用)
+
+def 收文件引用(引用:object)->文件附件引用:
+    '把线上字典或已构造的文件引用收成 文件附件引用'
+    if isinstance(引用,文件附件引用):
+        return 引用
+    return 文件附件引用.从原始(引用)
+
+
+class 本地附件配置(BaseModel):
+    'cordis.yml 里的主目录与各上限。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    主目录:str|None=Field(None,alias='dshHome',description='Harness 用户数据根')
+    单图最大字节:int=Field(默认最大图像字节,alias='maxImageBytes',ge=1,description='单图字节上限')
+    每消息最大张数:int=Field(默认每消息最大图像数,alias='maxImagesPerMessage',ge=1,description='单条消息的图片张数上限')
+    每消息最大字节:int=Field(默认每消息最大图像总字节,alias='maxMessageImageBytes',ge=1,description='单条消息的图片总字节上限')
+    最大像素:int=Field(默认最大图像像素,alias='maxImagePixels',ge=1,description='单图总像素上限')
+    最大边长:int=Field(默认最大图像边长,alias='maxImageDimension',ge=1,description='单图单边像素上限')
+    规范化最大像素:int=Field(默认规范化图像最大像素,alias='normalizedImageMaxPixels',ge=1,description='规范化后的总像素预算')
+    规范化最大边长:int=Field(默认规范化图像最大边长,alias='normalizedImageMaxDimension',ge=1,description='规范化后的长边上限')
+    规范化最大字节:int=Field(默认规范化图像最大字节,alias='normalizedImageMaxBytes',ge=1,description='规范化编码的字节目标')
+    压缩并发度:int=Field(默认图像压缩并发度,alias='imageCompressionConcurrency',ge=1,le=最大图像压缩并发度,description='并发图像变换数')
+    最小缩小因子:float=Field(默认请求图像最小缩小因子,alias='requestImageMinShrinkFactor',gt=1,description='请求图像缩小的最小因子')
+    字节余量:float=Field(默认请求图像字节余量,alias='requestImageByteHeadroom',gt=0,le=1,description='请求图像字节预算的余量比例')
+
+    @property
+    def 限额(自身)->图像附件限额:
+        '保存图像时用的五项上限'
+        return 图像附件限额(自身.单图最大字节,自身.每消息最大张数,自身.每消息最大字节,自身.最大像素,自身.最大边长,图像媒体类型)
+
+    @property
+    def 策略(自身)->规范化策略:
+        '落盘前规范化的像素、长边与字节目标'
+        return 规范化策略(自身.规范化最大像素,自身.规范化最大边长,自身.规范化最大字节)
+
+    @property
+    def 缩放策略(自身)->请求图像缩放策略:
+        '请求图像超限后缩小的控制'
+        return 请求图像缩放策略(自身.最小缩小因子,自身.字节余量)
+
 
 class 共享请求:
     '同一变体键上的并发请求去重'
@@ -125,12 +122,10 @@ class 共享请求:
 
 class 本地附件插件(附件插件):
     '持久化内容寻址本地附件存储'
-    Config=本地附件配置模式()
+    Config=本地附件配置
     def __init__(自身,上下文:上下文,配置值:本地附件配置):
         '根目录、限额和规范化策略都来自已经校验的配置'
         super().__init__(上下文)
-        if not isinstance(配置值,本地附件配置):
-            raise TypeError('attachment-local: 配置必须先经过校验')
         主目录=解析主目录(配置值.主目录)
         自身.根=os.path.join(主目录,'附件','v1')
         自身.缓存根=缓存路径({'dshHome':主目录},'附件')
@@ -182,10 +177,12 @@ class 本地附件插件(附件插件):
         return 提交已准备图像文件(自身.根,准备结果)
 
     def 读取图像(自身,引用:图像附件引用)->已存储图像:
-        return 读取图像文件(自身.根,引用)
+        '按引用读回图像；线上字典在这里收成引用对象'
+        return 读取图像文件(自身.根,收引用(引用))
 
     def 图像宿主路径(自身,引用:图像附件引用)->str:
-        return 规范化图像路径(自身.根,引用)#绝对路径
+        '规范化图像在磁盘上的绝对路径；线上字典在这里收成引用对象'
+        return 规范化图像路径(自身.根,收引用(引用))
 
     def 保存文件(自身,输入:保存文件附件)->文件附件引用:
         '按原字节提交一份文件'
@@ -196,18 +193,20 @@ class 本地附件插件(附件插件):
         return 保存文件流原样(自身.根,输入)
 
     def 读取文件流(自身,引用:文件附件引用):
-        '按有界块读回原字节文件'
-        return 读取文件流原样(自身.根,引用)
+        '按有界块读回原字节文件；线上字典在这里收成引用对象'
+        return 读取文件流原样(自身.根,收文件引用(引用))
 
     def 文件宿主路径(自身,引用:文件附件引用)->str:
-        '原字节文件在磁盘上的绝对路径'
-        return 已存文件路径(自身.根,引用)
+        '原字节文件在磁盘上的绝对路径；线上字典在这里收成引用对象'
+        return 已存文件路径(自身.根,收文件引用(引用))
 
     def 读取图像请求(自身,引用:图像附件引用,目标:图像请求目标)->请求图像附件:
-        return 自身.请求版本(引用,目标,None)#去重入口
+        '请求版本的去重入口；线上字典在这里收成引用对象'
+        return 自身.请求版本(引用,目标,None)
 
     def 请求版本(自身,引用:图像附件引用,目标:图像请求目标,已存储:已存储图像|None)->请求图像附件:
         '带去重的请求版本'
+        引用=收引用(引用)
         变体标识=请求图像变体标识(引用,目标,自身.缩放策略)
         键=str(变体标识)
         with 自身.飞行锁:

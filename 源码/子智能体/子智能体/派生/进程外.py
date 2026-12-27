@@ -6,7 +6,7 @@ from ..异常 import 子智能体超时非法,子智能体目录非法,子智能
 
 from ..类型.类型 import 子智能体能力,子智能体结果
 
-无启动能力=子智能体能力(False,False,False,False,False)
+无启动能力=子智能体能力(False,False,False,False)
 诊断字节上限=4096#按 UTF-8 字节计
 诊断截断后缀='\n[diagnostic truncated]'
 
@@ -80,7 +80,7 @@ class 诊断工具:
             结果=子智能体结果.从原始(结果)
         if 结果.诊断 is None:
             return 结果
-        return 子智能体结果(结果.输出,结果.停止原因,结果.结构化,诊断工具.限制(结果.诊断))
+        return 子智能体结果(结果.输出,结果.停止原因,诊断工具.限制(结果.诊断))
 
 class 跑结果工具:
     '按缝约定结算进程外跑结果并发布跑句柄'

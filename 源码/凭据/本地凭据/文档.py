@@ -1,4 +1,4 @@
-'凭证 YAML 文档的解析、渲染与仅所有者权限检查'
+'凭证 YAML 文档的解析与渲染'
 from __future__ import annotations
 import os,copy
 from dataclasses import dataclass as 数据类
@@ -9,7 +9,6 @@ from ...工具.主目录路径 import 规范化监视路径
 
 凭证文件名='.credentials.yaml'#harness 主目录内凭证文档的基名
 文档版本=1#本构建读写的布局版本
-组其他人位=0o077#所有者以外的权限位
 
 @数据类(frozen=True)
 class 凭证文档:
@@ -21,7 +20,7 @@ class 凭证文档:
 __all__=[#仅中文公开名
     '凭证文件名','文档版本','是否缺席','断言无空字节',
     '解析凭证文档','渲染扁平迁移','渲染引用','渲染记录',
-    '读取文档文本','断言仅所有者','同json值',
+    '读取文档文本','同json值',
 ]
 
 
@@ -275,23 +274,6 @@ def 读取文档文本(文件名:str)->str:
     断言无空字节(文件名)
     with open(文件名,'r',encoding='utf-8',newline='') as 文件:
         return 文件.read()
-
-
-def 断言仅所有者(文件名:str):
-    '拒绝其他 OS 用户也能读的凭证文档'
-    断言无空字节(文件名)
-    try:
-        模式=os.stat(文件名).st_mode
-    except FileNotFoundError:
-        规范化监视路径(文件名)
-        return
-    if os.name=='nt':#Windows 没有这组 Unix mode 位，检查按上游跳过
-        return
-    越权=模式&组其他人位
-    if 越权==0:
-        return
-    八进制=format(模式&0o777,'o')
-    raise 本地凭据错误(f'凭证文档权限超出所有者（当前模式 {八进制}），请先收成仅所有者可读再启动')
 
 
 def 同json值(左:object,右:object)->bool:

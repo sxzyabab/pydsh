@@ -20,13 +20,14 @@ from werkzeug.serving import make_server as 制作服务器
 from ...依赖.cordis import 服务
 from ...基础设施.通用工具 import 重载运算符
 from .异常 import 网页服务器错误,拒绝非字面地址
+from .配置 import 网页服务器配置,传输安全材料
 from . import 异常
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
     '异常',
-    '配置','网页服务器','桥接响应',
+    '网页服务器配置','网页服务器','桥接响应',
     '是通配主机','是回环主机','规范化绑定地址','绑定网址主机',
 ]
 
@@ -190,22 +191,6 @@ def 读取传输材料(字段:str,路径:str)->str:
     return 内容
 
 @数据类(frozen=True)
-class 传输安全材料:
-    '证书与私钥的文件路径'
-    证书文件:str
-    密钥文件:str
-
-
-@数据类(frozen=True)
-class 网页服务器配置:
-    '校验后的监听地址、端口、TLS 与中间件'
-    主机:str
-    端口:int
-    传输安全:传输安全材料|None=None
-    中间件:object=None
-
-
-@数据类(frozen=True)
 class 网页路由:
     '一条已解析的路由。登记入口收字典，进服务后只留这个对象'
     种类:str
@@ -236,54 +221,6 @@ class 网页路由:
         else:
             方法=('GET','POST','HEAD')
         return 类(种类,数据['path'],获取,处理,方法)
-
-
-class 配置模式:
-    '监听地址、端口和 TLS。通配地址在这里拒绝'
-    def 校验数据(自身,数据:dict|None=None)->网页服务器配置:
-        '主机必须是具体 IP 字面量。显式 tls 空值保持空值'
-        if 数据 is None:
-            数据={}
-        if not isinstance(数据,dict):
-            raise 网页服务器错误('网页服务器：配置必须是对象')
-        if 'host' not in 数据:
-            raise 网页服务器错误('网页服务器：必须给主机地址')
-        主机=数据['host']
-        地址=解析地址字面量(主机) if isinstance(主机,str) else None
-        if 地址 is None:
-            拒绝非字面地址(主机)
-        if 是通配地址(地址):
-            raise 网页服务器错误(f'网页服务器：主机 {主机!r} 是未指定地址，不能绑所有网卡')
-        if 'port' not in 数据:
-            raise 网页服务器错误('网页服务器：必须给端口')
-        端口=数据['port']
-        if isinstance(端口,bool) or not isinstance(端口,int) or 端口<0 or 端口>65535:
-            raise 网页服务器错误('网页服务器：端口必须是 0 到 65535 的整数')
-        传输安全=None
-        if 'tls' in 数据:
-            原始安全=数据['tls']
-            #显式 null 保持空，不当成缺省对象
-            if 原始安全 is not None:
-                if not isinstance(原始安全,dict):
-                    raise 网页服务器错误('网页服务器：tls 必须是对象')
-                if 'certFile' not in 原始安全 or not isinstance(原始安全['certFile'],str):
-                    raise 网页服务器错误('网页服务器：缺少 tls.certFile')
-                if 'keyFile' not in 原始安全 or not isinstance(原始安全['keyFile'],str):
-                    raise 网页服务器错误('网页服务器：缺少 tls.keyFile')
-                传输安全=传输安全材料(原始安全['certFile'],原始安全['keyFile'])
-        #装配方包在桥外面的一层 WSGI 中间件工厂
-        中间件=数据['中间件'] if '中间件' in 数据 else None
-        if 中间件 is not None:
-            if callable(中间件) is False:
-                raise 网页服务器错误('网页服务器：中间件 必须是可调用对象')
-        return 网页服务器配置(主机,端口,传输安全,中间件)
-
-    @重载运算符('()')
-    def 解析配置(自身,数据:dict|None=None)->网页服务器配置:
-        '直接调用时同样解析'
-        return 自身.校验数据(数据)
-
-配置=配置模式()
 
 
 class 事件表:
@@ -371,11 +308,10 @@ class 升级请求适配:
 class 网页服务器(服务):
     '启动即监听。同一种类加路径不能重复。回退席只能有一个主人'
     依赖=[]
-    Config=配置
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
+    Config=网页服务器配置
+    def __init__(自身,上下文:上下文,配置值:网页服务器配置):
         '只记下配置。读证书和 bind 在初始化'
         super().__init__(上下文,'webServer')
-        配置值=配置.校验数据(配置值)
         自身.配置主机=配置值.主机
         自身.配置端口=配置值.端口
         自身.传输安全=配置值.传输安全

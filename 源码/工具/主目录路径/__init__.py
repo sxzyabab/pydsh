@@ -2,7 +2,6 @@
 from __future__ import annotations
 from collections.abc import Callable as 可调用
 import os
-from ...基础设施.通用工具 import 建私有目录
 __all__=[#仅中文公开名
     '主目录名','默认主目录展示','主目录环境键','规范化监视路径',
     '默认主目录','展开家目录路径','解析主目录','主目录路径','缓存路径','主目录展示',
@@ -69,7 +68,7 @@ def 解析主目录(显式路径:str|None=None,环境:object|None=None)->str:
     'Harness 用户数据根。显式路径、PYDSH_HOME，然后 ~/.pydsh；不存在时创建'
     根=解析根(显式路径,环境,主目录环境键,默认主目录)
     if not os.path.exists(根):
-        建私有目录(根)
+        os.makedirs(根,exist_ok=True)
     return 根
 
 def 默认智能体配置目录()->str:

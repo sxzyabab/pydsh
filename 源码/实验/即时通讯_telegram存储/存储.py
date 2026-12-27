@@ -1,19 +1,11 @@
 'Telegram 重启后要留下授权密钥和可重建的状态。授权按账号一条凭据记录，游标、对端缓存与长回调放在 im_telegram 域'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+from collections.abc import Callable as 可调用
+from typing import TYPE_CHECKING as 仅类型检查,Literal
 import re
+from pydantic import BaseModel,ConfigDict,Field,RootModel,ValidationError
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-from ...依赖.schemastery import (
-    字典字段,
-    字符串字段,
-    整数字段,
-    布尔字段,
-    数字字段,
-    列表字段,
-    常量字段,
-    数据校验错误,
-)
 from ...存储.存储域 import 域声明,域表
 from ...凭据.凭据 import 凭证键,授权记录
 from .异常 import 即时通讯telegram存储错误
@@ -26,29 +18,38 @@ __all__=['授权键','telegram域声明','telegram存储','表名表','域名称
 授权记录种类='grant'
 账号形态=re.compile(r'^telegram:(user:)?([0-9]+)\Z',re.ASCII)
 
-授权模式=字典字段(字典结构={
-    'v':常量字段(1),
-    'keys':字典字段(键值结构=(字符串字段(),字符串字段())),
-    'kv':字典字段(键值结构=(字符串字段(),字符串字段())),
-})
+class 授权模式(BaseModel):
+    '一次 Telegram 账号授权的已存形态'
+    model_config=ConfigDict(extra='allow',populate_by_name=True,frozen=True)
+    版本:Literal[1]=Field(alias='v',description='授权记录格式版本')
+    键表:dict[str,str]=Field(alias='keys',description='密钥名到密钥')
+    值表:dict[str,str]=Field(alias='kv',description='附加键值')
 
-游标模式=字典字段(键值结构=(字符串字段(),整数字段()))
 
-对端模式=字典字段(字典结构={
-    'id':数字字段(),
-    'accessHash':字符串字段(),
-    'isMin':布尔字段(),
-    'usernames':列表字段(字符串字段()),
-    'updated':数字字段(),
-    'phone':字符串字段(可空=True),
-    'complete':字符串字段(),
-})
+class 游标模式(RootModel[dict[str,int]]):
+    '一张表的游标：键到已读位置'
+    model_config=ConfigDict(frozen=True)
 
-回调模式=字典字段(字典结构={
-    'id':字符串字段(),
-    'data':字符串字段(可空=True),
-    'time':数字字段(),
-})
+
+class 对端模式(BaseModel):
+    '一个 Telegram 对端的缓存'
+    model_config=ConfigDict(extra='allow',populate_by_name=True,frozen=True)
+    标识:float=Field(alias='id',description='对端标识')
+    访问哈希:str=Field(alias='accessHash',description='访问哈希')
+    是最小:bool=Field(alias='isMin',description='是否最小信息')
+    用户名表:tuple[str,...]=Field(alias='usernames',description='已知用户名')
+    更新时刻:float=Field(alias='updated',description='更新时刻的纪元毫秒')
+    电话:str|None=Field(None,alias='phone',description='电话')
+    完整度:str=Field(alias='complete',description='信息完整度')
+
+
+class 回调模式(BaseModel):
+    '一条内联键盘回调'
+    model_config=ConfigDict(extra='allow',populate_by_name=True,frozen=True)
+    标识:str=Field(alias='id',description='回调标识')
+    数据:str|None=Field(None,alias='data',description='回调数据')
+    时刻:float=Field(alias='time',description='时刻的纪元毫秒')
+
 
 表名表={
     'cursors':游标模式,
@@ -88,8 +89,8 @@ class telegram存储:
         if 记录 is None or 记录.种类!=授权记录种类:
             return None
         try:
-            return 授权模式.校验数据(记录.载荷)
-        except 数据校验错误:
+            return 授权模式.model_validate(记录.载荷).model_dump(by_alias=True)
+        except ValidationError:
             #另一种形态的记录不是本适配器写的，重新登录会覆盖它
             自身.上下文.日志.警告(f'im-telegram-store：账号 {账号} 的已存授权不符合 schema，已忽略')
             return None
@@ -115,7 +116,7 @@ class telegram存储:
     def 写入状态(自身,账号:str,表名:str,值:object):
         '写入一张状态表里该账号的记录，先按该表的 schema 校验'
         try:
-            表名表[表名].校验数据(值)
-        except 数据校验错误:
+            表名表[表名].model_validate(值)
+        except ValidationError:
             raise 即时通讯telegram存储错误(f'无法写入 {域名称} 的表 {表名}：账号 {账号} 的记录不符合 schema') from None
         自身.域[表名][账号]=值

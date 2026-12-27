@@ -182,7 +182,7 @@ class 模型行数据:
         '把新的输入类型写进行。DeepSeek 去掉图片时同时丢掉图片限额'
         下一=自身.设(字段,list(已选))
         if 字段=='inputModalities' and 'image' not in 已选:
-            下一=下一.删('imagePixelBudget').删('imageMaxBytes')
+            下一=下一.删('imagePixelBudget').删('imageTargetBytes')
         return 下一
 
 

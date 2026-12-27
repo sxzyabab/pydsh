@@ -11,13 +11,13 @@ from .样式_连接器 import 样式模块,所有样式
 
 __all__=['导入对话框']
 
-种类文案={'codex':'Codex','claude-code':'Claude Code'}
-阻断文案={
+种类文案=frozendict({'codex':'Codex','claude-code':'Claude Code'})
+阻断文案=frozendict({
     'app-entry':'由 Codex 应用提供，只能在 Codex 中运行',
     'template':'含有无法保留的 ${…} 表达式',
     'directory':'所属项目目录已不存在',
-}
-结果文案={'已导入':'已导入','跳过':'未导入'}
+})
+结果文案=frozendict({'已导入':'已导入','跳过':'未导入'})
 
 
 def _阻断句(阻断:object)->str:

@@ -69,8 +69,6 @@ class 子智能体消息:
         else:
             内容.append({'type':'text','text':'它的结束消息：'})
             内容.extend(收尾文本)
-        if 终态.结构化 is not None:
-            内容.append({'type':'text','text':'结构化结果：'+json.dumps(终态.结构化)})
         if 终态.诊断 is not None:
             内容.append({'type':'text','text':终态.诊断})
         return 消息工具.创建用户消息({

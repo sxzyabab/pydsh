@@ -1,14 +1,7 @@
 '连接器的记录与协议：机器人记录、机器人准入、平台登记与运行状态。外部字典只在入口与出口各转换一次'
 from __future__ import annotations
-from ...依赖.schemastery import (
-    字典字段,
-    字符串字段,
-    布尔字段,
-    列表字段,
-    数字字段,
-    任意字段,
-    数据校验错误,
-)
+from typing import Any
+from pydantic import BaseModel,ConfigDict,Field,ValidationError
 from ...工具.值 import 解析数据类,字段,任意json
 from .异常 import 即时通讯连接器配置错误
 from .键 import 连接器键工具
@@ -24,25 +17,29 @@ __all__=[
 
 ################################ 存储模式 ################################
 
-机器人记录模式=字典字段(字典结构={
-    'id':字符串字段(),
-    'platform':字符串字段(),
-    'label':字符串字段(),
-    'appId':字符串字段(),
-    'satoriId':字符串字段(),
-    'options':字典字段(键值结构=(字符串字段(),任意字段())),
-    'owner':字符串字段(可空=True),
-    'enabled':布尔字段(),
-    'access':字典字段(字典结构={
-        'chats':列表字段(字符串字段()),
-        'users':列表字段(字符串字段()),
-        'writable':布尔字段(),
-        'dispatch':任意字段(可空=True),
-    }),
-    'createdAt':数字字段(),
-    'updatedAt':数字字段(),
-})
+class 访问记录(BaseModel):
+    '一个机器人的访问控制'
+    model_config=ConfigDict(extra='allow',populate_by_name=True,frozen=True)
+    聊天表:tuple[str,...]=Field(alias='chats',description='允许的聊天')
+    用户表:tuple[str,...]=Field(alias='users',description='允许的用户')
+    可写:bool=Field(alias='writable',description='是否接受写入')
+    派发:Any=Field(None,alias='dispatch',description='派发策略')
 
+
+class 机器人记录模式(BaseModel):
+    'im_connector 域里的一条机器人记录。密钥是凭据记录，从不放这里'
+    model_config=ConfigDict(extra='allow',populate_by_name=True,frozen=True)
+    标识:str=Field(alias='id',description='机器人标识')
+    平台:str=Field(alias='platform',description='平台标识')
+    标签:str=Field(alias='label',description='展示名')
+    应用标识:str=Field(alias='appId',description='平台侧应用标识')
+    撒托里标识:str=Field(alias='satoriId',description='适配器侧的机器人标识')
+    选项表:dict[str,Any]=Field(alias='options',description='平台自己的选项载荷')
+    拥有者:str|None=Field(None,alias='owner',description='绑定它的用户')
+    已启用:bool=Field(alias='enabled',description='是否启用')
+    访问:访问记录=Field(alias='access',description='访问控制')
+    创建时刻:float=Field(alias='createdAt',description='创建时刻的纪元毫秒')
+    更新时刻:float=Field(alias='updatedAt',description='更新时刻的纪元毫秒')
 ################################ 准入 ################################
 
 @解析数据类(错误=即时通讯连接器配置错误)
@@ -260,7 +257,7 @@ class 平台登记:
         '用平台的选项模式解析机器人选项；模式拒绝时换成连接器错误'
         try:
             return 自身.选项模式.校验数据(选项)
-        except (数据校验错误,ValueError) as 错误:
+        except (ValidationError,ValueError) as 错误:
             raise 即时通讯连接器配置错误(
                 f'即时通讯连接器平台 {自身.标识} 的选项不合法：{错误}') from None
 

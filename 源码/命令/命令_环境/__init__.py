@@ -2,10 +2,11 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 from collections.abc import Callable as 可调用
+from dataclasses import dataclass as 数据类
 import re
-from operator import itemgetter as 获取项
+from operator import attrgetter as 取属性,itemgetter as 获取项
+from pydantic import BaseModel,ConfigDict,Field
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 字符串字段
 from ...工具.主目录路径 import 解析主目录,主目录环境键
 from ..命令 import 托管环境前缀
 from .异常 import 命令解释器环境错误
@@ -14,14 +15,18 @@ if 仅类型检查:
     from ...内核.工具 import 工具执行
 
 __all__=(
-    '命令_环境插件',
+    '命令_环境插件','命令环境配置',
     '主目录环境键','命令解释器键','会话ID键','会话记录路径键','保留环境键',
     '命令解释器环境注册表',
 )
 
-配置={
-    'dshHome':字符串字段(),
-}
+
+class 命令环境配置(BaseModel):
+    '外壳环境注册表的配置。只决定家目录，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    家目录:str|None=Field(None,alias='dshHome',description='Harness 用户数据根，省略时按 PYDSH_HOME 与 ~/.pydsh 解析')
+
+
 命令解释器键=托管环境前缀+'SHELL'
 会话ID键=托管环境前缀+'SESSION_ID'
 会话记录路径键=托管环境前缀+'SESSION_JSONL'
@@ -32,33 +37,35 @@ def 拒绝环境登记(说明:str):
     '登记或收集不合法时抛本包异常'
     raise 命令解释器环境错误(说明)
 
+@数据类(frozen=True)
+class 环境贡献:
+    '一份 DSH_* 贡献：名字、变量声明表与按次解析器。变量声明本身是线协议描述'
+    名字:str
+    变量表:dict
+    解析:可调用
+
+
 class 命令解释器环境注册表(服务):
     '插件登记额外的 DSH_*。家目录和 shell 标记归注册表'
     依赖=[]
-    Config=配置
+    Config=命令环境配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
+    def __init__(自身,上下文:上下文,配置值:命令环境配置):
         '安装 shellEnv，并解析家目录'
         super().__init__(上下文,'shellEnv')
-        if 配置值 is None:
-            配置值={}
         自身.贡献方表={}
         自身.键拥有者={}
-        自身.家目录=解析主目录(配置值['dshHome'] if 'dshHome' in 配置值 else None)
+        自身.家目录=解析主目录(配置值.家目录)
 
-    def 登记(自身,贡献方:dict)->object:
+    def 登记(自身,名字:str,变量表:dict,解析:可调用)->object:
         '名字和键都要唯一。随当前纤程拆除'
         def 挂上贡献方()->可调用:
             #名字必须非空，且不能与已登记的贡献方重名
-            名字=贡献方['name']
             if not isinstance(名字,str) or len(名字.strip())==0:
                 拒绝环境登记('命令环境：贡献方名称不能为空')
             if 名字 in 自身.贡献方表:
                 拒绝环境登记(f'命令环境：贡献方 "{名字}" 已经登记')
             #键须带托管前缀且后缀合法，不能占用保留键或别人的键
-            变量表=贡献方['variables'] if 'variables' in 贡献方 else None
-            if 变量表 is None:
-                变量表={}
             键项列表=list(变量表.items())
             for 环境键,变量声明 in 键项列表:
                 后缀=环境键[len(托管环境前缀):] if isinstance(环境键,str) and 环境键.startswith(托管环境前缀) else None
@@ -72,7 +79,7 @@ class 命令解释器环境注册表(服务):
                 if 环境键 in 自身.键拥有者:
                     拒绝环境登记(f'命令环境：键 "{环境键}" 已由 "{自身.键拥有者[环境键]}" 占用，"{名字}" 不能再占用')
             #写入贡献方表和键拥有者，拆除函数负责摘掉
-            自身.贡献方表[名字]=贡献方
+            自身.贡献方表[名字]=环境贡献(名字,变量表,解析)
             for 环境键,_变量声明 in 键项列表:
                 自身.键拥有者[环境键]=名字
 
@@ -96,12 +103,12 @@ class 命令解释器环境注册表(服务):
         if 智能体 is not None:
             环境值表[会话ID键]=智能体.session.header['id']
         #按贡献方名字顺序并入解析结果
-        for 贡献方 in sorted(自身.贡献方表.values(),key=获取项('name')):
-            名字=贡献方['name']
-            解析结果=贡献方['resolve'](执行)
+        for 贡献方 in sorted(自身.贡献方表.values(),key=取属性('名字')):
+            名字=贡献方.名字
+            解析结果=贡献方.解析(执行)
             if 解析结果 is None:
                 解析结果={}
-            变量表=贡献方['variables']
+            变量表=贡献方.变量表
             for 环境键,环境值 in 解析结果.items():
                 if 环境键 not in 变量表:
                     拒绝环境登记(f'命令环境：贡献方 "{名字}" 返回了未声明的键 "{环境键}"')
@@ -115,12 +122,9 @@ class 命令解释器环境注册表(服务):
         '只列出插件贡献的键，不含注册表自带的内置变量'
         贡献键=[]
         for 贡献方 in 自身.贡献方表.values():
-            名字=贡献方['name']
-            if 'variables' not in 贡献方:
-                continue
-            for 环境键,变量声明 in 贡献方['variables'].items():
+            for 环境键,变量声明 in 贡献方.变量表.items():
                 贡献键.append({
-                    'contributor':名字,
+                    'contributor':贡献方.名字,
                     'description':变量声明['description'],
                     'key':环境键,
                 })
@@ -131,19 +135,16 @@ class 命令_环境插件:
     '装上注册表，并贡献当前会话的 JSONL 路径'
     依赖=[]
     可选依赖=['sessionPersistence']#没有持久化后端时这一项贡献空变量表
-    Config=配置
+    Config=命令环境配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:命令环境配置):
+        '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         上下文=自身.上下文
-        配置值=自身.配置值
-        if 配置值 is None:
-            配置值={}
-        注册表=命令解释器环境注册表(上下文,配置值)
+        注册表=命令解释器环境注册表(上下文,自身.配置值)
 
         def 解析会话持久化(执行:工具执行)->dict:
             智能体=执行.智能体
@@ -158,14 +159,14 @@ class 命令_环境插件:
                 return {会话记录路径键:位置['path']}
             return {}
 
-        注册表.登记({
-            'name':'session-persistence',
-            'variables':{
+        注册表.登记(
+            'session-persistence',
+            {
                 会话记录路径键:{
                     'description':'当前会话 JSONL 的绝对目标路径，仅当活动的持久化后端提供该路径时存在。',
                 },
             },
-            'resolve':解析会话持久化,
-        })
+            解析会话持久化,
+        )
 
 default=命令_环境插件

@@ -4,39 +4,26 @@ import json
 import sys
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
+from pydantic import BaseModel,ConfigDict,Field,field_validator
 
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 成员种类=set(('property','method','getter','setter','call','construct','index'))
 
-class 加载器配置:
-    '校验后的加载器配置。包名是外部配置里的原文'
-    def __init__(自身,包名列表:object):
-        '记下要额外扫描的包名'
-        自身.包名列表=tuple(包名列表)
+class 加载器配置(BaseModel):
+    '要额外扫描的包名。缺席表示不追加显式包，仍扫描已挂上的插件'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    包名列表:tuple[str,...]=Field((),alias='packages',description='额外扫描的包名，每项非空')
 
-
-class 配置模式:
-    'packages 缺省为空。空数组表示不追加显式包，仍扫描已挂上的插件'
-    def 校验数据(自身,数据:object)->加载器配置:
-        '归一成加载器配置'
-        if 数据 is None:
-            return 加载器配置(())
-        if type(数据) is not dict:
-            raise TypeError('类型化远程调用加载器：配置必须是对象')
-        if 'packages' not in 数据 or 数据['packages'] is None:
-            包列表=[]
-        else:
-            包列表=数据['packages']
-        if not isinstance(包列表,list):
-            raise TypeError('类型化远程调用加载器：packages 必须是数组')
-        for 名 in 包列表:
-            if not isinstance(名,str) or len(名)==0:
-                raise TypeError('类型化远程调用加载器：packages 的每一项必须是非空字符串')
-        return 加载器配置(包列表)
-
-配置=配置模式()
+    @field_validator('包名列表')
+    @classmethod
+    def 核对包名(类,待验:tuple)->tuple:
+        '空包名会在扫描时变成无意义的 sys.modules 查找，加载期就拒掉'
+        for 名 in 待验:
+            if len(名)==0:
+                raise ValueError('packages 的每一项必须是非空字符串')
+        return 待验
 
 def 校验清单(包名:str,导出:object)->dict:
     '校验插件模块上的 TYPERT。包名必须与清单里的 package 一致，面必须是 host'
@@ -231,19 +218,17 @@ def 清单包名(模块:object,条目名:str)->str:
 class 类型化远程调用加载器插件:
     '扫描已挂上的插件模块。卸载时停收新条目，登记随插件寿命撤销'
     依赖=['typert','加载器']
-    Config=配置
+    Config=加载器配置
 
-    def __init__(自身,上下文:上下文,配置值:object=None):
-        '记下上下文与原始配置'
+    def __init__(自身,上下文:上下文,配置值:加载器配置):
+        '记下上下文与已校验的配置'
         自身.上下文=上下文
         自身.配置值=配置值
 
     def 初始化(自身):
         #活动关掉之后不再收下新的脏名字
         上下文=自身.上下文
-        配置=自身.配置值
-        实际配置=配置模式().校验数据(配置)
-        配置中的包=set(实际配置.包名列表)
+        配置中的包=set(自身.配置值.包名列表)
         登记中的包={}
         进行中=set()
         负缓存=set()
@@ -355,7 +340,7 @@ class 类型化远程调用加载器插件:
         #挂上寿命和插件事件，再把配置包与已挂插件冲刷一次
         上下文.副作用(登记寿命,'类型化远程调用加载器寿命')
         上下文.监听('internal/plugin',插件事件)
-        for 包名 in 实际配置.包名列表:
+        for 包名 in 自身.配置值.包名列表:
             脏名.add(包名)
         加载器=上下文.获取服务('加载器',False)
         if 加载器 is not None:
@@ -369,5 +354,5 @@ class 类型化远程调用加载器插件:
             文本='\n'.join(f'  - {一项}' for 一项 in 失败)
             raise RuntimeError(f'类型化远程调用加载器：{len(失败)} 个贡献者登记失败:\n{文本}')
 
-__all__=['配置','校验清单','类型化远程调用加载器插件','加载器配置']
+__all__=['校验清单','类型化远程调用加载器插件','加载器配置']
 default=类型化远程调用加载器插件

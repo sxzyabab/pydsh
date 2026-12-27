@@ -4,7 +4,7 @@ from dataclasses import dataclass as 数据类
 
 __all__=['完成标签','步骤摘要规格','步骤摘要读取']
 
-完成标签={
+完成标签=frozendict({
     'thinking':'已完成分析',
     'read':'已读取文件',
     'readImage':'已读取图片',
@@ -19,7 +19,7 @@ __all__=['完成标签','步骤摘要规格','步骤摘要读取']
     'plan':'更新了计划',
     'questions':'向用户提出了问题',
     'tools':'已调用工具',
-}
+})
 
 
 @数据类(frozen=True)

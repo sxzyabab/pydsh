@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING as 仅类型检查
 import math
 from ...基础设施.通用工具 import 严格解码base64
 from ...依赖.cordis import 服务
-from ...依赖.schemastery import 自然数字段,数字字段,字典字段
+from pydantic import BaseModel,ConfigDict,Field
 from ..语音转写 import 校验波形
 from ..语音转写 import 语音请求
 from .异常 import 语音转写错误
@@ -13,30 +13,27 @@ from . import 类型,异常
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['配置','语音转写插件','语音目录','控制器转写请求']
+__all__=['语音接口配置','语音转写插件','语音目录','控制器转写请求']
 
-配置=字典字段(字典结构={
-    'maxAudioBytes':自然数字段(最小=46,默认值=4*1024*1024),
-    'maxDurationSeconds':数字字段(最小=1,默认值=120),
-})
 
-def 获取配置(配置值:dict|None,字段名:str,缺省:int)->int|float:
-    '配置映射缺席用缺省'
-    if 配置值 is None or 字段名 not in 配置值:
-        return 缺省
-    return 配置值[字段名]
+class 语音接口配置(BaseModel):
+    '语音接口的录音上限。缺席的键取默认值，未知键拒绝'
+    model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
+    音频字节上限:int=Field(4*1024*1024,alias='maxAudioBytes',ge=46,description='一次上传的音频字节上限')
+    时长秒上限:float=Field(120,alias='maxDurationSeconds',gt=0,description='录音的秒数上限')
+
 
 class 语音转写插件(服务):
     '带认证的语音能力入口'
     依赖=['speechToText']
-    Config=配置
+    Config=语音接口配置
 
-    def __init__(自身,上下文:上下文,配置值:dict|None=None):
+    def __init__(自身,上下文:上下文,配置值:语音接口配置):
         '登记 speechController'
         super().__init__(上下文,'speechController')
         自身.上下文=上下文
-        自身.最大音频字节=获取配置(配置值,'maxAudioBytes',4*1024*1024)
-        自身.最大时长秒=获取配置(配置值,'maxDurationSeconds',120)
+        自身.最大音频字节=配置值.音频字节上限
+        自身.最大时长秒=配置值.时长秒上限
 
     def 限制(自身)->录音上限:
         '录音接收上限'

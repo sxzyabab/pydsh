@@ -1,15 +1,15 @@
 '文件和目录共用的分体按钮：默认动作与应用菜单。菜单贴着按钮，由 CSS 锚点定位。'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,img,span,text
-from ..ui_基础界面组件 import 摆位规格,锚名工具
-from ..ui_基础界面组件 import 具名图标
-from ..ui_基础界面组件 import 组件
-from .样式_打开目标按钮 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,img,span,text
+lazy from ..ui_基础界面组件 import 摆位规格,锚名工具
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from ..ui_基础界面组件 import 组件
+lazy from .样式_打开目标按钮 import 样式模块,所有样式
 
 __all__=[
-    '套应用','应用图标','打开目标控件','打开应用','快捷键提示','打开操作',
+    '打开目标控件','打开应用','快捷键提示','打开操作',
     '打开目标规格','读打开目标规格',
     '样式模块','所有样式',
 ]
@@ -115,32 +115,13 @@ def 读打开目标规格(属性:object)->打开目标规格:
 
 ################################ 应用图标 ################################
 
-def 套应用(模板:str,应用名:str)->str:
-    '把文字里的 {app} 换成应用名'
-    return 模板.replace('{app}',应用名)
+class 应用名工具:
+    '把按钮文字里的应用名模板换成具体名字'
 
-
-def 应用图标(源:str|None,边:int,已失败:bool,标记失败:可调用)->object:
-    '''一张应用图。
-    源为 None 或这张图已经失败过时画右上箭头。
-    加载失败时调用 标记失败(源)，由业主记住地址并重画。'''
-    if 源 is None or 已失败:
-        return 具名图标.右上16({'size':边})
-
-    def 出错(事件:object=None):
-        '这张图加载失败：交给业主记住地址'
-        标记失败(源)
-
-    return img({
-        '出错时':出错,
-        'class':'appIcon',
-        'data-dsh-css':样式模块,
-        'src':源,
-        'alt':'',
-        'width':str(边),
-        'height':str(边),
-        'draggable':'false',
-    })
+    @staticmethod
+    def 套应用(模板:str,应用名:str)->str:
+        '把文字里的 {app} 换成应用名'
+        return 模板.replace('{app}',应用名)
 
 
 ################################ 分体按钮 ################################
@@ -244,7 +225,23 @@ class 打开目标控件(组件):
     def 计算应用图(自身,来源:object,边:int)->object:
         '一张应用图。失败过的地址直接画右上箭头'
         已失败=来源 is not None and 来源 in 自身.失败源
-        return 应用图标(来源,边,已失败,自身.记下失败)
+        if 来源 is None or 已失败:
+            return 具名图标.右上16({'size':边})
+
+        def 出错(事件:object=None):
+            '这张图加载失败：交给业主记住地址'
+            自身.记下失败(来源)
+
+        return img({
+            '出错时':出错,
+            'class':'appIcon',
+            'data-dsh-css':样式模块,
+            'src':来源,
+            'alt':'',
+            'width':str(边),
+            'height':str(边),
+            'draggable':'false',
+        })
 
     def 计算主图(自身,边:int)->object:
         '查询中画占位，揭示默认画文件夹，其余画应用图'
@@ -264,7 +261,7 @@ class 打开目标控件(组件):
         偏好=自身.偏好应用()
         主标签='显示文件位置'
         if 偏好 is not None:
-            主标签=套应用('用 {app} 打开',偏好.名称)
+            主标签=应用名工具.套应用('用 {app} 打开',偏好.名称)
         提示=主标签
         if 规格.快捷键 is not None:
             for 键 in 规格.快捷键.键列:
@@ -322,7 +319,7 @@ class 打开目标控件(组件):
             偏好=自身.偏好应用()
             for 应用 in 规格.应用列:
                 if 偏好 is not None and 应用.标识==偏好.标识:
-                    标签=套应用('{app}（默认）',应用.名称)
+                    标签=应用名工具.套应用('{app}（默认）',应用.名称)
                 else:
                     标签=应用.名称
                 行.append(button({
@@ -334,7 +331,7 @@ class 打开目标控件(组件):
         if 规格.种类=='file':
             脚标签='显示文件位置'
             if 自身.揭示默认():
-                脚标签=套应用('{app}（默认）','显示文件位置')
+                脚标签=应用名工具.套应用('{app}（默认）','显示文件位置')
             行.append(button({
                 'type':'button',
                 'class':'菜单项',

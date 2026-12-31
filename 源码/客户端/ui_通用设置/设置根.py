@@ -1,18 +1,18 @@
 '设置根：侧栏底部的设置壳，含连接指示与引导'
 from __future__ import annotations
-import time
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import 描边图标集,具名图标
-from ..ui_基础界面组件 import 状态点标记
-from ..ui_基础界面组件 import 组件
-from ..ui_槽位 import 解析槽标签
-from ...工具.线程调度 import 线程调度器#最短可见与恢复确认定时走进程内定时堆
-from .桌面更新 import 桌面更新变了
-from .桌面更新指示器 import 桌面更新指示
-from .设置触发器与面板 import 设置触发器,壳变了
-from .样式_设置根 import 样式模块,所有样式
+lazy import time
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span
+lazy from ..ui_基础界面组件 import 描边图标集,具名图标
+lazy from ..ui_基础界面组件 import 状态点标记
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_槽位 import 登记表工具
+lazy from ...工具.线程调度 import 线程调度器#最短可见与恢复确认定时走进程内定时堆
+lazy from .桌面更新 import 桌面更新变了
+lazy from .桌面更新指示器 import 桌面更新指示
+lazy from .设置触发器与面板 import 设置触发器,壳变了
+lazy from .样式_设置根 import 样式模块,所有样式
 
 __all__=['设置根','所有样式']
 
@@ -25,9 +25,83 @@ __all__=['设置根','所有样式']
 连接中最少可见毫秒=800
 
 
-def 现在毫秒()->int:
-    '页面时钟不可用，用本机毫秒'
-    return int(time.time()*1000)
+class 设置根工具:
+    '设置根用到的时钟与规格读取'
+
+    @staticmethod
+    def 现在毫秒()->int:
+        '页面时钟不可用，用本机毫秒'
+        return int(time.time()*1000)
+
+    @staticmethod
+    def 读桌面阶段(状态:object)->object|None:
+        '桌面更新快照里的阶段。没收到呈现或没有阶段时是 None'
+        呈现=状态.呈现
+        if type(呈现) is not dict:
+            return None
+        if 'phase' not in 呈现:
+            return None
+        return 呈现['phase']
+
+    @staticmethod
+    def 读设置根规格(属性:dict)->设置根规格:
+        '''外部份额只在这里读一次。
+        壳存储 的快照里 打开 只有 True 才算打开。
+        快捷键 服务里找 settings.open；没有这条命令时快捷键为空。
+        槽位 服务给出引导步骤。
+        桌面更新 是服务对象，连接状态 是常量。
+        会话面 的列表用来判引导是否活跃。
+        wide 只有 True 才算宽栏。
+        '''
+        壳状态=属性['壳存储'].读快照()
+        打开=壳状态.打开 is True
+        快捷=None
+        for 行 in 属性['快捷键'].读目录():
+            if 行['id']=='settings.open':
+                快捷=行
+                break
+        if 快捷 is None:
+            快捷键,快捷读法=(),None
+        else:
+            原始键=快捷.get('keys')
+            快捷键=() if type(原始键) not in (list,tuple) else tuple(原始键)
+            快捷读法=快捷.get('aria')
+        状态=属性['会话面'].list.取快照()
+        主=None
+        for 会话 in 状态['byId'].values():
+            保留=会话['retainedBy']
+            次数=保留.get('mainView')
+            if 次数 is not None and 次数>0:
+                主=会话
+                break
+        空白=主 is None or 主.get('blank') is True
+        引导活跃=状态['phase']=='ready' and 空白
+        步表=[]
+        for 条目 in 属性['槽位'].读条目('settings.onboarding'):
+            选项=条目['options']
+            标识=选项.get('id')
+            if 标识 is None:
+                标识=''
+            序=选项.get('order')
+            if 序 is None:
+                序=0
+            步表.append(引导序项(标识=标识,顺序=序))
+        def 按序(行:引导序项)->object:
+            '引导步骤按登记顺序升序'
+            return 行.顺序
+        步表.sort(key=按序)
+        引导步骤列=tuple(引导步骤(标识=步.标识) for 步 in 步表)
+        return 设置根规格(
+            是否宽栏=属性['wide'] is True,
+            打开=打开,
+            存储=属性['壳存储'],
+            快捷键=快捷键,
+            快捷读法=快捷读法,
+            桌面视图=属性['桌面更新'].读快照(),
+            连接=属性['连接状态'],
+            引导活跃=引导活跃 is True,
+            引导步骤=引导步骤列,
+        )
 
 
 @数据类(frozen=True)
@@ -35,27 +109,6 @@ class 引导序项:
     '排序用的步骤标识和登记顺序'
     标识:object
     顺序:object
-
-
-def 按序(行:引导序项)->object:
-    '引导步骤按登记顺序升序'
-    return 行.顺序
-
-
-def 读引导快照(槽位:object)->tuple:
-    '按当前账本投影引导步骤。读发生在渲染时，不缓存'
-    步表=[]
-    for 条目 in 槽位.读条目('settings.onboarding'):
-        选项=条目['options']
-        标识=选项.get('id')
-        if 标识 is None:
-            标识=''
-        序=选项.get('order')
-        if 序 is None:
-            序=0
-        步表.append(引导序项(标识=标识,顺序=序))
-    步表.sort(key=按序)
-    return tuple(引导步骤(标识=步.标识) for 步 in 步表)
 
 
 ################################ 规格 ################################
@@ -78,72 +131,6 @@ class 设置根规格:
     连接:object
     引导活跃:bool
     引导步骤:tuple
-
-
-def 找打开(行表:list)->dict|None:
-    '打开设置这条命令。别的命令不管'
-    for 行 in 行表:
-        if 行['id']=='settings.open':
-            return 行
-    return None
-
-
-def 选引导(状态:dict)->bool:
-    'ready 且主视图会话空白或没有主视图会话时才做引导'
-    主=None
-    for 会话 in 状态['byId'].values():
-        保留=会话['retainedBy']
-        次数=保留.get('mainView')
-        if 次数 is not None and 次数>0:
-            主=会话
-            break
-    空白=主 is None or 主.get('blank') is True
-    return 状态['phase']=='ready' and 空白
-
-
-def 读快捷键(快捷:dict|None)->tuple:
-    '命令上的按键与读法。没有命令时都是空'
-    if 快捷 is None:
-        return (),None
-    原始键=快捷.get('keys')
-    键=() if type(原始键) not in (list,tuple) else tuple(原始键)
-    return 键,快捷.get('aria')
-
-
-def 读桌面阶段(状态:object)->object|None:
-    '桌面更新快照里的阶段。没收到呈现或没有阶段时是 None'
-    呈现=状态.呈现
-    if type(呈现) is not dict:
-        return None
-    if 'phase' not in 呈现:
-        return None
-    return 呈现['phase']
-
-
-def 读设置根规格(属性:dict)->设置根规格:
-    '''外部份额只在这里读一次。
-    壳存储 的快照里 打开 只有 True 才算打开。
-    快捷键 服务里找 settings.open；没有这条命令时快捷键为空。
-    槽位 服务给出引导步骤。
-    桌面更新 是服务对象，连接状态 是常量。
-    会话面 的列表用来判引导是否活跃。
-    wide 只有 True 才算宽栏。
-    '''
-    壳状态=属性['壳存储'].读快照()
-    打开=壳状态.打开 is True
-    快捷=找打开(属性['快捷键'].读目录())
-    快捷键,快捷读法=读快捷键(快捷)
-    return 设置根规格(
-        是否宽栏=属性['wide'] is True,
-        打开=打开,
-        存储=属性['壳存储'],
-        快捷键=快捷键,
-        快捷读法=快捷读法,
-        桌面视图=属性['桌面更新'].读快照(),
-        连接=属性['连接状态'],
-        引导活跃=选引导(属性['会话面'].list.取快照()) is True,
-        引导步骤=读引导快照(属性['槽位']),
-    )
 
 
 ################################ 设置根 ################################
@@ -177,12 +164,12 @@ class 设置根(组件):
 
     def 子组件(自身)->tuple:
         '桌面更新指示随行显示；启动器槽没人接时用设置触发器顶上'
-        规格=读设置根规格(自身.属性)
+        规格=设置根工具.读设置根规格(自身.属性)
         自身.规格=规格
         自身.同步连接(规格)
         自身.指示状态=自身.算指示状态(规格)
         步骤,_待关闭=自身.定引导(规格)
-        阶段=读桌面阶段(规格.桌面视图)
+        阶段=设置根工具.读桌面阶段(规格.桌面视图)
         #安装阶段不因连接指示把更新角标藏起来
         隐藏=自身.指示状态 is not None and 阶段!='installing'
         声明=[('指示'+str((规格.是否宽栏,隐藏)),桌面更新指示,{
@@ -239,7 +226,7 @@ class 设置根(组件):
 
     def 读本轮标识(自身,规格:设置根规格)->tuple:
         '这一轮两个子坑的标识。设置根不参与子组件的监听，标识按宽窄与开合取'
-        阶段=读桌面阶段(规格.桌面视图)
+        阶段=设置根工具.读桌面阶段(规格.桌面视图)
         隐藏=自身.指示状态 is not None and 阶段!='installing'
         return '指示'+str((规格.是否宽栏,隐藏)),'触发器'+str(规格.是否宽栏)
 
@@ -247,7 +234,7 @@ class 设置根(组件):
         '一行触发器与连接指示，后面接引导。桌面更新指示自己按显示态藏'
         规格=自身.规格
         if 规格 is None:
-            规格=读设置根规格(自身.属性)
+            规格=设置根工具.读设置根规格(自身.属性)
         指示标识,触发器标识=自身.读本轮标识(规格)
         行子=[]
         if 自身.启动槽 is not None:
@@ -302,14 +289,14 @@ class 设置根(组件):
         自身.停保持()
         if 连接=='connecting':
             自身.保持连接中=False
-            自身.连接中显示于=现在毫秒()
+            自身.连接中显示于=设置根工具.现在毫秒()
         else:
             显示于=自身.连接中显示于
             自身.连接中显示于=None
             if 显示于 is None:
                 自身.保持连接中=False
             else:
-                剩余=连接中最少可见毫秒-(现在毫秒()-显示于)
+                剩余=连接中最少可见毫秒-(设置根工具.现在毫秒()-显示于)
                 if 剩余>0:
                     自身.保持连接中=True
                     自身.保持定时=线程调度器.排期(剩余,自身.放开保持)

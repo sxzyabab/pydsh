@@ -1,15 +1,15 @@
 '设置触发器与设置面板：侧栏设置按钮与 shell.overlay 上的设置对话框'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,nav,span
-from ..ui_基础界面组件 import (
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,nav,span
+lazy from ..ui_基础界面组件 import (
     具名图标,
     描边图标集,
 )
-from ..ui_基础界面组件 import 组件
-from ..ui_槽位 import 解析槽标签
-from .样式_设置根 import 样式模块,所有样式
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_槽位 import 登记表工具
+lazy from .样式_设置根 import 样式模块,所有样式
 
 触发器标签='设置'
 
@@ -28,24 +28,6 @@ class 设置触发器规格:
     快捷读法:object
 
 
-def 读设置触发器规格(属性:dict)->设置触发器规格:
-    '''外部份额只在这里读一次。
-    wide 只有 True 才算宽栏；打开只有 True 才算设置已开。
-    keys 缺席或不是 list/tuple 时没有快捷键；aria 缺席为 None。
-    '''
-    快捷键=()
-    快捷键值=属性.get('快捷键')
-    if type(快捷键值) in (list,tuple):
-        快捷键=tuple(快捷键值)
-    读法=属性.get('快捷读法')
-    return 设置触发器规格(
-        是否宽栏=属性['wide'] is True,
-        打开=属性['打开'] is True,
-        快捷键=快捷键,
-        快捷读法=读法,
-    )
-
-
 class 设置触发器(组件):
     '侧栏底部的设置按钮，内容槽 settings.trigger 的节点进它里面'
     __样式表__=所有样式
@@ -54,7 +36,18 @@ class 设置触发器(组件):
 
     def 渲染(自身)->object:
         '按钮的类、无障碍名、展开态与点击回调。内容槽节点原样放进按钮'
-        规格=读设置触发器规格(自身.属性)
+        属性=自身.属性
+        快捷键=()
+        快捷键值=属性.get('快捷键')
+        if type(快捷键值) in (list,tuple):
+            快捷键=tuple(快捷键值)
+        读法=属性.get('快捷读法')
+        规格=设置触发器规格(
+            是否宽栏=属性['wide'] is True,
+            打开=属性['打开'] is True,
+            快捷键=快捷键,
+            快捷读法=读法,
+        )
         类名='trigger'
         if 规格.是否宽栏 is False:
             类名='trigger rail'
@@ -110,70 +103,67 @@ class 设置面板规格:
     选项:object
 
 
-def 读分区行(槽位:object)->tuple:
-    '按当前账本投影分区行。读发生在渲染时，不缓存'
-    行表=[]
-    for 条目 in 槽位.读条目('settings.section'):
-        选项=条目['options']
-        标识=选项.get('id')
-        if 标识 is None:
-            标识=''
-        序=选项.get('order')
-        if 序 is None:
-            序=0
-        标签=解析槽标签(选项.get('label'))
-        if 标签 is None:
-            标签=''
-        行表.append(分区序项(标识=标识,顺序=序,标签=标签))
-    行表.sort(key=按序)
-    return tuple(设置分区(标识=行.标识,标签=行.标签) for 行 in 行表)
+class 设置面板规格工具:
+    '设置面板份额的读取'
 
-
-def 按序(行:分区序项)->object:
-    '分区按登记顺序升序'
-    return 行.顺序
-
-
-def 读设置面板规格(属性:dict)->设置面板规格:
-    '''外部份额与四个槽出口只在这里读一次。
-    壳存储 的快照里 打开 只有 True 才算打开，活动分区标识 缺席为 None。
-    activeId 不在行里时落到第一行，没有行时是 None。
-    onSelect 与 onClose 缺失时是 None；槽出口缺席时是 None。
-    settings.section 只画选中的那一节，别的节不出现在这一轮。
-    '''
-    壳状态=属性['壳存储'].读快照()
-    打开=壳状态.打开 is True
-    行表=读分区行(属性['槽位'])
-    活动=壳状态.活动分区标识
-    在表=False
-    for 行 in 行表:
-        if 行.标识==活动:
-            在表=True
-            break
-    if 在表 is False:
-        if len(行表)>0:
-            活动=行表[0].标识
-        else:
-            活动=None
-    关闭=属性['壳存储'].关闭
-    页眉=属性['renderSlot']('settings.header',{})
-    动作=属性['renderSlot']('settings.action',{})
-    #页眉、动作、关闭名每次现读。没有选中分区时不读分区槽
-    闭名=属性['renderSlot']('settings.close',{})
-    选项=None
-    if 活动 is not None:
-        选项=属性['renderSlot']('settings.section',{'close':关闭},{'only':活动})
-    return 设置面板规格(
-        打开=打开,
-        行表=行表,
-        活动分区标识=活动,
-        选择分区=属性['壳存储'].选择分区,
-        关闭面板=关闭,
-        页眉=页眉,
-        动作=动作,
-        关闭名=闭名,
-        选项=选项,
-    )
+    @staticmethod
+    def 读设置面板规格(属性:dict)->设置面板规格:
+        '''外部份额与四个槽出口只在这里读一次。
+        壳存储 的快照里 打开 只有 True 才算打开，活动分区标识 缺席为 None。
+        activeId 不在行里时落到第一行，没有行时是 None。
+        onSelect 与 onClose 缺失时是 None；槽出口缺席时是 None。
+        settings.section 只画选中的那一节，别的节不出现在这一轮。
+        '''
+        壳状态=属性['壳存储'].读快照()
+        打开=壳状态.打开 is True
+        行表=[]
+        for 条目 in 属性['槽位'].读条目('settings.section'):
+            选项=条目['options']
+            标识=选项.get('id')
+            if 标识 is None:
+                标识=''
+            序=选项.get('order')
+            if 序 is None:
+                序=0
+            标签=登记表工具.解析槽标签(选项.get('label'))
+            if 标签 is None:
+                标签=''
+            行表.append(分区序项(标识=标识,顺序=序,标签=标签))
+        def 按序(行:分区序项)->object:
+            '分区按登记顺序升序'
+            return 行.顺序
+        行表.sort(key=按序)
+        行表=tuple(设置分区(标识=行.标识,标签=行.标签) for 行 in 行表)
+        活动=壳状态.活动分区标识
+        在表=False
+        for 行 in 行表:
+            if 行.标识==活动:
+                在表=True
+                break
+        if 在表 is False:
+            if len(行表)>0:
+                活动=行表[0].标识
+            else:
+                活动=None
+        关闭=属性['壳存储'].关闭
+        页眉=属性['renderSlot']('settings.header',{})
+        动作=属性['renderSlot']('settings.action',{})
+        #页眉、动作、关闭名每次现读。没有选中分区时不读分区槽
+        闭名=属性['renderSlot']('settings.close',{})
+        选项=None
+        if 活动 is not None:
+            选项=属性['renderSlot']('settings.section',{'close':关闭},{'only':活动})
+        return 设置面板规格(
+            打开=打开,
+            行表=行表,
+            活动分区标识=活动,
+            选择分区=属性['壳存储'].选择分区,
+            关闭面板=关闭,
+            页眉=页眉,
+            动作=动作,
+            关闭名=闭名,
+            选项=选项,
+        )
 
 
 class 设置面板(组件):
@@ -189,7 +179,7 @@ class 设置面板(组件):
 
     def 渲染(自身)->object:
         '关着交一个不占布局的空壳；开着是遮罩与面板'
-        规格=读设置面板规格(自身.属性)
+        规格=设置面板规格工具.读设置面板规格(自身.属性)
         if 规格.打开 is not True:
             return span({'style':'display:contents'})
         题属性={
@@ -303,9 +293,9 @@ class 设置面板(组件):
         '选中这一节'
         def 点击_设置项(_事件:object=None):
             '交给壳存储'
-            读设置面板规格(自身.属性).选择分区(标识)
+            设置面板规格工具.读设置面板规格(自身.属性).选择分区(标识)
         return 点击_设置项
 
     def 关闭(自身,_事件:object=None):
         '点关闭'
-        读设置面板规格(自身.属性).关闭面板()
+        设置面板规格工具.读设置面板规格(自身.属性).关闭面板()

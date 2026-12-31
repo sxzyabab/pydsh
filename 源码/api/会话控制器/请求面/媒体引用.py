@@ -1,10 +1,10 @@
 '经已组合文件系统 provider，对已认证的 GET/HEAD /api/file 读出有界文件响应'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import mimetypes
-import os
-from urllib.parse import parse_qs as 解析查询串,urlparse as 解析网址
-from ....文件系统.文件系统 import 文件系统错误,失败码表
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import mimetypes
+lazy import os
+lazy from urllib.parse import parse_qs as 解析查询串,urlparse as 解析网址
+lazy from ....文件系统.文件系统 import 文件系统错误,失败码表
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....文件系统.文件系统 import 文件系统

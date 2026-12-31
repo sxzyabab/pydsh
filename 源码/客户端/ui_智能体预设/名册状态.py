@@ -1,9 +1,10 @@
 '名册与默认预设的唯一持有者。所有名册远端读取都在这里发起'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类, replace as 替换字段
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 预设名册
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类, replace as 替换字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...预设.智能体预设注册表 import 预设名册 as 宿主预设名册#空名册形状
+lazy from . import 预设名册
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -47,7 +48,15 @@ class 名册存储:
 
     def 刷新名册(自身):
         '读远端名册并发布。只由装配在启动与设置变更后调用，组件只读快照；空名册记为不可用，它是「这个部署没有声明预设」的部署状态而不是失败，所以不给失败说明；拒绝记为失败并留旧条目'
-        结果=预设名册.读名册(自身.上下文)
+        try:
+            名册=自身.上下文.agentPresets.远程列出()
+        except Exception as 错误:
+            if getattr(错误,'code',None)==预设名册.预设服务缺席代码:
+                结果=True,宿主预设名册(())
+            else:
+                结果=False,预设名册.预设名册工具.取失败说明(错误)
+        else:
+            结果=True,名册
         if 结果[0] is not True:
             自身.替换快照(替换字段(自身.快照,状态='失败',失败说明=结果[1]))
             return
@@ -70,17 +79,22 @@ class 名册存储:
         '编码工具关掉后，把被藏起来的默认换成标准预设'
         if 自身.快照.编码工具开启 is True:
             return
-        设置=预设名册.设置快照(自身.上下文)
+        表单=自身.上下文.configForms.get(预设名册.设置命名空间)
+        快照=表单.读描述()
+        if not isinstance(快照,dict):
+            设置=None
+        else:
+            设置=预设名册.设置状态(可写=快照.get('writable') is True,修订=快照.get('revision'))
         if 设置 is None or 设置.可写 is not True or 设置.修订 is None:
             return
-        默认条目=预设名册.取默认条目(自身.快照.预设条目)
+        默认条目=预设名册.预设名册工具.取默认条目(自身.快照.预设条目)
         if 默认条目 is None:
             return
-        if 预设名册.是编码工具预设(默认条目) is not True:
+        if 预设名册.预设名册工具.是编码工具预设(默认条目) is not True:
             return
         有标准=False
         for 预设条目 in 自身.快照.预设条目:
-            if 预设条目.标识=='standard' and 预设名册.是健康预设(预设条目):
+            if 预设条目.标识=='standard' and 预设名册.预设名册工具.是健康预设(预设条目):
                 有标准=True
                 break
         if 有标准 is not True:
@@ -108,5 +122,16 @@ class 名册存储:
         '把标识与期望修订收成一次写入。绑定方法，不捕获当轮状态'
         def 写入()->str|None:
             '按记下的标识与修订写默认'
-            return 预设名册.写默认预设(自身.上下文,标识,期望修订)
+            补丁={'selectedDefault':标识}
+            设置=自身.上下文.获取服务('settings',False)
+            if 设置 is None:
+                return '设置还没上线：持久化写回未实现，暂时不能保存默认预设'
+            try:
+                if 期望修订 is None:
+                    设置.合并用户节(预设名册.设置命名空间,补丁)
+                else:
+                    设置.合并用户节(预设名册.设置命名空间,补丁,期望修订)
+            except Exception as 错误:
+                return 预设名册.预设名册工具.取失败说明(错误)
+            return None
         return 写入

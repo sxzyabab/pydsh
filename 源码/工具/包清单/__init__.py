@@ -1,4 +1,4 @@
-from .类型 import (
+lazy from .类型 import (
     组合包清单,
     配置档清单,
     客户端清单,

@@ -1,8 +1,8 @@
 'Markdown 图片目标走已登录的文件路由'
 from __future__ import annotations
-import re
-from urllib.parse import quote,unquote,urljoin
-from ....工具.工作区路径 import 是否绝对工作区路径,路径展示拆分
+lazy import re
+lazy from urllib.parse import quote,unquote,urljoin
+lazy from ....工具.工作区路径 import 工作区路径工具
 
 __all__=['标记文本图片地址']
 
@@ -23,11 +23,11 @@ def 标记文本图片地址(基址:str,文档路径:str|None,目标:str)->str|N
     盘符=re.match(r'^[a-z]:[/\\]',路径,re.IGNORECASE) is not None
     if not 盘符 and re.match(r'^[a-z][a-z\d+.-]*:',路径,re.IGNORECASE) is not None:
         return None
-    if not 是否绝对工作区路径(路径):
+    if not 工作区路径工具.是否绝对工作区路径(路径):
         if 文档路径 is None:
             return None
-        路径=路径展示拆分(文档路径)['directory']+路径
-    if (not 基址.startswith('http:') and not 基址.startswith('https:') and not 基址.startswith('dsh-app://app/')) or not 是否绝对工作区路径(路径):
+        路径=工作区路径工具.路径展示拆分(文档路径)['directory']+路径
+    if (not 基址.startswith('http:') and not 基址.startswith('https:') and not 基址.startswith('dsh-app://app/')) or not 工作区路径工具.是否绝对工作区路径(路径):
         return None
     if 路径.startswith('//') or 路径.startswith('\\\\'):
         return None

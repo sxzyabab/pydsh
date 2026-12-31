@@ -1,9 +1,9 @@
 '关闭请求与保存选择各自只有一个主人，开关与对话框都读这里'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...团队.智能体团队 import 团队错误
-from .异常 import 智能体团队界面错误
-from .槽位 import 请求变了
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...团队.智能体团队 import 团队错误
+lazy from .异常 import 智能体团队界面错误
+lazy from .槽位 import 请求变了
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

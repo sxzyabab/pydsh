@@ -3,31 +3,31 @@
 活动落定用 Future 交接，不自己用事件加字典当盒子。
 '''
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from concurrent.futures import Future
-from typing import TYPE_CHECKING as 仅类型检查
-from ...模型后端.llm import 语言模型错误,无适配器
-from ...模型后端.llm import (
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from concurrent.futures import Future
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...模型后端.llm import 语言模型错误,无适配器
+lazy from ...模型后端.llm import (
     消息工具,
     调用配置工具,
     错误结束,
     中止结束,
     达到令牌上限,
 )
-from ...依赖.工具 import 聚合错误,去掉壳
-from ..作用域 import 作用域
-from ..会话 import 请求头工具
-from ..系统提示词 import 提示词渲染工具
-from ..智能体 import 派发器,为组装构建上下文,下一轮,下一步
-from .收件箱 import 循环收件箱
-from .提示与上下文投影 import 运行时上下文投影,系统提示投影
-from .工具调用 import 工具调用调度器
-from .助手流 import 助手流尝试
-from .异常 import 循环错误
-from .边界 import 步骤位置,步骤坐标,请求准备
-from .边界 import 轮次已完成,轮次达到令牌上限
-from .边界 import 空闲阶段,运行阶段,维护阶段,轮次收尾,轮次边界,轮次执行
+lazy from ...依赖.工具 import 聚合错误,去掉壳
+lazy from ..作用域 import 作用域
+lazy from ..会话 import 请求头工具
+lazy from ..系统提示词 import 提示词渲染工具
+lazy from ..智能体 import 派发器,派发工具,下一轮,下一步
+lazy from .收件箱 import 循环收件箱
+lazy from .提示与上下文投影 import 运行时上下文投影,系统提示投影
+lazy from .工具调用 import 工具调用调度器
+lazy from .助手流 import 助手流尝试
+lazy from .异常 import 循环错误
+lazy from .边界 import 步骤位置,步骤坐标,请求准备
+lazy from .边界 import 轮次已完成,轮次达到令牌上限
+lazy from .边界 import 空闲阶段,运行阶段,维护阶段,轮次收尾,轮次边界,轮次执行
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..会话 import 会话
@@ -191,7 +191,7 @@ class 循环智能体:
         if not isinstance(自身.阶段,运行阶段):
             raise 循环错误(f'智能体 "{自身.id}"：预步骤不在运行阶段')
         领取批次=自身.inbox.领取(目标,位置.轮次)
-        组装=自身.循环上下文.systemPrompt.组装(为组装构建上下文(自身))
+        组装=自身.循环上下文.systemPrompt.组装(派发工具.为组装构建上下文(自身))
         段落列表=提示词渲染工具.渲染上下文章节(组装)
         快照=自身.运行时上下文.投影(提示词渲染工具.拼接上下文章节(段落列表),段落列表)
         def 默认进入(*_位置参数:object)->dict:
@@ -258,7 +258,7 @@ class 循环智能体:
             准备=自身.准备请求(轮次号,步骤号)
             配置=准备.配置
             准备好的调用=准备.已准备调用
-            当前上下文=自身.循环上下文.systemPrompt.刷新上下文(组装,为组装构建上下文(自身))
+            当前上下文=自身.循环上下文.systemPrompt.刷新上下文(组装,派发工具.为组装构建上下文(自身))
             上下文章节=提示词渲染工具.渲染上下文章节(当前上下文)
             上下文消息=自身.运行时上下文.投影(提示词渲染工具.拼接上下文章节(上下文章节),上下文章节)
             开系列=首尝试 and 'startsRequestSeries' in 决定 and 决定['startsRequestSeries'] is True

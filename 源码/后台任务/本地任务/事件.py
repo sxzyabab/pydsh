@@ -1,10 +1,10 @@
 '本地注册表的事件路由：订阅按过滤归档，每次提交向每个匹配监听器投递一次并包含错误'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...内核.作用域 import 匿名条目,上下文作用域标签
-from .异常 import 本地任务参数非法
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...内核.作用域 import 匿名条目,上下文作用域标签
+lazy from .异常 import 本地任务参数非法
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.作用域 import 作用域层集

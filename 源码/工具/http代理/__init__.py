@@ -1,10 +1,10 @@
-from .安装 import (
+lazy from .安装 import (
     清空代理环境,
     从环境安装代理,
     子进程代理环境,
     按网址获取代理路由,
 )
-from . import (
+lazy from . import (
     策略,
 )
 __all__=[

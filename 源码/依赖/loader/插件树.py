@@ -3,7 +3,7 @@ from urllib.parse import urljoin as 拼接网址#按基准网址解析相对说�
 from .. import cordis
 from .插件组 import 插件组#根组
 
-未传=object()#区分"没传父组"与"传了空表示根组"
+未传=sentinel('未传')#区分"没传父组"与"传了空表示根组"
 
 class 插件树:
     """可变的加载器插件树。子类实现 写入 决定怎么持久化。"""

@@ -1,8 +1,8 @@
 '实时会话投影控制流'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from collections import deque
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from collections import deque
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话

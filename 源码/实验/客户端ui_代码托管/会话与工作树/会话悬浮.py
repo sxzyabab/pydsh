@@ -1,12 +1,12 @@
 '会话行悬浮卡片里的工作树和最多三个变更请求'
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ....客户端.ui_基础界面组件 import 组件
-from .会话列表 import 提取会话事实
-from .状态 import 色调文案
-from ..差异视图.变更地址 import 读取编号
-from ..样式_会话列表 import 所有样式,样式模块
-from .来源 import 变更状态变了
+lazy from pywebbridge.元素 import div
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from .会话列表 import 提取会话事实
+lazy from .状态 import 色调文案
+lazy from ..差异视图.变更地址 import 读取编号
+lazy from ..样式_会话列表 import 所有样式,样式模块
+lazy from .来源 import 变更状态变了
 
 __all__=['会话悬浮']
 

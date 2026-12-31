@@ -1,9 +1,9 @@
 from __future__ import annotations
-import json,re
-from ...内核.会话 import 序号范围工具
-from .身份 import 脱敏会话快照标识
-from ..llm_回放 import 会话夹具工具
-from .异常 import 会话快照错误
+lazy import json,re
+lazy from ...内核.会话 import 序号范围工具
+lazy from .身份 import 脱敏会话快照标识
+lazy from ..llm_回放 import 会话夹具工具
+lazy from .异常 import 会话快照错误
 
 __all__=[
     '提取快照溢出路径','令牌化会话夹具工作目录','归一化标准输出','归一化会话日志',

@@ -1,6 +1,6 @@
 '''语音控制器对外的目录、上限与转写请求。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['录音上限','语音目录','控制器转写请求','选择补丁']
 

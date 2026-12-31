@@ -1,7 +1,7 @@
 '共享会话和它的分叉孩子共用的工具面。表里没有的名字一律拒绝'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ..线路json import 是记录
+lazy from dataclasses import dataclass as 数据类
+lazy from ..线路json import 线路json工具
 __all__=['路径调用','工具档案','工具描述','共享工具档案','共享工具档案表','共享工具名','描述共享工具','补上默认搜索根']
 
 @数据类(frozen=True)
@@ -64,7 +64,7 @@ def 呈现文件调用(参数:dict)->路径调用|None:
     条目=[]
     路径表=[]
     for 文件 in 文件表:
-        if not 是记录(文件):
+        if not 线路json工具.是记录(文件):
             return None
         路径=文件.get('path')
         if not isinstance(路径,str) or 路径=='':
@@ -126,7 +126,7 @@ def 描述共享工具(名称:str,参数:object)->工具描述:
         return 工具描述(None,False)
     if 档案.无文件副作用:
         return 工具描述([],True)
-    调用=档案.解析调用(参数) if 是记录(参数) else None
+    调用=档案.解析调用(参数) if 线路json工具.是记录(参数) else None
     if 调用 is None:
         return 工具描述(None,False)
     return 工具描述(调用.路径表,False)

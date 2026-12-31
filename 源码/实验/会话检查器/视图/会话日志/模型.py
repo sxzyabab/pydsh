@@ -1,13 +1,13 @@
 '按会话窗口增量投影原始行，助手流的子行不丢增量'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .....模型后端.llm import 助手流工具#耐久流拆回带时增量
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .....模型后端.llm import 助手流工具#耐久流拆回带时增量
 if 仅类型检查:
     from .....依赖.cordis import 上下文
-from ..表格模型 import 检查器记录源
-from .分组 import 会话日志分组
-from .流 import 助手日志流
+lazy from ..表格模型 import 检查器记录源
+lazy from .分组 import 会话日志分组
+lazy from .流 import 助手日志流
 
 日志模型变了='inspector/log-changed'#本模型结构变化时广播
 

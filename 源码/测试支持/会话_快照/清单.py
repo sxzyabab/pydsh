@@ -1,7 +1,7 @@
 from __future__ import annotations
-import os,re
-import yaml
-from .异常 import 会话快照错误
+lazy import os,re
+lazy import yaml#只在解析快照清单时用
+lazy from .异常 import 会话快照错误
 
 __all__=['解析快照清单','写入当前会话夹具']#仅中文公开名
 

@@ -238,7 +238,20 @@ class 采集器:
         if 服务 is None:
             自身._目标=目标数据(False,None)
             return
-        自身._目标=目标数据(True,目标视图.从原始(服务.获取(环境.智能体)))
+        当前=服务.获取(环境.智能体)
+        if 当前 is None:
+            自身._目标=目标数据(True,None)
+            return
+        阻塞=当前.阻塞原因
+        原始={
+            'phase':当前.阶段.线上值,
+            'roundsStarted':当前.已接纳轮次,
+            'maxGoalRounds':当前.轮次上限,
+            'objective':当前.陈述,
+        }
+        if 阻塞 is not None:
+            原始['blockedReason']={'code':阻塞.码,'message':阻塞.说明}
+        自身._目标=目标数据(True,目标视图.从原始(原始))
 
     def _采统计(自身,环境:采集环境):
         '量一次上下文压力与模型容量'

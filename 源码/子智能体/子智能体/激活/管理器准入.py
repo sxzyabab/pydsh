@@ -1,17 +1,17 @@
 '子智能体管理器的准入面：身份占用、所有权持有、谱系授权与关闭范围'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import os
-from ....基础设施.通用工具 import 获取内部数据,设置内部数据
-from .激活操作 import 激活池, 激活工具
-from ..描述符.名录 import 名录名字, 名录条目于状态
-from ..异常 import (
+lazy from collections.abc import Callable as 可调用
+lazy import os
+lazy from ....基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from .激活操作 import 激活池, 激活工具
+lazy from ..描述符.名录 import 名录名字, 名录状态工具
+lazy from ..异常 import (
     子智能体激活关闭中,子智能体正在排空,子智能体无权,子智能体已存在,
     子智能体持久化不可用,子智能体续跑不可用,子智能体不支持图片,
 )
-from .管理器数据 import 关闭范围, 门闩工具, 会话头工具,驻留激活
-from ..类型.类型 import 子智能体启动请求
-from ..描述符.名录 import 名字占位
+lazy from .管理器数据 import 关闭范围, 门闩工具, 会话头工具,驻留激活
+lazy from ..类型.类型 import 子智能体启动请求
+lazy from ..描述符.名录 import 名字占位
 
 __all__=['管理器准入面']
 
@@ -115,7 +115,7 @@ class 管理器准入面:
         if 投影 is not None:
             状态=投影.状态(父智能体.session,'subagentCatalog')
             if isinstance(状态,dict):
-                提交过的名字=名录名字(名录条目于状态(状态))
+                提交过的名字=名录名字(名录状态工具.名录条目于状态(状态))
         return 自身._名字预留.预留(父智能体,提交过的名字,请求名)
 
     def _解析目录(自身,请求:子智能体启动请求)->str:

@@ -1,8 +1,8 @@
 '当前 Host 代际的一份模型目录，所有会话选择器共用'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from .规格 import 模型名录,选择规格,推理规格
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .规格 import 模型名录,选择规格,推理规格
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

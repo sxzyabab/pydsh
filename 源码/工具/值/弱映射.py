@@ -1,6 +1,6 @@
 '带值弱映射：以弱键查找并强保留关联值的集合，每个值只属于一个键'
 from __future__ import annotations
-import weakref
+lazy import weakref
 
 __all__=['带值弱映射']
 

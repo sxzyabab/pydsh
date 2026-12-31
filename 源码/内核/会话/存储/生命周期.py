@@ -1,15 +1,15 @@
 '会话存储的生命周期一侧：铸造、进入、宣布、脱离、分叉。只管只追加日志的宿主，不管界面要什么形状'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ....基础设施.通用工具 import 是否整值数
-from ...作用域 import 上下文作用域标签,作用域载体
-from ..日志.事件发表 import 附着表,会话条目,事件发表工具
-from ..头.会话头 import 会话头记录
-from ..日志.会话 import 会话
-from ..日志.轮次修复 import 轮次修复工具
-from ..异常 import 会话错误,会话分叉错误
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....基础设施.通用工具 import 是否整值数
+lazy from ...作用域 import 上下文作用域标签,作用域载体
+lazy from ..日志.事件发表 import 附着表,会话条目,事件发表工具
+lazy from ..头.会话头 import 会话头记录
+lazy from ..日志.会话 import 会话
+lazy from ..日志.轮次修复 import 轮次修复工具
+lazy from ..异常 import 会话错误,会话分叉错误
 if 仅类型检查:
     from ..日志.会话 import 事件序列
 

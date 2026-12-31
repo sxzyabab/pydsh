@@ -1,11 +1,11 @@
 '上下文仪表的环与百分比'
 from __future__ import annotations
-from pywebbridge.元素 import button,div,span,text
-from ...ui_基础界面组件 import circle,svg
-from ...ui_基础界面组件 import 摆位规格,锚名工具
-from ...ui_基础界面组件 import 组件
-from .上下文占用 import 上下文占用
-from ..骨架.样式_上下文仪表 import 样式模块,所有样式
+lazy from pywebbridge.元素 import button,div,span,text
+lazy from ...ui_基础界面组件 import circle,svg
+lazy from ...ui_基础界面组件 import 摆位规格,锚名工具
+lazy from ...ui_基础界面组件 import 组件
+lazy from .上下文占用 import 上下文占用
+lazy from ..骨架.样式_上下文仪表 import 样式模块,所有样式
 
 __all__=['上下文仪表','所有样式']
 

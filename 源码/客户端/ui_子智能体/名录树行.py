@@ -1,17 +1,17 @@
 '子智能体目录树的一层行，连同行上用的线框图标与时长格式'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 当前毫秒
-from ...工具.线程调度 import 线程调度器#运行中行的秒表
-from pywebbridge.元素 import button,div,span
-from pywebbridge.元素.SVG import svg
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 状态点标记
-from ..ui_基础界面组件 import path as 路径元素
-from .样式_子智能体报头谱系 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...工具.线程调度 import 线程调度器#运行中行的秒表
+lazy from pywebbridge.元素 import button,div,span
+lazy from pywebbridge.元素.SVG import svg
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 状态点标记
+lazy from ..ui_基础界面组件 import path as 路径元素
+lazy from .样式_子智能体报头谱系 import 样式模块,所有样式
 
 __all__=[
-    '线框图标','拆时长','格式化时长','已知叶子','加载行','名录行',
+    '线框图标','名录树行工具','名录行',
     '会话变了','会话列表变了',
 ]
 
@@ -56,94 +56,38 @@ class 时长部分:
     合计小时:int
 
 
-def 拆时长(毫秒:int|float)->时长部分:
-    '拆成秒、分、时、天和合计'
-    总秒=int(max(0,毫秒)/1000)
-    总分=int(总秒/60)
-    总时=int(总分/60)
-    return 时长部分(
-        秒数=总秒%60,
-        分钟=总分%60,
-        小时=总时%24,
-        天数=int(总时/24),
-        合计分钟=总分,
-        合计小时=总时,
-    )
+class 名录树行工具:
+    '目录树行上的时长拆分、叶子判定与加载行'
 
+    @staticmethod
+    def 拆时长(毫秒:int|float)->时长部分:
+        '拆成秒、分、时、天和合计'
+        总秒=int(max(0,毫秒)/1000)
+        总分=int(总秒/60)
+        总时=int(总分/60)
+        return 时长部分(
+            秒数=总秒%60,
+            分钟=总分%60,
+            小时=总时%24,
+            天数=int(总时/24),
+            合计分钟=总分,
+            合计小时=总时,
+        )
 
-def 格式化时长(毫秒:int|float)->str:
-    '随尺度降低视觉精度'
-    部分=拆时长(毫秒)
-    秒=部分.秒数
-    分=部分.分钟
-    时=部分.小时
-    天=部分.天数
-    总分=部分.合计分钟
-    总时=部分.合计小时
-    if 天>=365:
-        年=int(天/365)
-        月=int((天%365)/30)
-        if 月==0:
-            return '约'+str(年)+'年'
-        return '约'+str(年)+'年'+str(月)+'个月'
-    if 天>=30:
-        月=int(天/30)
-        余天=天%30
-        if 余天==0:
-            return '约'+str(月)+'个月'
-        return '约'+str(月)+'个月'+str(余天)+'天'
-    if 天>0:
-        if 时==0:
-            return str(天)+'天'
-        return str(天)+'天'+str(时)+'小时'
-    if 总时>0:
-        return str(总时)+'小时'+str(分).zfill(2)+'分'+str(秒).zfill(2)+'秒'
-    if 总分>0:
-        return str(总分)+'分'+str(秒).zfill(2)+'秒'
-    return str(秒)+'秒'
+    @staticmethod
+    def 已知叶子(目录:object)->bool:
+        '子目录已就绪且没有条目，才是已知叶子'
+        if not isinstance(目录,dict):
+            return False
+        return 目录.get('state')=='ready' and len(目录.get('entries') or [])==0
 
-
-def 已知叶子(目录:object)->bool:
-    '子目录已就绪且没有条目，才是已知叶子'
-    if not isinstance(目录,dict):
-        return False
-    return 目录.get('state')=='ready' and len(目录.get('entries') or [])==0
-
-
-def 加载行()->object:
-    '目录还在加载时的一行说明'
-    return div({
-        'class':'notice',
-        'data-dsh-css':样式模块,
-    },'正在加载子智能体…')
-
-
-def 令牌合计(用量:object)->object:
-    '未缓存输入、输出、读缓存、写缓存四段相加'
-    if not isinstance(用量,dict):
-        return None
-    return 用量['uncachedInputTokens']+用量['outputTokens']+用量['cacheReadTokens']+用量['cacheWriteTokens']
-
-
-def 紧凑令牌(合计:object)->str|None:
-    '不到 100 保留一位小数。整数不带小数点'
-    if 合计 is None:
-        return None
-
-    def 缩放(下一:int|float)->str:
-        if 下一>=100:
-            return str(int(下一+0.5))
-        数值=int(下一*10+0.5)/10
-        if 数值==int(数值):
-            return str(int(数值))
-        return str(数值)
-    if 合计<1000:
-        紧凑值=str(合计)
-    elif 合计<1000000:
-        紧凑值=缩放(合计/1000)+'K'
-    else:
-        紧凑值=缩放(合计/1000000)+'M'
-    return 紧凑值+' tok'
+    @staticmethod
+    def 加载行()->object:
+        '目录还在加载时的一行说明'
+        return div({
+            'class':'notice',
+            'data-dsh-css':样式模块,
+        },'正在加载子智能体…')
 
 
 class 名录行(组件):
@@ -203,7 +147,28 @@ class 名录行(组件):
         '令牌与时长两段。没有就都不出现'
         投影值=摘要.get('projectionValues') if isinstance(摘要,dict) else None
         用量=投影值.get('tokenUsage') if isinstance(投影值,dict) else None
-        令牌文=紧凑令牌(令牌合计(用量))
+        if not isinstance(用量,dict):
+            合计=None
+        else:
+            合计=用量['uncachedInputTokens']+用量['outputTokens']+用量['cacheReadTokens']+用量['cacheWriteTokens']
+        if 合计 is None:
+            令牌文=None
+        else:
+            def 缩放(下一:int|float)->str:
+                '不到 100 保留一位小数。整数不带小数点'
+                if 下一>=100:
+                    return str(int(下一+0.5))
+                数值=int(下一*10+0.5)/10
+                if 数值==int(数值):
+                    return str(int(数值))
+                return str(数值)
+            if 合计<1000:
+                紧凑值=str(合计)
+            elif 合计<1000000:
+                紧凑值=缩放(合计/1000)+'K'
+            else:
+                紧凑值=缩放(合计/1000000)+'M'
+            令牌文=紧凑值+' tok'
         毫秒=自身.活动毫秒(条目,摘要)
         段=[]
         if 令牌文 is not None:
@@ -212,8 +177,39 @@ class 名录行(组件):
                 'data-dsh-css':样式模块,
             },令牌文))
         if 毫秒 is not None:
-            紧凑=格式化时长(毫秒)
-            部分=拆时长(毫秒)
+            部分=名录树行工具.拆时长(毫秒)
+            秒数=部分.秒数
+            分钟=部分.分钟
+            小时=部分.小时
+            天数=部分.天数
+            总分=部分.合计分钟
+            总时=部分.合计小时
+            if 天数>=365:
+                年数=int(天数/365)
+                月数=int((天数%365)/30)
+                if 月数==0:
+                    紧凑='约'+str(年数)+'年'
+                else:
+                    紧凑='约'+str(年数)+'年'+str(月数)+'个月'
+            elif 天数>=30:
+                月数=int(天数/30)
+                余天=天数%30
+                if 余天==0:
+                    紧凑='约'+str(月数)+'个月'
+                else:
+                    紧凑='约'+str(月数)+'个月'+str(余天)+'天'
+            elif 天数>0:
+                if 小时==0:
+                    紧凑=str(天数)+'天'
+                else:
+                    紧凑=str(天数)+'天'+str(小时)+'小时'
+            elif 总时>0:
+                紧凑=str(总时)+'小时'+str(分钟).zfill(2)+'分'+str(秒数).zfill(2)+'秒'
+            elif 总分>0:
+                紧凑=str(总分)+'分'+str(秒数).zfill(2)+'秒'
+            else:
+                紧凑=str(秒数)+'秒'
+            部分=名录树行工具.拆时长(毫秒)
             if 部分.天数==0:
                 精确=紧凑
             else:
@@ -320,14 +316,14 @@ class 名录行(组件):
             摘要=摘要表.get(条目['id']) if isinstance(摘要表,dict) else None
             格式=摘要.get('formatStatus') if isinstance(摘要,dict) else None
             子态=子目录.get('state') if isinstance(子目录,dict) else None
-            if (条目.get('mode')!='external' and not 已知叶子(子目录)
+            if (条目.get('mode')!='external' and not 名录树行工具.已知叶子(子目录)
                     and 格式!='migration-required' and 子态!='migration-required'):
                 留出披露=True
                 break
 
         #加载和失败先占一行，再逐条画树行
         if 空载:
-            片段.append(加载行())
+            片段.append(名录树行工具.加载行())
         if isinstance(目录,dict) and 目录.get('state')=='error':
             错误=目录.get('error')
             错误文=None
@@ -372,7 +368,7 @@ class 名录行(组件):
         外部=条目.get('mode')=='external'
         子目录=目录表.get(条目['id']) if isinstance(目录表,dict) else None
         是当前=条目.get('id')==当前标识
-        已知=外部 or 已知叶子(子目录)
+        已知=外部 or 名录树行工具.已知叶子(子目录)
         摘要=摘要表.get(条目['id']) if isinstance(摘要表,dict) else None
         格式=摘要.get('formatStatus') if isinstance(摘要,dict) else None
         子态=子目录.get('state') if isinstance(子目录,dict) else None
@@ -513,7 +509,7 @@ class 名录行(组件):
                 组属性['aria-busy']='true'
             子坑=自身.取坑('子'+str(条目['id']))
             if 子坑 is None:
-                组=div(组属性,加载行())
+                组=div(组属性,名录树行工具.加载行())
             else:
                 组=div(组属性,子坑)
             return div({'class':'node','data-dsh-css':样式模块},行,组)

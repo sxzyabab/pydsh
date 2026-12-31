@@ -1,10 +1,10 @@
 '常驻会话骨架：页眉槽与内容工厂，跨无会话切换保持挂载'
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ...ui_基础界面组件 import 组件
-from ...ui_渲染器 import 页面节点工具
-from .主面板 import 主面板规格工具
-from .样式_会话根 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_渲染器 import 页面节点工具
+lazy from .主面板 import 主面板规格工具
+lazy from .样式_会话根 import 样式模块,所有样式
 
 __all__=['会话根','所有样式']
 

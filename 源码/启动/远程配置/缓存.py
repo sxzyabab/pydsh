@@ -1,11 +1,11 @@
 '''版本化的单例缓存：经共享存储域服务持久化最近一次成功配置'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Any
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...存储.存储 import 存储错误
-from ...存储.存储域 import 域声明,域表
-from ...存储.存储域 import 域错误
-from .协议 import 解析配置
+lazy from typing import TYPE_CHECKING as 仅类型检查,Any
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...存储.存储 import 存储错误
+lazy from ...存储.存储域 import 域声明,域表
+lazy from ...存储.存储域 import 域错误
+lazy from .协议 import 报文工具
 if 仅类型检查:
     from ...存储.存储域 import 域设施
 __all__=['域缓存']
@@ -24,7 +24,7 @@ class 缓存记录模式(BaseModel):
     @classmethod
     def 核对配置(类,待验:object)->object:
         '报文结构在 解析配置 里核；不符时抛远程配置错误'
-        return 解析配置(待验)
+        return 报文工具.解析配置(待验)
 
 
 配置缓存域=域声明(

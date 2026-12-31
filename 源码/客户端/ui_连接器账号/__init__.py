@@ -1,10 +1,10 @@
 '连接器账号界面：CLI 应用插件与 mcp 连接器把账号登记到宿主注册表，插件页经本服务跟随'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from .异常 import 连接器账号错误
-from .展示 import 组装条目,展示账号
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 连接器账号错误
+lazy from .展示 import 连接器账号展示工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -47,7 +47,7 @@ class 连接器账号注册表(服务):
             for 已有 in 自身._账号表.values():
                 if 已有['packageName']==包名值:
                     raise 连接器账号错误(f'connectorAccounts：{包名值} 已经有一个账号')
-        记录=组装条目(键,包名值,操作表,展示,快照,刷新,开始,取消)
+        记录=连接器账号展示工具.组装条目(键,包名值,操作表,展示,快照,刷新,开始,取消)
         自身._账号表[键]=记录
         停止=观察(自身.变了)
         自身.变了()

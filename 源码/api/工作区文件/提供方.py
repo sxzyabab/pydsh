@@ -1,9 +1,9 @@
 'file 协议提供方：工作区文件元数据作为结果帧'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...工具.工作区路径 import 解析文件地址
-from .异常 import 远程错误
-from .远程 import 读取文件状态
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...工具.工作区路径 import 文件地址工具
+lazy from .异常 import 远程错误
+lazy from .远程 import 工作区文件远程工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .变更供给 import 变更供给 as 变更供给类
@@ -15,7 +15,7 @@ def 创建文件资源提供方(上下文:上下文,变更供给:变更供给类
     '在本树 workspaceFiles 和变更供给上建造 file 提供方。失败是 ok 为假的帧，不往外抛'
     def 打开(地址:str,选项:object):
         '产出元数据帧。地址不是会话文件时先交一帧失败再结束'
-        解析=解析文件地址(地址)
+        解析=文件地址工具.解析文件地址(地址)
         if 解析 is None:
             yield {'ok':False,'error':远程错误(
                 'workspace-file/unsupported-address',
@@ -37,10 +37,10 @@ def 创建文件资源提供方(上下文:上下文,变更供给:变更供给类
         try:
             #确认前跟随者已经结束，只读一次
             if not 通告.就绪():
-                结果=读取文件状态(上下文,会话标识,路径,None)
+                结果=工作区文件远程工具.读取文件状态(上下文,会话标识,路径,None)
                 yield 结果
                 return
-            首次=读取文件状态(上下文,会话标识,路径,None)
+            首次=工作区文件远程工具.读取文件状态(上下文,会话标识,路径,None)
             当前=None
             if 首次['ok']:
                 通告.绑定(首次['value']['absolutePath'])
@@ -56,7 +56,7 @@ def 创建文件资源提供方(上下文:上下文,变更供给:变更供给类
                 elif 通知['kind']=='changed':
                     if 通知['version']==当前['version']:
                         continue
-                再次=读取文件状态(上下文,会话标识,路径,None)
+                再次=工作区文件远程工具.读取文件状态(上下文,会话标识,路径,None)
                 if not 再次['ok']:
                     当前=None
                     yield 再次

@@ -1,14 +1,14 @@
 '收起的会话视图、能到达时的插件发现，以及创造草稿'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import (
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,span
+lazy from ..ui_基础界面组件 import (
     具名图标,
     描边图标集,
     菜单样式表,
     组件,
 )
-from .样式_入口菜单 import 样式模块,所有样式 as 入口菜单样式表
+lazy from .样式_入口菜单 import 样式模块,所有样式 as 入口菜单样式表
 
 __all__=['入口菜单内容','样式模块','所有样式','导航在场变了']
 

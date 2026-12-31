@@ -1,15 +1,15 @@
 '模型分区页的渲染块：行、装卡、添加区与编辑卡份额'
 from __future__ import annotations
-from dataclasses import replace
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import replace
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from .模型设置规格 import 模型分区规格
     from .存储 import 提供方行规格,命名空间视图
-from pywebbridge.元素 import button,div,h2,li,option,p,section,select,span,ul
-from ..ui_基础界面组件 import 图标
-from .存储 import 就绪阶段,失败阶段
-from .模型设置规格 import 编辑目标
-from .编辑器页脚 import 样式模块
+lazy from pywebbridge.元素 import button,div,h2,li,option,p,section,select,span,ul
+lazy from ..ui_基础界面组件 import 图标
+lazy from .存储 import 就绪阶段,失败阶段
+lazy from .模型设置规格 import 编辑目标
+lazy from .编辑器页脚 import 样式模块
 
 __all__=[
     '模型分区渲染','模型分区节','模型行项','装卡项',

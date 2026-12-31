@@ -1,11 +1,11 @@
 '上下文压力用的 O(1) 表面 token 折叠。检查点只留合计和一个待用声明'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
 
-from ....内核.会话 import 表面查询工具
-from ..异常 import 计量错误
-from ..计价.计价 import 计价工具
+lazy from ....内核.会话 import 表面查询工具
+lazy from ..异常 import 计量错误
+lazy from ..计价.计价 import 计价工具
 if 仅类型检查:
     from ....内核.会话 import 会话事件
 

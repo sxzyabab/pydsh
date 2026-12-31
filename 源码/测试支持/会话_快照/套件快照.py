@@ -1,9 +1,9 @@
 '请求头、系统提示词与工具模式快照的归一化与格式化'
 from __future__ import annotations
-import json,re
-from .归一化 import 归一化会话日志
-from .套件断言 import 工具令牌,系统提示词快照,工具模式快照,断言相等
-from .异常 import 会话快照错误
+lazy import json,re
+lazy from .归一化 import 归一化会话日志
+lazy from .套件断言 import 工具令牌,系统提示词快照,工具模式快照,断言相等
+lazy from .异常 import 会话快照错误
 
 __all__=[
     '归一化头事件','钉住头载荷','从头取工具模式','系统提示词自记录',

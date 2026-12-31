@@ -1,23 +1,18 @@
 '面向模型、且经工作区授权的会话历史检索与读取工具'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
-from pydantic import BaseModel,ConfigDict,Field
-from ...内核.工具 import 线上键
-from ...工具.超时 import 定时器延迟上限毫秒
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...内核.工具 import 线上键
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from . import (
     入参,
     工作区访问,
     服务边界,
     操作,
     呈现,
 )
-from .操作 import 执行会话搜索,执行事件搜索,执行会话谱系,执行事件追踪,执行事件读取
-from .呈现 import (
-    呈现会话搜索调用,
-    呈现事件搜索调用,
-    呈现会话谱系调用,
-    呈现事件目标调用,
-)
+lazy from .操作 import 查询操作工具
+lazy from .呈现 import 查询呈现工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -61,7 +56,7 @@ class 工具_会话查询插件:
         @上下文.tools.登记(
             名称='session_search',
             描述='在调用方工作区里搜索先前的会话，并返回每个会话里最强的匹配事件。',
-            呈现调用=呈现会话搜索调用,
+            呈现调用=查询呈现工具.呈现会话搜索调用,
             最长耗时=部署配置.搜索超时毫秒,
         )
         def 搜索会话(
@@ -82,7 +77,7 @@ class 工具_会话查询插件:
             执行,
         )->str:
             '在调用方工作区里搜索先前的会话'
-            return 执行会话搜索(
+            return 查询操作工具.执行会话搜索(
                 上下文,查询,会话列表,创建下界,创建上界,父会话列表,
                 含根会话,可用性,事件序号下界,事件序号上界,
                 事件时间下界,事件时间上界,事件类型,事件表面,
@@ -92,7 +87,7 @@ class 工具_会话查询插件:
         @上下文.tools.登记(
             名称='session_event_search',
             描述='在一个已授权会话里搜索先前的事件；当前会话会排除正在执行这次调用的步骤。',
-            呈现调用=呈现事件搜索调用,
+            呈现调用=查询呈现工具.呈现事件搜索调用,
             最长耗时=部署配置.搜索超时毫秒,
         )
         def 搜索事件(
@@ -108,7 +103,7 @@ class 工具_会话查询插件:
             执行,
         )->str:
             '在一个已授权会话里搜索先前的事件'
-            return 执行事件搜索(
+            return 查询操作工具.执行事件搜索(
                 上下文,会话标识,查询,序号下界,序号上界,时间下界,时间上界,
                 事件类型,表面,执行,部署配置.最大搜索结果数,
             )
@@ -116,7 +111,7 @@ class 工具_会话查询插件:
         @上下文.tools.登记(
             名称='session_trace',
             描述='读取一个会话周围已授权的会话谱系，包括完整的、可见的祖先和后代关系。',
-            呈现调用=呈现会话谱系调用,
+            呈现调用=查询呈现工具.呈现会话谱系调用,
         )
         def 追踪会话(
             会话标识:Annotated[str|None,线上键('session_id'),'目标会话 id。省略表示当前会话。']=None,
@@ -124,12 +119,12 @@ class 工具_会话查询插件:
             执行,
         )->str:
             '读取会话谱系'
-            return 执行会话谱系(上下文,会话标识,执行)
+            return 查询操作工具.执行会话谱系(上下文,会话标识,执行)
 
         @上下文.tools.登记(
             名称='session_event_trace',
             描述='读取已授权会话中一个事件的每一次直接替换，以及它与被引用源事件的关系。',
-            呈现调用=lambda 会话标识=None,序号=0: 呈现事件目标调用('追踪事件',{'session_id':会话标识,'seq':序号}),
+            呈现调用=lambda 会话标识=None,序号=0: 查询呈现工具.呈现事件目标调用('追踪事件',{'session_id':会话标识,'seq':序号}),
         )
         def 追踪事件(
             序号:Annotated[int,线上键('seq'),'目标事件序号。'],
@@ -138,12 +133,12 @@ class 工具_会话查询插件:
             执行,
         )->str:
             '读取事件关系'
-            return 执行事件追踪(上下文,会话标识,序号,执行)
+            return 查询操作工具.执行事件追踪(上下文,会话标识,序号,执行)
 
         @上下文.tools.登记(
             名称='session_event_read',
             描述='从已授权会话读取一个完整、未经删节的事件，以及可选的相邻原始事件摘要。',
-            呈现调用=lambda 会话标识=None,序号=0,之前=None,之后=None: 呈现事件目标调用('读取事件',{'session_id':会话标识,'seq':序号}),
+            呈现调用=lambda 会话标识=None,序号=0,之前=None,之后=None: 查询呈现工具.呈现事件目标调用('读取事件',{'session_id':会话标识,'seq':序号}),
         )
         def 读取事件(
             序号:Annotated[int,线上键('seq'),'目标事件序号。'],
@@ -154,7 +149,7 @@ class 工具_会话查询插件:
             执行,
         )->str:
             '读取一个完整事件'
-            return 执行事件读取(上下文,会话标识,序号,之前,之后,执行)
+            return 查询操作工具.执行事件读取(上下文,会话标识,序号,之前,之后,执行)
 
         return 搜索会话,搜索事件,追踪会话,追踪事件,读取事件
 

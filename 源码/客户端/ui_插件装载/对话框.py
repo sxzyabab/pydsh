@@ -1,13 +1,13 @@
 '添加插件的按钮组，以及卸载确认'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span,元素
-from ..ui_基础界面组件 import 描边图标集,具名图标
-from ..ui_基础界面组件 import 模态规格,模态样式模块
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 组件
-from .常量 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span,元素
+lazy from ..ui_基础界面组件 import 描边图标集,具名图标
+lazy from ..ui_基础界面组件 import 模态规格,模态样式模块
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 组件
+lazy from .常量 import 样式模块
 
 __all__=['添加插件菜单','确认对话框','添加菜单规格','确认规格']
 

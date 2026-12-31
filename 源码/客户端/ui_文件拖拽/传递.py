@@ -1,28 +1,32 @@
 '一次插件激活里的文件传递。调用方只拿到已经备好的起拖和释放'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .异常 import 文件拖拽错误
-import hashlib
-import threading
-import urllib.request
-from uuid import uuid4 as 随机标识
-from ...工具.文件拖拽 import 文件拖拽令牌类型,解析拖拽文件名
-__all__=['文件拖拽令牌类型','解析拖拽文件名','新建文件','文件传递']
+lazy from collections.abc import Callable as 可调用
+lazy from .异常 import 文件拖拽错误
+lazy import hashlib
+lazy import threading
+lazy import urllib.request
+lazy from uuid import uuid4 as 随机标识
+lazy from ...工具.文件拖拽 import 文件拖拽令牌类型,拖拽文件名工具
+__all__=['文件拖拽令牌类型','拖拽文件名工具','文件传递']
 
-def 读字节(内容:object)->bytes:
-    'Blob、字节或带 arrayBuffer 的对象都收成 bytes'
-    if isinstance(内容,(bytes,bytearray)):
-        return bytes(内容)
-    if hasattr(内容,'arrayBuffer'):
-        缓冲=内容.arrayBuffer()
-        if isinstance(缓冲,(bytes,bytearray)):
+class 字节工具:
+    '把页面或本进程里的文件内容收成 bytes'
+
+    @staticmethod
+    def 读字节(内容:object)->bytes:
+        'Blob、字节或带 arrayBuffer 的对象都收成 bytes'
+        if isinstance(内容,(bytes,bytearray)):
+            return bytes(内容)
+        if hasattr(内容,'arrayBuffer'):
+            缓冲=内容.arrayBuffer()
+            if isinstance(缓冲,(bytes,bytearray)):
+                return bytes(缓冲)
+            if hasattr(缓冲,'tobytes'):
+                return 缓冲.tobytes()
             return bytes(缓冲)
-        if hasattr(缓冲,'tobytes'):
-            return 缓冲.tobytes()
-        return bytes(缓冲)
-    if hasattr(内容,'read'):
-        return 内容.read()
-    raise RuntimeError('File read failed')
+        if hasattr(内容,'read'):
+            return 内容.read()
+        raise RuntimeError('File read failed')
 
 class 简易文件:
     '当前页没有 File 时，自己保住字节、名字和媒体类型'
@@ -35,21 +39,6 @@ class 简易文件:
     def arrayBuffer(自身)->bytes:
         '把字节交回去'
         return 自身.数据
-
-def 新建文件(页面:object,数据:bytes,名称:str,媒体:str)->object:
-    '优先用页面的 File。没有则用 Blob，再没有则用简易文件'
-    if 页面 is None:
-        raise 文件拖拽错误('调用方没有传入页面')
-    窗口=页面
-    文件类=getattr(窗口,'File',None)
-    if 文件类 is not None:
-        return 文件类([数据],名称,{'type':媒体})
-    二进制类=getattr(窗口,'Blob',None)
-    if 二进制类 is not None:
-        体=二进制类([数据],{'type':媒体})
-        体.name=名称
-        return 体
-    return 简易文件(数据,名称,媒体)
 
 class 文件传递:
     '这一次激活拥有的浏览器传递。源节点卸掉之后，拖放结束仍由这里收口'
@@ -92,7 +81,7 @@ class 文件传递:
             if 来源.get('resourceAddress') is not None:
                 字节=None
                 if 来源.get('kind')=='blob':
-                    字节=读字节(来源['blob'])
+                    字节=字节工具.读字节(来源['blob'])
                 摘要=None if 字节 is None else hashlib.sha256(字节).hexdigest()
                 try:
                     源={
@@ -115,7 +104,7 @@ class 文件传递:
                     句柄=None
             if 句柄 is None:
                 文件=自身.读来源(来源,信号)
-                字节=读字节(文件)
+                字节=字节工具.读字节(文件)
                 句柄=自身.准备原生(桌面,{
                     'kind':'bytes',
                     'bytes':字节,
@@ -136,15 +125,27 @@ class 文件传递:
         if 来源.get('kind')=='url':
             数据,类型=自身.读网址(来源['url'],信号)
         else:
-            数据=读字节(来源['blob'])
+            数据=字节工具.读字节(来源['blob'])
             类型=getattr(来源['blob'],'type','') or ''
         媒体=来源.get('mediaType') or 类型
-        名称=解析拖拽文件名({
+        名称=拖拽文件名工具.解析拖拽文件名({
             'name':来源.get('name'),
             'mediaType':媒体,
             'outputExtension':来源.get('outputExtension'),
         })
-        return 新建文件(自身.页面,数据,名称,媒体)
+        页面=自身.页面
+        if 页面 is None:
+            raise 文件拖拽错误('调用方没有传入页面')
+        窗口=页面
+        文件类=getattr(窗口,'File',None)
+        if 文件类 is not None:
+            return 文件类([数据],名称,{'type':媒体})
+        二进制类=getattr(窗口,'Blob',None)
+        if 二进制类 is not None:
+            体=二进制类([数据],{'type':媒体})
+            体.name=名称
+            return 体
+        return 简易文件(数据,名称,媒体)
 
     def 读网址(自身,网址:str,信号:object)->tuple:
         '不带引用页。非成功状态拒绝'

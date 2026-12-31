@@ -1,10 +1,10 @@
 '准备插件贡献的请求字段，并在 HTTP 接受后提交投递'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-from dataclasses import dataclass as 数据类
-from ....基础设施.通用工具 import 紧凑json编码
-from ...llm import 语言模型错误,异常工具
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ...llm import 语言模型错误,异常工具
 
 __all__=['请求扩展工具','请求扩展结果','扩展准备结果']
 

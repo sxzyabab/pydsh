@@ -1,11 +1,11 @@
 '''向人提问。包外传入的请求在入口收成对象，当前唯一的界面提供方负责把答案收回来'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 服务
-from . import 异常
-from .异常 import 用户提问错误,提问参数非法,用户取消提问,委托调用方不可提问
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 服务
+lazy from . import 异常
+lazy from .异常 import 用户提问错误,提问参数非法,用户取消提问,委托调用方不可提问
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

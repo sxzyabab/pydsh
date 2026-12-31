@@ -1,16 +1,16 @@
 '访问地址、二维码登录与配对审批。本迁移不嵌 qrcode.react，邀请 URL 明文展示'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import code,div,h2,h3,header,li,ol,p,section,span
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 状态点标记
-from ..ui_基础界面组件 import 具名图标
-from ..ui_基础界面组件 import 组件
-from .远程连接控制器 import 变化事件
-from .配对申请界面 import 配对申请列表
-from .样式_远程连接分区 import 样式模块,所有样式 as 分区样式表
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import code,div,h2,h3,header,li,ol,p,section,span
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 状态点标记
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from ..ui_基础界面组件 import 组件
+lazy from .远程连接控制器 import 变化事件
+lazy from .配对申请界面 import 配对申请列表
+lazy from .样式_远程连接分区 import 样式模块,所有样式 as 分区样式表
 if 仅类型检查:
     from .远程连接控制器 import 连接状态
     from .登录链接控制器 import 登录链接状态

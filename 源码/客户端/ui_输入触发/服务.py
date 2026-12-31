@@ -1,11 +1,11 @@
 '根上的触发服务。只登记源，并按会话找出控制器'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 输入触发错误
-from ...依赖.cordis import 服务
-from .内核.触发约定 import 引用编解码记录,触发源记录
-from .控制器 import 触发控制器
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 输入触发错误
+lazy from ...依赖.cordis import 服务
+lazy from .内核.触发约定 import 引用编解码记录,触发源记录
+lazy from .控制器 import 触发控制器
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话存储

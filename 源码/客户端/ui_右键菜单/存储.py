@@ -1,8 +1,8 @@
 '共享弹窗的观看状态。提示留在弹窗外面'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from .触发 import 菜单位置
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from .触发 import 菜单位置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

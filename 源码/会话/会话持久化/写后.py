@@ -1,9 +1,9 @@
 '共享持久化协调器的有界每会话写批处理。挂起是还没写下去的事件；屏障是一次正在进行的排空'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import threading#批处理定时器与写锁
-from ...工具.线程调度 import 线程调度器
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import threading#批处理定时器与写锁
+lazy from ...工具.线程调度 import 线程调度器
 if 仅类型检查:
     from ...内核.会话 import 会话事件
 

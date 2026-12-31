@@ -1,10 +1,10 @@
 '近期麦克风振幅。动画按固定间隔推进，刷新时整棵 svg 一次交出'
 from __future__ import annotations
-from pywebbridge.元素.SVG import svg#整图一次收进竖线
-from ...客户端.ui_基础界面组件 import line#竖线用图标库转出的矢量标签
-from ...客户端.ui_基础界面组件 import 组件
-from ...工具.线程调度 import 线程调度器#振幅推进走进程内定时堆
-from .样式_语音输入 import 样式模块,所有样式
+lazy from pywebbridge.元素.SVG import svg#整图一次收进竖线
+lazy from ...客户端.ui_基础界面组件 import line#竖线用图标库转出的矢量标签
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from ...工具.线程调度 import 线程调度器#振幅推进走进程内定时堆
+lazy from .样式_语音输入 import 样式模块,所有样式
 
 __all__=['波形图']
 

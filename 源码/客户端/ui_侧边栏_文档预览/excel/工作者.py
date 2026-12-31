@@ -1,7 +1,7 @@
 from __future__ import annotations
-from .转换 import 转换excel
-from ..配置 import 表格上限
-from ..异常 import 表格预览错误
+lazy from .转换 import 转换excel
+lazy from ..配置 import 表格上限
+lazy from ..异常 import 表格预览错误
 
 __all__=['工作者入口']
 

@@ -1,9 +1,9 @@
 '把已声明的 Config 投影成文档片段；投影是纯静态的，不跑校验器'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ..异常 import 启动错误
-from .模式识别 import 是否pydantic模式
-from .模式pydantic import 投影pydantic
+lazy from collections.abc import Callable as 可调用
+lazy from ..异常 import 启动错误
+lazy from .模式识别 import 是否pydantic模式
+lazy from .模式pydantic import 投影pydantic
 
 __all__=['创建配置投影器','投影pydantic']
 

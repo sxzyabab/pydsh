@@ -1,18 +1,18 @@
 '会话拥有的用户终端，权限与执行环境的系统用户相同。拥有者是一个会话上的终端账；分配是创建失败后仍占名额的残留'
 from __future__ import annotations
-import re
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from queue import Queue as 队列
-from threading import Event as 事件
-from ...依赖.工具 import 聚合错误
-from ...依赖.cordis import 服务
-from .配置模式 import 终端控制器配置#部署限额与可选壳剖面
-from .命令解释器 import 发现命令解释器,解析命令解释器
-from .浏览器终端 import 浏览器终端
-from .保持 import 终端保持
-from .异常 import 终端上限错误,终端不可用
-from ...子进程.子进程 import 终端启动规格,进程环境
+lazy import re
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from queue import Queue as 队列
+lazy from threading import Event as 事件
+lazy from ...依赖.工具 import 聚合错误
+lazy from ...依赖.cordis import 服务
+lazy from .配置模式 import 终端控制器配置#部署限额与可选壳剖面
+lazy from .命令解释器 import 发现命令解释器,命令解释器工具
+lazy from .浏览器终端 import 浏览器终端
+lazy from .保持 import 终端保持
+lazy from .异常 import 终端上限错误,终端不可用
+lazy from ...子进程.子进程 import 终端启动规格,进程环境
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -317,7 +317,7 @@ class 终端控制器插件(服务):
 
         #没指定路径就用配置或环境默认。指定了必须再对一次发现结果
         if 'shellPath' not in request:
-            壳=解析命令解释器(执行['subprocess'],自身.配置值['shell'],None)
+            壳=命令解释器工具.解析命令解释器(执行['subprocess'],自身.配置值['shell'],None)
         else:
             壳=None
             for 发现壳 in 自身.列出壳(agent,None):

@@ -1,7 +1,7 @@
 '侧栏终端后端的等待阈值。静默时间必须能排得出等待原因'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field,model_validator
-from ...工具.超时 import 定时器延迟上限毫秒
+lazy from pydantic import BaseModel,ConfigDict,Field,model_validator
+lazy from ...工具.超时 import 定时器延迟上限毫秒
 
 __all__=['终端面板部署']
 

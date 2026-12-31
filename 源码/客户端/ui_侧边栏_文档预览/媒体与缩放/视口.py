@@ -1,10 +1,10 @@
 '缩放视口：整份缩放状态写进根，正文与控件都在这一棵描述里'
 from __future__ import annotations
-from pywebbridge.元素 import div,section
-from ...ui_基础界面组件 import 组件
-from .类型 import 适应宽度,最大固定缩放,最小固定缩放
-from .控件 import 缩放控件
-from ..缩放.样式_视口 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div,section
+lazy from ...ui_基础界面组件 import 组件
+lazy from .类型 import 适应宽度,最大固定缩放,最小固定缩放
+lazy from .控件 import 缩放控件
+lazy from ..缩放.样式_视口 import 样式模块,所有样式
 
 __all__=['缩放视口','缩放表面类名','样式模块','所有样式']
 

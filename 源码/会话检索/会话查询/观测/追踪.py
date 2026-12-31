@@ -1,11 +1,11 @@
 '一次性的会话谱系与事件关系追踪辅助'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ....内核.会话 import 表面折叠状态,表面查询工具,会话事件工具
-from ....内核.会话 import 表面错误
-from ..异常 import 会话表面非法,会话事件不存在,会话不存在,会话谱系非法
-from ..读取.语料库 import 语料记录
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ....内核.会话 import 表面折叠状态,表面查询工具,会话事件工具
+lazy from ....内核.会话 import 表面错误
+lazy from ..异常 import 会话表面非法,会话事件不存在,会话不存在,会话谱系非法
+lazy from ..读取.语料库 import 语料记录
 if 仅类型检查:
     from ....内核.会话 import 会话事件
 

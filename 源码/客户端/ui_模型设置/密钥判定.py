@@ -1,8 +1,8 @@
 '密钥草稿的格式判定。字符集判定用模型后端的密钥契约，这里只补界面要的那几句说明'
 from __future__ import annotations
-import re
-from dataclasses import dataclass
-from ...模型后端.llm import 密钥工具
+lazy import re
+lazy from dataclasses import dataclass
+lazy from ...模型后端.llm import 密钥工具
 
 __all__=['密钥问题','密钥缺失','密钥空白','密钥非法','密钥判定工具']
 

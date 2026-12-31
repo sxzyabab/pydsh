@@ -1,17 +1,17 @@
 '工作区变更。创建和重命名串行，避免检查之后、写入之前被另一路插进来'
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ....工作区.工作区 import (
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....工作区.工作区 import (
     工作区移动无效错误,
     工作区未知会话错误,
     工作区顺序无效错误,
     工作区活动会话错误,
     工作区已归档会话钉住错误,
 )
-from ..异常 import 远程错误,读取错误消息,工作区未找到
-from .提要 import 投影工作区,工作区视图
+lazy from ..异常 import 远程错误,工作区失败工具
+lazy from .提要 import 工作区投影工具,工作区视图
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -36,13 +36,13 @@ class 工作区命令:
             try:
                 路径上的工作区=自身.ctx.workspaceRegistry.按路径解析(路径)
                 if 路径上的工作区 is not None:
-                    return 投影工作区(路径上的工作区),False
+                    return 工作区投影工具.投影工作区(路径上的工作区),False
                 工作区=自身.ctx.workspaceRegistry.创建(路径)
-                return 投影工作区(工作区),True
+                return 工作区投影工具.投影工作区(工作区),True
             except Exception as 错误:
                 raise 远程错误(
                     'workspace/invalid-path',
-                    f'无法在“{路径}”创建工作区：{读取错误消息(错误)}',
+                    f'无法在“{路径}”创建工作区：{工作区失败工具.读取错误消息(错误)}',
                     {'path':路径},
                     原因=错误,
                 )
@@ -67,7 +67,7 @@ class 工作区命令:
                             {'name':标题},
                         )
                 工作区.设标题(标题)
-            return 投影工作区(工作区)
+            return 工作区投影工具.投影工作区(工作区)
 
         return 自身.入队(操作)
 
@@ -77,7 +77,7 @@ class 工作区命令:
         def 操作():
             '登记不存在则 not-found'
             if not 自身.ctx.workspaceRegistry.删除(请求['workspaceId']):#没有这份登记
-                raise 工作区未找到(请求['workspaceId'])
+                raise 工作区失败工具.工作区未找到(请求['workspaceId'])
             return None
 
         return 自身.入队(操作)
@@ -92,7 +92,7 @@ class 工作区命令:
             )
             return tuple(标识列)
         except 工作区顺序无效错误 as 错误:#点名了未登记的工作区
-            raise 工作区未找到(错误.工作区号)
+            raise 工作区失败工具.工作区未找到(错误.工作区号)
 
     def 按锚重排会话(自身,请求:dict)->工作区视图:
         '在一份工作区的手工顺序里移动会话。请求含 workspaceId、sessionId，锚可省略'
@@ -106,7 +106,7 @@ class 工作区命令:
             if 锚 is not None:
                 详情['beforeSessionId']=锚
             raise 远程错误('workspace/move-invalid',str(错误),详情,原因=错误)
-        return 投影工作区(工作区)
+        return 工作区投影工具.投影工作区(工作区)
 
     def 归档会话(自身,请求:dict)->tuple:
         '把已知会话放进全局归档集。stopActivity 为真时先让提供方停掉运行中的工作'
@@ -150,7 +150,7 @@ class 工作区命令:
         '按 id 获取工作区。没有则抛 not-found'
         工作区=自身.ctx.workspaceRegistry[标识]
         if 工作区 is None:
-            raise 工作区未找到(标识)
+            raise 工作区失败工具.工作区未找到(标识)
         return 工作区
 
     def 入队(自身,操作:可调用)->object:

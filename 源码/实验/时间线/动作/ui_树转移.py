@@ -1,12 +1,12 @@
 '导入、导出和删除。导出用检查点文本，导入把文本交给请求器'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import a,button,div,input,label,span
-from pywebbridge.js import new as 新建
-from ..任务.检查点 import 检查点
-from ..样式_时间线 import 样式模块
-from ....基础设施.通用工具 import 当前毫秒
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import a,button,div,input,label,span
+lazy from pywebbridge.js import new as 新建
+lazy from ..任务.检查点 import 检查点
+lazy from ..样式_时间线 import 样式模块
+lazy from ....基础设施.通用工具 import 当前毫秒
 if 仅类型检查:
     from .动作 import 任务请求器
 

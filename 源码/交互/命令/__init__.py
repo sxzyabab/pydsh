@@ -1,21 +1,21 @@
 '人类命令注册表。普通上下文上的定义是全局的，智能体上下文里的定义只遮住该智能体'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import re
-import uuid
-from dataclasses import dataclass as 数据类
-from operator import attrgetter as 取属性,itemgetter as 取项
-from ...内核.作用域 import 具名条目,作用域层集
-from ...依赖.cordis import 服务
-from ...附件.附件 import 准入编码图像批次
-from ...附件.附件 import 附件错误,附件不存在
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import re
+lazy import uuid
+lazy from dataclasses import dataclass as 数据类
+lazy from operator import attrgetter as 取属性,itemgetter as 取项
+lazy from ...内核.作用域 import 具名条目,作用域层集
+lazy from ...依赖.cordis import 服务
+lazy from ...附件.附件 import 准入工具
+lazy from ...附件.附件 import 附件错误,附件不存在
+lazy from . import (
     异常,
     标识构造,
 )
-from .标识构造 import 命令定义标识,命令标识
-from .异常 import 命令错误
+lazy from .标识构造 import 命令定义标识工具,命令标识
+lazy from .异常 import 命令错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话
@@ -349,7 +349,7 @@ class 命令插件(服务):
             if 'name' in 附件:
                 图片['name']=附件['name']
             图像列表.append(图片)
-        图像引用=准入编码图像批次(存储,图像列表) if len(图像列表)>0 else []
+        图像引用=准入工具.准入编码图像批次(存储,图像列表) if len(图像列表)>0 else []
         图像游标=0
         块列表=[]
         for 附件 in 提交附件:
@@ -371,7 +371,7 @@ class 命令插件(服务):
 
 __all__=[
     '命令名形态','斜杠命令形态','解析命令',
-    '命令错误','命令层','命令插件','命令定义标识','命令标识',
+    '命令错误','命令层','命令插件','命令定义标识工具','命令标识',
     '命令输入','命令描述记录','命令调用','命令执行回执',
     '命令成功结果','命令失败结果',
 ]

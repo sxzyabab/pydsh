@@ -1,9 +1,9 @@
 '一份任务背后的有界输出环：绝对字节偏移上的分块、头部淘汰不改已赋值偏移，以及从任意偏移的非消费读取'
 from __future__ import annotations
-from collections import deque as 双端队列
-from dataclasses import dataclass as 数据类,replace as 替换字段
-from ...基础设施.通用工具 import utf8字节数,保留utf8尾部字节
-from .异常 import 本地任务参数非法
+lazy from collections import deque as 双端队列
+lazy from dataclasses import dataclass as 数据类,replace as 替换字段
+lazy from ...基础设施.通用工具 import utf8字节数,保留utf8尾部字节
+lazy from .异常 import 本地任务参数非法
 
 @数据类(frozen=True)
 class 追加选项:

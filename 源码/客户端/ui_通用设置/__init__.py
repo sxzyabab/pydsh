@@ -1,12 +1,12 @@
 '通用设置插件：配置、设置壳、通用条目分区与桌面更新'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from pydantic import BaseModel,ConfigDict,Field
-from ...配置.配置 import 页面策略,易变
-from ..ui_基础界面组件 import 模态层
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...配置.配置 import 页面策略,易变
+lazy from ..ui_基础界面组件 import 模态层
+lazy from . import (
     异常,
     壳层,
     常规条目分区,
@@ -26,8 +26,8 @@ from . import (
     样式_桌面更新指示器,
     样式_设置根,
 )
-from .设置触发器与面板 import 壳变了
-from .设置根 import 会话列表变了,快捷键变了,槽位变了
+lazy from .设置触发器与面板 import 壳变了
+lazy from .设置根 import 会话列表变了,快捷键变了,槽位变了
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

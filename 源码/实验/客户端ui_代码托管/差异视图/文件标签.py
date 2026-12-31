@@ -1,8 +1,8 @@
 '文件名在前，目录在后。空间不够时目录先缩短'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ....客户端.ui_基础界面组件 import 组件
-from ..样式_文件标签 import 所有样式,样式模块
+lazy from pywebbridge.元素 import span
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..样式_文件标签 import 所有样式,样式模块
 
 __all__=['文件标签']
 

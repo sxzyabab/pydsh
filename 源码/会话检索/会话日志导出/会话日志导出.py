@@ -1,12 +1,12 @@
 '会话日志导出的宿主半边：命令、下载路由与下载状态。界面在 客户端插件'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import urllib.parse
-from pydantic import BaseModel,ConfigDict,Field
-from ...交互.命令 import 命令定义标识,命令成功结果,命令失败结果
-from ...宿主.web服务器 import 桥接响应
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import urllib.parse
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...交互.命令 import 命令定义标识工具,命令成功结果,命令失败结果
+lazy from ...宿主.web服务器 import 桥接响应
+lazy from . import (
     归档,
     路由列表,
     控制器,
@@ -57,7 +57,7 @@ class 会话日志导出插件:
                 名称='export',
                 说明='把这份 Session 日志下载为 ZIP 归档',
                 处理=处理导出,
-                定义标识=命令定义标识('@deepseek-ai/dsh-session-log-export'),
+                定义标识=命令定义标识工具.命令定义标识('@deepseek-ai/dsh-session-log-export'),
             )
 
         上下文.副作用(登记命令,'session-log-download: command')

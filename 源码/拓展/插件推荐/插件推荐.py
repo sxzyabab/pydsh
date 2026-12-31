@@ -2,14 +2,16 @@
 插件名是校验后的名字，线上字段仍是 name。可推荐指随安装提供、可选、且没有缺失或错误的官方插件。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.工具 import 设置内部数据
-from ...依赖.cordis import 服务
-from ...依赖.cordis import 纤程状态
-from ...交互.操作卡片 import 卡片种类
-from .类型 import 插件名,校验问题,解析结果
-from .技能 import 判断可推荐,登记官方插件技能
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.工具 import 设置内部数据
+lazy from ...依赖.cordis import 服务
+lazy from ...依赖.cordis import 纤程状态
+lazy from ...交互.操作卡片 import 卡片种类
+lazy from .类型 import 插件名
+lazy from .技能 import 官方插件技能工具,技能文件路径,描述文本
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...技能.技能 import 技能,固定来源,技能根,捆绑排名,来源随包
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -17,42 +19,37 @@ __all__=['插件推荐','插件推荐入口插件']
 
 动作名='enable_official_plugin'
 
-def 作成落定回执(决定:dict)->dict:
-    '决定已经生效'
-    return {'status':'settled','decision':决定}
+class 插件推荐工具:
+    '插件推荐卡片的落定回执、拒绝与组合包查找'
 
-def 拒绝操作(原因:str)->dict:
-    '没有改配置档'
-    return {'status':'refused','reason':原因}
+    @staticmethod
+    def 作成落定回执(决定:dict)->dict:
+        '决定已经生效'
+        return {'status':'settled','decision':决定}
+
+    @staticmethod
+    def 拒绝操作(原因:str)->dict:
+        '没有改配置档'
+        return {'status':'refused','reason':原因}
+
+    @staticmethod
+    def 找到组合包(上下文:上下文,名字:str)->dict|None:
+        '按名字找一条组合包。没有则 None'
+        for 组合包条目 in 上下文.pluginManager.列出组合包():
+            if 'name' in 组合包条目 and 组合包条目['name']==名字:
+                return 组合包条目
+        return None
 
 class 细节模式:
-    'details 只有去掉空白后的非空 name'
-    def 解析(自身,输入值:object)->解析结果:
-        '通过则数据.名称 已去掉空白。name 是 details 的线上字段，只在这里读'
+    'details 只有去掉空白后的非空 name。失败抛 ValueError'
+    def 解析(自身,输入值:object)->插件名:
+        '通过则交出已去掉空白的插件名。name 是 details 的线上字段，只在这里读'
         名字=插件名.从原始(输入值)
         if 名字 is None:
-            return 解析结果(False,问题=(校验问题(('name',),'name 必须是非空字符串'),))
-        return 解析结果(True,名字)
+            raise ValueError('name: 必须是非空字符串')
+        return 名字
 
 细节模式实例=细节模式()
-
-def 插件正在停止(所有者:object,正在排空:bool)->bool:
-    '纤程或祖先已拆除、正在卸载，或本插件已经开始排空'
-    纤程=所有者
-    while True:
-        if 纤程.编号 is None or 纤程.状态==纤程状态.卸载中:
-            return True
-        父纤程=纤程.父上下文.纤程
-        if 父纤程 is 纤程:
-            return 正在排空
-        纤程=父纤程
-
-def 找到组合包(上下文:上下文,名字:str)->dict|None:
-    '按名字找一条组合包。没有则 None'
-    for 组合包条目 in 上下文.pluginManager.列出组合包():
-        if 'name' in 组合包条目 and 组合包条目['name']==名字:
-            return 组合包条目
-    return None
 
 class 插件推荐(服务):
     '卡片文本的目录查询，以及 enable_official_plugin 背后的启用'
@@ -67,7 +64,33 @@ class 插件推荐(服务):
 
     def 初始化(自身):
         '登记技能和卡片种类。卸载后不再接受新的启用'
-        登记官方插件技能(自身.ctx)
+        def 插件技能库()->固定来源:
+            '随包 official-plugins 一条。正文按当前可推荐插件现拼'
+
+            def 读一份(_名字:str)->技能:
+                '政策文本来自文件，可推荐目录来自当前插件状态'
+                with open(技能文件路径,encoding='utf-8') as 文件:
+                    政策=文件.read()
+                插件行=[]
+                for 组合包 in 自身.ctx.pluginManager.列出组合包():
+                    if not 官方插件技能工具.判断可推荐(组合包):
+                        continue
+                    元数据=组合包['meta'] if type(组合包.get('meta')) is dict else {}
+                    插件行.append({
+                        'name':组合包['name'],
+                        'title':元数据.get('title') or 组合包['name'],
+                        'description':元数据.get('description') or 组合包.get('description') or '',
+                        'enabled':组合包.get('enabled'),
+                    })
+                return 技能(
+                    名字='official-plugins',描述=描述文本,
+                    正文=政策+'\n## Official plugins\n\n'+紧凑json编码(插件行),
+                )
+
+            return 固定来源({
+                'official-plugins':(读一份,技能根(技能文件路径,来源随包,捆绑排名)),
+            },'dsh-official-plugins')
+        自身.ctx.skills.登记来源(lambda 使失效: 插件技能库())
         def 对齐(智能体:object,提案:object)->object:
             '每次操作前确认被打断的启用是否已经落地'
             return 自身.确认(智能体,提案)
@@ -103,11 +126,14 @@ class 插件推荐(服务):
         if 智能体 not in 自身.ctx.agents.诸根():
             return {'status':'refused','reason':'not-live-root'}
         提案=自身.ctx.actionCards.视图(智能体.session).提案于(调用标识)
-        细节=细节模式实例.解析(提案.细节) if 提案 is not None and 提案.动作==动作名 else None
-        if 细节 is None or not 细节.通过:
+        if 提案 is None or 提案.动作!=动作名:
             return {'status':'refused','reason':'unknown'}
-        组合包=找到组合包(自身.ctx,细节.数据.名称)
-        if 组合包 is None or not 判断可推荐(组合包):
+        try:
+            细节=细节模式实例.解析(提案.细节)
+        except ValueError:
+            return {'status':'refused','reason':'unknown'}
+        组合包=插件推荐工具.找到组合包(自身.ctx,细节.名称)
+        if 组合包 is None or not 官方插件技能工具.判断可推荐(组合包):
             return {'status':'refused','reason':'unavailable'}
         组合包元数据=组合包['meta'] if 'meta' in 组合包 and type(组合包['meta']) is dict else {}
         标题=组合包元数据['title'] if 'title' in 组合包元数据 and 组合包元数据['title'] is not None else 组合包['name']
@@ -119,7 +145,14 @@ class 插件推荐(服务):
 
     def 正在停止(自身)->bool:
         '所有者正在停，或排空已经开始'
-        return 插件正在停止(自身.所有者,自身.正在关闭)
+        纤程=自身.所有者
+        while True:
+            if 纤程.编号 is None or 纤程.状态==纤程状态.卸载中:
+                return True
+            父纤程=纤程.父上下文.纤程
+            if 父纤程 is 纤程:
+                return 自身.正在关闭
+            纤程=父纤程
 
     def 确认(自身,智能体:object,提案:object)->object:
         '未确认的卡片如果插件后来开了，就记成 enabled'
@@ -127,7 +160,7 @@ class 插件推荐(服务):
         决定=卡片.视图(智能体.session)['decisions'].get(提案['callId'])
         if 决定 is None or 决定.get('phase')!='unconfirmed':
             return None
-        组合包=找到组合包(自身.ctx,提案['details'].名称)
+        组合包=插件推荐工具.找到组合包(自身.ctx,提案['details'].名称)
         if 组合包 is not None and 组合包.get('enabled') is True:
             卡片.记录(智能体,{'callId':提案['callId'],'action':动作名,'phase':'enabled'})
         return None
@@ -145,17 +178,17 @@ class 插件推荐(服务):
             if len(字段)>0:
                 决定['data']=字段
             卡片.记录(智能体,决定)
-            return 作成落定回执(决定)
+            return 插件推荐工具.作成落定回执(决定)
         先前=卡片.视图(智能体.session)['decisions'].get(提案['callId'])
         if 先前 is not None and 先前.get('phase') not in ('failed','unconfirmed'):
-            return 作成落定回执(先前)
-        组合包=找到组合包(自身.ctx,提案['details'].名称)
-        if 组合包 is None or not 判断可推荐(组合包):
-            return 拒绝操作('unavailable')
+            return 插件推荐工具.作成落定回执(先前)
+        组合包=插件推荐工具.找到组合包(自身.ctx,提案['details'].名称)
+        if 组合包 is None or not 官方插件技能工具.判断可推荐(组合包):
+            return 插件推荐工具.拒绝操作('unavailable')
         if 自身.正在停止():
-            return 拒绝操作('closing')
+            return 插件推荐工具.拒绝操作('closing')
         if 智能体 not in 自身.ctx.agents.诸根():
-            return 拒绝操作('not-live-root')
+            return 插件推荐工具.拒绝操作('not-live-root')
         #还没启用就交给插件管理器；停机中途记成未确认
         if 组合包.get('enabled'):
             阶段='enabled' if 先前 is not None and 先前.get('phase')=='unconfirmed' else 'already-enabled'

@@ -1,12 +1,12 @@
 '变更视图里的一个文件'
 from __future__ import annotations
-from pywebbridge.元素 import button,div,p,section,span
-from ....客户端.ui_基础界面组件 import 组件
-from .文件标签 import 文件标签
-from .差异行 import 配对分栏行,切开文本行,切出差异段,统计画出的行数,判断块吻合
-from ..骨架.代码选取 import 判断代码侧,读取代码选区
-from ..评审.评审 import 选择评审行
-from ..样式_变更页 import 所有样式,样式模块
+lazy from pywebbridge.元素 import button,div,p,section,span
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from .文件标签 import 文件标签
+lazy from .差异行 import 配对分栏行,切开文本行,切出差异段,统计画出的行数,判断块吻合
+lazy from ..骨架.代码选取 import 判断代码侧,读取代码选区
+lazy from ..评审.评审 import 选择评审行
+lazy from ..样式_变更页 import 所有样式,样式模块
 
 __all__=['差异文件']
 

@@ -1,16 +1,16 @@
 'cordis 面板的槽位登记与清单读取'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import (
     ui_动作行,
     ui_定义行,
     ui_面板,
     槽位,
     ui_运行行,
 )
-from ..cordis服务端 import 插件未在运行
-from .状态 import 清单变了,运行卡变了,清单快照,运行卡指针
+lazy from ..cordis服务端 import 插件未在运行
+lazy from .状态 import 清单变了,运行卡变了,清单快照,运行卡指针
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

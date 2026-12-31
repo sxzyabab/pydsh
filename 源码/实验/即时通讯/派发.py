@@ -1,30 +1,19 @@
 '派发会话：im/message 瀑布最内层的监听器，把没人接手的消息交给该来源的派发会话'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
 if 仅类型检查:
     from .协议 import 准入规则,派发配置
     from .会话 import 会话宿主
-from .异常 import 即时通讯配置错误
-from .协议 import 转义属性
+lazy from .异常 import 即时通讯配置错误
+lazy from .协议 import 转义工具
 
-__all__=['派发者','派发登记','绑定队列','聊天头','派发键','组合变更原因','派发主人']
+__all__=['派发者','派发登记','绑定队列','组合变更原因','派发主人']
 
 派发主人='dispatcher'
 组合变更原因='dispatcher:composition'
 派发键前缀='im:dispatcher'
-
-
-def 派发键(来源标识:str)->str:
-    '一个来源的派发会话键'
-    return 派发键前缀+':'+来源标识
-
-
-def 聊天头(聊天:dict)->str:
-    '一条派发消息前的头：<im-chat key="…" source="…" type="…" />'
-    return ('<im-chat key="'+转义属性(聊天['key'])+'" source="'+转义属性(聊天['source'])
-        +'" type="'+转义属性(聊天['ref']['type'])+'" />')
 
 
 class 绑定队列:
@@ -59,7 +48,8 @@ class 派发者:
         自身.配置=配置
         自身.会话宿主=会话宿主
         自身.绑定=绑定
-        if not _是绝对路径(配置.工作目录):
+        路径=配置.工作目录
+        if not ((len(路径)>=3 and 路径[1]==':' and 路径[2] in '\\/') or 路径.startswith('/')):
             raise 即时通讯配置错误(f'即时通讯派发会话的工作目录 {配置.工作目录!r} 必须是绝对路径')
 
     def 处理(自身,参数:dict)->dict:
@@ -74,7 +64,9 @@ class 派发者:
         参数['deliver'](记录['sessionId'],{
             'mode':自身.配置.投递,
             'media':True,
-            'header':聊天头(消息['chat']),
+            'header':('<im-chat key="'+转义工具.转义属性(消息['chat']['key'])+'" source="'
+                +转义工具.转义属性(消息['chat']['source'])
+                +'" type="'+转义工具.转义属性(消息['chat']['ref']['type'])+'" />'),
         })
         return {'kind':'handled','by':派发主人,'sessions':[记录['sessionId']]}
 
@@ -88,11 +80,32 @@ class 派发者:
             if 已知 is not None and 已知['composition']!=组合:
                 自身.会话宿主.重置(自身.键,组合变更原因,{'expectedGeneration':已知['generation']})
                 已知=自身.会话宿主.获取(自身.键)
+            绑定表=已知['bindings'] if 已知 is not None else []
+            聊天=参数['message']['chat']['key']
+            可写=参数['source'].可写 is True
+            并入=None
+            for 绑定 in 绑定表:
+                if 绑定['chat']==聊天:
+                    结果=[]
+                    for 项 in 绑定表:
+                        if 项['chat']!=聊天:
+                            结果.append(项)
+                            continue
+                        新的=dict(项)
+                        新的['writable']=可写
+                        结果.append(新的)
+                    并入=结果
+                    break
+            if 并入 is None:
+                新的={'chat':聊天,'writable':可写}
+                if len(绑定表)==0:
+                    新的['home']=True
+                并入=list(绑定表)+[新的]
             返回=自身.会话宿主.确保({
                 'key':自身.键,
                 'owner':派发主人,
                 'composition':组合,
-                'bindings':并入绑定(已知['bindings'] if 已知 is not None else [],参数),
+                'bindings':并入,
                 'output':自身.配置.输出,
             })
             return 返回
@@ -114,7 +127,7 @@ class 派发登记:
         派发=来源.派发
         if 派发 is None:
             return None
-        键=派发键(来源.标识)
+        键=派发键前缀+':'+来源.标识
         with 自身.锁:
             队列=自身.队列.get(键)
             if 队列 is None:
@@ -151,31 +164,3 @@ class 派发登记:
                 if 派发者实例.键==记录['key']:
                     return 派发者实例.配置.提示
         return ''
-
-
-def 并入绑定(绑定表:list,参数:dict)->list:
-    '已知绑定加上这条消息所在的聊天（或刷新它的写授权）；第一个聊天成为主场'
-    聊天=参数['message']['chat']['key']
-    可写=参数['source'].可写 is True
-    for 绑定 in 绑定表:
-        if 绑定['chat']==聊天:
-            结果=[]
-            for 项 in 绑定表:
-                if 项['chat']!=聊天:
-                    结果.append(项)
-                    continue
-                新的=dict(项)
-                新的['writable']=可写
-                结果.append(新的)
-            return 结果
-    新的={'chat':聊天,'writable':可写}
-    if len(绑定表)==0:
-        新的['home']=True
-    return list(绑定表)+[新的]
-
-
-def _是绝对路径(路径:str)->bool:
-    'Windows 与 POSIX 两种绝对路径都认'
-    if len(路径)>=3 and 路径[1]==':' and 路径[2] in '\\/':
-        return True
-    return 路径.startswith('/')

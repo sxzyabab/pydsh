@@ -1,8 +1,8 @@
 '已宣告 workspace/changes 的摘要缓存。读到或确认缺失后不再读'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .改动 import 改动摘要网址
-from .宿主读存储 import 宿主读存储,读取策略
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .改动 import 改动摘要网址
+lazy from .宿主读存储 import 宿主读存储,读取策略
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

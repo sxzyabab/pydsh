@@ -1,13 +1,13 @@
 '一个已打开的 SQLite 键值单元。值列是 JSON 文本，批量删除和版本改戳放在同一个事务里'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import json
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 紧凑json编码
-from ..存储 import 介质格式错误,状态未知错误
-from ..存储 import 键值单元,单元快照
-from .结构 import 记录表名
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ..存储 import 介质格式错误,状态未知错误
+lazy from ..存储 import 键值单元,单元快照
+lazy from .结构 import 记录表名工具
 if 仅类型检查:
     from ..存储 import 键值单元描述符
 __all__=['SqliteKv单元']
@@ -30,7 +30,7 @@ class SqliteKv单元(键值单元):
         自身._需要盖戳=已存版本!=描述符.版本
         自身._sql={}
         for 表 in 描述符.表名:
-            物理=记录表名(描述符.名称,表)
+            物理=记录表名工具.记录表名(描述符.名称,表)
             自身._sql[表]=表语句(
                 'INSERT INTO "'+物理+'" (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
                 'DELETE FROM "'+物理+'" WHERE key = ?',

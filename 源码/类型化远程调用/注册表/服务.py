@@ -1,22 +1,22 @@
 '生成模式、包反射、调用定义与远程依赖提供方的运行时注册表'
 from __future__ import annotations
-import json
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from .注册表键 import (
-    拼模式键,拼包面键,拼端点,拒绝,校验段,匹配过滤,物化模式,挂寿命,引用相同才删,
+lazy import json
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from .注册表键 import (
+    拼模式键,注册表键工具,
     包记录,
 )
-from .描述符仓 import 描述符仓,本地注册视图
-from .各仓 import 远程仓,查找仓,上下文仓,资源仓
+lazy from .描述符仓 import 描述符仓,本地注册视图
+lazy from .各仓 import 远程仓,查找仓,上下文仓,资源仓
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .注册表键 import 包记录,模式记录
     from .描述符仓 import 本地注册视图,远程注册视图,查找注册视图,上下文注册视图,资源注册视图,注册表变更
 
 __all__=[
-    '拼模式键','拼包面键','拼端点','类型化远程调用注册表',
+    '拼模式键','注册表键工具','类型化远程调用注册表',
 ]
 
 class 类型化远程调用注册表(服务):
@@ -86,33 +86,33 @@ class 类型化远程调用注册表(服务):
             本地仓.提交(拥有者,调用列表)
 
         def 拆掉():
-            引用相同才删(包表,包.键,包)
+            注册表键工具.引用相同才删(包表,包.键,包)
             for 记录 in 模式记录列表:
-                引用相同才删(模式表,记录['key'],记录)
+                注册表键工具.引用相同才删(模式表,记录['key'],记录)
             本地仓.撤回(拥有者,调用列表)
 
-        return 挂寿命(自身.所属上下文,'typert.register()',装上,拆掉)
+        return 注册表键工具.挂寿命(自身.所属上下文,'typert.register()',装上,拆掉)
 
     def 取模式(自身,键:str)->模式记录|None:
         '缺席为 None'
         记录=自身.模式表[键] if 键 in 自身.模式表 else None
         if 记录 is None:
             return None
-        return 物化模式(记录)
+        return 注册表键工具.物化模式(记录)
 
     def 解析模式(自身,键:str)->模式记录:
         '键畸形、包面缺席、或该模式未被贡献时抛出'
         记录=自身.模式表[键] if 键 in 自身.模式表 else None
         if 记录 is not None:
-            return 物化模式(记录)
+            return 注册表键工具.物化模式(记录)
         井号=键.find('#')
         if 井号<=0 or 井号==len(键)-1:
-            拒绝(f'类型化远程调用：模式键 "{键}" 必须是 "包名#名称"')
+            注册表键工具.拒绝(f'类型化远程调用：模式键 "{键}" 必须是 "包名#名称"')
         包名=键[:井号]
         名称=键[井号+1:]
         if any(候选.包名==包名 for 候选 in 自身.包表.values()):
-            拒绝(f'类型化远程调用：无法解析 "{键}"，包 "{包名}" 已登记但没有名为 "{名称}" 的模式')
-        拒绝(f'类型化远程调用：无法解析 "{键}"，包 "{包名}" 没有已登记的贡献')
+            注册表键工具.拒绝(f'类型化远程调用：无法解析 "{键}"，包 "{包名}" 已登记但没有名为 "{名称}" 的模式')
+        注册表键工具.拒绝(f'类型化远程调用：无法解析 "{键}"，包 "{包名}" 没有已登记的贡献')
 
     def 列出模式(自身,过滤:dict|None=None)->list:
         '按注册顺序枚举活模式'
@@ -120,14 +120,14 @@ class 类型化远程调用注册表(服务):
             过滤={}
         结果=[]
         for 记录 in 自身.模式表.values():
-            活=物化模式(记录)
-            if 匹配过滤(活,过滤):
+            活=注册表键工具.物化模式(记录)
+            if 注册表键工具.匹配过滤(活,过滤):
                 结果.append(活)
         return 结果
 
     def 取包(自身,包名:str,面:str='host')->包记录|None:
         '缺席为 None'
-        键=拼包面键(包名,面)
+        键=注册表键工具.拼包面键(包名,面)
         if 键 not in 自身.包表:
             return None
         return 自身.包表[键]
@@ -136,7 +136,7 @@ class 类型化远程调用注册表(服务):
         '按注册顺序枚举'
         if 过滤 is None:
             过滤={}
-        return [记录 for 记录 in 自身.包表.values() if 匹配过滤(记录,过滤)]
+        return [记录 for 记录 in 自身.包表.values() if 注册表键工具.匹配过滤(记录,过滤)]
 
     def 转JSON模式(自身,键:str,参数:object=None)->object:
         '把一条活模式投影为 JSON Schema，不缓存结果'
@@ -147,13 +147,13 @@ class 类型化远程调用注册表(服务):
 
     def 校验包(自身,贡献:dict)->包记录:
         '面必须是 host 或 client'
-        校验段('包名',贡献['package'])
+        注册表键工具.校验段('包名',贡献['package'])
         面=贡献['face']
         if 面!='host' and 面!='client':
-            拒绝(f'类型化远程调用：面 {json.dumps(面,ensure_ascii=False)} 只能是 host 或 client')
-        键=拼包面键(贡献['package'],面)
+            注册表键工具.拒绝(f'类型化远程调用：面 {json.dumps(面,ensure_ascii=False)} 只能是 host 或 client')
+        键=注册表键工具.拼包面键(贡献['package'],面)
         if 键 in 自身.包表:
-            拒绝(f'类型化远程调用：包面 "{键}" 已经登记')
+            注册表键工具.拒绝(f'类型化远程调用：包面 "{键}" 已经登记')
         return 包记录(贡献['package'],面,键,贡献['model'])
 
     def 校验模式(自身,贡献:dict)->list:
@@ -161,12 +161,12 @@ class 类型化远程调用注册表(服务):
         记录列表=[]
         本批=set()
         for 模式 in 贡献['schemas']:
-            校验段('模式名',模式['name'])
+            注册表键工具.校验段('模式名',模式['name'])
             if 'create' not in 模式 or not callable(模式['create']):
-                拒绝(f'类型化远程调用：模式 "{模式["name"]}" 没有 create 工厂')
+                注册表键工具.拒绝(f'类型化远程调用：模式 "{模式["name"]}" 没有 create 工厂')
             键=拼模式键(贡献['package'],模式['name'])
             if 键 in 本批 or 键 in 自身.模式表:
-                拒绝(f'类型化远程调用：模式 "{键}" 已经登记')
+                注册表键工具.拒绝(f'类型化远程调用：模式 "{键}" 已经登记')
             本批.add(键)
             记录={键名:模式[键名] for 键名 in 模式}
             记录['package']=贡献['package']

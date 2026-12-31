@@ -1,10 +1,10 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
-from dataclasses import dataclass as 数据类
-from ...内核.工具 import 工具执行,线上键
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
+lazy from dataclasses import dataclass as 数据类
+lazy from ...内核.工具 import 工具执行,线上键
 
-from ..子智能体 import 子智能体错误
-from ..子智能体工具 import 工具子智能体错误,作为工具失败
+lazy from ..子智能体 import 子智能体错误
+lazy from ..子智能体工具 import 工具子智能体错误,子智能体工具失败工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.智能体 import 智能体注册表
@@ -12,7 +12,7 @@ if 仅类型检查:
 __all__=[
     '列举智能体插件',
     '列举智能体作用域','列举智能体规格',
-    '解析列举智能体请求','状态于','投影',
+    '列举智能体工具','状态于',
 ]
 
 列举智能体作用域=('children','descendants')
@@ -63,11 +63,26 @@ class 诊断条目:
         return 结果
 
 
-def 解析列举智能体请求(作用域:str|None)->列举智能体规格:
-    '把可选作用域解析成内部必填规格；缺省为 children'
-    if 作用域 is None:
-        return 列举智能体规格('children')
-    return 列举智能体规格(作用域)
+class 列举智能体工具:
+    '列举智能体工具的请求解析与条目投影'
+
+    @staticmethod
+    def 解析列举智能体请求(作用域:str|None)->列举智能体规格:
+        '把可选作用域解析成内部必填规格；缺省为 children'
+        if 作用域 is None:
+            return 列举智能体规格('children')
+        return 列举智能体规格(作用域)
+
+    @staticmethod
+    def 投影(智能体服务:智能体注册表,条目:object,位置:object=None)->object|None:
+        '把一行服务条目投影成面向模型的条目，或省略一次性子体'
+        父=None if 位置 is None else 位置.父标识
+        深度=None if 位置 is None else 位置.深度
+        if 条目.种类=='diagnostic':
+            return 诊断条目(标识=条目.标识,原因=条目.原因,父=父,深度=深度)
+        if 条目.模式!='continuable':
+            return None
+        return 子体条目(标识=条目.标识,标签=条目.标签,状态=状态于(智能体服务,条目.标识),父=父,深度=深度)
 
 
 def 状态于(智能体服务:智能体注册表,标识:object)->str:
@@ -76,17 +91,6 @@ def 状态于(智能体服务:智能体注册表,标识:object)->str:
     if 智能体 is not None and 智能体.状态=='running':
         return 'running'
     return 'inactive'
-
-
-def 投影(智能体服务:智能体注册表,条目:object,位置:object=None)->object|None:
-    '把一行服务条目投影成面向模型的条目，或省略一次性子体'
-    父=None if 位置 is None else 位置.父标识
-    深度=None if 位置 is None else 位置.深度
-    if 条目.种类=='diagnostic':
-        return 诊断条目(标识=条目.标识,原因=条目.原因,父=父,深度=深度)
-    if 条目.模式!='continuable':
-        return None
-    return 子体条目(标识=条目.标识,标签=条目.标签,状态=状态于(智能体服务,条目.标识),父=父,深度=深度)
 
 
 class 列举智能体插件:
@@ -103,7 +107,7 @@ class 列举智能体插件:
 
         def 渲染(作用域:str|None,条目列表:tuple)->list:
             '按作用域渲染列表文本块；空列表渲染 `(no subagents)`'
-            请求=解析列举智能体请求(作用域)
+            请求=列举智能体工具.解析列举智能体请求(作用域)
             if len(条目列表)==0:
                 正文='（没有子智能体）'
             else:
@@ -143,7 +147,7 @@ class 列举智能体插件:
             if 执行.智能体 is None:
                 raise 工具子智能体错误('list_agents 需要调用方智能体（exec.agent 未定义）','NO_AGENT')
             父智能体=执行.智能体
-            请求=解析列举智能体请求(作用域)
+            请求=列举智能体工具.解析列举智能体请求(作用域)
             try:
                 if 请求.作用域=='children':
                     条目列表=上下文.subagents.列出子体(父智能体.id,None)
@@ -152,13 +156,13 @@ class 列举智能体插件:
                 else:
                     raise ValueError('列举智能体的作用域不认识：'+repr(请求.作用域))
             except 子智能体错误 as 错误:
-                作为工具失败(错误)
+                子智能体工具失败工具.作为工具失败(错误)
             结果=[]
             for 条目 in 条目列表:
                 if 请求.作用域=='descendants':
-                    投影行=投影(上下文.agents,条目,条目)
+                    投影行=列举智能体工具.投影(上下文.agents,条目,条目)
                 else:
-                    投影行=投影(上下文.agents,条目)
+                    投影行=列举智能体工具.投影(上下文.agents,条目)
                 if 投影行 is not None:
                     结果.append(投影行)
             return tuple(结果)

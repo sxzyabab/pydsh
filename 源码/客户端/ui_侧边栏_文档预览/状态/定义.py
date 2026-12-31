@@ -1,6 +1,6 @@
 '文本标签类型：身份、地址模式、以及标签页上的文件名'
 from __future__ import annotations
-from urllib.parse import unquote
+lazy from urllib.parse import unquote
 
 __all__=['文本预览种类','文本预览标识','基名']
 

@@ -1,6 +1,6 @@
 '一份调用方自己的原文协调。失败时不发布半截结果'
 from __future__ import annotations
-from ..异常 import 用户文本变换错误,对话错误
+lazy from ..异常 import 用户文本变换错误,对话错误
 
 __all__=['用户文本文档']
 

@@ -1,12 +1,12 @@
 '把轨迹快照折成轮次 → 组 → 格'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ..支撑.轨迹记录 import 账本格,账本组,账本轮次,轨迹时长工具
-from ..支撑.轨迹节点 import 助手节点,助手流式,工具块,转向消息,轨迹快照
-from .布局 import (
+lazy from dataclasses import dataclass as 数据类
+lazy from ..支撑.轨迹记录 import 账本格,账本组,账本轮次,轨迹时长工具
+lazy from ..支撑.轨迹节点 import 助手节点,助手流式,工具块,转向消息,轨迹快照
+lazy from .布局 import (
     系统条目,节点条目,压缩条目,请求条目,已铺格,布局条目工具,输入落位,
 )
-from .布局展开 import 工具索引,布局展开,布局条目
+lazy from .布局展开 import 工具索引,布局展开,布局条目
 
 __all__=['轨迹布局输入','轨迹布局生成']
 

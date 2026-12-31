@@ -1,6 +1,6 @@
 '会话撰写器在 Safari 上的文本域布局修复'
 from __future__ import annotations
-import re
+lazy import re
 
 __all__=['Safari工具']
 

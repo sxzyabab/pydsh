@@ -1,9 +1,9 @@
 '侧栏底部的 Cordis 面板：徽章、插件行、审批与运行控制'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from collections import namedtuple as 具名元组
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import (
+lazy from collections.abc import Callable as 可调用
+lazy from collections import namedtuple as 具名元组
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import (
     button,
     div,
     h3,
@@ -17,8 +17,8 @@ from pywebbridge.元素 import (
     span,
     ul,
 )
-from ...客户端.ui_基础界面组件 import 组件
-from ...客户端.ui_基础界面组件 import (
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from ...客户端.ui_基础界面组件 import (
     描边图标工具,
     常规描边,
     描边图标集,
@@ -26,12 +26,12 @@ from ...客户端.ui_基础界面组件 import (
     path,
     circle,
 )
-from ...客户端.ui_基础界面组件 import 状态点标记,状态点所有样式
-from ...客户端.ui_基础界面组件 import 摆位规格,锚名工具
-from .状态 import 查找包元,可见状态,清单变了,主视图变了
-from .样式_面板 import 样式模块,所有样式
+lazy from ...客户端.ui_基础界面组件 import 状态点标记,状态点所有样式
+lazy from ...客户端.ui_基础界面组件 import 摆位规格,锚名工具
+lazy from .状态 import 状态工具,清单变了,主视图变了
+lazy from .样式_面板 import 样式模块,所有样式
 
-__all__=['面板','选定包标识','面板可见状态','阻塞优先']
+__all__=['面板','面板工具']
 
 状态文案={#面板状态的中文
     'idle':'待激活',
@@ -62,52 +62,58 @@ class 面板视图:
     活动:object
 
 
-def 选定包标识(视图:面板视图,已选:dict)->object:
-    '已选的包还在列表里就用它，否则用待切换、当前、最后一份或活动包'
-    插件=视图.插件标识
-    列出=视图.列出
-    活动=视图.活动
-    选中=已选[插件] if 插件 in 已选 else None
-    if 选中 is not None and 列出 is not None:
-        for 包 in 列出.包列表:
-            if 包.包标识==选中:
-                return 选中
-    if 列出 is not None and 列出.下一包标识 is not None:
-        return 列出.下一包标识
-    if 列出 is not None and 列出.当前包标识 is not None:
-        return 列出.当前包标识
-    if 列出 is not None and len(列出.包列表)>0:
-        return 列出.包列表[-1].包标识
-    if 活动 is not None:
-        return 活动.包标识
-    return None
+class 面板工具:
+    '面板选包、可见状态与阻塞行排序'
 
-def 面板可见状态(视图:面板视图,选中包:object,已加载:object)->str:
-    '待审批和失败优先，其余跟可见状态走'
-    列出=视图.列出
-    活动=视图.活动
-    最近=None if 列出 is None else 列出.最近运行
-    活动阶段=None if 活动 is None else 活动.阶段
-    if 活动阶段=='awaiting-approval' or (最近 is not None and 最近.状态=='awaiting-approval'):
-        return 'awaiting-approval'
-    if 最近 is not None and 最近.状态=='failed' and 最近.包标识==选中包:
-        return 'failed'
-    if 列出 is None or 列出.活动运行 is None:
-        return 'idle'
-    return 可见状态(列出,列出.活动运行.包标识,已加载)
+    @staticmethod
+    def 选定包标识(视图:面板视图,已选:dict)->object:
+        '已选的包还在列表里就用它，否则用待切换、当前、最后一份或活动包'
+        插件=视图.插件标识
+        列出=视图.列出
+        活动=视图.活动
+        选中=已选[插件] if 插件 in 已选 else None
+        if 选中 is not None and 列出 is not None:
+            for 包 in 列出.包列表:
+                if 包.包标识==选中:
+                    return 选中
+        if 列出 is not None and 列出.下一包标识 is not None:
+            return 列出.下一包标识
+        if 列出 is not None and 列出.当前包标识 is not None:
+            return 列出.当前包标识
+        if 列出 is not None and len(列出.包列表)>0:
+            return 列出.包列表[-1].包标识
+        if 活动 is not None:
+            return 活动.包标识
+        return None
 
-def 阻塞优先(行列表:list)->list:
-    '等审批的行放在前面'
-    前面=[]
-    后面=[]
-    for 运行行 in 行列表:
-        活动=运行行.活动
-        阶段=None if 活动 is None else 活动.阶段
-        if 阶段=='awaiting-approval':
-            前面.append(运行行)
-        else:
-            后面.append(运行行)
-    return 前面+后面
+    @staticmethod
+    def 面板可见状态(视图:面板视图,选中包:object,已加载:object)->str:
+        '待审批和失败优先，其余跟可见状态走'
+        列出=视图.列出
+        活动=视图.活动
+        最近=None if 列出 is None else 列出.最近运行
+        活动阶段=None if 活动 is None else 活动.阶段
+        if 活动阶段=='awaiting-approval' or (最近 is not None and 最近.状态=='awaiting-approval'):
+            return 'awaiting-approval'
+        if 最近 is not None and 最近.状态=='failed' and 最近.包标识==选中包:
+            return 'failed'
+        if 列出 is None or 列出.活动运行 is None:
+            return 'idle'
+        return 状态工具.可见状态(列出,列出.活动运行.包标识,已加载)
+
+    @staticmethod
+    def 阻塞优先(行列表:list)->list:
+        '等审批的行放在前面'
+        前面=[]
+        后面=[]
+        for 运行行 in 行列表:
+            活动=运行行.活动
+            阶段=None if 活动 is None else 活动.阶段
+            if 阶段=='awaiting-approval':
+                前面.append(运行行)
+            else:
+                后面.append(运行行)
+        return 前面+后面
 
 行事实=具名元组('行事实',[
     '插件','列出','活动','选中包','选中元','活动运行','活动元','会话',
@@ -385,7 +391,7 @@ class 面板(组件):
             else:
                 包=事实.当前包
                 模式='run'
-            元=查找包元(事实.列出,包)
+            元=状态工具.查找包元(事实.列出,包)
             自身.属性['onRun']({'agentId':事实.会话,'pluginId':事实.插件,
                 'packageId':包,'mode':模式,
                 'hasClientHalf':元 is not None and 元.有客户端半 is True})
@@ -460,7 +466,7 @@ class 面板(组件):
                 我的.append(视)
             else:
                 别人的.append(视)
-        return 全部,阻塞优先(我的),阻塞优先(别人的)
+        return 全部,面板工具.阻塞优先(我的),面板工具.阻塞优先(别人的)
 
     def 数审批(自身,活动表:object)->int:
         '等审批的个数'
@@ -473,7 +479,7 @@ class 面板(组件):
     def 数在跑(自身,全部:list,已加载:object)->int:
         '正在跑的个数'
         return sum(1 for 视 in 全部
-            if 面板可见状态(视,选定包标识(视,自身.已选),已加载)=='running')
+            if 面板工具.面板可见状态(视,面板工具.选定包标识(视,自身.已选),已加载)=='running')
 
     def 算行(自身,视图:面板视图,已加载:object,失败表:object,渲染失败表:object)->object:
         '把一行这一轮要显示与执行的东西收成一份'
@@ -481,14 +487,14 @@ class 面板(组件):
         插件=视图.插件标识
         列出=视图.列出
         活动=视图.活动
-        选中包=选定包标识(视图,自身.已选)
+        选中包=面板工具.选定包标识(视图,自身.已选)
         选中元=None
         if 列出 is not None and 选中包 is not None:
-            选中元=查找包元(列出,选中包)
+            选中元=状态工具.查找包元(列出,选中包)
         活动运行=None if 列出 is None else 列出.活动运行
         活动元=None
         if 活动运行 is not None:
-            活动元=查找包元(列出,活动运行.包标识)
+            活动元=状态工具.查找包元(列出,活动运行.包标识)
         最近=None if 列出 is None else 列出.最近运行
         #审批号优先活动阶段，否则看最近一次运行
         等待=None
@@ -498,7 +504,7 @@ class 面板(组件):
         elif 最近 is not None and 最近.状态=='awaiting-approval':
             等待=最近.审批请求标识
         #忙、下一包、多包下拉和正在跑的另一版本
-        状态=面板可见状态(视图,选中包,已加载)
+        状态=面板工具.面板可见状态(视图,选中包,已加载)
         忙=(插件 in 自身.待定) or 活动阶段=='orchestrating'
         当前包=None if 列出 is None else 列出.当前包标识
         下一包=None

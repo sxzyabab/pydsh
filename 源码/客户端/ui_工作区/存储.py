@@ -1,9 +1,9 @@
 '浏览区查看存储，以及提示、归档确认与工作区动作三份小存储'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类,field as 字段
-from ...工作区.工作区 import 工作区列表变了#注册表广播的列表事实，全库只此一个定义
-from .树 import 扁平会话顺序键,合并手动顺序
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from ...工作区.工作区 import 工作区列表变了#注册表广播的列表事实，全库只此一个定义
+lazy from .树 import 扁平会话顺序键,浏览树工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -32,9 +32,13 @@ class 工作区查看状态:
     归档筛选:str='default'#归档行的可见性
 
 
-def 拷顺序表(顺序表:dict)->dict:
-    '把只读顺序拷成可写入的列表'
-    return {键:list(顺序) for 键,顺序 in 顺序表.items()}
+class 顺序表工具:
+    '浏览区手动顺序账本的拷贝'
+
+    @staticmethod
+    def 拷顺序表(顺序表:dict)->dict:
+        '把只读顺序拷成可写入的列表'
+        return {键:list(顺序) for 键,顺序 in 顺序表.items()}
 
 
 class 工作区查看存储:
@@ -57,7 +61,7 @@ class 工作区查看存储:
         '切入手动时拷入当前顺序，切回最近更新则清空账本'
         状态=自身.状态
         if 模式!=状态.排序:
-            状态.手动顺序=拷顺序表(初始顺序) if 模式=='manual' else {}
+            状态.手动顺序=顺序表工具.拷顺序表(初始顺序) if 模式=='manual' else {}
             状态.排序=模式
         自身.上下文.广播(浏览状态变了)
 
@@ -82,9 +86,9 @@ class 工作区查看存储:
         '从最近更新切入手动时先铺全表，再写这一本'
         状态=自身.状态
         if 状态.排序=='updated':
-            状态.手动顺序=拷顺序表(初始顺序)
+            状态.手动顺序=顺序表工具.拷顺序表(初始顺序)
         else:
-            状态.手动顺序.update(拷顺序表(初始顺序))
+            状态.手动顺序.update(顺序表工具.拷顺序表(初始顺序))
         状态.排序='manual'
         状态.手动顺序[账本键]=list(顺序)
         自身.上下文.广播(浏览状态变了)
@@ -95,7 +99,7 @@ class 工作区查看存储:
         选中=set(账本键列)
         下一={}
         for 键,成员 in 来源['members'].items():
-            顺序=合并手动顺序(成员,状态.手动顺序.get(键),来源['summaries'],来源['rowState'])
+            顺序=浏览树工具.合并手动顺序(成员,状态.手动顺序.get(键),来源['summaries'],来源['rowState'])
             下一[键]=([会话号]+[标识 for 标识 in 顺序 if 标识!=会话号]
                 if 键 in 选中 else 顺序)
         状态.手动顺序=下一

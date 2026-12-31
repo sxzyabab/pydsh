@@ -1,7 +1,7 @@
 'URL 安全的 base64，供会话 Cookie 与登录令牌使用'
 from __future__ import annotations
-import base64 as _base64
-import re as _re
+lazy import base64 as _base64
+lazy import re as _re
 
 __all__=['编码base64url','解码base64url']
 

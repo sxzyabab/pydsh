@@ -1,7 +1,7 @@
 '挂上操作卡片'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 挂载,注册表,卡片,提议行,样式_卡片,样式_提议行
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 挂载,注册表,卡片,提议行,样式_卡片,样式_提议行
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

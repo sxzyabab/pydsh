@@ -1,10 +1,10 @@
 '内存中的登录链接与剪贴板结果，与二维码邀请独立'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...客户端.样式工具 import 写剪贴板
-from .远程连接控制器 import 变化事件
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...客户端.样式工具 import 剪贴板工具
+lazy from .远程连接控制器 import 变化事件
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from . import 远程连接
@@ -89,7 +89,7 @@ class 登录链接控制器:
         自身.状态.提示=None
         自身.上下文.广播(变化事件)
         try:
-            成了=写剪贴板(网址)
+            成了=剪贴板工具.写剪贴板(网址)
         except Exception:
             成了=False
         if not 自身.活着:

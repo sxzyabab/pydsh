@@ -62,13 +62,3 @@ class 语言服务器源错误(语言服务器错误,ValueError):
     (语言服务器工作区错误,'LSP_WORKSPACE'),
     (语言服务器源错误,'LSP_SOURCE'),
 )
-
-
-def 取失败码(错误:object)->str:
-    '''把语言服务器失败映射成工具结果里的稳定码。
-
-    未登记的类型当场 KeyError，新增失败种类必须同时决定它的线上身份'''
-    for 类型,码 in 失败码表:
-        if isinstance(错误,类型):
-            return 码
-    raise KeyError(f'没有登记边界码的语言服务器失败类型：{type(错误).__name__}')

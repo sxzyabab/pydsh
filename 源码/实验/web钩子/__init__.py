@@ -1,12 +1,11 @@
 '网络钩子运行时。规则是受信任的程序化处理，投递是线协议 dict'
-from . import (
+lazy from . import (
     会话,
     异常,
     标识构造,
     web钩子,
 )
-from .标识构造 import 网络钩子来源标识,网络钩子投递标识
-from .web钩子 import (
+lazy from .web钩子 import (
     包名,
     网络钩子错误,
     网络钩子规则标识,
@@ -16,5 +15,4 @@ from .web钩子 import (
 
 __all__=[
     '包名','网络钩子插件','网络钩子错误','网络钩子规则标识',
-    '网络钩子来源标识','网络钩子投递标识',
 ]

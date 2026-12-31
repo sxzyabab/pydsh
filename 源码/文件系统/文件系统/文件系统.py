@@ -8,14 +8,14 @@
 进程内目标、写意图、写结局、编辑请求与编辑结局都是包装对象。
 观察载荷是存在观察载荷或缺失观察载荷。'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from .异常 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import (
     文件系统错误,路径不存在,不是目录,不是普通文件,不是文本,文件过大,
     权限不足,沙箱拒绝,读写失败,版本过期,尚未观察,编辑未找到,编辑不唯一,
     已中止,补丁不匹配,同一目标,已经存在,失败码表,
 )
-from .类型 import 身份工具
+lazy from .类型 import 身份工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...沙盒.沙盒策略 import 沙箱政策

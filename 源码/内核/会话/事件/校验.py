@@ -1,10 +1,10 @@
 '会话事件的运行时校验：数据形、消息形、请求头形态与表面数据。外来事件或日志在进入内核前都在这里核一次'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ....基础设施.通用工具 import 是否整值数
-from .类型 import 消息角色按类型,会话词表工具
-from ..异常 import 会话错误,表面错误
-from .表面 import 表面查询工具
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....基础设施.通用工具 import 是否整值数
+lazy from .类型 import 消息角色按类型,会话词表工具
+lazy from ..异常 import 会话错误,表面错误
+lazy from .表面 import 表面查询工具
 if 仅类型检查:
     from .信封 import 会话事件
 

@@ -1,17 +1,18 @@
 '界面终端模型。视图键和宿主终端身份彼此独立，直接调用本树的 terminalController'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类,replace as 替换
-from threading import Thread as 线程类#先建线程再启动，避免清理表还没记下它就结束
-from ....依赖.cordis import 服务
-from uuid import uuid4#新终端身份
-from ....api.终端控制器 import 终端不可用,取终端控制器错误#终端域失败
-from .模型 import 终端视图
-from .命令解释器偏好 import 首选命令解释器,记住命令解释器,接上页面 as 接终端页
-from .关闭请求 import 终端关闭请求
-from .绑定 import 终端绑定
-from .窗口保持 import 终端窗口保持
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from threading import Thread as 线程类#先建线程再启动，避免清理表还没记下它就结束
+lazy from ....依赖.cordis import 服务
+lazy from uuid import uuid4#新终端身份
+lazy from ....api.终端控制器 import 终端不可用,终端控制器错误工具#终端域失败
+lazy from .模型 import 终端视图
+lazy from .命令解释器偏好 import 偏好工具,日志上下文
+lazy from ..异常 import 侧边栏终端错误
+lazy from .关闭请求 import 终端关闭请求
+lazy from .绑定 import 终端绑定
+lazy from .窗口保持 import 终端窗口保持
+lazy from . import (
     命令解释器偏好,
     关闭请求,
     绑定,
@@ -29,7 +30,6 @@ __all__=[
     '窗口保持',
     '客户端终端',
     '本树终端调用',
-    '装上终端视图',
 ]#不把这些类再转给界面包根
 
 
@@ -116,7 +116,9 @@ class 客户端终端(服务):
 
     def 接上页面(自身,页面:object):
         '挂载后读这一页记住的命令解释器和未完成关闭'
-        接终端页(页面,自身._上下文)
+        if 页面 is None:
+            raise 侧边栏终端错误('调用方没有传入页面')
+        日志上下文[0]=自身._上下文
         自身._请求.载入存储()
         for 请求 in 自身._请求.未完成():
             自身._关掉的身份.add(请求['id'])
@@ -185,7 +187,7 @@ class 客户端终端(服务):
     def 启动命令解释器(自身,会话标识:str,信号:object)->dict:
         '按需发现可启动的命令解释器，不分配 PTY'
         结果=自身._终端调用.列出命令解释器(会话标识,信号)
-        上次=首选命令解释器()#浏览器记住的路径
+        上次=偏好工具.首选命令解释器()#浏览器记住的路径
         选中=None
         for 候选解释器 in 结果:
             if 候选解释器['path']==上次:
@@ -197,7 +199,7 @@ class 客户端终端(服务):
 
     def 选择命令解释器(自身,解释器路径:str):
         '打开页签之前记住引导里选的命令解释器'
-        记住命令解释器(解释器路径)
+        偏好工具.记住命令解释器(解释器路径)
 
     def 关闭(自身,会话标识:str,出现键:str,内容标识:str,终端标识:str|None=None):
         '先保存关闭意图并立刻放掉标签。清理活过卸挂和刷新'
@@ -339,7 +341,7 @@ class 客户端终端(服务):
                     自身._终端调用.关闭宿主终端(记录['sessionId'],记录['id'])
                 自身._请求.移除(记录['id'])#宿主确认之后才忘掉
             except BaseException as 错误:
-                拒绝=取终端控制器错误(错误)
+                拒绝=终端控制器错误工具.取终端控制器错误(错误)
                 if isinstance(拒绝,终端不可用):#终端已经没了
                     自身._请求.移除(记录['id'])
                 elif not 自身._已拆除:#页面还在才追加通知
@@ -358,12 +360,3 @@ class 客户端终端(服务):
         自身._关闭中[记录['id']]=清理线程
         清理线程.start()
 
-
-def 装上终端视图(上下文:上下文,配置:object|None=None):
-    '把终端视图装进这一棵树'
-    客户端终端(上下文,本树终端调用(上下文))
-    def 装页面接入():
-        '每页到达时读这一页的存储'
-        from ...ui_渲染器 import 挂载工具
-        挂载工具.挂接上页面(上下文,上下文.webTerminals.接上页面,'ui-sidebar-terminal: 页面接上')
-    装页面接入()

@@ -1,8 +1,8 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ..异常 import 侧边栏浏览器错误
-from ..视图.浏览器呈现形式 import 确保浏览器样式
-from ...ui_基础界面组件 import webview
+lazy from collections.abc import Callable as 可调用
+lazy from ..异常 import 侧边栏浏览器错误
+lazy from ..视图.浏览器呈现形式 import 浏览器样式工具
+lazy from ...ui_基础界面组件 import webview
 
 __all__=['electron网页视图呈现形式']
 
@@ -23,7 +23,7 @@ class electron网页视图呈现形式:
         自身.页面=页面
         自身.页面=语法
         文档=页面.document
-        确保浏览器样式(语法)
+        浏览器样式工具.确保浏览器样式(语法)
         宿主=文档.按ID查询元素(视口标识)
         if 宿主 is None:
             raise RuntimeError('Electron presentation: content container is not mounted')
@@ -45,7 +45,7 @@ class electron网页视图呈现形式:
         '按已批准的宾客预约配置一个尚未附着的 webview'
         if 自身.页面 is None:
             raise 侧边栏浏览器错误('调用方没有传入页面')
-        确保浏览器样式(自身.页面)
+        浏览器样式工具.确保浏览器样式(自身.页面)
         return 自身.页面.创建元素(webview({
             'data-dsh-css':'browser',
             'data-sidebar-browser-frame':'webview',

@@ -4,18 +4,18 @@
 报错而不是静默拿到 None。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from traceback import extract_tb as 提取堆栈帧
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from functools import partial as 偏函数
-from ...工具.值 import 解析数据类,字段
-from ...模型后端.llm import 语言模型错误
-from ...模型后端.llm import 异常工具
-from ...依赖.工具 import 聚合错误
-from ..会话 import 轮次修复工具
-from ..智能体 import 下一步
-from .异常 import 循环错误
+lazy from collections.abc import Callable as 可调用
+lazy from traceback import extract_tb as 提取堆栈帧
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from functools import partial as 偏函数
+lazy from ...工具.值 import 解析数据类,字段
+lazy from ...模型后端.llm import 语言模型错误
+lazy from ...模型后端.llm import 异常工具
+lazy from ...依赖.工具 import 聚合错误
+lazy from ..会话 import 轮次修复工具
+lazy from ..智能体 import 下一步
+lazy from .异常 import 循环错误
 if 仅类型检查:
     from ..会话 import 会话
     from .驱动器 import 循环智能体

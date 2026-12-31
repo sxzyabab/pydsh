@@ -1,6 +1,6 @@
 from __future__ import annotations
-from .命令 import 压缩检查点
-from ..节点工厂 import 聊天节点工具
+lazy from .命令 import 压缩检查点
+lazy from ..节点工厂 import 聊天节点工具
 
 __all__=['压缩定义']
 

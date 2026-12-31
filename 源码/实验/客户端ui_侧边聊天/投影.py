@@ -1,9 +1,9 @@
 '侧边会话的两份投影：来源记下自己开过哪些侧边会话，侧边会话记下自己来自哪一场'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...内核.会话 import 插件记录工具
-from ...会话.会话投影 import 投影定义
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...内核.会话 import 插件记录工具
+lazy from ...会话.会话投影 import 投影定义
 if 仅类型检查:
     from ...内核.会话 import 会话,会话事件
     from ...会话.会话投影 import 会话投影注册表

@@ -1,11 +1,11 @@
 '''一条任务自己的投递回执：追加时裁剪，读取时按追加顺序倒序翻页'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类,replace as 替换
-from ...基础设施.通用工具 import 重载运算符
-from ...工具.时间 import 解析偏移瞬间,瞬间格式错误
-from ...工具.值 import 解析数据类,字段
-from .异常 import 日程日志错误
-from .领域 import 一天毫秒,存储字段工具
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from ...工具.时间 import 瞬间工具,瞬间格式错误
+lazy from ...工具.值 import 解析数据类,字段
+lazy from .异常 import 日程日志错误
+lazy from .领域 import 一天毫秒,存储字段工具
 
 @数据类(frozen=True)
 class 投递历史分页请求:
@@ -53,7 +53,7 @@ class 投递回执:
     def 投递毫秒(自身)->int:
         '保留窗口用投递时刻。解析失败说明回执已坏'
         try:
-            return 解析偏移瞬间(自身.投递时刻)
+            return 瞬间工具.解析偏移瞬间(自身.投递时刻)
         except 瞬间格式错误 as 错误:
             raise 日程日志错误('投递时间不是带偏移的瞬间。') from 错误
 

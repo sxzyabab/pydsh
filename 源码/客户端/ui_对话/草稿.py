@@ -1,7 +1,7 @@
 '存储、程序输入和编辑器恢复共用的语义草稿'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-import re
+lazy from dataclasses import dataclass as 数据类
+lazy import re
 
 __all__=['草稿','草稿工具']
 

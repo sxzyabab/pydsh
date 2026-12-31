@@ -1,18 +1,18 @@
 '在线 Agent 注册表：条目、工厂槽、发起方执行上下文与生命周期'
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from contextvars import ContextVar
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 服务
-from ...依赖.cordis import 纤程状态
-from ...依赖.工具 import 获取内部数据,套上调用方上下文
-from ..作用域 import 作用域载体
-from .状态词 import 启动
-from .归档准入 import 安装回合归档准入
-from .模型选择 import 安装模型选择投影
-from .异常 import 智能体错误
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from contextvars import ContextVar
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 服务
+lazy from ...依赖.cordis import 纤程状态
+lazy from ...依赖.工具 import 获取内部数据,套上调用方上下文
+lazy from ..作用域 import 作用域载体
+lazy from .状态词 import 启动
+lazy from .归档准入 import 归档准入工具
+lazy from .模型选择 import 模型选择工具
+lazy from .异常 import 智能体错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -94,10 +94,10 @@ class 智能体注册表(服务):
         def 查找(会话身份:object)->object:
             '按会话标识取在线智能体'
             return 自身.获取(会话身份)
-        安装回合归档准入(ctx,查找)
+        归档准入工具.安装回合归档准入(ctx,查找)
         def 挂模型选择投影(投影上下文:上下文,*位置参数:object):
             '会话投影出现后登记模型选择列。界面只读这一列'
-            安装模型选择投影(投影上下文)
+            模型选择工具.安装模型选择投影(投影上下文)
         ctx.依赖启动(['sessionProjections'],挂模型选择投影)#有投影注册表才挂
     def 当前发起方(自身)->object|None:
         '读继承的执行上下文所发起的 Agent'

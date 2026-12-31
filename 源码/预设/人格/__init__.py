@@ -2,10 +2,10 @@
 只在作用域里成立，用来遮蔽部署人设，否则预设换不掉身份。
 """
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...内核.系统提示词 import 人设前缀段落名,人设后缀段落名
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...内核.系统提示词 import 人设前缀段落名,人设后缀段落名
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

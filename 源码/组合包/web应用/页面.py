@@ -1,13 +1,13 @@
 '页面入口：每页一个页面对象、一根纤程，资源随纤程释放'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import sys,time,traceback
-from threading import Lock as 锁,Thread as 线程
-from pywebbridge.异常 import 桥接服务异常
-from ...依赖.cordis import 纤程状态
-from ...客户端.ui_入口 import 页面
-from .异常 import 网页错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import sys,time,traceback
+lazy from threading import Lock as 锁,Thread as 线程
+lazy from pywebbridge.异常 import 桥接服务异常
+lazy from ...依赖.cordis import 纤程状态
+lazy from ...客户端.ui_入口 import 页面
+lazy from .异常 import 网页错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

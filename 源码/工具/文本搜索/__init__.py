@@ -1,9 +1,9 @@
 '内存列表的多语言模糊搜索。短名走子串或词首子序列，长文本只走连续子串'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import unicodedata
-from dataclasses import dataclass as 数据类#冻结值对象
-from ...工具.值 import 解析数据类,字段
+lazy from collections.abc import Callable as 可调用
+lazy import unicodedata
+lazy from dataclasses import dataclass as 数据类#冻结值对象
+lazy from ...工具.值 import 解析数据类,字段
 
 __all__=['本地化取值','文本搜索索引']
 

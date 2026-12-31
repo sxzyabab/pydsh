@@ -1,13 +1,13 @@
 '离开插件页之后仍显示刷新失败'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import span,元素
-from ..ui_基础界面组件 import 具名图标
-from ..ui_基础界面组件 import 吐司
-from ..ui_基础界面组件 import 组件
-from .装载存储 import 变化事件,刷新失败提示
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import span,元素
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from ..ui_基础界面组件 import 吐司
+lazy from ..ui_基础界面组件 import 组件
+lazy from .装载存储 import 变化事件,刷新失败提示
 if 仅类型检查:
     from pywebbridge import JavaScript对象
 

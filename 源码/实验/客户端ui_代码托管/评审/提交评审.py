@@ -1,10 +1,10 @@
 '页签标题栏里的提交评审。只显示待提交数量、总结和三个决定'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div,form,input,label,p,span,text,textarea
-from ....客户端.ui_基础界面组件 import 按钮
-from ....客户端.ui_基础界面组件 import 组件
-from ..样式_提交评审 import 所有样式,样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div,form,input,label,p,span,text,textarea
+lazy from ....客户端.ui_基础界面组件 import 按钮
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..样式_提交评审 import 所有样式,样式模块
 
 __all__=['提交评审']
 

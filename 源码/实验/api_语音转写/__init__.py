@@ -1,15 +1,15 @@
 '带认证的语音能力入口。界面直接读这个服务'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import math
-from ...基础设施.通用工具 import 严格解码base64
-from ...依赖.cordis import 服务
-from pydantic import BaseModel,ConfigDict,Field
-from ..语音转写 import 校验波形
-from ..语音转写 import 语音请求
-from .异常 import 语音转写错误
-from .类型 import 录音上限,语音目录,控制器转写请求,选择补丁
-from . import 类型,异常
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import math
+lazy from ...基础设施.通用工具 import 严格解码base64
+lazy from ...依赖.cordis import 服务
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ..语音转写 import 波形工具
+lazy from ..语音转写 import 语音请求
+lazy from .异常 import 语音转写错误
+lazy from .类型 import 录音上限,语音目录,控制器转写请求,选择补丁
+lazy from . import 类型,异常
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -78,7 +78,7 @@ class 语音转写插件(服务):
             音频=严格解码base64(编码)
             if len(音频)>自身.最大音频字节:
                 raise RuntimeError('音频超过了配置的字节上限')
-            校验波形(音频,自身.最大时长秒)
+            波形工具.校验波形(音频,自身.最大时长秒)
             规格=自身.上下文.speechToText.解析(语音请求(音频,请求.提供方标识,请求.语言))
             return 自身.上下文.speechToText.转写(规格)
         except Exception as 错误:

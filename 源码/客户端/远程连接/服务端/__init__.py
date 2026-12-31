@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     类型,
     编解码,
     登录票据,

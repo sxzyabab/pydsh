@@ -1,6 +1,6 @@
 '测试用收件箱。真智能体的收件箱由循环测试架创建'
 from __future__ import annotations
-from ...内核.智能体 import 下一轮,下一步
+lazy from ...内核.智能体 import 下一轮,下一步
 
 __all__=['收件箱桩','占位收件箱']
 

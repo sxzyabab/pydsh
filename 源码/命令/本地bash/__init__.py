@@ -1,9 +1,9 @@
 '本地 bash：只负责 bash -c 和这份配置。规格沿用命令包：补全工作目录和超时后的执行请求'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import ConfigDict
-from ..命令 import 本地执行器,外壳配置
-from .异常 import 本地执行错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import ConfigDict
+lazy from ..命令 import 本地执行器,外壳配置
+lazy from .异常 import 本地执行错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..命令 import 后台进程句柄

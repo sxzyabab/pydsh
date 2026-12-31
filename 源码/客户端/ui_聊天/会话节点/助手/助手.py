@@ -1,8 +1,8 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...异常 import 聊天错误
-from .事件投影 import 助手块工具
-from ..节点工厂 import 聊天合成序号偏移,聊天节点工具
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...异常 import 聊天错误
+lazy from .事件投影 import 助手块工具
+lazy from ..节点工厂 import 聊天合成序号偏移,聊天节点工具
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

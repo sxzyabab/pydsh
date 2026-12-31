@@ -1,6 +1,6 @@
 '耐久会话 JSON 边界与当前格式目录的类型约定'
 from __future__ import annotations
-from typing import Literal,NotRequired,Protocol,TypedDict
+lazy from typing import Literal,NotRequired,Protocol,TypedDict
 
 会话格式json原始量=None|bool|int|float|str#耐久会话 JSON 边界接纳的标量值
 

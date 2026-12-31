@@ -1,9 +1,9 @@
 '挂载共用的依赖名、页签标识和远程结果读取'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..宿主.本地差异 import 差异过大,没有分叉点,过滤器配置错误
-from ..宿主.面板控制器 import 工作树已开始,动作头已变
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..宿主.本地差异 import 差异过大,没有分叉点,过滤器配置错误
+lazy from ..宿主.面板控制器 import 工作树已开始,动作头已变
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

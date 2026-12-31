@@ -1,14 +1,14 @@
 '会话状态表：运行、待处理，以及宿主确认过的未读提醒'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from pywebbridge.异常 import 桥接服务异常#上一页断开后它的监听摘不了
-from ..ui_渲染器 import 挂载工具
-from ..ui_入口 import 页面拆除时执行
-from .模型 import 阅读模型
-from .确认 import 打开状态
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from pywebbridge.异常 import 桥接服务异常#上一页断开后它的监听摘不了
+lazy from ..ui_渲染器 import 挂载工具
+lazy from ..ui_入口 import 页面拆除时执行
+lazy from .模型 import 阅读模型
+lazy from .确认 import 确认工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话存储
@@ -176,7 +176,7 @@ class 界面会话状态(服务):
             return
         自身.退看见()
         自身.看见的绑定=绑定
-        自身.看见的打开=打开状态(绑定.session) if 绑定 is not None else None
+        自身.看见的打开=确认工具.打开状态(绑定.session) if 绑定 is not None else None
         订=getattr(绑定.session,'订',None) if 绑定 is not None else None
         if 订 is None:
             def 空退订():
@@ -186,7 +186,7 @@ class 界面会话状态(服务):
             return
         def 打开变了():
             '只有打开状态会影响这张表'
-            打开=打开状态(绑定.session)
+            打开=确认工具.打开状态(绑定.session)
             if 打开==自身.看见的打开:
                 return
             自身.看见的打开=打开
@@ -234,25 +234,30 @@ class 界面会话状态(服务):
                 'completionUnread':未读 is True,
                 'completionFailed':未读 is True and 记录['failed'] is True,
             }
-        if 状态相同(自身.状态快照,下一):
+        左=自身.状态快照
+        右=下一
+        相同=True
+        if len(左)!=len(右):
+            相同=False
+        else:
+            for 标识,状态 in 左.items():
+                候选=右.get(标识)
+                if 候选 is None:
+                    相同=False
+                    break
+                if 候选['running']!=状态['running']:
+                    相同=False
+                    break
+                if 候选['pendingInteraction'] is not 状态['pendingInteraction']:
+                    相同=False
+                    break
+                if 候选['completionUnread']!=状态['completionUnread']:
+                    相同=False
+                    break
+                if 候选['completionFailed']!=状态['completionFailed']:
+                    相同=False
+                    break
+        if 相同:
             return
         自身.状态快照=下一
         自身.上下文.广播('ui-session-status/changed')
-
-def 状态相同(左:dict,右:dict)->bool:
-    '运行、待处理、未读和失败都一样才算没变'
-    if len(左)!=len(右):
-        return False
-    for 标识,状态 in 左.items():
-        候选=右.get(标识)
-        if 候选 is None:
-            return False
-        if 候选['running']!=状态['running']:
-            return False
-        if 候选['pendingInteraction'] is not 状态['pendingInteraction']:
-            return False
-        if 候选['completionUnread']!=状态['completionUnread']:
-            return False
-        if 候选['completionFailed']!=状态['completionFailed']:
-            return False
-    return True

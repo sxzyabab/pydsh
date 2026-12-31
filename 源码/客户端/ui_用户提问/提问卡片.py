@@ -1,15 +1,15 @@
 '作曲座位上的提问卡片：逐题回答与作曲入口'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div,section
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 样式_Markdown文本
-from ..ui_基础界面组件 import 按钮所有样式 as 按钮样式
-from .约定.槽位 import 已移除卡片,计划审阅于
-from .计划审阅面板 import 计划审阅面板
-from .样式_计划审阅面板 import 样式模块 as 计划样式模块
-from .样式_提问撰写器 import 样式模块,所有样式 as 提问样式
-from .提问共用 import 草稿项,存储进度,读存储进度,解析推荐标签,提问流渲染
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div,section
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 样式_Markdown文本
+lazy from ..ui_基础界面组件 import 按钮所有样式 as 按钮样式
+lazy from .约定.槽位 import 已移除卡片,计划审阅于
+lazy from .计划审阅面板 import 计划审阅面板
+lazy from .样式_计划审阅面板 import 样式模块 as 计划样式模块
+lazy from .样式_提问撰写器 import 样式模块,所有样式 as 提问样式
+lazy from .提问共用 import 草稿项,存储进度,读存储进度,解析推荐标签,提问流渲染
 
 __all__=['提问撰写器','提问流','所有样式']
 

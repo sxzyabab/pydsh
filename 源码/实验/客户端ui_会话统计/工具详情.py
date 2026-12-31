@@ -1,12 +1,12 @@
 '统计详情里的调用块：原始参数、行差、文件与结果正文'
 from __future__ import annotations
-import json,re
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,pre,span
-from .格式 import 格式毫秒,格式词数
-from .用量 import 是数
-from .样式_统计 import 样式模块
-from .表格件 import 块元,空块,拦住,色调类名
+lazy import json,re
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,pre,span
+lazy from .格式 import 格式毫秒,格式词数
+lazy from .用量 import 是数
+lazy from .样式_统计 import 样式模块
+lazy from .表格件 import 块元,空块,拦住,色调类名
 
 __all__=[
     '代码行上限','差异行上限','美化参数','拆行','行差异','文件内容',

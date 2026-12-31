@@ -1,13 +1,13 @@
 '官方插件页与组合包一行自己的页'
 from __future__ import annotations
-from pywebbridge.元素 import button,code,div,h3,p,section,span
-from ..ui_基础界面组件 import 插件画稿默认
-from ..ui_基础界面组件 import 描边图标集
-from .常量 import 卡片画稿尺寸,条目画稿类,样式模块
-from .构件 import 图标工具,画稿座
-from .配置账本 import 配置账本键
-from .骨架 import 标题行
-from .画稿与预览 import 包画稿,元数据错误
+lazy from pywebbridge.元素 import button,code,div,h3,p,section,span
+lazy from ..ui_基础界面组件 import 插件画稿默认
+lazy from ..ui_基础界面组件 import 描边图标集
+lazy from .常量 import 卡片画稿尺寸,条目画稿类,样式模块
+lazy from .构件 import 图标工具,画稿座
+lazy from .配置账本 import 配置账本键
+lazy from .骨架 import 标题行
+lazy from .画稿与预览 import 包画稿,元数据错误
 
 __all__=[
     '详情动作区','详情主区','详情区','详情分区','详情配置区','详情说明','详情标题','详情顶',

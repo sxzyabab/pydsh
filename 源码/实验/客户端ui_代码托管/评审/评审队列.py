@@ -1,6 +1,6 @@
 '浏览器里按页签留着的评审草稿，以及结果还没核对的那一次写入'
 from __future__ import annotations
-import json
+lazy import json
 __all__=['空评审','空文件评审','评审队列','判断同一评审来源']
 
 空文件评审={'threads':(),'locked':False,'error':None}

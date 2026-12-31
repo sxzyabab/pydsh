@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     时间线,
     时间线手势,
     时间线辅助,

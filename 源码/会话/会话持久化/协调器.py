@@ -1,20 +1,20 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from ...基础设施.通用工具 import 紧凑json编码
-from dataclasses import dataclass as 数据类
-from threading import Event as 同步事件,Lock as 锁#在途空事件与串行表锁
-from ...依赖.工具 import 聚合错误#后端拆除失败聚合
-from ...内核.会话 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from dataclasses import dataclass as 数据类
+lazy from threading import Event as 同步事件,Lock as 锁#在途空事件与串行表锁
+lazy from ...依赖.工具 import 聚合错误#后端拆除失败聚合
+lazy from ...内核.会话 import (
     轮次修复工具,#被打断回合的合成关闭事件
 )
-from ...工具.超时 import 定时器延迟上限毫秒
-from ...模型后端.llm import 调用配置工具
-from .冷读缓存 import 会话冷读缓存,冷读源,检查视图
-from .写后 import 会话写后
-from .异常 import 持久化错误,会话持久化未找到错误,会话持久化损坏错误,会话格式不支持错误
-from .存储契约 import 存储契约工具
-from .旧数据升级 import 存储事件升级器
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from ...模型后端.llm import 调用配置工具
+lazy from .冷读缓存 import 会话冷读缓存,冷读源,检查视图
+lazy from .写后 import 会话写后
+lazy from .异常 import 持久化错误,会话持久化未找到错误,会话持久化损坏错误,会话格式不支持错误
+lazy from .存储契约 import 存储契约工具
+lazy from .旧数据升级 import 存储事件升级器
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件

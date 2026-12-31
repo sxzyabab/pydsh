@@ -1,14 +1,14 @@
 '词汇感知格式恢复后使用的已安装当前版本会话校验'
 from __future__ import annotations
-from ...内核.会话 import (
+lazy from ...内核.会话 import (
     会话格式版本,
     会话,
     会话标识,
     已知会话事件类型,
 )
-from ..会话格式 import 已发布v4头校验,已发布v4产物校验
-from .消息投影 import 当前会话消息投影表
-from .异常 import 当前版本格式错误
+lazy from ..会话格式 import 已发布v4头校验,已发布v4产物校验
+lazy from .消息投影 import 当前会话消息投影表
+lazy from .异常 import 当前版本格式错误
 
 class 当前版本恢复工具:
     '当代头与产物的恢复与复核；两个静态方法是交给会话格式目录的恢复回调'

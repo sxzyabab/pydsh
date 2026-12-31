@@ -1,16 +1,16 @@
 '工作区头行与检索结果行'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import 菜单
-from ..ui_基础界面组件 import 材料图标
-from ..ui_基础界面组件 import 图标
-from ..ui_基础界面组件 import 图标按钮
-from ..ui_基础界面组件 import 状态点标记
-from ..ui_基础界面组件 import 组件
-from .行基础 import 会话状态列
-from .样式_行 import 样式模块,所有样式
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span
+lazy from ..ui_基础界面组件 import 菜单
+lazy from ..ui_基础界面组件 import 材料图标
+lazy from ..ui_基础界面组件 import 图标
+lazy from ..ui_基础界面组件 import 图标按钮
+lazy from ..ui_基础界面组件 import 状态点标记
+lazy from ..ui_基础界面组件 import 组件
+lazy from .行基础 import 行基础工具
+lazy from .样式_行 import 样式模块,所有样式
 if 仅类型检查:
     from pywebbridge import JavaScript对象
     from pywebbridge.元素 import 元素
@@ -34,32 +34,6 @@ class 项目行规格:
     删除工作区:object
 
 
-def 读项目行规格(属性:dict)->项目行规格:
-    '只收组和两个回调。工作区号缺席时是未分组，动作不是 dict 就没有菜单'
-    if type(属性) is not dict:
-        raise TypeError('项目行份额必须是 dict')
-    组=属性['group']
-    if type(组) is not dict:
-        raise TypeError('项目行的 group 必须是 dict')
-    工作区号=组.get('workspaceId')
-    动作=属性.get('actions')
-    有动作=type(动作) is dict and 工作区号 is not None
-    return 项目行规格(
-        组键=组.get('key'),
-        工作区号=工作区号,
-        标签='未分组' if 工作区号 is None else str(组.get('label') or ''),
-        展开=组.get('expanded') is True,
-        活动=(属性.get('containsCurrentDescendant') is True
-            or (组.get('expanded') is True and 组.get('containsCurrent') is True)),
-        新建快捷键=属性.get('newShortcut') if type(属性.get('newShortcut')) is dict else None,
-        有动作=有动作,
-        切换展开=属性['onToggle'],
-        新建会话=属性['onCreate'],
-        重命名=动作.get('rename') if 有动作 else None,
-        删除工作区=动作.get('delete') if 有动作 else None,
-    )
-
-
 class 项目行(组件):
     '工作区头。未分组没有菜单'
     __样式表__=所有样式
@@ -74,7 +48,29 @@ class 项目行(组件):
 
     def 规格(自身)->项目行规格:
         '这一轮的规格。子组件与渲染读同一份读法'
-        return 读项目行规格(自身.属性)
+        属性=自身.属性
+        if type(属性) is not dict:
+            raise TypeError('项目行份额必须是 dict')
+        组=属性['group']
+        if type(组) is not dict:
+            raise TypeError('项目行的 group 必须是 dict')
+        工作区号=组.get('workspaceId')
+        动作=属性.get('actions')
+        有动作=type(动作) is dict and 工作区号 is not None
+        return 项目行规格(
+            组键=组.get('key'),
+            工作区号=工作区号,
+            标签='未分组' if 工作区号 is None else str(组.get('label') or ''),
+            展开=组.get('expanded') is True,
+            活动=(属性.get('containsCurrentDescendant') is True
+                or (组.get('expanded') is True and 组.get('containsCurrent') is True)),
+            新建快捷键=属性.get('newShortcut') if type(属性.get('newShortcut')) is dict else None,
+            有动作=有动作,
+            切换展开=属性['onToggle'],
+            新建会话=属性['onCreate'],
+            重命名=动作.get('rename') if 有动作 else None,
+            删除工作区=动作.get('delete') if 有动作 else None,
+        )
 
     def 子组件(自身):
         '新建钮与省略菜单。省略钮是描述而不是子组件，菜单开着时随菜单根走'
@@ -200,29 +196,6 @@ class 检索结果规格:
     取消归档:object
 
 
-def 读检索结果规格(属性:dict)->检索结果规格:
-    '只收结果和两个回调。已归档不画状态点，id 与当前号相同才算选中'
-    if type(属性) is not dict:
-        raise TypeError('检索结果份额必须是 dict')
-    结果=属性['result']
-    if type(结果) is not dict:
-        raise TypeError('检索结果的 result 必须是 dict')
-    归档=结果.get('archived') is True
-    状态列=会话状态列(结果)
-    return 检索结果规格(
-        会话号=结果['id'],
-        标题=str(结果.get('title') or '未命名'),
-        工作区名=str(结果.get('workspace') or '未分组'),
-        摘录=结果.get('snippet'),
-        归档=归档,
-        选中=属性.get('currentId') is not None and 结果['id']==属性['currentId'],
-        状态列=状态列,
-        有状态点=归档 is not True and 状态列[0].状态!='idle',
-        打开会话=属性['onOpen'],
-        取消归档=属性['onUnarchive'],
-    )
-
-
 class 检索结果行(组件):
     '一条搜索结果。归档的行带恢复钮，点击只说明不能打开'
     __样式表__=所有样式
@@ -230,7 +203,26 @@ class 检索结果行(组件):
 
     def 规格(自身)->检索结果规格:
         '这一轮的规格'
-        return 读检索结果规格(自身.属性)
+        属性=自身.属性
+        if type(属性) is not dict:
+            raise TypeError('检索结果份额必须是 dict')
+        结果=属性['result']
+        if type(结果) is not dict:
+            raise TypeError('检索结果的 result 必须是 dict')
+        归档=结果.get('archived') is True
+        状态列=行基础工具.会话状态列(结果)
+        return 检索结果规格(
+            会话号=结果['id'],
+            标题=str(结果.get('title') or '未命名'),
+            工作区名=str(结果.get('workspace') or '未分组'),
+            摘录=结果.get('snippet'),
+            归档=归档,
+            选中=属性.get('currentId') is not None and 结果['id']==属性['currentId'],
+            状态列=状态列,
+            有状态点=归档 is not True and 状态列[0].状态!='idle',
+            打开会话=属性['onOpen'],
+            取消归档=属性['onUnarchive'],
+        )
 
     def 子组件(自身):
         '归档行才有恢复钮'

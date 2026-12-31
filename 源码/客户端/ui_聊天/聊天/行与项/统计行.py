@@ -1,13 +1,13 @@
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,dd,div,dl,dt,span,text
-from ....ui_基础界面组件 import 具名图标
-from ....ui_基础界面组件 import 组件
-from ....ui_基础界面组件 import 锚名工具,摆位规格
-from ..卡片.令牌格式 import 令牌格式
-from ..样式_统计行 import 样式模块,所有样式 as 统计行样式
-from ..样式_统计对话框 import 样式模块 as 对话框模块,所有样式 as 统计对话框样式
-from .统计计算 import 会话统计工具
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,dd,div,dl,dt,span,text
+lazy from ....ui_基础界面组件 import 具名图标
+lazy from ....ui_基础界面组件 import 组件
+lazy from ....ui_基础界面组件 import 锚名工具,摆位规格
+lazy from ..卡片.令牌格式 import 令牌格式
+lazy from ..样式_统计行 import 样式模块,所有样式 as 统计行样式
+lazy from ..样式_统计对话框 import 样式模块 as 对话框模块,所有样式 as 统计对话框样式
+lazy from .统计计算 import 会话统计工具
 
 __all__=[
     '会话统计工具',

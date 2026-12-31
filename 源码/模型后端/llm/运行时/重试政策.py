@@ -1,10 +1,10 @@
 '提供方拥有的请求重试政策配置与解析'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import Annotated,Literal
-from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
-from ....工具.超时 import 定时器延迟上限毫秒
-from ..异常 import 空响应码,重试政策错误
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import Annotated,Literal
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
+lazy from ....工具.超时 import 定时器延迟上限毫秒
+lazy from ..异常 import 空响应码,重试政策错误
 
 __all__=(
     '重试政策错误','默认最大重试次数','默认初始延迟毫秒','默认最大延迟毫秒','默认抖动比例',

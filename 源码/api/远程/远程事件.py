@@ -1,6 +1,6 @@
 '本应用转发宿主事件白名单的唯一出处。提要是新增会话摘要'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['转发事件资源','转发事件条目','远程转发事件']
 

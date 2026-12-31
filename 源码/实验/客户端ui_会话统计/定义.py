@@ -1,10 +1,10 @@
 '六个会话定义。回合和步骤身份来自引擎的匹配位置'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .事件 import 位置回合步,事件指标
-from .压缩 import 压缩事件标识,压缩指标,折叠压缩,新压缩状态
-from .折叠 import 调用上限,回退状态,折叠事件,新状态,提问内容,步骤指标,触发发送方
-from .折叠文本 import 是代码模式
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .事件 import 位置回合步,事件指标
+lazy from .压缩 import 压缩事件标识,压缩指标,折叠压缩,新压缩状态
+lazy from .折叠 import 调用上限,回退状态,折叠事件,新状态,提问内容,步骤指标,触发发送方
+lazy from .折叠文本 import 是代码模式
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

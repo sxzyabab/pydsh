@@ -1,8 +1,8 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import re
-from urllib.parse import unquote as 百分号解码
-from ..服务.远程过程调用 import 文档文件字节
+lazy from collections.abc import Callable as 可调用
+lazy import re
+lazy from urllib.parse import unquote as 百分号解码
+lazy from ..服务.远程过程调用 import 文档文件字节
 __all__=['创建读取超文本相对']
 _绝对路径=re.compile(r'^(?:[a-z][a-z\d+.-]*:|[/\\])',re.IGNORECASE|re.ASCII)
 

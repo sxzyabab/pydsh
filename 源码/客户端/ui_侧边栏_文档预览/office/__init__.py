@@ -1,16 +1,16 @@
 '经授权 Host 渲染与既有 PDF 正文支撑的 Office 预览登记'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..服务.标签寿命 import 保留文档标签
-from ..面板.失败行 import 失败行
-from .缓存 import Office预览缓存
-from .存储 import Office存储
-from .面 import office面
-from ..pdf import pdf体登记#PDF 存储与注入
-from ..pdf.pdf体 import pdf面板#Office 共用的 PDF 正文
-from .Office正文 import 办公正文
-from .字体提示 import 字体动作
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..服务.标签寿命 import 保留文档标签
+lazy from ..面板.失败行 import 失败行
+lazy from .缓存 import Office预览缓存
+lazy from .存储 import Office存储
+lazy from .面 import office面
+lazy from ..pdf import pdf体登记#PDF 存储与注入
+lazy from ..pdf.pdf体 import pdf面板#Office 共用的 PDF 正文
+lazy from .Office正文 import 办公正文
+lazy from .字体提示 import 字体动作
+lazy from . import (
     Office正文,
     字体提示,
     存储,

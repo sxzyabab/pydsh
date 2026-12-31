@@ -1,9 +1,9 @@
 from __future__ import annotations
-import io,re,zipfile,xml.etree.ElementTree as 元素树
-from ..异常 import 表格预览错误,表格打不开,表格过大
-from ..配置 import 表格上限
-from .模型 import 不支持特性表,格式化单元格,初始选区
-from .xlsx归档 import xlsx预览归档,解码xml
+lazy import io,re,zipfile,xml.etree.ElementTree as 元素树
+lazy from ..异常 import 表格预览错误,表格打不开,表格过大
+lazy from ..配置 import 表格上限
+lazy from .模型 import 不支持特性表,格式化单元格,初始选区
+lazy from .xlsx归档 import xlsx预览归档,解码xml
 
 __all__=['转换xlsx']
 

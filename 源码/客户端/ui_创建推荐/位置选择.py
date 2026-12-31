@@ -1,11 +1,11 @@
 '个性化页面卡片的位置选择菜单'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div,span
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 摆位规格
-from ..ui_基础界面组件 import 描边图标集
-from .样式_卡片 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div,span
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 摆位规格
+lazy from ..ui_基础界面组件 import 描边图标集
+lazy from .样式_卡片 import 样式模块,所有样式
 
 __all__=['位置表','位置选择','样式模块','所有样式']
 

@@ -1,6 +1,6 @@
 '所有报告列共用一条墙钟纵轴。刻度按分钟对齐，不引入额外的时间库'
 from __future__ import annotations
-from ..策略.策略 import 历史毫秒,分钟毫秒
+lazy from ..策略.策略 import 历史毫秒,分钟毫秒
 
 __all__=['时间刻度']
 

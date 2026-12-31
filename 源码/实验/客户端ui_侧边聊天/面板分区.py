@@ -1,12 +1,12 @@
 '会话面板里的侧边对话分区：一行一场，点开页签，右键开侧边聊天菜单'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,p,span,text
-from ...客户端.ui_基础界面组件 import 组件,文本度量工具,状态点标记,状态点状态
-from ...基础设施.通用工具 import 当前毫秒
-from .资源 import 生成侧边会话地址
-from .样式_侧边聊天 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,p,span,text
+lazy from ...客户端.ui_基础界面组件 import 组件,文本度量工具,状态点标记,状态点状态
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from .资源 import 生成侧边会话地址
+lazy from .样式_侧边聊天 import 样式模块,所有样式
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

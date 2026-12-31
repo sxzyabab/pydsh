@@ -1,11 +1,11 @@
 '时、分、秒三列的面板。光标与草稿由业主持有，这里只按它们交出描述'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div
-from ..任务.任务时刻 import 时刻文本工具
-from .选择器弹出 import 选择器面板
-from ..样式_时钟选择 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div
+lazy from ..任务.任务时刻 import 时刻文本工具
+lazy from .选择器弹出 import 选择器面板
+lazy from ..样式_时钟选择 import 样式模块,所有样式
 
 __all__=['时钟面板','底时钟','时钟列项','时钟光标','所有样式']
 

@@ -1,14 +1,14 @@
 'API 会话智能体激活与模型选择策略'
 from __future__ import annotations
-import os
-from collections.abc import Callable as 可调用
-from threading import Event as 同步事件,Lock as 互斥锁
-from typing import TYPE_CHECKING as 仅类型检查
-from ....内核.智能体 import 安装模型选择,模型选择持有,模型选择 as 内核模型选择
-from ....会话检索.会话查询 import 会话不存在
-from ..异常 import 错误文案工具,远程错误,会话未找到,子智能体会话所有权,当前工作目录冲突,预设冲突
-from ..请求面.远程错误与并发 import 远程错误工具
-from .模型选择投影 import 模型选择,模型选择状态
+lazy import os
+lazy from collections.abc import Callable as 可调用
+lazy from threading import Event as 同步事件,Lock as 互斥锁
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....内核.智能体 import 模型选择工具,模型选择持有,模型选择 as 内核模型选择
+lazy from ....会话检索.会话查询 import 会话不存在
+lazy from ..异常 import 错误文案工具,远程错误,会话未找到,子智能体会话所有权,当前工作目录冲突,预设冲突
+lazy from ..请求面.远程错误与并发 import 远程错误工具
+lazy from .模型选择投影 import 模型选择,模型选择状态
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.智能体_默认模型 import 智能体默认模型配置
@@ -338,7 +338,7 @@ class 会话智能体控制器:
         默认=自身._上下文.agentDefaultModel
         选择=模型选择门面(持有,默认)
         自身._选择表[键]=选择
-        安装模型选择(智能体.ctx,持有)
+        模型选择工具.安装模型选择(智能体.ctx,持有)
         return 选择
 
     def 选择下次请求(自身,智能体:object,选择:模型选择):

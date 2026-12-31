@@ -1,23 +1,23 @@
 '''回答下方的可选操作卡片：propose_action、卡片状态、用户操作和状态通知'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from dataclasses import dataclass as 数据类
-from ...依赖.工具 import 设置内部数据
-from ...依赖.cordis import 服务
-from ...依赖.cordis import 纤程状态
-from ...模型后端.llm import harness错误,消息工具
-from ...内核.工具 import 工具参数错误,线上键
-from ...内核.会话 import 插件记录工具
-from ...基础设施.通用工具 import 紧凑json编码
-from ...沙盒.沙盒策略 import 政策解析请求
-from pydantic import BaseModel,ConfigDict,Field
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.工具 import 设置内部数据
+lazy from ...依赖.cordis import 服务
+lazy from ...依赖.cordis import 纤程状态
+lazy from ...模型后端.llm import harness错误,消息工具
+lazy from ...内核.工具 import 工具参数错误,线上键
+lazy from ...内核.会话 import 插件记录工具
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...沙盒.沙盒策略 import 政策解析请求
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from . import (
     投影,
     类型,
 )
-from .投影 import 提议动作,操作卡片投影,会话序号,关闭动词,关闭阶段,推导阶段,终态阶段,字段问题
-from .类型 import 操作卡片视图,操作卡片提案,操作卡片决定
+lazy from .投影 import 提议动作,操作卡片投影,会话序号工具,关闭动词,关闭阶段,推导阶段,终态阶段
+lazy from .类型 import 操作卡片视图,操作卡片提案,操作卡片决定
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话
@@ -28,7 +28,7 @@ __all__=[
     '操作卡片',
     '操作卡片错误',
     '操作卡片配置',
-    '插件正在停止',
+    '插件停止工具',
     '正文变了',
     '卡片种类',
     '操作卡片视图',
@@ -81,7 +81,8 @@ class 用户操作回执工具:
 class 卡片种类:
     '''登记进表的一种操作。构造参数是调用方给的关键字参数，细节模式与三个回调原样收下。
 
-    卡片细节、忽略数据与执行结果都是线协议形状的 dict，校验与转发都在这里做。'''
+    卡片细节、忽略数据与执行结果都是线协议形状的 dict，校验与转发都在这里做。
+    细节模式是一个 解析(原始) 方法，失败抛 ValueError，成功交出规范化后的值。'''
     def __init__(自身,动作:str,技能:str,邀请:str,动词:dict,细节模式:object,
                  开放阶段:tuple=(),状态指引:str|None=None,状态字段:tuple|None=None,
                  忽略回调:可调用|None=None,对齐回调:可调用|None=None,执行回调:可调用|None=None):
@@ -100,19 +101,21 @@ class 卡片种类:
 
     def 解析卡片(自身,提案:dict)->dict|None:
         '细节能通过种类模式才交出带校验后细节的卡片，否则 None'
-        细节=自身.细节模式.解析(提案['details'])
-        if not 细节.通过:
+        try:
+            细节=自身.细节模式.解析(提案['details'])
+        except ValueError:
             return None
         卡片=dict(提案)
-        卡片['details']=细节.数据
+        卡片['details']=细节
         return 卡片
 
     def 细节问题(自身,细节:object)->str|None:
         '细节通不过时交回模型能改的说明，通过则 None'
-        解析=自身.细节模式.解析(细节)
-        if 解析.通过:
-            return None
-        return 字段问题.拼成说明([字段问题.从原始(项) for 项 in 解析.问题])
+        try:
+            自身.细节模式.解析(细节)
+        except ValueError as 错误:
+            return 'details 非法：'+str(错误)
+        return None
 
     def 忽略数据(自身,提案:dict,载荷:object)->object:
         '种类可以不记录忽略数据'
@@ -147,16 +150,20 @@ class 正文登记:
     正文类:object
 
 
-def 插件正在停止(所有者:object,正在排空:bool)->bool:
-    '纤程或祖先已拆除、正在卸载，或本插件已经开始排空'
-    纤程=所有者
-    while True:
-        if 纤程.编号 is None or 纤程.状态==纤程状态.卸载中:
-            return True
-        父纤程=纤程.父上下文.纤程
-        if 父纤程 is 纤程:
-            return 正在排空
-        纤程=父纤程
+class 插件停止工具:
+    '判断插件纤程是否已经在停'
+
+    @staticmethod
+    def 插件正在停止(所有者:object,正在排空:bool)->bool:
+        '纤程或祖先已拆除、正在卸载，或本插件已经开始排空'
+        纤程=所有者
+        while True:
+            if 纤程.编号 is None or 纤程.状态==纤程状态.卸载中:
+                return True
+            父纤程=纤程.父上下文.纤程
+            if 父纤程 is 纤程:
+                return 正在排空
+            纤程=父纤程
 
 
 class 操作卡片错误(harness错误):
@@ -415,7 +422,7 @@ class 操作卡片(服务):
 
     def 正在停止(自身)->bool:
         '所有者纤程正在停，或排空已经开始'
-        return 插件正在停止(自身.所有者,自身.正在关闭)
+        return 插件停止工具.插件正在停止(自身.所有者,自身.正在关闭)
 
     def _工具结果(自身,派发对象:object,执行:工具执行,结果:dict):
         '本会话根直接调用 skill 才激活 propose_action'
@@ -500,7 +507,7 @@ class 操作卡片(服务):
         消息.append(消息工具.创建用户消息({
             'source':{
                 'kind':'action-cards',
-                'through':会话序号(max(待报)),
+                'through':会话序号工具.会话序号(max(待报)),
                 'form':'notice',
                 'summary':'操作卡片状态已更新',
             },

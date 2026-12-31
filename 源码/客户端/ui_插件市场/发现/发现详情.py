@@ -1,11 +1,11 @@
 '条目页：返回、简介、详细介绍、版本和来源'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import a,button,code,dd,div,dl,dt,h4,li,p,section,span,ul
-from ...ui_基础界面组件 import 描边图标集,具名图标
-from ...ui_基础界面组件 import 按钮,只读标签
-from .呈现 import 可安装,条目标题,呈现版本,格式日期,显示声明,来源事实,取中文文本,索引标签
-from .发现浏览 import 图标边,市场图标,样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import a,button,code,dd,div,dl,dt,h4,li,p,section,span,ul
+lazy from ...ui_基础界面组件 import 描边图标集,具名图标
+lazy from ...ui_基础界面组件 import 按钮,只读标签
+lazy from .呈现 import 可安装,条目标题,呈现版本,格式日期,显示声明,来源事实,取中文文本,索引标签
+lazy from .发现浏览 import 图标边,市场图标,样式模块
 
 __all__=['发现详情部分']
 

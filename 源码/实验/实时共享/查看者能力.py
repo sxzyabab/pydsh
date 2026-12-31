@@ -1,6 +1,6 @@
 '这一页被明确授予的那一档。读不到就停在 view'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 __all__=['会话模式','查看者能力','读会话模式','读查看者能力']
 
 会话模式=['view','write']

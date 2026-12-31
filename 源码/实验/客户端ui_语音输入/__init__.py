@@ -1,7 +1,7 @@
 '语音输入。浏览器入口由网页壳按清单启动，宿主无行为'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import (
     准备卡片,
     准备部件,
     就绪度,

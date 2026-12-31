@@ -1,11 +1,11 @@
 '一轮里产出的文件、已呈现文件和改动宣告'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-from ...工具.工作区路径 import 是否绝对工作区路径
-from .异常 import 文件产出错误
-from .改动 import 是否改动事件
-from .已呈现 import 是否已呈现数据,读已呈现文件,路径末段
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy from ...工具.工作区路径 import 工作区路径工具
+lazy from .异常 import 文件产出错误
+lazy from .改动 import 是否改动事件
+lazy from .已呈现 import 是否已呈现数据,读已呈现文件,路径末段
 
 __all__=[
     '收口产出','选出产出文件','交付物定义','收口改动','收口已呈现',
@@ -169,9 +169,9 @@ def 更新(上下文:dict,匹配结果:dict)->dict:
     结果路径=None
     if type(元数据) is not dict or 'path' not in 元数据:
         结果路径=参数路径
-    elif type(元数据['path']) is str and 是否绝对工作区路径(元数据['path']):
+    elif type(元数据['path']) is str and 工作区路径工具.是否绝对工作区路径(元数据['path']):
         结果路径=元数据['path']
-    elif 是否绝对工作区路径(参数路径):
+    elif 工作区路径工具.是否绝对工作区路径(参数路径):
         结果路径=参数路径
     if 结果路径 is None:
         return 状态

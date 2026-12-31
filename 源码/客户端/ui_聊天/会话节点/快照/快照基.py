@@ -1,5 +1,5 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
 __all__=[
     '空键','空回合','空项','空列表','文档位置在后',

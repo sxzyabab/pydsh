@@ -1,27 +1,27 @@
 '右侧栏根装配：登记表、导航、席位、快捷键和焦点'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...ui_渲染器 import 挂载工具
-from ...ui_入口 import 发起页,页面拆除时执行
-from ...ui_布局 import 布局变了
-from pywebbridge.异常 import 桥接服务异常
-from ..异常 import 右侧侧栏错误
-from ..标签.标签注册表 import 右侧侧栏标签注册表
-from ..标签.定义 import 向导标识,向导定义
-from ..标签.向导体 import 向导体
-from ..标签.向导标题 import 向导标题
-from ..视图.会话视图集 import 侧栏会话视图集
-from ..视图.焦点 import 观察侧栏焦点
-from ..视图.快捷键 import 登记右侧侧栏快捷键
-from ..状态.存储 import 右侧侧栏存储
-from ..装配.服务 import 创建右侧侧栏控制器
-from ..壳.关闭焦点 import 打开并聚焦窗格,关闭并聚焦窗格
-from ..壳.右侧侧栏 import 右栏席
-from ..壳.右栏根 import 右栏根
-from ..壳.侧栏面板 import 呈现值
-from ..壳.展开按钮 import 展开按钮
-from ..约定.槽位 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...ui_渲染器 import 挂载工具
+lazy from ...ui_入口 import 发起页,页面拆除时执行
+lazy from ...ui_布局 import 布局变了
+lazy from pywebbridge.异常 import 桥接服务异常
+lazy from ..异常 import 右侧侧栏错误
+lazy from ..标签.标签注册表 import 右侧侧栏标签注册表
+lazy from ..标签.定义 import 向导标识,向导定义
+lazy from ..标签.向导体 import 向导体
+lazy from ..标签.向导标题 import 向导标题
+lazy from ..视图.会话视图集 import 侧栏会话视图集
+lazy from ..视图.焦点 import 观察侧栏焦点
+lazy from ..视图.快捷键 import 登记右侧侧栏快捷键
+lazy from ..状态.存储 import 右侧侧栏存储
+lazy from ..装配.服务 import 创建右侧侧栏控制器
+lazy from ..壳.关闭焦点 import 打开并聚焦窗格,关闭并聚焦窗格
+lazy from ..壳.右侧侧栏 import 右栏席
+lazy from ..壳.右栏根 import 右栏根
+lazy from ..壳.侧栏面板 import 呈现值
+lazy from ..壳.展开按钮 import 展开按钮
+lazy from ..约定.槽位 import (
     席名右栏,
     席名右栏会话,
     席名右侧签正文,
@@ -31,7 +31,7 @@ from ..约定.槽位 import (
     席名右侧签菜单项,
     席名头部角,
 )
-from ..约定.种子 import 默认种子
+lazy from ..约定.种子 import 默认种子
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ...ui_入口 import 页面

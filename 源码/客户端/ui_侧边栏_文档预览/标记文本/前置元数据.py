@@ -1,6 +1,6 @@
 '从 Markdown 正文前面拆出 YAML 头，不解析 YAML'
 from __future__ import annotations
-import re
+lazy import re
 
 __all__=['拆出前置元数据']
 

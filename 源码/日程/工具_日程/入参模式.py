@@ -1,6 +1,6 @@
 '定时任务四个工具的作者侧说明、输出模式和错误码'
 from __future__ import annotations
-from ..日程 import (
+lazy from ..日程 import (
     最短固定间隔秒,
     标题上限,
     默认列出上限,
@@ -124,44 +124,61 @@ from ..日程 import (
     'lastDelivery':投递模式,
 }
 
-def 任务分支(种类字段:dict)->dict:
-    '在公共任务字段上叠一种 kind 的专有字段'
-    属性=dict(任务公共属性)
-    for 字段名 in 种类字段:
-        属性[字段名]=种类字段[字段名]
-    return {
-        'type':'object',
-        'additionalProperties':False,
-        'properties':属性,
-    }
+class 任务模式工具:
+    '构造定时任务输出模式里的任务分支和错误模式'
+
+    @staticmethod
+    def 任务分支(种类字段:dict)->dict:
+        '在公共任务字段上叠一种 kind 的专有字段'
+        属性=dict(任务公共属性)
+        for 字段名 in 种类字段:
+            属性[字段名]=种类字段[字段名]
+        return {
+            'type':'object',
+            'additionalProperties':False,
+            'properties':属性,
+        }
+
+    @staticmethod
+    def 错误模式(错误码列表:list)->dict:
+        '按该工具声明的错误码构造恰好两字段的错误模式'
+        return {
+            'type':'object',
+            'additionalProperties':False,
+            'properties':{
+                'code':{'type':'string','required':True,'enum':list(错误码列表)},
+                'message':{'type':'string','required':True},
+            },
+        }
+
 
 任务模式={'oneOf':[
-    任务分支({
+    任务模式工具.任务分支({
         'kind':{'type':'string','required':True,'const':'rrule'},
         'rrule':{'type':'string','required':True},
     }),
-    任务分支({
+    任务模式工具.任务分支({
         'kind':{'type':'string','required':True,'const':'cron'},
         'expression':{'type':'string','required':True},
         'timeZone':{'type':'string','required':True},
     }),
-    任务分支({
+    任务模式工具.任务分支({
         'kind':{'type':'string','required':True,'const':'every'},
         'everySeconds':{'type':'integer','required':True},
     }),
-    任务分支({
+    任务模式工具.任务分支({
         'kind':{'type':'string','required':True,'const':'after'},
         'afterSeconds':{'type':'integer','required':True},
     }),
-    任务分支({
+    任务模式工具.任务分支({
         'kind':{'type':'string','required':True,'const':'at'},
     }),
-    任务分支({
+    任务模式工具.任务分支({
         'kind':{'type':'string','required':True,'const':'daily'},
         'time':{'type':'string','required':True},
         'timeZone':{'type':'string','required':True},
     }),
-    任务分支({
+    任务模式工具.任务分支({
         'kind':{'type':'string','required':True,'const':'weekly'},
         'time':{'type':'string','required':True},
         'timeZone':{'type':'string','required':True},
@@ -208,37 +225,10 @@ def 任务分支(种类字段:dict)->dict:
     },
 }
 
-def 错误模式(错误码列表:list)->dict:
-    '按该工具声明的错误码构造恰好两字段的错误模式'
-    return {
-        'type':'object',
-        'additionalProperties':False,
-        'properties':{
-            'code':{'type':'string','required':True,'enum':list(错误码列表)},
-            'message':{'type':'string','required':True},
-        },
-    }
-
-创建输出模式={'oneOf':[任务模式,错误模式(创建错误码)]}
-列出输出模式={'oneOf':[列出页模式,错误模式(列出错误码)]}
-查看输出模式={'oneOf':[任务模式,未找到模式,错误模式(调用方错误码)]}
+创建输出模式={'oneOf':[任务模式,任务模式工具.错误模式(创建错误码)]}
+列出输出模式={'oneOf':[列出页模式,任务模式工具.错误模式(列出错误码)]}
+查看输出模式={'oneOf':[任务模式,未找到模式,任务模式工具.错误模式(调用方错误码)]}
 编辑输出模式={'oneOf':[
-    任务模式,已删除模式,未找到模式,冲突模式,错误模式(编辑错误码),
+    任务模式,已删除模式,未找到模式,冲突模式,任务模式工具.错误模式(编辑错误码),
 ]}
 
-def 目标帮助(新会话间隔秒:int)->str:
-    '写出 target 的选项；新会话间隔高于每条任务的最小间隔时写明最多多久一次'
-    if 新会话间隔秒<=最短固定间隔秒:
-        间隔说明=''
-    elif 新会话间隔秒%60==0:
-        间隔说明=f'，最多每 {新会话间隔秒//60} 分钟一次'
-    else:
-        间隔说明=f'，最多每 {新会话间隔秒} 秒一次'
-    return ('this_session 投递到本会话；'
-        +'new_once 每次都投递到同一个新会话，并在首次投递时打开；'
-        +'new 为每次投递打开一个不同的新会话'+间隔说明+'。'
-        +'新会话使用本会话的工作目录和预设。'
-        +'使用 this_session 或 new_once 时，一次投递会等到上一次结束，'
-        +'其间错过的发生只投递最近一次。'
-        +'提醒和对本对话的后续用 this_session；'
-        +'独立工作（例如定期报告）以及用户要求新对话时，用 new_once 或 new。')

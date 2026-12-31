@@ -1,10 +1,10 @@
 'SSE 分帧；JSON 错误仍是提供方失败'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-from ...llm import 语言模型错误
-from ..模型与定价.回放 import 回放工具
-from .传输 import 提供方错误工具
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy from ...llm import 语言模型错误
+lazy from ..模型与定价.回放 import 回放工具
+lazy from .传输 import 提供方错误工具
 
 __all__=['事件流解析器']
 

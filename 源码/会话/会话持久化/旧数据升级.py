@@ -1,8 +1,8 @@
 '把身份出现之前的事件升级成当前形态。每一步幂等，协调器读出时先跑，写路径只见当前形态。'
 from __future__ import annotations
-from ...基础设施.通用工具 import 是否整值数
-from ...内核.会话 import 会话事件,会话事件工具
-from .异常 import 持久化错误
+lazy from ...基础设施.通用工具 import 是否整值数
+lazy from ...内核.会话 import 会话事件,会话事件工具
+lazy from .异常 import 持久化错误
 
 __all__=[
     '存储事件升级器',

@@ -1,6 +1,6 @@
 '会话查询 sqlite 失败'
 from __future__ import annotations
-from ...基础设施.通用工具 import 去掉绝对路径
+lazy from ...基础设施.通用工具 import 去掉绝对路径
 
 __all__=['会话查询sqlite错误']
 

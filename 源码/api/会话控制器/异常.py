@@ -1,6 +1,6 @@
 '会话控制器远程失败、创建分叉失败与线事件验收失败'
 from __future__ import annotations
-import os
+lazy import os
 
 __all__=[
     '会话控制器错误','远程错误','会话未找到','子智能体会话所有权','当前工作目录冲突','预设冲突',

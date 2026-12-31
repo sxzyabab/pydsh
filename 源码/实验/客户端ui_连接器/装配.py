@@ -1,9 +1,9 @@
 '连接器页签的登记：一个控制器跟上宿主的两类变化'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .控制 import 连接器控制
-from .页面 import 连接器页
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .控制 import 连接器控制
+lazy from .页面 import 连接器页
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

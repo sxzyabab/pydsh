@@ -1,5 +1,5 @@
 'domain/changed 的载荷：一条已落盘变更的对象。操作是 put 或 deleted，全局槽的表和键都是空串'
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 __all__=['域变更']
 
 

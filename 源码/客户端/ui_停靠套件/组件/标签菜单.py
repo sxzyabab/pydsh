@@ -1,10 +1,10 @@
 '标签的上下文菜单与它底下那层收起点'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div
-from ...ui_基础界面组件 import 摆位规格
-from .渲染 import 样式模块
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div
+lazy from ...ui_基础界面组件 import 摆位规格
+lazy from .渲染 import 样式模块
 if 仅类型检查:
     from pywebbridge import JavaScript对象
 

@@ -1,8 +1,8 @@
 '一份会话的回合/步骤时间线和事件到位置的索引'
 from __future__ import annotations
-from ...异常 import 对话错误
-from .位置数据存储 import 位置数据项,可变位置数据存储
-from .时间线 import 会话位置,时间线重建
+lazy from ...异常 import 对话错误
+lazy from .位置数据存储 import 位置数据项,可变位置数据存储
+lazy from .时间线 import 会话位置,时间线重建
 
 __all__=['会话位置索引']
 

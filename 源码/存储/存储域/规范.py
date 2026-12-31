@@ -1,10 +1,10 @@
 '域声明。域规格用关键字直接构造，构造时校验'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-import pydantic#模型类判定
-from ..存储 import 单元名正则,键值单元描述符
-from .异常 import 域介质不支持错误,域记录非法错误
-__all__=['域表','全局槽','域声明','是否pydantic模式','校验已存值']
+lazy from dataclasses import dataclass as 数据类
+lazy import pydantic#模型类判定
+lazy from ..存储 import 单元名正则,键值单元描述符
+lazy from .异常 import 域介质不支持错误,域记录非法错误
+__all__=['域表','全局槽','域声明','是否pydantic模式','已存值校验工具','校验函数模式']
 
 
 def 是否pydantic模式(模式:object)->bool:
@@ -12,11 +12,36 @@ def 是否pydantic模式(模式:object)->bool:
     return isinstance(模式,type) and issubclass(模式,pydantic.BaseModel)
 
 
-def 校验已存值(模式:object,原始:object)->object:
-    '按模式校验一条已存值，交出下游该拿到的东西。失败原样抛出'
-    if 是否pydantic模式(模式):#pydantic 模型：校验后交回字典，存储层的消费方一律按原键读
-        return 模式.model_validate(原始).model_dump(by_alias=True,exclude_unset=True)
-    return 模式(原始)#其余校验函数直接调用
+@数据类(frozen=True)
+class 校验函数模式:
+    '''把「一个函数校验一份值」显式声明成值模式。
+
+    存储层只认 pydantic 模型类、解析数据类与这个包装，不对任意可调用做猜测。'''
+    校验:object
+
+    def __post_init__(自身):
+        '必须是可调用'
+        if not callable(自身.校验):
+            raise 域介质不支持错误('校验函数模式必须包一个可调用')
+
+
+class 已存值校验工具:
+    '按模式校验一条已存值，交出下游该拿到的东西'
+
+    @staticmethod
+    def 校验已存值(模式:object,原始:object)->object:
+        '''按模式校验一条已存值，交出下游该拿到的东西。失败原样抛出。
+
+        只认三种模式：pydantic 模型类、解析数据类生成的类、校验函数模式。'''
+        if 是否pydantic模式(模式):#pydantic 模型：校验后交回字典，存储层的消费方一律按原键读
+            return 模式.model_validate(原始).model_dump(by_alias=True,exclude_unset=True)
+        if getattr(模式,'__解析数据类__',False):
+            return 模式.解析(原始).转字典()
+        if type(模式) is 校验函数模式:
+            return 模式.校验(原始)
+        raise 域介质不支持错误(
+            f'值模式必须是 pydantic 模型类、解析数据类或 校验函数模式，实际是 {模式!r}')
+
 
 
 class 已存值解析工具:
@@ -26,7 +51,7 @@ class 已存值解析工具:
     def 读取(模式:object,域名:str,槽位:str,原始:object)->object:
         '按 schema 读一条已存值。槽位只进错误消息，指出是全局槽还是哪张表的哪条记录'
         try:
-            return 校验已存值(模式,原始)
+            return 已存值校验工具.校验已存值(模式,原始)
         except Exception as 错误:
             raise 域记录非法错误(
                 f"域 '{域名}' 的已存{槽位}不符合 schema",
@@ -92,7 +117,7 @@ class 域声明:
         if 自身.全局 is not None:
             #None 是从未写入。schema 若把 None 解析成功，存进去的 null 再打开会变回初始值
             try:
-                校验已存值(自身.全局.模式,None)
+                已存值校验工具.校验已存值(自身.全局.模式,None)
             except Exception:
                 接受空=False
             else:

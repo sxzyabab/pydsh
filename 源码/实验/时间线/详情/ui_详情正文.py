@@ -1,9 +1,9 @@
 '任务或报告的详情正文'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,p
-from ..样式_时间线 import 样式模块
-from .ui_标记块 import 标记块视图
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,p
+lazy from ..样式_时间线 import 样式模块
+lazy from .ui_标记块 import 标记块视图
 if 仅类型检查:
     from ..记录.校验任务 import 时间线任务
     from ..记录.校验报告 import 时间线报告

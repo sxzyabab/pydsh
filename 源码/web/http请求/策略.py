@@ -1,8 +1,8 @@
 '本地 HTTP(S) 抓取提供方的 URL 校验与内容类型分类——纯的、不碰网络的一半'
 from __future__ import annotations
-import re
-from urllib.parse import urlparse as 解析网址
-from ..web import 网址非法,网址被拒绝
+lazy import re
+lazy from urllib.parse import urlparse as 解析网址
+lazy from ..web import 网址非法,网址被拒绝
 
 可抓取种类=('html','text')
 媒体类型去参=re.compile(r';.*\Z',re.S)#行尾用 \Z，re.S 时 $ 会停在换行

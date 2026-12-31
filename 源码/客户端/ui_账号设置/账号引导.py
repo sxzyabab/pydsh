@@ -1,14 +1,14 @@
 '模型凭据引导里的账号登录'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import span,元素
-from ..ui_基础界面组件 import 组件
-from .登记环境 import 账号变了,主题变了
-from .登录对话框 import 登录对话框
-from .样式_登录对话框 import 所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import span,元素
+lazy from ..ui_基础界面组件 import 组件
+lazy from .登记环境 import 账号变了,主题变了
+lazy from .登录对话框 import 登录对话框
+lazy from .样式_登录对话框 import 所有样式
 
-__all__=['账号引导','账号引导规格','读账号引导规格','所有样式']
+__all__=['账号引导','账号引导规格','账号引导规格工具','所有样式']
 
 
 @数据类(frozen=True)
@@ -28,31 +28,25 @@ class 账号引导规格:
     用密钥:可调用|None=None
 
 
-def 读账号引导规格(属性:dict)->账号引导规格:
-    '外部份额只在这里读一次，渲染只读字段'
-    if type(属性) is not dict:
-        raise TypeError('账号引导份额必须是 dict')
-    操作=属性['账号操作']
-    return 账号引导规格(
-        取账号=操作.读账号,
-        取主题=属性['主题'].取主题,
-        设引导=操作.get('setOnboarding'),
-        完成=属性.get('complete'),
-        开始=操作.开始,
-        取消=属性.get('cancel'),
-        显示登录=操作.get('showLogin'),
-        用密钥=属性.get('改用密钥'),
-    )
+class 账号引导规格工具:
+    '账号引导份额的读取'
 
-
-def 读快照(读:可调用|None)->dict:
-    '读函数交回整份快照。缺席或不是字典时按空字典'
-    if 读 is None:
-        return {}
-    值=读()
-    if type(值) is not dict:
-        return {}
-    return 值
+    @staticmethod
+    def 读账号引导规格(属性:dict)->账号引导规格:
+        '外部份额只在这里读一次，渲染只读字段'
+        if type(属性) is not dict:
+            raise TypeError('账号引导份额必须是 dict')
+        操作=属性['账号操作']
+        return 账号引导规格(
+            取账号=操作.读账号,
+            取主题=属性['主题'].取主题,
+            设引导=操作.get('setOnboarding'),
+            完成=属性.get('complete'),
+            开始=操作.开始,
+            取消=属性.get('cancel'),
+            显示登录=操作.get('showLogin'),
+            用密钥=属性.get('改用密钥'),
+        )
 
 
 class 账号引导(组件):
@@ -83,12 +77,20 @@ class 账号引导(组件):
 
     def 读本轮(自身)->dict|None:
         '声明一次引导占用，再按账号快照算这一轮的框材料；不要框时是 None'
-        规格=读账号引导规格(自身.属性)
+        规格=账号引导规格工具.读账号引导规格(自身.属性)
         if not 自身.已声明:
             if 规格.设引导 is not None:
                 规格.设引导(True)
             自身.已声明=True
-        账号=读快照(规格.取账号)
+        读=规格.取账号
+        if 读 is None:
+            账号={}
+        else:
+            值=读()
+            if type(值) is not dict:
+                账号={}
+            else:
+                账号=值
         视图=账号.get('view')
         if type(视图) is not dict:
             视图=None
@@ -125,7 +127,7 @@ class 账号引导(组件):
 
     def 关闭(自身):
         '关掉并完成引导'
-        规格=读账号引导规格(自身.属性)
+        规格=账号引导规格工具.读账号引导规格(自身.属性)
         if 规格.显示登录 is not None:
             规格.显示登录(False)
         if 规格.完成 is not None:
@@ -133,7 +135,7 @@ class 账号引导(组件):
 
     def 改密钥(自身):
         '改去填密钥'
-        规格=读账号引导规格(自身.属性)
+        规格=账号引导规格工具.读账号引导规格(自身.属性)
         if 规格.显示登录 is not None:
             规格.显示登录(False)
         if 规格.用密钥 is not None:
@@ -141,7 +143,7 @@ class 账号引导(组件):
 
     def 拆除(自身):
         '放开登录框的占有'
-        规格=读账号引导规格(自身.属性)
+        规格=账号引导规格工具.读账号引导规格(自身.属性)
         if 自身.已声明 and 规格.设引导 is not None:
             规格.设引导(False)
         自身.已声明=False

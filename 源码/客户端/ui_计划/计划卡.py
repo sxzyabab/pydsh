@@ -1,13 +1,13 @@
 '回合尾的已提交计划卡，以及待审计划的查看全文入口'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import span
-from .计划 import 已提交计划,待审计划
-from .计划元素 import 计划卡按钮,查看全文按钮
-from .计划预览 import 所有样式,样式模块#卡片与正文同一份样式表
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import span
+lazy from .计划 import 已提交计划,待审计划
+lazy from .计划元素 import 计划卡按钮,查看全文按钮
+lazy from .计划预览 import 所有样式,样式模块#卡片与正文同一份样式表
 
-from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 组件
 
 __all__=['已提交计划卡','待审计划入口']
 

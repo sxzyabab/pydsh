@@ -6,20 +6,20 @@
 默认值表示参数可选；没有默认值就是必填。返回值按返回注解校验。
 '''
 from __future__ import annotations
-import dataclasses
-import inspect
-import json
-import typing
-from collections.abc import Callable as 可调用
-from ...工具.值.字段要求 import 解析数据类模式
-from .异常 import 工具参数错误
+lazy import dataclasses
+lazy import inspect
+lazy import json
+lazy import typing
+lazy from collections.abc import Callable as 可调用
+lazy from ...工具.值 import 字段要求工具
+lazy from .异常 import 工具参数错误
 
 __all__=(
-    '工具定义','类型检查器','模型参数投影','构造定义','执行形参','线上键','外部声明','必填键表',
+    '工具定义','类型检查器','模型参数投影','工具定义工具','执行形参','线上键','外部声明',
 )
 
 _空=inspect.Parameter.empty
-_定义令牌=object()#只有装饰器持有，用来拒绝手工构造定义
+_定义令牌=sentinel('_定义令牌')#只有装饰器持有，用来拒绝手工构造定义
 
 执行形参='执行'#工具函数的保留形参，内核按名字注入执行上下文，不进模型可见参数
 结果形参名=frozenset(('结果','结果值','值','工具结果','输出值'))#钩子里承接工具返回值的那个形参
@@ -73,22 +73,56 @@ def _类型名按值(值:object)->str|None:
     return None
 
 
-def 必填键表(类:type,注解表:dict)->frozenset:
-    '''TypedDict 的必填键。
+class 工具定义工具:
+    '围绕工具定义构造、TypedDict 必填键与线上值解析的纯操作'
 
-    带 `from __future__ import annotations` 的模块里，TypedDict 建类时拿到的是字符串注解，
-    它自己的 `__required_keys__` 因此看不见 `NotRequired`，会把所有键都算必填。
-    这里按已求值的注解重算，`total=False` 的类则反过来以 `Required` 为必填。
-    '''
-    总计=getattr(类,'__total__',True)
-    必填=set()
-    for 键,注解 in 注解表.items():
+    @staticmethod
+    def 必填键表(类:type,注解表:dict)->frozenset:
+        '''TypedDict 的必填键。
+
+        带 `from __future__ import annotations` 的模块里，TypedDict 建类时拿到的是字符串注解，
+        它自己的 `__required_keys__` 因此看不见 `NotRequired`，会把所有键都算必填。
+        这里按已求值的注解重算，`total=False` 的类则反过来以 `Required` 为必填。
+        '''
+        总计=getattr(类,'__total__',True)
+        必填=set()
+        for 键,注解 in 注解表.items():
+            来源=typing.get_origin(注解)
+            是可选=来源 is typing.NotRequired
+            是必填=来源 is typing.Required
+            if 是必填 or (总计 and not 是可选):
+                必填.add(键)
+        return frozenset(必填)
+
+    @staticmethod
+    def 解析值(注解:object,值:object)->object:
+        '按注解把线上值转成序列或联合；标量原样'
+        if 注解 is _空 or 注解 is None:
+            return 值
+        if typing.get_origin(注解) is typing.Annotated:
+            return 工具定义工具.解析值(typing.get_args(注解)[0],值)
         来源=typing.get_origin(注解)
-        是可选=来源 is typing.NotRequired
-        是必填=来源 is typing.Required
-        if 是必填 or (总计 and not 是可选):
-            必填.add(键)
-    return frozenset(必填)
+        if 来源 in (list,tuple):
+            参数=typing.get_args(注解)
+            if len(参数)>0 and isinstance(值,list):
+                return 来源(工具定义工具.解析值(参数[0],项) for 项 in 值)
+        #解析数据类自己带 解析 入口：线上字典在这里就变成实例，业务函数不必再拆字典
+        if isinstance(注解,type) and getattr(注解,'__解析数据类__',False) and isinstance(值,dict):
+            return 注解.解析(值)
+        return 值
+
+    @staticmethod
+    def 构造定义(名称:str,描述:str,函数:可调用,**钩子:object)->工具定义:
+        '构造一份定义。只供 注册工具 装饰器使用，其它调用点拿不到这个函数'
+        return 工具定义(_定义令牌,名称,描述,函数,**钩子)
+
+    @staticmethod
+    def 构造外部定义(名称:str,描述:str,函数:可调用,外部:外部声明,**钩子:object)->工具定义:
+        '''构造一份参数由外部模式描述的定义。
+
+        函数固定收 `(参数字典, 执行)`；模式与校验都在声明里，内核不读函数签名。
+        '''
+        return 工具定义(_定义令牌,名称,描述,函数,外部=外部,**钩子)
 
 
 class 类型检查器:
@@ -188,7 +222,7 @@ class 类型检查器:
         if not isinstance(值,dict):
             return (f'"{路径}" 必须是对象',)
         注解表=typing.get_type_hints(类,include_extras=True)
-        必填键=必填键表(类,注解表)
+        必填键=工具定义工具.必填键表(类,注解表)
         违规=()
         for 键 in 必填键:
             if 键 not in 值:
@@ -283,7 +317,7 @@ class 模型参数投影:
         'TypedDict 投影成封闭对象'
         注解表=typing.get_type_hints(类,include_extras=True)
         属性={键:模型参数投影.投影(注解) for 键,注解 in 注解表.items()}
-        必填键=必填键表(类,注解表)
+        必填键=工具定义工具.必填键表(类,注解表)
         节点={'type':'object','properties':属性,'additionalProperties':False}
         if len(必填键)>0:
             节点['required']=list(必填键)
@@ -292,7 +326,7 @@ class 模型参数投影:
     @staticmethod
     def _解析记录(类:type)->dict:
         '解析数据类投影成封闭对象，字段模式复用解析数据类自己的声明'
-        return 解析数据类模式(类)
+        return 字段要求工具.解析数据类模式(类)
 
 
 class 函数签名:
@@ -392,7 +426,7 @@ class 函数签名:
             if 键 not in 值:
                 continue
             真类型,_描述,_键名=模型参数投影.拆元数据(注解)
-            关键字[名]=_解析值(真类型,值[键])
+            关键字[名]=工具定义工具.解析值(真类型,值[键])
         if 自身.接执行:
             关键字[执行形参]=执行
         return 自身.函数(**关键字)
@@ -409,25 +443,8 @@ class 函数签名:
             if 键 not in 值:
                 continue
             真类型,_描述,_键名=模型参数投影.拆元数据(注解)
-            关键字[名]=_解析值(真类型,值[键])
+            关键字[名]=工具定义工具.解析值(真类型,值[键])
         return 关键字
-
-
-def _解析值(注解:object,值:object)->object:
-    '按注解把线上值转成序列或联合；标量原样'
-    if 注解 is _空 or 注解 is None:
-        return 值
-    if typing.get_origin(注解) is typing.Annotated:
-        return _解析值(typing.get_args(注解)[0],值)
-    来源=typing.get_origin(注解)
-    if 来源 in (list,tuple):
-        参数=typing.get_args(注解)
-        if len(参数)>0 and isinstance(值,list):
-            return 来源(_解析值(参数[0],项) for 项 in 值)
-    #解析数据类自己带 解析 入口：线上字典在这里就变成实例，业务函数不必再拆字典
-    if isinstance(注解,type) and getattr(注解,'__解析数据类__',False) and isinstance(值,dict):
-        return 注解.解析(值)
-    return 值
 
 
 class 工具定义:
@@ -610,16 +627,3 @@ class 工具定义:
 
     def __repr__(自身)->str:
         return f'工具定义({自身.名称!r})'
-
-
-def 构造定义(名称:str,描述:str,函数:可调用,**钩子:object)->工具定义:
-    '构造一份定义。只供 注册工具 装饰器使用，其它调用点拿不到这个函数'
-    return 工具定义(_定义令牌,名称,描述,函数,**钩子)
-
-
-def 构造外部定义(名称:str,描述:str,函数:可调用,外部:外部声明,**钩子:object)->工具定义:
-    '''构造一份参数由外部模式描述的定义。
-
-    函数固定收 `(参数字典, 执行)`；模式与校验都在声明里，内核不读函数签名。
-    '''
-    return 工具定义(_定义令牌,名称,描述,函数,外部=外部,**钩子)

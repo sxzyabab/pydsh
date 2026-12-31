@@ -1,16 +1,16 @@
 '子智能体管理器的投递面：父到子、子到父、冷恢复与消息提交'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ....模型后端.llm import 内容投影工具,标识构造工具,消息工具
-from .激活操作 import 激活工具
-from ..派生.描述符播种 import 子智能体消息
-from ..描述符.描述符 import 子智能体描述符工具,可续运行子智能体描述符数据
-from ..派生.子体 import 子体组合
-from ..异常 import (
+lazy from collections.abc import Callable as 可调用
+lazy from ....模型后端.llm import 内容投影工具,标识构造工具,消息工具
+lazy from .激活操作 import 激活工具
+lazy from ..派生.描述符播种 import 子智能体消息
+lazy from ..描述符.描述符 import 子智能体描述符工具,可续运行子智能体描述符数据
+lazy from ..派生.子体 import 子体组合
+lazy from ..异常 import (
     子智能体激活关闭中, 子智能体不可恢复,
     子智能体父体不可用, 子智能体无权, 子智能体错误,
 )
-from .管理器数据 import 物化输入, 门闩工具, 会话头工具,驻留激活
+lazy from .管理器数据 import 物化输入, 门闩工具, 会话头工具,驻留激活
 
 __all__=['管理器投递面']
 

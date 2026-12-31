@@ -1,5 +1,5 @@
 '设备描述的形状。字段名沿用上游，缺一项就整键不出现'
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['可选字段','页面设备描述']
 

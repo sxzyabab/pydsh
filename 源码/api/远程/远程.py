@@ -1,14 +1,14 @@
 '远程贡献组装的宿主入口：把选定的 Cordis 事件交给网关转发'
 from __future__ import annotations
-import os
-from collections import deque
-from collections.abc import Callable as 可调用
-from concurrent.futures import Future as 异步结果
-from threading import Condition as 条件变量
-from typing import TYPE_CHECKING as 仅类型检查
-from ...内核.作用域 import 作用域载体
-from ...类型化远程调用.协议 import 远程json工具,协议消息错误
-from .远程事件 import 远程转发事件
+lazy import os
+lazy from collections import deque
+lazy from collections.abc import Callable as 可调用
+lazy from concurrent.futures import Future as 异步结果
+lazy from threading import Condition as 条件变量
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...内核.作用域 import 作用域载体
+lazy from ...类型化远程调用.协议 import 远程json工具,协议消息错误
+lazy from .远程事件 import 远程转发事件
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

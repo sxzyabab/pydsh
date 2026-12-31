@@ -1,13 +1,12 @@
 '包私有工作区实体，以及界面读工作区列表要的投影与事实名'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import os
-from dataclasses import dataclass as 数据类
-from datetime import datetime
-from zoneinfo import ZoneInfo
-from .路径 import 规范化真实路径
-from .异常 import 工作区错误,工作区移动无效错误
-from .规格 import 工作区记录
+lazy from collections.abc import Callable as 可调用
+lazy import os
+lazy from dataclasses import dataclass as 数据类
+lazy from datetime import datetime
+lazy from zoneinfo import ZoneInfo
+lazy from .异常 import 工作区错误,工作区移动无效错误
+lazy from .规格 import 工作区记录
 
 __all__=['工作区实体','工作区行','工作区列表','工作区列表变了']
 
@@ -145,21 +144,20 @@ class 工作区实体:
         自身.注册表.通知列表()
 
 
-def 投影工作区(实体:工作区实体)->工作区行:
-    '把注册表实体投影成界面读的一行'
-    return 工作区行(
-        实体.标识,实体.路径,实体.标题,tuple(实体.会话标识列),
-        实体.创建时刻,实体.最近变更,
-    )
+class 工作区列表工具:
+    '界面的工作区列表视图'
 
-
-def 投影工作区列表(注册表:object)->工作区列表:
-    '界面的工作区列表视图。读发生在渲染提交时，注册表自己就是权威'
-    条目=[]
-    for 实体 in 注册表.列出():
-        条目.append(投影工作区(实体))
-    return 工作区列表(
-        tuple(条目),
-        tuple(注册表.归档会话标识列),
-        tuple(注册表.钉住会话标识列),
-    )
+    @staticmethod
+    def 投影工作区列表(注册表:object)->工作区列表:
+        '界面的工作区列表视图。读发生在渲染提交时，注册表自己就是权威'
+        条目=[]
+        for 实体 in 注册表.列出():
+            条目.append(工作区行(
+                实体.标识,实体.路径,实体.标题,tuple(实体.会话标识列),
+                实体.创建时刻,实体.最近变更,
+            ))
+        return 工作区列表(
+            tuple(条目),
+            tuple(注册表.归档会话标识列),
+            tuple(注册表.钉住会话标识列),
+        )

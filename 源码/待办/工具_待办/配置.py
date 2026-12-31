@@ -1,6 +1,6 @@
 '待办工具的部署配置：是否允许同时有多条待办在进行中'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field
+lazy from pydantic import BaseModel,ConfigDict,Field
 
 __all__=['待办配置']
 

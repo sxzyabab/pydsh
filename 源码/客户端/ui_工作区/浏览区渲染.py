@@ -1,12 +1,12 @@
 '浏览区渲染：头部控件、挑选流与整块界面描述'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,span
-from ..ui_基础界面组件 import 输入框
-from ..ui_基础界面组件 import 图标按钮
-from .浏览区基础 import 视图选项菜单,搜索上限码元
-from .选择器 import 工作区挑选流
-from .样式_浏览区 import 样式模块
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,span
+lazy from ..ui_基础界面组件 import 输入框
+lazy from ..ui_基础界面组件 import 图标按钮
+lazy from .浏览区基础 import 视图选项菜单,搜索上限码元
+lazy from .选择器 import 工作区挑选流
+lazy from .样式_浏览区 import 样式模块
 if 仅类型检查:
     from pywebbridge.元素 import 元素
     from .浏览区读规格 import 浏览快照

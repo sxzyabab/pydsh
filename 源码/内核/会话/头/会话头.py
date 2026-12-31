@@ -1,10 +1,10 @@
 '会话头的校验与脱离：格式版本、id、创建时间、工作目录、父会话与委托深度都在这里核一次'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ....基础设施.通用工具 import 当前毫秒,是否整值数
-from ....工具.值 import 快照json值
-from ..事件.类型 import 会话格式版本
-from ..异常 import 会话错误
+lazy from dataclasses import dataclass as 数据类
+lazy from ....基础设施.通用工具 import 当前毫秒,是否整值数
+lazy from ....工具.值 import json值工具
+lazy from ..事件.类型 import 会话格式版本
+lazy from ..异常 import 会话错误
 
 __all__=['会话头工具']
 
@@ -127,7 +127,7 @@ class 会话头工具:
         else:
             输入=来源
         try:
-            快照=快照json值(输入)
+            快照=json值工具.快照json值(输入)
         except ValueError:
             raise 会话错误('会话头无法无损 JSON 序列化') from None
         return 会话头工具.校验会话头(标识,快照)

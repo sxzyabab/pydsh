@@ -1,7 +1,7 @@
 '一段已合成音频的播放元素。地址随描述进页面，播完叫醒等的人'
 from __future__ import annotations
-from pywebbridge.元素 import audio
-from ...客户端.ui_基础界面组件 import 组件
+lazy from pywebbridge.元素 import audio
+lazy from ...客户端.ui_基础界面组件 import 组件
 
 __all__=['朗读音']
 

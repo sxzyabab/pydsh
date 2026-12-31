@@ -1,10 +1,10 @@
 '从会话日志折出时间线。坏记录留着原状态，分叉切断之前的报告不带过来'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import replace as 替换
-from ...策略.策略 import 历史毫秒
-from ...协作.控制 import 控制工具
-from ...记录.校验批注 import 时间线批注,时间线控制结局
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import replace as 替换
+lazy from ...策略.策略 import 历史毫秒
+lazy from ...协作.控制 import 控制工具
+lazy from ...记录.校验批注 import 时间线批注,时间线控制结局
 if 仅类型检查:
     from .....内核.会话 import 会话事件
 

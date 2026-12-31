@@ -1,20 +1,20 @@
 '持久化投影缓存。检查点是投影表面切口；前代是更早格式代留下的缓存行'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import threading#脏状态与定时写的锁
-from dataclasses import dataclass as 数据类
-from pydantic import BaseModel,ConfigDict,Field
-from ...工具.线程调度 import 线程调度器
-from ...模型后端.llm import 调用配置工具#落盘前分离副本
-from ...依赖.cordis import 服务
-from ..会话投影 import 会话投影错误#注水失败
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import threading#脏状态与定时写的锁
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...模型后端.llm import 调用配置工具#落盘前分离副本
+lazy from ...依赖.cordis import 服务
+lazy from ..会话投影 import 会话投影错误#注水失败
+lazy from . import (
     异常,
     规格,
 )
-from .规格 import 投影缓存域规格
-from .异常 import 投影缓存错误
+lazy from .规格 import 投影缓存域规格
+lazy from .异常 import 投影缓存错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件

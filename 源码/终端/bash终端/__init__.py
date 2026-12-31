@@ -1,12 +1,12 @@
 '登记持久 shell PTY 后端：叠在子进程终端原语上，配合共享沙盒策略、有界输出与提供方拥有的会话清理'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from ...基础设施.通用工具 import 存在内部键,设置内部数据
-from ...沙盒.沙盒策略 import 政策解析请求
-from ...子进程.子进程 import 终端启动规格,进程环境
-from ..终端 import 终端后端清理错误
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from ...基础设施.通用工具 import 存在内部键,设置内部数据
+lazy from ...沙盒.沙盒策略 import 政策解析请求
+lazy from ...子进程.子进程 import 终端启动规格,进程环境
+lazy from ..终端 import 终端后端清理错误
+lazy from . import (
     异常,
     会话,
     清洗,

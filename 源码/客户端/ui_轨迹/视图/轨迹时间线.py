@@ -1,13 +1,13 @@
 '时间线的图盒：车道标签、轨道、记录条与手势'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,section,span
-from ...ui_基础界面组件 import 组件
-from .时间线 import 时间线投影
-from .时间线手势 import 时间线手势
-from .时间线辅助 import 时间线区间工具,时间线提示,时间线明细,车道标签,更早历史按钮
-from .样式_轨迹时间线 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,section,span
+lazy from ...ui_基础界面组件 import 组件
+lazy from .时间线 import 时间线投影
+lazy from .时间线手势 import 时间线手势
+lazy from .时间线辅助 import 时间线区间工具,时间线提示,时间线明细,车道标签,更早历史按钮
+lazy from .样式_轨迹时间线 import 样式模块,所有样式
 if 仅类型检查:
     from .时间线 import 时间线模型,时间线跨度
     from .时间线辅助 import 时间区间

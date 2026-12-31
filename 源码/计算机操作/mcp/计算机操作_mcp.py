@@ -1,13 +1,13 @@
 '计算机操作的 MCP 标准输入前端：向外部客户端提供接口说明、cua_run_code 与 cua_reset'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from os import makedirs as 递归创建目录
-from os.path import isabs as 是绝对路径
-from threading import Event as 事件,Lock as 锁,Thread as 线程
-from typing import TYPE_CHECKING as 仅类型检查,Literal
-from pydantic import BaseModel,ConfigDict,Field
-from ...启动.命令行 import 命令,解析命令行,标准输入结束退出,内部流
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from os import makedirs as 递归创建目录
+lazy from os.path import isabs as 是绝对路径
+lazy from threading import Event as 事件,Lock as 锁,Thread as 线程
+lazy from typing import TYPE_CHECKING as 仅类型检查,Literal
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...启动.命令行 import 命令,解析命令行,标准输入结束退出,内部流
+lazy from . import (
     异常,
     同意,
     投影,
@@ -24,17 +24,6 @@ class 协议配置(BaseModel):
     model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
     同意模式:Literal['allow','elicit']=Field('elicit',alias='consent',description='不经人确认就授予访问，还是逐次询问')
     工作区:str=Field(alias='workspace',min_length=1,description='程序启动目录，必须是绝对路径')
-
-def 准备工作区(工作区:str):
-    '工作区必须是绝对路径，没有就创建。失败信息里不写路径'
-    if not 是绝对路径(工作区):
-        raise 异常.计算机操作协议错误(
-            '工作区不是绝对目录。请把 DSH_CUA_WORKSPACE 设成绝对路径')
-    try:
-        递归创建目录(工作区,exist_ok=True)
-    except OSError as 错误:
-        raise 异常.计算机操作协议错误(
-            '工作区目录无法创建。请把 DSH_CUA_WORKSPACE 设成可写位置') from 错误
 
 class 计算机操作_mcp插件:
     '帮助直接结束。接受调用后，等启动器就绪再在标准输入上提供 MCP'
@@ -107,7 +96,14 @@ class 计算机操作_mcp插件:
                     try:
                         if 停止.is_set():
                             return
-                        准备工作区(配置值.工作区)
+                        if not 是绝对路径(配置值.工作区):
+                            raise 异常.计算机操作协议错误(
+                                '工作区不是绝对目录。请把 DSH_CUA_WORKSPACE 设成绝对路径')
+                        try:
+                            递归创建目录(配置值.工作区,exist_ok=True)
+                        except OSError as 错误:
+                            raise 异常.计算机操作协议错误(
+                                '工作区目录无法创建。请把 DSH_CUA_WORKSPACE 设成可写位置') from 错误
                         if 停止.is_set():
                             return
                         服务=服务器.创建服务器(上下文,服务器.服务器选项(

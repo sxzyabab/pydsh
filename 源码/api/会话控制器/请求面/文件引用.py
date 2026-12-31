@@ -1,7 +1,7 @@
 '会话控制器文件引用适配器'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ....依赖.cordis import 服务
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....依赖.cordis import 服务
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

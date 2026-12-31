@@ -1,13 +1,13 @@
 '一个会话的输入壳：草稿、提交机、通知和持久化'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from types import SimpleNamespace as 简易命名空间
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import text
-from ..异常 import 对话错误
-from ..草稿 import 草稿 as 草稿值,草稿工具
-from .输入机 import 提交机
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from types import SimpleNamespace as 简易命名空间
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import text
+lazy from ..异常 import 对话错误
+lazy from ..草稿 import 草稿 as 草稿值,草稿工具
+lazy from .输入机 import 提交机
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

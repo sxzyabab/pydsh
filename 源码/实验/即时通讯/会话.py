@@ -1,16 +1,16 @@
 '托管会话：按所有者定义的键存会话记录，耐久投递意图带去重与重启恢复，绑定、重置、停止、父链查找与一次性拆除'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Any
-import hashlib,threading
-from pydantic import BaseModel,ConfigDict,Field
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Any
+lazy import hashlib,threading
+lazy from pydantic import BaseModel,ConfigDict,Field
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .协议 import 即时通讯配置
     from .托管 import 智能体宿主
-from ...基础设施.通用工具 import 当前毫秒,重载运算符
-from ...存储.存储域 import 域声明,域表
-from .异常 import (
+lazy from ...基础设施.通用工具 import 当前毫秒,重载运算符
+lazy from ...存储.存储域 import 域声明,域表
+lazy from .异常 import (
     即时通讯错误,
     即时通讯配置错误,
     即时通讯所有权错误,
@@ -19,9 +19,9 @@ from .异常 import (
     即时通讯持久化错误,
     即时通讯准入错误,
 )
-from .协议 import 输入字节数,键链
+lazy from .协议 import 字节工具,键链
 
-__all__=['会话域声明','投递消息标识','会话标识之','会话宿主','会话域名称']
+__all__=['会话域声明','会话标识工具','会话宿主','会话域名称']
 
 会话域名称='im_sessions'
 会话域版本=1
@@ -95,16 +95,13 @@ class 重置记录模式(BaseModel):
 )
 
 
-def 会话标识之(键:str,代次:int)->str:
-    '一代托管会话的会话标识：im-<sha256(键#代次) 前 32 位>。重置推进代次，旧 id 再也不回来'
-    摘要=hashlib.sha256((键+'#'+str(代次)).encode('utf-8')).hexdigest()
-    return 'im-'+摘要[:32]
-
-
-def 投递消息标识(会话标识:str,投递标识:str)->str:
-    '一次投递装进收件箱时携带的用户消息标识。跨重启稳定，日志去重就认它'
-    摘要=hashlib.sha256((会话标识+'|'+投递标识).encode('utf-8')).hexdigest()
-    return 'im-'+摘要[:32]
+class 会话标识工具:
+    '托管会话与投递消息的稳定标识'
+    @staticmethod
+    def 会话标识之(键:str,代次:int)->str:
+        '一代托管会话的会话标识：im-<sha256(键#代次) 前 32 位>。重置推进代次，旧 id 再也不回来'
+        摘要=hashlib.sha256((键+'#'+str(代次)).encode('utf-8')).hexdigest()
+        return 'im-'+摘要[:32]
 
 
 class 会话宿主:
@@ -136,7 +133,7 @@ class 会话宿主:
         for 键,记录 in 域.sessions.entries():
             自身.索引(记录)
             for 代次 in range(记录['generation']):
-                自身.退役标识.add(会话标识之(记录['key'],代次))
+                自身.退役标识.add(会话标识工具.会话标识之(记录['key'],代次))
         for 标识,已存 in 域.deliveries.entries():
             自身.投递表[标识]=已存
         for 标识,已存 in 域.resets.entries():
@@ -262,7 +259,7 @@ class 会话宿主:
                 自身.保存(更新)
                 return 更新
             #没有：预留第 0 代标识，落盘后广播 created
-            会话标识=会话标识之(规格['key'],0)
+            会话标识=会话标识工具.会话标识之(规格['key'],0)
             自身.预留(会话标识)
             此刻=当前毫秒()
             新建={
@@ -314,7 +311,7 @@ class 会话宿主:
                 return None
             候选=set()
             for 代次 in range(当前['generation'],-1,-1):
-                候选.add(会话标识之(键,代次))
+                候选.add(会话标识工具.会话标识之(键,代次))
             for 已存 in 自身.投递表.values():
                 if not 已存['admitted']:
                     continue
@@ -338,7 +335,7 @@ class 会话宿主:
             return
         已存={'session':记录['sessionId'],'delivery':投递,'createdAt':当前毫秒(),'admitted':False}
         #与入站消息同一套预算，也量在同一份载荷上：意图重复的是它携带的消息，而不是每条再来一份
-        if 输入字节数(投递)>自身.配置.最大输入字节:
+        if 字节工具.输入字节数(投递)>自身.配置.最大输入字节:
             raise 即时通讯容量('即时通讯投递超出配置的字节上限',永久=True)
         with 自身.锁:
             if 自身.在托管(记录['sessionId']) is None:
@@ -379,7 +376,8 @@ class 会话宿主:
                         f'即时通讯会话 {会话标识} 有一次未提交的重置，投递 {标识} 仍然待定')
             投递=已存['delivery']
             智能体=自身.代理.打开(当前)
-            消息标识=投递消息标识(会话标识,投递['id'])
+            摘要=hashlib.sha256((会话标识+'|'+投递['id']).encode('utf-8')).hexdigest()
+            消息标识='im-'+摘要[:32]
             自身.插入(智能体,会话标识,投递,消息标识,刚记下)
             with 自身.锁:
                 已准入=dict(已存)
@@ -445,7 +443,7 @@ class 会话宿主:
                     自身.重置表[收据键]=收据
                 代次=最新['generation']+1
                 下一=dict(最新)
-                下一['sessionId']=会话标识之(键,代次)
+                下一['sessionId']=会话标识工具.会话标识之(键,代次)
                 下一['generation']=代次
                 下一['createdAt']=此刻
                 下一['lastActiveAt']=此刻
@@ -532,7 +530,7 @@ class 会话宿主:
         def 执行插入():
             '插入的执行体'
             内容=投递['content']
-            内容是消息列=是消息列表(内容)
+            内容是消息列=isinstance(内容,list) and len(内容)>0 and 'type' not in 内容[0]
             自身.冲盘(智能体)
             已插入=not 刚记下 and 自身.已插入(会话标识,消息标识)
             if not 已插入:
@@ -623,8 +621,3 @@ class 会话宿主:
             raise 即时通讯不可用('即时通讯会话存储没有打开')
 
 
-def 是消息列表(内容:object)->bool:
-    '投递内容是已存消息列表还是预先格式化好的内容块'
-    if not isinstance(内容,list) or len(内容)==0:
-        return False
-    return 'type' not in 内容[0]

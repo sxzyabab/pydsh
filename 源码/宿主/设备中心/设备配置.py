@@ -1,12 +1,12 @@
 '设备中心的配置、识别策略与空拆除'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from contextvars import ContextVar as 上下文变量
-from pydantic import BaseModel,ConfigDict,Field
-from ...工具.超时 import 定时器延迟上限毫秒
+lazy from collections.abc import Callable as 可调用
+lazy from contextvars import ContextVar as 上下文变量
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...工具.超时 import 定时器延迟上限毫秒
 
 __all__=[
-    '主机标识变量','设备中心配置','识别策略','空动作',
+    '主机标识变量','设备中心配置','识别策略','拆除工具',
 ]
 
 主机标识变量=上下文变量('设备中心主机标识',default=None)#同一进程里目录重载后仍沿用同一主机标识
@@ -32,6 +32,9 @@ class 识别策略:
         自身.核验=核验
 
 
-def 空动作():
-    '什么也不做的拆除器'
-    return None
+class 拆除工具:
+    '登记失败时交出的空拆除器'
+    @staticmethod
+    def 空动作():
+        '什么也不做的拆除器'
+        return None

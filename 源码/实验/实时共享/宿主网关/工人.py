@@ -1,15 +1,17 @@
 '所有者网关工人。一条线程上为每份分享保持一条到中继的套接字'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-from ....基础设施.通用工具 import 当前毫秒
-from ....工具.线程调度 import 线程调度器
-from ...liveshare协议 import 不支持帧拒绝,发送帧,原始文本,查看者请求字段,解析中继帧,解析工人命令,分享访问状态
-from .中继拒绝 import 中继拒绝
-from .待定远程调用 import 待定远程调用
-from .注册地址 import 注册网址
-from .重试退避 import 下一重试退避,初始重试退避,重试稳定毫秒,重试已稳住
-from .网关套接字 import 网关套接字,打开
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy from ....基础设施.通用工具 import 当前毫秒
+lazy from ....工具.线程调度 import 线程调度器
+lazy from ...liveshare协议 import 隧道协议工具,查看者请求字段,分享访问状态
+lazy from .中继拒绝 import 中继拒绝
+lazy from .待定远程调用 import 待定远程调用
+lazy from urllib.parse import urlencode,urlsplit,urlunsplit
+lazy from ...liveshare协议 import 协议版本,能力
+lazy from ..宿主.隧道与中继.中继地址 import 中继地址工具
+lazy from .重试退避 import 下一重试退避,初始重试退避,重试稳定毫秒,重试已稳住
+lazy from .网关套接字 import 网关套接字,打开
 __all__=['跑网关工人','心跳间隔毫秒','最多错过心跳']
 
 心跳间隔毫秒=25000
@@ -89,7 +91,41 @@ def 跑网关工人(发送事件:可调用,取命令:可调用):
             return
 
     def 连接(状态:dict):
-        网址=注册网址(状态['spec'])
+        规格=状态['spec']
+        规范=中继地址工具.规范化中继地址(规格['relay'])
+        分段=urlsplit(规范)
+        端点={'origin':urlunsplit((分段.scheme,分段.netloc,'','','')),'basePath':分段.path.rstrip('/')}
+        源=端点['origin']
+        if 源.startswith('https:'):
+            源='wss:'+源[len('https:'):]
+        else:
+            源='ws:'+源[len('http:'):]
+        参数=[
+            ('shareId',规格['shareId']),
+            ('sessionId',规格['sessionId']),
+            ('sessionTitle',规格['sessionTitle']),
+            ('accessMode',规格['accessMode']),
+            ('ownerDisplayName',规格['ownerDisplayName']),
+        ]
+        if 规格.get('dshVersion') not in (None,''):
+            参数.append(('dshVersion',规格['dshVersion']))
+        if 规格.get('ownerInstanceId') not in (None,''):
+            参数.append(('ownerInstanceId',规格['ownerInstanceId']))
+        参数.append(('protocolVersion',str(协议版本)))
+        参数.append(('capabilities',','.join(能力)))
+        if 规格.get('allowsFork') is True:
+            参数.append(('allowsFork','1'))
+        if 'sessionMode' in 规格 and 规格['sessionMode'] is not None:
+            参数.append(('sessionMode',规格['sessionMode']))
+        if 规格.get('ownerProviderId') not in (None,''):
+            参数.append(('ownerProviderId',规格['ownerProviderId']))
+        if 规格.get('ownerTenantId') not in (None,''):
+            参数.append(('ownerTenantId',规格['ownerTenantId']))
+        for 主体 in 规格['allowedSubjectIds']:
+            参数.append(('allowedSubjectId',主体))
+        if 规格.get('expiresAt') not in (None,''):
+            参数.append(('expiresAt',规格['expiresAt']))
+        网址=源+端点['basePath']+'/__tunnel_gateway__?'+urlencode(参数)
         请求头={'authorization':'Bearer '+状态['spec']['gatewayToken']}
         凭据=状态['spec'].get('ownerCredential')
         if isinstance(凭据,str) and 凭据!='':
@@ -123,15 +159,15 @@ def 跑网关工人(发送事件:可调用,取命令:可调用):
         def 消息(数据:object):
             连接盒['等心跳']=False
             连接盒['错过']=0
-            文本=原始文本(数据)
-            中继帧=解析中继帧(文本)
+            文本=隧道协议工具.原始文本(数据)
+            中继帧=隧道协议工具.解析中继帧(文本)
             if 中继帧 is not None:
                 if not 状态['stopped'] and 状态.get('gateway') is 连接体:
                     处理帧(状态,连接体,中继帧)
                 return
-            拒绝=不支持帧拒绝(文本)
+            拒绝=隧道协议工具.不支持帧拒绝(文本)
             if 拒绝 is not None and not 状态['stopped'] and 状态.get('gateway') is 连接体:
-                发送帧(套接字,拒绝)
+                隧道协议工具.发送帧(套接字,拒绝)
 
         def 关闭(关闭码:int=1006,原因:bytes=b''):
             清待定(连接体)
@@ -203,7 +239,7 @@ def 跑网关工人(发送事件:可调用,取命令:可调用):
         命令=取命令()
         if 命令 is None:
             break
-        解析=解析工人命令(命令) if 命令.get('type')!='share-rpc-response' else 命令
+        解析=隧道协议工具.解析工人命令(命令) if 命令.get('type')!='share-rpc-response' else 命令
         if not isinstance(命令,dict):
             continue
         if 命令.get('type')=='share-rpc-response':
@@ -218,7 +254,7 @@ def 跑网关工人(发送事件:可调用,取命令:可调用):
                 应答帧={'type':'share-rpc-res','id':命令['id'],'status':命令['status']}
                 if 'body' in 命令:
                     应答帧['body']=命令['body']
-                发送帧(套接字,应答帧)
+                隧道协议工具.发送帧(套接字,应答帧)
             continue
         if 命令.get('type')=='add-share':
             增加(命令['share'],命令['registrationToken'])

@@ -1,5 +1,5 @@
 '反馈对话框的样式。卡片规则用类名压过模态几何，其余自带 data-dsh-css 前缀'
-from pywebbridge.样式 import 样式,css变量 as 变量,像素,毫秒
+lazy from pywebbridge.样式 import 样式,css变量 as 变量,像素,毫秒
 
 __all__=['样式模块','所有样式']
 

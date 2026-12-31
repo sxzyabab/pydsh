@@ -1,9 +1,9 @@
 '插件管理的显示句：本地化文本、注册表、包与行的展示，以及拒绝与重启的句子'
 from __future__ import annotations
-import urllib.parse
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from ...工具.值 import 解析数据类,字段,任意json
+lazy import urllib.parse
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from ...工具.值 import 解析数据类,字段,任意json
 
 __all__=[
     '本地化值','本地化文本','元信息','注册表展示','包展示','行展示','管理错误','重启说明',

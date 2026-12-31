@@ -1,10 +1,10 @@
 '回合尾悬停预览和侧栏审阅共用的文件对比'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,元素,p,section,span
-from .改动 import 读改动对比,对比块
-from .样式_产出文件 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,元素,p,section,span
+lazy from .改动 import 读改动对比,对比块
+lazy from .样式_产出文件 import 样式模块,所有样式
 
 __all__=[
     '最大绘制行数','块行','分栏行','计算绘制块','产出状态','对比注记',

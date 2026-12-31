@@ -1,22 +1,16 @@
 '一条已初始化的语言服务器进程。瞬时打开指查询前 didOpen、查询后 didClose'
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ..语言服务器 import (
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..语言服务器 import (
     语言服务器已拆除,语言服务器内部错误,语言服务器不支持,
     语言服务器定位结果,语言服务器悬停结果,
+    语言服务器协议错误,语言服务器悬停,语言服务器定位,
 )
-from .连接 import 语言服务器连接
-from .翻译 import (
-    协商位置编码,
-    归一悬停,
-    归一位置列表,
-    获取请求方法,
-    支持操作,
-    支持瞬时打开,
-)
+lazy from .连接 import 语言服务器连接
+lazy from .翻译 import 范围工具,畸形响应工具,标记字符串工具
 if 仅类型检查:
     from ..语言服务器 import 语言服务器提供方查询,语言服务器位置
     from .宿主 import 宿主源
@@ -104,7 +98,11 @@ class 语言服务器实例:
             'initializationOptions':自身.规格.初始化选项,
         })
         自身.能力=初始化结果['capabilities'] if isinstance(初始化结果,dict) and 'capabilities' in 初始化结果 else None
-        协商位置编码(自身.能力['positionEncoding'] if 自身.能力 is not None and 'positionEncoding' in 自身.能力 else None)
+        编码=自身.能力['positionEncoding'] if 自身.能力 is not None and 'positionEncoding' in 自身.能力 else None
+        if 编码 is None or 编码=='utf-16':
+            pass
+        else:
+            raise 语言服务器协议错误(f'服务器协商了不支持的位置编码「{编码}」；本宿主要求 utf-16')
         自身.连接.通知('initialized',{})
 
     def 执行查询(自身,请求:语言服务器提供方查询,源:宿主源)->object:
@@ -116,9 +114,36 @@ class 语言服务器实例:
         if 自身.能力 is None:
             raise 语言服务器内部错误('语言服务器实例尚未初始化')
         操作=请求.操作
-        if 支持操作(自身.能力,操作) is False:
+        if 操作=='goToDefinition':
+            能力标记=自身.能力['definitionProvider'] if 'definitionProvider' in 自身.能力 else None
+        elif 操作=='findReferences':
+            能力标记=自身.能力['referencesProvider'] if 'referencesProvider' in 自身.能力 else None
+        elif 操作=='goToImplementation':
+            能力标记=自身.能力['implementationProvider'] if 'implementationProvider' in 自身.能力 else None
+        elif 操作=='hover':
+            能力标记=自身.能力['hoverProvider'] if 'hoverProvider' in 自身.能力 else None
+        else:
+            raise ValueError(f'语言服务器请求方法不认识：{操作!r}')
+        if 能力标记 is None:
+            支持=False
+        elif isinstance(能力标记,bool):
+            支持=能力标记
+        else:
+            支持=True
+        if 支持 is False:
             raise 语言服务器不支持(f'服务器不支持 {操作}')
-        if 支持瞬时打开(自身.能力['textDocumentSync'] if 'textDocumentSync' in 自身.能力 else None) is False:
+        同步=自身.能力['textDocumentSync'] if 'textDocumentSync' in 自身.能力 else None
+        if 同步 is None:
+            瞬时打开=False
+        elif isinstance(同步,bool):#布尔不是遗留枚举
+            瞬时打开=False
+        elif isinstance(同步,(int,float)):
+            瞬时打开=同步==1 or 同步==2
+        elif 'openClose' not in 同步:
+            瞬时打开=False
+        else:
+            瞬时打开=同步['openClose'] is True
+        if 瞬时打开 is False:
             raise 语言服务器不支持('服务器不支持本宿主所需的瞬时 textDocument/didOpen')
         网址=源.文件网址
         已打开=False
@@ -151,13 +176,98 @@ class 语言服务器实例:
         }
         if 操作=='findReferences':#引用始终包含声明
             参数['context']={'includeDeclaration':True}
-        return 自身.连接.请求(获取请求方法(操作),参数)
+        if 操作=='goToDefinition':
+            方法='textDocument/definition'
+        elif 操作=='findReferences':
+            方法='textDocument/references'
+        elif 操作=='goToImplementation':
+            方法='textDocument/implementation'
+        elif 操作=='hover':
+            方法='textDocument/hover'
+        else:
+            raise ValueError(f'语言服务器请求方法不认识：{操作!r}')
+        return 自身.连接.请求(方法,参数)
 
     def 归一(自身,操作:str,载荷:object)->object:
         '归一封闭结果联合'
         if 操作=='hover':
-            return 语言服务器悬停结果(归一悬停(载荷))
-        return 语言服务器定位结果(归一位置列表(载荷),自身.规格.工作区网址)
+            if 载荷 is None:
+                悬停=None
+            else:
+                if isinstance(载荷,dict) is False:#字符串不是 Hover 信封
+                    raise 畸形响应工具.生成畸形响应('语言服务器悬停结果不是对象')
+                if 'contents' not in 载荷:
+                    raise 畸形响应工具.生成畸形响应('语言服务器悬停结果没有 contents')
+                内容=载荷['contents']
+                if 内容 is None:
+                    raise 畸形响应工具.生成畸形响应('语言服务器悬停结果没有 contents')
+                if isinstance(内容,str):
+                    渲染=内容
+                elif isinstance(内容,list):
+                    片段=[]
+                    for 内容项 in 内容:
+                        if isinstance(内容项,str):
+                            是标记=True
+                        elif isinstance(内容项,dict) is False:
+                            是标记=False
+                        elif 'language' not in 内容项 or 'value' not in 内容项:
+                            是标记=False
+                        else:
+                            是标记=isinstance(内容项['language'],str) and isinstance(内容项['value'],str)
+                        if 是标记:
+                            片段.append(标记字符串工具.渲染带标记字符串(内容项))
+                        else:
+                            raise 畸形响应工具.生成畸形响应('语言服务器悬停 contents 含有畸形的 MarkedString')
+                    渲染='\n\n'.join(片段)
+                elif isinstance(内容,dict) is False:
+                    raise 畸形响应工具.生成畸形响应('语言服务器悬停 contents 不是 MarkupContent、MarkedString 或数组')
+                else:
+                    种类=内容['kind'] if 'kind' in 内容 else None
+                    if 种类=='markdown' or 种类=='plaintext':
+                        if 'value' not in 内容 or isinstance(内容['value'],str) is False:
+                            raise 畸形响应工具.生成畸形响应('语言服务器悬停 MarkupContent 的 value 不是字符串')
+                        渲染=内容['value']
+                    elif 'language' in 内容 and 'value' in 内容 and isinstance(内容['language'],str) and isinstance(内容['value'],str):
+                        渲染=标记字符串工具.渲染带标记字符串({'language':内容['language'],'value':内容['value']})
+                    else:
+                        raise 畸形响应工具.生成畸形响应('语言服务器悬停 contents 不是 MarkupContent、MarkedString 或数组')
+                if 渲染=='':
+                    悬停=None
+                elif 'range' not in 载荷:
+                    悬停=语言服务器悬停(渲染)
+                else:
+                    范围=载荷['range']
+                    if 范围 is None:#显式 null 的 range 视为畸形
+                        raise 畸形响应工具.生成畸形响应('语言服务器悬停结果含有畸形的 range')
+                    if 范围工具.是范围(范围) is False:
+                        raise 畸形响应工具.生成畸形响应('语言服务器悬停结果含有畸形的 range')
+                    悬停=语言服务器悬停(渲染,范围工具.转换范围(范围))
+            return 语言服务器悬停结果(悬停)
+        if 载荷 is None:
+            位置列表=()
+        else:
+            元素列表=载荷 if isinstance(载荷,list) else [载荷]
+            收下=[]
+            for 元素 in 元素列表:
+                if isinstance(元素,dict) is False:
+                    raise 畸形响应工具.生成畸形响应('语言服务器导航结果含有非对象条目')
+                if 'targetUri' in 元素 and 'targetSelectionRange' in 元素:
+                    是链接=isinstance(元素['targetUri'],str) and 范围工具.是范围(元素['targetSelectionRange'])
+                else:
+                    是链接=False
+                if 是链接:
+                    收下.append(语言服务器定位(元素['targetUri'],范围工具.转换范围(元素['targetSelectionRange'])))
+                else:
+                    if 'uri' in 元素 and 'range' in 元素:
+                        是定位=isinstance(元素['uri'],str) and 范围工具.是范围(元素['range'])
+                    else:
+                        是定位=False
+                    if 是定位:
+                        收下.append(语言服务器定位(元素['uri'],范围工具.转换范围(元素['range'])))
+                    else:
+                        raise 畸形响应工具.生成畸形响应('语言服务器导航结果既不是 Location 也不是 LocationLink')
+            位置列表=tuple(收下)
+        return 语言服务器定位结果(位置列表,自身.规格.工作区网址)
 
     def 回答服务器请求(自身,方法:str,参数:object)->object:
         '按方法分派服务器请求；这些回答不需要等待，直接返回结果或抛出'

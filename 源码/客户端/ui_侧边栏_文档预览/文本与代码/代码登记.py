@@ -1,8 +1,8 @@
 '代码预览的元数据和正文'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...ui_基础界面组件 import 代码高亮扩展名
-from .代码体 import 代码体
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...ui_基础界面组件 import 代码高亮扩展名
+lazy from .代码体 import 代码体
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

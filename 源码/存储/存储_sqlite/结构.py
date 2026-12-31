@@ -1,8 +1,8 @@
 'SQLite 存储后端的物理布局：库文件权限、journal 模式、单元元数据表'
 from __future__ import annotations
-import os,sqlite3
-from ..存储 import 版本不匹配错误
-__all__=['存储sqlite结构版本','打开数据库','记录表名']
+lazy import os,sqlite3
+lazy from ..存储 import 版本不匹配错误
+__all__=['存储sqlite结构版本','打开数据库','记录表名工具']
 
 存储sqlite结构版本=1#user_version。和每个单元自己的 version 不是一回事
 
@@ -53,6 +53,11 @@ def 打开数据库(路径:str,日志模式值:str='wal')->object:
         raise
     return 连接
 
-def 记录表名(单元:str,表:str)->str:
-    '物理表名。两段都已经过单元名正则，可以拼进 SQL'
-    return 'u_'+单元+'_'+表
+class 记录表名工具:
+    '按单元名和表名拼出 SQLite 物理表名'
+
+    @staticmethod
+    def 记录表名(单元:str,表:str)->str:
+        '物理表名。两段都已经过单元名正则，可以拼进 SQL'
+        return 'u_'+单元+'_'+表
+

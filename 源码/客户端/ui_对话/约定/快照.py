@@ -1,6 +1,6 @@
 '从一个会话事件窗组装出的、与目标无关的会话状态'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['对话快照','空会话快照','会话阶段工具']
 

@@ -1,5 +1,5 @@
 '聊天渲染。行与项、卡片、钩子、视图与流程按职责分区，入口在 应用'
-from . import (
+lazy from . import (
     markdown标签,
     存储,
     呈现策略,
@@ -13,9 +13,9 @@ from . import (
     异常,
     应用,
 )
-from .约定.快照 import 空聊天快照
-from .约定.聊天节点 import 聊天节点契约
-from .应用 import 聊天界面插件
+lazy from .约定.快照 import 空聊天快照
+lazy from .约定.聊天节点 import 聊天节点契约
+lazy from .应用 import 聊天界面插件
 
 __all__=[
     'markdown标签','存储','呈现策略','性能用量','转录视图',

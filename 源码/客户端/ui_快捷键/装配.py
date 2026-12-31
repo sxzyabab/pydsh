@@ -1,15 +1,15 @@
 '快捷键速查插件。命令和入口共用一份已声明的存储'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from .异常 import 快捷键界面错误
-from ..ui_基础界面组件 import 模态层
-from . import 反馈
-from . import 图标
-from . import 编辑器
-from . import 快捷键规格
-from . import 速查对话框
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 快捷键界面错误
+lazy from ..ui_基础界面组件 import 模态层
+lazy from . import 反馈
+lazy from . import 图标
+lazy from . import 编辑器
+lazy from . import 快捷键规格
+lazy from . import 速查对话框
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

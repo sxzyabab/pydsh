@@ -1,7 +1,7 @@
 '会话命令插件的运营方配置'
 from __future__ import annotations
-from typing import Literal
-from pydantic import BaseModel,ConfigDict,Field
+lazy from typing import Literal
+lazy from pydantic import BaseModel,ConfigDict,Field
 
 __all__=['一天毫秒','会话命令配置']
 

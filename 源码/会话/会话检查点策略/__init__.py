@@ -1,8 +1,8 @@
 '语义耐久检查点：在模型流、顶层工具与步骤前把活会话落盘，再把下游结果原样交回去。检查点只指这一次落盘'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from . import 异常
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from . import 异常
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行

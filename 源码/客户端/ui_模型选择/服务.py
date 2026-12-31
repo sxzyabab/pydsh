@@ -1,17 +1,17 @@
 'ctx.modelDirectories：两条入口共用的每会话模型目录'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 模型选择错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 模型选择错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .目录 import 模型目录
     from .规格 import 选择规格
-from ...依赖.cordis import 服务
-from ...工具.值 import 带值弱映射
-from ...内核.智能体 import 选择持有,模型选择
-from ...内核.智能体_默认模型 import 模型选择记录
-from .代际目录 import 代际目录
-from .目录 import 模型目录
+lazy from ...依赖.cordis import 服务
+lazy from ...工具.值 import 带值弱映射
+lazy from ...内核.智能体 import 模型选择工具,模型选择
+lazy from ...内核.智能体_默认模型 import 模型选择记录
+lazy from .代际目录 import 代际目录
+lazy from .目录 import 模型目录
 
 __all__=['模型目录解析器']
 
@@ -35,7 +35,7 @@ class 会话模型选择:
         力度=解析['reasoningEffort'] if 'reasoningEffort' in 解析 and 解析['reasoningEffort'] is not None else None
         选中=模型选择(解析['provider'],解析['model'],力度)
         智能体.session.追加('model/selection',选中.转字典())
-        选择持有(智能体).设(选中)
+        模型选择工具.选择持有(智能体).设(选中)
         try:
             自身.上下文.agentDefaultModel.保存选择(模型选择记录(选中.提供方,选中.模型,选中.推理力度))
         except (OSError,ValueError,TypeError) as 警告:

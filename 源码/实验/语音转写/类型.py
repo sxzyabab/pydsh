@@ -1,19 +1,22 @@
 '''语音识别的提供方、准备状态、快照与转写结果。线路键只出现在从原始与转字典。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from ...工具.标识构造 import 标识构造
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from ...工具.标识构造 import 标识构造工具
 
 __all__=[
-    '语音提供方标识',
+    '语音提供方标识工具',
     '安装估算','准备步骤','下载失败','准备状态','提供方信息','提供方视图',
     '语音选择','语音快照','语音输入','转写结果','准备选项','语音提供方','语音准备',
 ]
 
 
-def 语音提供方标识(原始:object)->object:
+class 语音提供方标识工具:
     '配置层识别器身份'
-    return 标识构造(原始)
+    @staticmethod
+    def 语音提供方标识(原始:object)->object:
+        '把原始值收成识别器身份'
+        return 标识构造工具.标识构造(原始)
 
 
 @数据类(frozen=True)

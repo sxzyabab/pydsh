@@ -1,11 +1,11 @@
 from __future__ import annotations
-import json,threading,uuid
-from collections.abc import Callable as 可调用
-from concurrent.futures import Future
-from typing import TYPE_CHECKING as 仅类型检查
-from .长度前缀帧 import 编码长度前缀帧,长度前缀帧解码器,帧协议错误
-from ...基础设施.通用工具 import 紧凑json编码
-from .异常 import ssh错误,从线协议造错误,线协议码,线协议名
+lazy import json,threading,uuid
+lazy from collections.abc import Callable as 可调用
+lazy from concurrent.futures import Future
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .长度前缀帧 import 编码长度前缀帧,长度前缀帧解码器,帧协议错误
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from .异常 import ssh错误,从线协议造错误,线协议码,线协议名
 if 仅类型检查:
     from .流安全 import 流面
 
@@ -22,13 +22,18 @@ ssh文本流上限=128
     'fs.streamClose':ssh文本流上限,
 }
 
-def 请求分类(方法:str)->str:
-    '管理方法用自己的限额'
-    return 方法 if 方法 in 管理限额 else 'ordinary'
+class 协议工具:
+    '请求分类与操作错误包装'
 
-def 操作错误(错误:object)->BaseException:
-    '非异常则包一层'
-    return 错误 if isinstance(错误,BaseException) else ssh错误(str(错误))
+    @staticmethod
+    def 请求分类(方法:str)->str:
+        '管理方法用自己的限额'
+        return 方法 if 方法 in 管理限额 else 'ordinary'
+
+    @staticmethod
+    def 操作错误(错误:object)->BaseException:
+        '非异常则包一层'
+        return 错误 if isinstance(错误,BaseException) else ssh错误(str(错误))
 
 class ssh请求对等:
     '拥有未决调用；断连拒绝含糊操作，从不重放'
@@ -51,7 +56,7 @@ class ssh请求对等:
             自身._入站额度[方法]=threading.BoundedSemaphore(份数)
         def 流出错(错误:object=None):
             '关闭对等'
-            自身.关闭() if 错误 is None else 自身.关闭(操作错误(错误))
+            自身.关闭() if 错误 is None else 自身.关闭(协议工具.操作错误(错误))
         自身.输入.登记监听('error',流出错)
         自身.输出.登记监听('error',流出错)
         自身.输出.登记监听('close',流出错)
@@ -61,7 +66,7 @@ class ssh请求对等:
         '调用线程等到响应。成功返回经模式校验的值；传输失败、远端错误或校验失败则抛出'
         if 自身.失败 is not None:
             raise 自身.失败
-        种类=请求分类(方法)
+        种类=协议工具.请求分类(方法)
         额度=自身._出站额度[种类]
         if not 额度.acquire(blocking=False):
             raise ssh错误('SSH 助手待处理请求已达上限')
@@ -73,7 +78,7 @@ class ssh请求对等:
         except BaseException as 错误:#发出失败就不会再有响应
             自身.未决.pop(标识,None)
             额度.release()
-            raise 操作错误(错误)
+            raise 协议工具.操作错误(错误)
         try:
             return 模式(完成位.result())
         finally:#迟到的响应已经对不上这次登记
@@ -126,7 +131,7 @@ class ssh请求对等:
                 raise ssh错误('SSH 助手在一帧中途断开；结局未知')
             raise ssh错误('SSH 助手已断开；结局未知')
         except (json.JSONDecodeError,UnicodeDecodeError,OSError,ValueError,KeyError,ssh错误) as 错误:
-            自身.关闭(操作错误(错误))
+            自身.关闭(协议工具.操作错误(错误))
 
     def 收取(自身,协议帧:dict):
         '结果、错误或入站请求'
@@ -149,7 +154,7 @@ class ssh请求对等:
             return
         #入站请求先占额度，再在线程里处理并回帧
         方法=协议帧['method'] if 'method' in 协议帧 else ''
-        种类=请求分类(方法)
+        种类=协议工具.请求分类(方法)
         额度=自身._入站额度[种类]
         if 自身.处理 is None or 协议帧['id'] in 自身.活动 or not 额度.acquire(blocking=False):
             raise ssh错误('SSH 助手收到了意外或过量的请求')
@@ -163,20 +168,20 @@ class ssh请求对等:
             try:
                 自身.发送({'type':'result','id':协议帧['id'],'value':完成值})
             except Exception as 错误:
-                自身.关闭(操作错误(错误))
+                自身.关闭(协议工具.操作错误(错误))
             finally:
                 摘活动()
         def 回错误(错误:object):
             '处理拒绝后回错误帧；回帧失败则关对等'
             try:
-                细节=操作错误(错误)
+                细节=协议工具.操作错误(错误)
                 错误码=线协议码(细节)
                 错误帧体={'name':线协议名(细节),'message':str(细节)}
                 if 错误码 is not None:
                     错误帧体['code']=错误码
                 自身.发送({'type':'error','id':协议帧['id'],'error':错误帧体})
             except Exception as 错误2:
-                自身.关闭(操作错误(错误2))
+                自身.关闭(协议工具.操作错误(错误2))
             finally:
                 摘活动()
         def 处理体():

@@ -1,26 +1,26 @@
 '新建 Git 分支与检出，再把调用会话的工作目录改到那里'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading,uuid
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading,uuid
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-from ...依赖.cordis import 服务
-from ...沙盒.沙盒策略 import 政策解析请求
-from . import (
+lazy from ...依赖.cordis import 服务
+lazy from ...沙盒.沙盒策略 import 政策解析请求
+lazy from . import (
     类型,
     目录,
     进程,
     配置,
 )
-from .配置 import 工作树配置
-from .类型 import (
+lazy from .配置 import 工作树配置
+lazy from .类型 import (
     工作树错误,工作树配置非法,工作树已存在,工作树命令失败,工作树输出过大,工作树已拆除,
-    创建请求字段,创建结果字段,是相对路径,创建结果,创建规格,
+    创建请求字段,创建结果字段,工作树路径工具,创建结果,创建规格,
 )
-from .目录 import 准备目录脚本
-from ...文件系统.文件系统 import 解析选项
-from .进程 import 运行命令
+lazy from .目录 import 准备目录脚本
+lazy from ...文件系统.文件系统 import 解析选项
+lazy from .进程 import 工作树命令工具
 
 
 class 工作树服务(服务):
@@ -126,7 +126,7 @@ class 工作树服务(服务):
         def 跑(参数:list)->命令结局|None:
             '在沙箱里跑一条只读 git 命令。失败交回 None'
             try:
-                return 运行命令(
+                return 工作树命令工具.运行命令(
                     上下文,自身.配置,政策,目录,
                     [自身.配置.git命令,'--no-lazy-fetch','-c','core.fsmonitor=false']+参数,
                     [0,1],
@@ -159,7 +159,7 @@ class 工作树服务(服务):
             分支=请求['name']
         else:
             分支=自身.配置.名称前缀+str(uuid.uuid4())
-        if not isinstance(分支,str) or not 是相对路径(分支) or 分支.startswith('-'):
+        if not isinstance(分支,str) or not 工作树路径工具.是相对路径(分支) or 分支.startswith('-'):
             raise 工作树配置非法('工作树名称必须是相对 Git 分支名')
         if 'from' in 请求 and 请求['from'] is not None:
             修订=请求['from']
@@ -177,7 +177,7 @@ class 工作树服务(服务):
         政策=上下文.sandboxPolicy.解析(政策解析请求(智能体.session))
         def 跑git(目录:str,参数:list,允许退出码:list|None=None,环境:dict|None=None)->命令结局:
             '带上关闭钩子与文件系统监视的 git 参数'
-            return 运行命令(
+            return 工作树命令工具.运行命令(
                 上下文,自身.配置,政策,目录,
                 [自身.配置.git命令,'--no-lazy-fetch','-c','core.hooksPath=/dev/null','-c','core.fsmonitor=false']+list(参数),
                 允许退出码,环境,
@@ -205,7 +205,7 @@ class 工作树服务(服务):
 
         #先登记工作树再检出，并关掉会跑外部程序的过滤器
         try:
-            运行命令(
+            工作树命令工具.运行命令(
                 上下文,自身.配置,政策,仓库根,
                 [自身.配置.python命令,'-c',准备目录脚本,池路径,路径],
             )

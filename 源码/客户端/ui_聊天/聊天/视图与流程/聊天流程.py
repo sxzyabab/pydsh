@@ -1,15 +1,15 @@
 '聊天流程。按条目画节点席和组席，后面接本地回显和运行状态'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div
-from ....ui_基础界面组件 import 组件
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div
+lazy from ....ui_基础界面组件 import 组件
 
-from .渲染条目 import 渲染条目读取,呈现变了,聊天变了,会话变了,投影变了
-from .聊天视图规格 import 聊天视图字段读取
-from ..行与项.消息项 import 待插话泡,待提交泡
-from ..卡片.聊天组席组件 import 聊天组席
-from ..卡片.聊天节点席 import 聊天节点席
-from .运行状态 import 运行状态
+lazy from .渲染条目 import 渲染条目读取,呈现变了,聊天变了,会话变了,投影变了
+lazy from .聊天视图规格 import 聊天视图字段读取
+lazy from ..行与项.消息项 import 待插话泡,待提交泡
+lazy from ..卡片.聊天组席组件 import 聊天组席
+lazy from ..卡片.聊天节点席 import 聊天节点席
+lazy from .运行状态 import 运行状态
 
 __all__=['聊天流程']
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
-from ...异常 import 聊天错误
-from ..助手.事件投影 import 来源读取
-from ..节点工厂 import 聊天节点工具
+lazy from ...异常 import 聊天错误
+lazy from ..助手.事件投影 import 来源读取
+lazy from ..节点工厂 import 聊天节点工具
 
 __all__=['消息定义','开发者消息定义']
 

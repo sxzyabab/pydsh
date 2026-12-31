@@ -1,10 +1,10 @@
 '设置面板上的邀请状态。凭据只留在内存，结算或卸载后丢掉'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import time
-from dataclasses import dataclass as 数据类
-from threading import Timer as 定时器
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import time
+lazy from dataclasses import dataclass as 数据类
+lazy from threading import Timer as 定时器
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from . import 远程连接

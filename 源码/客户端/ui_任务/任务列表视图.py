@@ -1,15 +1,15 @@
 '任务列表动作的渲染混入：触发器、菜单、逐行与实时输出面板'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,li,span,ul
-from pywebbridge.元素.SVG import svg
-from ..ui_基础界面组件 import ansi解析器#实时输出按行拆段
-from ..ui_基础界面组件 import 状态点标记#行首与触发器状态点
-from ..ui_基础界面组件 import path as 画稿#箭头与停止字形
-from .样式_任务列表动作 import 样式模块
-from .任务形状 import 作业,作业视图,停止阶段,作业视图,停止阶段
-from .任务形状 import 读任务列表规格,读任务快照
-from .任务形状 import 点状态,时长文,展示文
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,li,span,ul
+lazy from pywebbridge.元素.SVG import svg
+lazy from ..ui_基础界面组件 import ansi解析器#实时输出按行拆段
+lazy from ..ui_基础界面组件 import 状态点标记#行首与触发器状态点
+lazy from ..ui_基础界面组件 import path as 画稿#箭头与停止字形
+lazy from .样式_任务列表动作 import 样式模块
+lazy from .任务形状 import 作业,作业视图,停止阶段,作业视图,停止阶段
+lazy from .任务形状 import 读任务列表规格,读任务快照
+lazy from .任务形状 import 点状态,时长文,展示文
 
 __all__=['任务列表渲染']
 

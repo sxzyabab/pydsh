@@ -1,8 +1,8 @@
 '未完成的关闭请求在刷新后还在。和已经去掉的侧栏标签无关'
 from __future__ import annotations
-import json
-import re
-from .命令解释器偏好 import 当前存储,记日志
+lazy import json
+lazy import re
+lazy from .命令解释器偏好 import 存储工具,日志工具
 
 __all__=['终端关闭请求']
 
@@ -19,7 +19,7 @@ class 终端关闭请求:
     def 载入存储(自身):
         '从这一页的存储收回还没被宿主确认的关闭'
         try:#没有存储就只留内存
-            存储=当前存储()
+            存储=存储工具.当前存储()
             if 存储 is None:#后台调用或没有页
                 return
             长度=存储['length']
@@ -30,7 +30,7 @@ class 终端关闭请求:
                 if 存储键 is not None and str(存储键).startswith(前缀):
                     自身._载入(str(存储键))
         except Exception as 错误:#恢复失败只记日志
-            记日志('终端清理恢复失败：',错误)
+            日志工具.记日志('终端清理恢复失败：',错误)
 
     def 未完成(自身)->list:
         '还在等宿主确认的请求'
@@ -39,28 +39,28 @@ class 终端关闭请求:
     def 保存(自身,请求:dict):
         '先记下清理，再允许摘掉标签'
         自身._请求[请求['id']]=请求
-        存储=当前存储()
+        存储=存储工具.当前存储()
         if 存储 is None:#后台调用没有页
             return
         try:#存储失败仍留在内存
             存储.setItem(前缀+请求['id'],json.dumps(请求,ensure_ascii=False))#跨刷新
         except Exception as 错误:
-            记日志('终端清理保存失败：',错误)
+            日志工具.记日志('终端清理保存失败：',错误)
 
     def 移除(自身,标识:str):
         '宿主确认后从内存和存储忘掉'
         自身._请求.pop(标识,None)
-        存储=当前存储()
+        存储=存储工具.当前存储()
         if 存储 is None:#后台调用没有页
             return
         try:#存储失败不把请求加回来
             存储.removeItem(前缀+标识)
         except Exception as 错误:
-            记日志('终端清理保存失败：',错误)
+            日志工具.记日志('终端清理保存失败：',错误)
 
     def _载入(自身,存储键:str):
         '非法记录丢掉并记日志'
-        存储=当前存储()
+        存储=存储工具.当前存储()
         if 存储 is None:#后台调用没有页
             return
         try:
@@ -81,4 +81,4 @@ class 终端关闭请求:
                 raise RuntimeError('终端清理请求无效')
             自身._请求[标识]=解析
         except Exception as 错误:#这一条坏了就跳过
-            记日志('终端清理恢复失败：',错误)
+            日志工具.记日志('终端清理恢复失败：',错误)

@@ -1,13 +1,16 @@
 '两张虚拟表共用的行身份和原始值'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
-def 检查器行已折叠(记录行:dict,选择:dict)->bool:
-    '手动选择只在当时的展开状态还在时有效，否则用块自己的默认'
-    已选=选择.get(记录行['key'])
-    if 已选 is not None and 已选.get('state')==记录行.get('disclosure'):
-        return 已选['collapsed'] is True
-    return 记录行.get('disclosure')=='closed'
+class 检查器行工具:
+    '检查器表格行的折叠判定'
+    @staticmethod
+    def 检查器行已折叠(记录行:dict,选择:dict)->bool:
+        '手动选择只在当时的展开状态还在时有效，否则用块自己的默认'
+        已选=选择.get(记录行['key'])
+        if 已选 is not None and 已选.get('state')==记录行.get('disclosure'):
+            return 已选['collapsed'] is True
+        return 记录行.get('disclosure')=='closed'
 
 class 检查器表格层级:
     '按深度优先顺序藏起合上的后代，并记下粘性祖先'
@@ -25,7 +28,7 @@ class 检查器表格层级:
                 自身.分支.add(记录行['key'])
             if 隐藏深度 is not None and 记录行['depth']>隐藏深度:
                 continue
-            if 检查器行已折叠(记录行,选择):
+            if 检查器行工具.检查器行已折叠(记录行,选择):
                 隐藏深度=记录行['depth']
             else:
                 隐藏深度=None
@@ -82,4 +85,4 @@ class 检查器记录源:
         return 自身.订源(监听)
 
 
-未读=object()#区分「还没读」和快照就是 None
+未读=sentinel('未读')#区分「还没读」和快照就是 None

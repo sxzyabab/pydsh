@@ -1,9 +1,9 @@
 '同步 Client Context 解析器返回的通用调用拥有值'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 __all__=['协议拥有值','协议拥有值标记']
 
-协议拥有值标记=object()#跨独立打包共享的身份哨兵；Python 无 Symbol.for，用模块单例
+协议拥有值标记=sentinel('协议拥有值标记')#跨独立打包共享的身份哨兵；Python 无 Symbol.for，用模块单例
 
 class 协议拥有值:
     '借用载荷与调用所有者幂等清理配对。带释放回调，不是值对象'

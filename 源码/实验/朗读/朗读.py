@@ -3,11 +3,12 @@
 朗读不写会话事件，也不参与任何模型请求。
 '''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import base64
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 服务
-from ..文本转语音 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import base64
+lazy from bisect import bisect_right as 右侧插入点
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 服务
+lazy from ..文本转语音 import (
     文本转语音错误,
     登录必需,
     密钥无效,
@@ -17,12 +18,12 @@ from ..文本转语音 import (
     合成请求,
     选择补丁,
 )
-from .异常 import 消息不存在,计划过期,合成失败
-from .分段 import 分段规则,切成段,按码元切片
-from .消息 import 读取回复,读取指定回复
-from .帧 import 切帧
-from .配置 import 朗读配置
-from .语音文本 import 语音文本
+lazy from .异常 import 消息不存在,计划过期,合成失败
+lazy from .分段 import 分段规则,朗读分段工具
+lazy from .消息 import 回复查找工具,窗口事件数
+lazy from .配置 import 朗读配置
+lazy from .语音文本 import 语音文本工具
+lazy from ...会话.会话持久化 import 会话持久化未找到错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .消息 import 回复记录
@@ -123,7 +124,7 @@ class 朗读服务(服务):
         '定位消息、压成朗读文本、切成段；文本一步都不离开宿主'
         提供方=自身.当前提供方()
         回复=自身.读取(目标,None)
-        段表=切成段(语音文本(回复.正文),自身.规则(提供方))
+        段表=朗读分段工具.切成段(语音文本工具.语音文本(回复.正文),自身.规则(提供方))
         return 朗读计划(
             回复.序号,tuple(段表),int(自身.配置.调度秒*1000),
             提供方.音频.采样率,提供方.音色偏好,
@@ -136,9 +137,9 @@ class 朗读服务(服务):
         客户端就没法让别人说出来计划之外的文本
         '''
         提供方=自身.当前提供方()
-        文本=语音文本(自身.读取(朗读目标(请求.会话标识,请求.消息标识),请求.序号).正文)
+        文本=语音文本工具.语音文本(自身.读取(朗读目标(请求.会话标识,请求.消息标识),请求.序号).正文)
         对上=False
-        for 段 in 切成段(文本,自身.规则(提供方)):
+        for 段 in 朗读分段工具.切成段(文本,自身.规则(提供方)):
             if 段.起点==请求.起点 and 段.终点==请求.终点:
                 对上=True
                 break
@@ -146,7 +147,11 @@ class 朗读服务(服务):
             raise 计划过期('range-mismatch','这段不是这条消息的一个分段')
         if 请求.音色 not in 提供方.音色:
             raise 计划过期('voice-not-offered','提供方不提供这段计划使用的音色')
-        yield from 自身.朗读(提供方,按码元切片(文本,请求.起点,请求.终点),请求.音色)
+        前缀=朗读分段工具.码元前缀(文本)
+        起点=右侧插入点(前缀,请求.起点)-1
+        终点=右侧插入点(前缀,请求.终点)-1
+        字符表=list(文本)
+        yield from 自身.朗读(提供方,''.join(字符表[起点:终点]),请求.音色)
 
     def 试听(自身,请求:试听请求):
         '用宿主自有的句子试听一个音色，让听者比较音色'
@@ -188,9 +193,44 @@ class 朗读服务(服务):
     def 读取(自身,目标:朗读目标,序号:int|None)->回复记录:
         '读这条消息；序号给了就按序号读那一条，读不到就是消息不存在'
         if 序号 is None:
-            回复=读取回复(自身.上下文,目标.会话标识,目标.消息标识)
+            会话=自身.上下文.sessions.获取(目标.会话标识)
+            try:
+                if 会话 is not None:
+                    自身.上下文.sessions.落盘(会话)
+                    日志长度=会话.seq
+                句柄=自身.上下文.sessionPersistence.打开(目标.会话标识,'read')
+                with 句柄:
+                    if 日志长度 is not None:
+                        停止位=日志长度
+                        回复=None
+                        while 停止位>0:
+                            起点=max(0,停止位-窗口事件数)
+                            事件表=句柄.读取事件切片(起点,停止位-起点)['events']
+                            找到=回复查找工具.回复在(事件表,目标.消息标识)
+                            if 找到 is not None:
+                                回复=找到
+                                break
+                            停止位=停止位-窗口事件数
+                    else:
+                        起点=0
+                        回复=None
+                        while True:
+                            事件表=句柄.读取事件切片(起点,窗口事件数)['events']
+                            找到=回复查找工具.回复在(事件表,目标.消息标识)
+                            if 找到 is not None or len(事件表)<窗口事件数:
+                                回复=找到
+                                break
+                            起点=起点+窗口事件数
+            except 会话持久化未找到错误:
+                回复=None
         else:
-            回复=读取指定回复(自身.上下文,目标.会话标识,目标.消息标识,序号)
+            try:
+                句柄=自身.上下文.sessionPersistence.打开(目标.会话标识,'read')
+            except 会话持久化未找到错误:
+                回复=None
+            else:
+                with 句柄:
+                    回复=回复查找工具.回复在(句柄.读取事件切片(序号,1)['events'],目标.消息标识)
         if 回复 is None:
             raise 消息不存在('会话里没有这条助手消息')
         return 回复
@@ -200,8 +240,17 @@ class 朗读服务(服务):
         帧字节数=int(round(提供方.音频.采样率*帧毫秒/1000))*样本字节
         try:
             规格=自身.上下文.textToSpeech.解析(合成请求(文本,音色))
-            for 帧 in 切帧(自身.上下文.textToSpeech.合成(规格),帧字节数):
-                yield 音频帧(base64.b64encode(帧).decode('ascii'))
+            缓冲=bytes()
+            for 音频块 in 自身.上下文.textToSpeech.合成(规格):
+                缓冲=缓冲+bytes(音频块)
+                偏移=0
+                while len(缓冲)-偏移>=帧字节数:
+                    yield 音频帧(base64.b64encode(缓冲[偏移:偏移+帧字节数]).decode('ascii'))
+                    偏移=偏移+帧字节数
+                缓冲=缓冲[偏移:]
+            整样本长=len(缓冲)-len(缓冲)%2
+            if 整样本长>0:
+                yield 音频帧(base64.b64encode(缓冲[:整样本长]).decode('ascii'))
         except 文本转语音错误 as 错误:
             #可重试一类把限流、过载与超时合并成一个类，分不出更细的码，统一按 service-error 报
             if isinstance(错误,登录必需):

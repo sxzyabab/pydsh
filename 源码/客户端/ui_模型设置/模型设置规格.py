@@ -1,17 +1,17 @@
 '模型设置各卡片的只读形状与份额读取'
 from __future__ import annotations
-from dataclasses import dataclass,replace
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...工具.值 import 解析数据类,字段,任意json
+lazy from dataclasses import dataclass,replace
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...工具.值 import 解析数据类,字段,任意json
 if 仅类型检查:
     from .存储 import 模型设置状态
-from .存储 import (
+lazy from .存储 import (
     提供方行规格,密钥引用工具,设置模式选项,
     命名空间视图,命名空间表,设置模式,操作集,凭据状态,凭据检查表,
     模型设置阶段,空闲阶段,
 )
-from .模型表行 import 模型草稿
+lazy from .模型表行 import 模型草稿
 
 __all__=[
     '提供方编辑器规格','编辑目标','候选项','模型分区规格',

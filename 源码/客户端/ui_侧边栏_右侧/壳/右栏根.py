@@ -1,11 +1,11 @@
 '右栏根：每个还留着的会话一棵壳，只有前台那棵显示'
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ...ui_基础界面组件 import 组件
-from ...ui_布局 import 布局变了
-from ..约定.槽位 import 席名右栏会话
-from ..视图.会话视图集 import 视图变了
-from .样式_右侧侧栏 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_布局 import 布局变了
+lazy from ..约定.槽位 import 席名右栏会话
+lazy from ..视图.会话视图集 import 视图变了
+lazy from .样式_右侧侧栏 import 样式模块,所有样式
 
 __all__=['右栏根','会话视图壳','样式模块','所有样式']
 

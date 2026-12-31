@@ -1,14 +1,9 @@
 'LSP 基础协议的 Content-Length 帧。头段以 CRLF CRLF 结束，只认 Content-Length，其它头忽略'
 from __future__ import annotations
-from ...基础设施.通用工具 import 重载运算符
-from .异常 import 帧协议错误
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from .异常 import 帧协议错误
 
 头段结束=b'\r\n\r\n'#基础协议的头体分隔
-
-def 编码内容长度帧(正文:bytes)->bytes:
-    '正文是 UTF-8 字节。头里的长度是字节数，不是字符数'
-    头=b'Content-Length: '+str(len(正文)).encode('ascii')+头段结束
-    return 头+正文
 
 class 内容长度帧解码器:
     '缓冲入站字节，每次推入返回已经到齐的正文，尚未到齐的留在缓冲'

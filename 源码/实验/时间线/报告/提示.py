@@ -1,7 +1,7 @@
 '报告必须交回的 JSON。自定义侧重点也不能拿掉这些限制'
 from __future__ import annotations
-import json,re
-from ..异常 import 记录无效
+lazy import json,re
+lazy from ..异常 import 记录无效
 
 __all__=['报告文风','摘要解析工具']
 

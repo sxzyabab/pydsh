@@ -1,8 +1,8 @@
 '提供方线路适配器基类与注册句柄'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ....基础设施.通用工具 import 重载运算符
-from ....附件.附件 import 图像请求目标
+lazy from collections.abc import Callable as 可调用
+lazy from ....基础设施.通用工具 import 重载运算符
+lazy from ....附件.附件 import 图像请求目标
 
 __all__=('语言模型适配器','适配器准备','适配器注册句柄','目录注册句柄')#公开面
 

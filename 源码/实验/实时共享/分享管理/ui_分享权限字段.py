@@ -1,12 +1,13 @@
 '创建和编辑共用的会话权限、分叉开关和端点档'
 from __future__ import annotations
-from pywebbridge.元素 import div,p,span
-from ....客户端.ui_基础界面组件 import 分段控件
-from ....客户端.ui_基础界面组件 import 开关
-from ....客户端.ui_基础界面组件 import 组件
-from ..分享选项 import 获取文案,会话模式选项
-from .ui_分享能力选择 import 分享能力选择
-from .样式_分享对话框 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div,p,span
+lazy from ....客户端.ui_基础界面组件 import 分段控件
+lazy from ....客户端.ui_基础界面组件 import 开关
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..分享选项 import 分享选项工具
+lazy from ..查看者能力 import 会话模式
+lazy from .ui_分享能力选择 import 分享能力选择
+lazy from .样式_分享对话框 import 样式模块,所有样式
 
 __all__=['表单行','行标签','提示段','分享权限字段']
 
@@ -52,10 +53,10 @@ class 分享权限字段(组件):
         if 模式 is not None:
             声明.append(('模式',分段控件,{
                 'id':属性.get('sessionModeControlId'),
-                'label':获取文案(译函数,'dialog.sessionMode'),
+                'label':分享选项工具.获取文案(译函数,'dialog.sessionMode'),
                 'value':模式,
                 'disabled':禁用,
-                'options':会话模式选项(译函数),
+                'options':[{'value':模式名,'label':分享选项工具.获取文案(译函数,'dialog.sessionMode.'+模式名)} for 模式名 in 会话模式],
                 'onChange':属性.get('onSessionMode'),
             }))
 
@@ -63,13 +64,13 @@ class 分享权限字段(组件):
         声明.append(('分叉',开关,{
             'checked':属性.get('allowsFork') is True,
             'disabled':禁用,
-            'label':获取文案(译函数,'dialog.allowsFork'),
+            'label':分享选项工具.获取文案(译函数,'dialog.allowsFork'),
             'onChange':属性.get('onAllowsFork'),
         }))
         声明.append(('端点',开关,{
             'checked':层级!='none',
             'disabled':禁用 or len(提供)==0,
-            'label':获取文案(译函数,'dialog.capabilities'),
+            'label':分享选项工具.获取文案(译函数,'dialog.capabilities'),
             'onChange':自身.改端点,
         }))
 
@@ -104,35 +105,35 @@ class 分享权限字段(组件):
         模式=属性.get('sessionMode')
         不支持=属性.get('modeUnsupported') is True
         提供=属性.get('offered') or []
-        模式文=获取文案(译函数,'dialog.sessionMode')
+        模式文=分享选项工具.获取文案(译函数,'dialog.sessionMode')
         模式子=[行标签(模式文)]
         if 模式 is None:
             模式子.append(span({'class':'testWarn','data-dsh-css':样式模块},
-                获取文案(译函数,'dialog.permissions.modeUnsupported')))
+                分享选项工具.获取文案(译函数,'dialog.permissions.modeUnsupported')))
         else:
             模式坑=自身.取坑('模式')
             if 模式坑 is not None:
                 模式子.append(模式坑)
         子节点=[表单行(*模式子)]
         if 不支持 is not True and 模式 is not None:
-            子节点.append(提示段(获取文案(译函数,'dialog.sessionMode.hint.'+模式)))
+            子节点.append(提示段(分享选项工具.获取文案(译函数,'dialog.sessionMode.hint.'+模式)))
 
         #分叉这一行
-        叉子=[行标签(获取文案(译函数,'dialog.allowsFork'))]
+        叉子=[行标签(分享选项工具.获取文案(译函数,'dialog.allowsFork'))]
         分叉坑=自身.取坑('分叉')
         if 分叉坑 is not None:
             叉子.append(分叉坑)
         子节点.append(表单行(*叉子))
-        子节点.append(提示段(获取文案(译函数,'dialog.allowsForkHint')))
+        子节点.append(提示段(分享选项工具.获取文案(译函数,'dialog.allowsForkHint')))
 
         #端点档这一行
-        端子=[行标签(获取文案(译函数,'dialog.capabilities'))]
+        端子=[行标签(分享选项工具.获取文案(译函数,'dialog.capabilities'))]
         端点坑=自身.取坑('端点')
         if 端点坑 is not None:
             端子.append(端点坑)
         子节点.append(表单行(*端子))
         if len(提供)==0:
-            子节点.append(提示段(获取文案(译函数,'dialog.capabilities.empty')))
+            子节点.append(提示段(分享选项工具.获取文案(译函数,'dialog.capabilities.empty')))
         else:
             能力坑=自身.取坑('能力')
             if 能力坑 is not None:

@@ -1,11 +1,11 @@
 '构造一条已配置路由注册进适配器 Models 集合的 pi-ai Provider'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import pi_ai#外部依赖胶水（pi-ai SDK）
-from dataclasses import dataclass as 数据类
-from .异常 import 目录错误
-from .目录 import 目录工具
-from .模型 import 模型工具
+lazy from collections.abc import Callable as 可调用
+lazy import pi_ai#外部依赖胶水（pi-ai SDK）
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 目录错误
+lazy from .目录 import 目录工具
+lazy from .模型 import 模型工具
 
 @数据类(frozen=True)
 class 密钥解析:

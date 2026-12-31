@@ -1,13 +1,13 @@
 '启动补丁：读取补丁文件、应用到条目上，并等待装载器结算'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import os
-from ....基础设施.通用工具 import 紧凑json编码
-from ....依赖.cordis import 纤程状态
-from ....依赖.include import 应用插件补丁 as 应用条目补丁,读取配置,路径转文件url
-from ..异常 import 启动错误
-from .启动流程 import 启动数据表
-from .诊断 import 未激活条目,未激活诊断,激活诊断
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ....依赖.cordis import 纤程状态
+lazy from ....依赖.include import 应用插件补丁 as 应用条目补丁,读取配置,路径转文件url
+lazy from ..异常 import 启动错误
+lazy from .启动流程 import 启动数据表
+lazy from .诊断 import 未激活条目,未激活诊断,激活诊断
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

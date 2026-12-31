@@ -1,8 +1,8 @@
 'Json树的数据形状与纯格式化：外部值只归一一次，渲染只读字段'
 from __future__ import annotations
-import json#序列化
-from dataclasses import dataclass as 数据类
-from ....基础设施.通用工具 import 紧凑json编码
+lazy import json#序列化
+lazy from dataclasses import dataclass as 数据类
+lazy from ....基础设施.通用工具 import 紧凑json编码
 
 __all__=[
     '对象预览上限','数组预览上限','预览深度上限',

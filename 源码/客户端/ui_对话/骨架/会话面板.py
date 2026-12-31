@@ -1,8 +1,8 @@
 '主栏里的会话占位：把 main.conversation 槽放进不占布局的根'
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ...ui_基础界面组件 import 组件
-from ...ui_渲染器 import 页面节点工具
+lazy from pywebbridge.元素 import div
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_渲染器 import 页面节点工具
 
 __all__=['会话面板']
 

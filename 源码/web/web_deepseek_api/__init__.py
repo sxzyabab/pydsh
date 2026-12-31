@@ -1,19 +1,19 @@
 '向 web 注册 DeepSeek Search 与 Fetch API 提供方'
 from __future__ import annotations
-import types
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from pydantic import BaseModel,ConfigDict,Field
-from ...配置.配置 import 密钥,易变
-from .传输 import 凭据就绪,深度求索网页认证
-from .搜索 import (
+lazy import types
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...配置.配置 import 密钥,易变
+lazy from .传输 import 凭据就绪,深度求索网页认证
+lazy from .搜索 import (
     搜索接口提供方标识,
     网页接口基址,
     默认条数,
     深度求索搜索接口提供方,
     映射搜索响应,
 )
-from .抓取 import 抓取接口提供方标识,深度求索抓取接口提供方
-from . import 传输,搜索,抓取
+lazy from .抓取 import 抓取接口提供方标识,深度求索抓取接口提供方
+lazy from . import 传输,搜索,抓取
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..web import 搜索请求,抓取请求,搜索结果,抓取结果

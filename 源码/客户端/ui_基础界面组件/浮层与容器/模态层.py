@@ -1,11 +1,11 @@
 '共享模态键盘归属与焦点生命周期：栈顶层独占 Escape / Tab，关闭后把焦点还回打开前的控件'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from weakref import WeakKeyDictionary as 弱键字典
-from pywebbridge import JavaScript对象
-from ...样式工具 import 页面会话
-from ..定位与交互.交互 import 合成观察,焦点轮廓
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from weakref import WeakKeyDictionary as 弱键字典
+lazy from pywebbridge import JavaScript对象
+lazy from ...样式工具 import 页面会话
+lazy from ..定位与交互.交互 import 合成观察,焦点轮廓
 
 __all__=['模态选择器','模态层']
 

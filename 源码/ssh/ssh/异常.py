@@ -3,7 +3,7 @@
 远端可执行文件未找到是「换一条命令」，其余远程失败是协议或远端拒绝。
 FS_* 与 SUBPROCESS_EXECUTABLE_NOT_FOUND 只在错误帧进出时出现，由下面两个函数映射'''
 from __future__ import annotations
-from ...文件系统.文件系统 import 文件系统错误,失败码表
+lazy from ...文件系统.文件系统 import 文件系统错误,失败码表
 
 class ssh错误(Exception):
     'SSH 辅助协议失败'

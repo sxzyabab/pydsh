@@ -1,21 +1,21 @@
 '接收与派发循环：平台收到一帧就按（机器人，平台事件 id）去重，按准入规则准入，耐久存下再回执；自己的出站消息也存；派发循环对每条已准入消息跑一次 im/message 瀑布，同一聊天内串行，再记下结局'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .协议 import 即时通讯配置,准入规则
     from .存储 import 消息存储
     from .来源 import 来源登记表
-from concurrent.futures import Future
-from ...基础设施.通用工具 import 当前毫秒,重载运算符
-from ...工具.线程调度 import 线程调度器,线程调度错误
-from .异常 import 即时通讯错误,即时通讯不可用,即时通讯容量
-from .协议 import 聊天键,消息键,拆分键,摘要十六进制,输入字节数,限时平台读取
-from .接口 import 草稿之,是否卡片,含未读转发,取文本
+lazy from concurrent.futures import Future
+lazy from ...基础设施.通用工具 import 当前毫秒,重载运算符
+lazy from ...工具.线程调度 import 线程调度器,线程调度错误
+lazy from .异常 import 即时通讯错误,即时通讯不可用,即时通讯容量
+lazy from .协议 import 键工具,字节工具,平台读取工具
+lazy from .接口 import 草稿工具,内容判定工具,文本工具
 
-__all__=['接收队列','交付信封字节数','自有信封字节数','准入','准入聊天','允许聊天','允许发送者']
+__all__=['接收队列','交付信封字节数','自有信封字节数','准入工具','字节裁剪工具']
 
 交付信封字节数=512
 自有信封字节数=1024
@@ -57,7 +57,7 @@ class 接收队列:
         if 会话.get('event') is not None and 会话['event'].get('id') is not None:
             事件标识=会话['event']['id']
         键=机器人['id']+'|'+事件标识
-        指纹=摘要十六进制(消息)
+        指纹=字节工具.摘要十六进制(消息)
         已知=自身.存储.事件(键)
         if 已知 is not None:
             #消息 id 就是重投会重复的身份。平台会带着漂了的载荷（改过的正文、提及表、时间戳）把同一条再交一次；
@@ -70,7 +70,7 @@ class 接收队列:
         def 检查本帧():
             '这一帧的准入与平台读取'
             return 自身.检查(机器人,消息)
-        草稿=自身.按序读取(聊天键(机器人['id'],消息['chat']['id']),检查本帧)
+        草稿=自身.按序读取(键工具.聊天键(机器人['id'],消息['chat']['id']),检查本帧)
         with 自身.写锁:
             自身.收下(键,指纹,收到时刻,草稿)
         自身.抽水()
@@ -99,7 +99,8 @@ class 接收队列:
         '一帧的准入与平台读取：要存的草稿，或 None 表示只记事件'
         来源=None
         for 候选 in 自身.来源.列出():
-            if 准入(候选,机器人['id'],消息):
+            if (准入工具.准入聊天(候选,机器人['id'],消息['chat'])
+                    and 准入工具.允许发送者(候选.用户,消息['sender']['id'])):
                 来源=候选
                 break
         if 来源 is None:
@@ -117,7 +118,7 @@ class 接收队列:
             #没准入：记住事件让重投变成廉价的空操作，但既不存也不发
             自身.存储.记住事件(键,{'digest':指纹,'receivedAt':收到时刻})
             return
-        字节数=输入字节数(草稿)
+        字节数=字节工具.输入字节数(草稿)
         #这条消息的投递意图会把它再带一份，加上意图自己的字段；超预算的投递之后会被拒，那时候已经没法告诉聊天了
         if 字节数+交付信封字节数>自身.配置.最大输入字节:
             #按漂移重投那样回执并去重：拒绝会让这一帧永远不回执，平台会一直重投一条永远收不下的消息
@@ -131,15 +132,20 @@ class 接收队列:
 
     def 可读草稿(自身,机器人:dict,消息:dict,来源:准入规则)->dict:
         '事件没带的两样东西补齐：卡片正文或合并转发的条目、被引用消息的正文'
-        草稿=草稿之(机器人,消息,来源,'platform')
-        需重读=是否卡片(消息['content']) or 含未读转发(消息['content'])
+        草稿=草稿工具.草稿之(机器人,消息,来源,'platform')
+        卡片=False
+        for 子节点 in (消息['content'].get('children') or []):
+            if 子节点.get('type')=='raw' and (子节点.get('attrs') or {}).get('type')=='interactive':
+                卡片=True
+                break
+        需重读=卡片 or 内容判定工具.含未读转发(消息['content'])
         if 需重读:
             重读=自身.重读(机器人,消息)
             if 重读 is not None:
                 下一=dict(草稿)
                 下一['content']=重读['content']
-                下一['text']=取文本(重读['content'])
-                if 输入字节数(下一)<=自身.配置.最大输入字节:
+                下一['text']=文本工具.取文本(重读['content'])
+                if 字节工具.输入字节数(下一)<=自身.配置.最大输入字节:
                     草稿=下一
         return 自身.带引用正文(机器人,草稿)
     def 重读(自身,机器人:dict,消息:dict)->dict|None:
@@ -148,7 +154,7 @@ class 接收队列:
         if 读取 is None:
             return None
         try:
-            重读结果=限时平台读取(读取,(消息['chat'],消息['id']),自身.配置.平台超时毫秒,
+            重读结果=平台读取工具.限时平台读取(读取,(消息['chat'],消息['id']),自身.配置.平台超时毫秒,
                 f'即时通讯消息 {消息["id"]} 重读')
             return 重读结果
         except 即时通讯错误 as 错误:
@@ -179,9 +185,9 @@ class 接收队列:
         if 读取 is None:
             return None
         try:
-            消息=限时平台读取(读取,(聊天['ref'],拆分键(键)['id']),自身.配置.平台超时毫秒,
+            消息=平台读取工具.限时平台读取(读取,(聊天['ref'],键工具.拆分键(键)['id']),自身.配置.平台超时毫秒,
                 f'即时通讯被引用消息 {键} 读取')
-            return 取文本(消息['content'])
+            return 文本工具.取文本(消息['content'])
         except 即时通讯错误 as 错误:
             #回复仍是一条可投递的消息：平台交不回来的引用就留着一个 id
             自身.上下文.日志.警告(f'即时通讯被引用消息 {键} 无法读取：{错误}')
@@ -194,7 +200,7 @@ class 接收队列:
             return None
         #一次发送算一条逻辑消息：多段消息共用内容树，parts[0] 是后来被引用的那个 id
         第一段=部件[0]
-        键=消息键(机器人['id'],第一段['id'])
+        键=键工具.消息键(机器人['id'],第一段['id'])
         交接=Future()
         with 自身.锁:
             自身.通告[键]=交接
@@ -223,13 +229,13 @@ class 接收队列:
         目标=结果['handle']['target']
         来源=None
         for 候选 in 自身.来源.列出():
-            if 准入聊天(候选,机器人['id'],目标['chat']):
+            if 准入工具.准入聊天(候选,机器人['id'],目标['chat']):
                 来源=候选
                 break
         if 来源 is None:
             return None
         聊天={
-            'key':聊天键(机器人['id'],目标['chat']['id']),
+            'key':键工具.聊天键(机器人['id'],目标['chat']['id']),
             'bot':机器人['id'],
             'ref':目标['chat'],
             'source':来源.标识,
@@ -238,7 +244,7 @@ class 接收队列:
         引用=自身.引用节点(结果['handle']['content'])
         被引用=None
         if 引用 is not None:
-            候选引用=自身.存储.获取(消息键(机器人['id'],引用['id']))
+            候选引用=自身.存储.获取(键工具.消息键(机器人['id'],引用['id']))
             if 候选引用 is not None and 候选引用['chat']['key']==聊天['key']:
                 被引用=候选引用
         线程=None
@@ -253,11 +259,11 @@ class 接收队列:
             发送者['name']=机器人['user']['name']
         #草稿按入站预算封顶后存成 none，不进入派发
         草稿={
-            'key':消息键(机器人['id'],第一段['id']),
+            'key':键工具.消息键(机器人['id'],第一段['id']),
             'chat':聊天,
             'sender':发送者,
             'content':结果['handle']['content'],
-            'text':取文本(结果['handle']['content']),
+            'text':文本工具.取文本(结果['handle']['content']),
             'mentions':{'self':False,'all':False,'users':[]},
             'addressed':False,
             'time':第一段['time'] if 第一段.get('time') else 当前毫秒(),
@@ -283,15 +289,15 @@ class 接收队列:
     def 自有消息有界(自身,草稿:dict)->dict:
         '按入站消息的预算给自有消息封顶。超预算时只存正文开头'
         预算=自身.配置.最大输入字节
-        if 输入字节数(草稿)<=预算:
+        if 字节工具.输入字节数(草稿)<=预算:
             return 草稿
         #存下的草稿正文写了两遍（content 与 text），JSON 还会转义其中一部分（换行与引号两个字节，控制字符六个），
         #所以按产出记录再量一次，缩到装得下为止
         空间=max(1,(预算-自有信封字节数)//2)
-        有界=只留开头(草稿,空间)
-        while 输入字节数(有界)>预算 and 空间>1:
+        有界=字节裁剪工具.只留开头(草稿,空间)
+        while 字节工具.输入字节数(有界)>预算 and 空间>1:
             空间=空间//2
-            有界=只留开头(草稿,空间)
+            有界=字节裁剪工具.只留开头(草稿,空间)
         自身.上下文.日志.警告(f'即时通讯自有消息 {草稿["key"]} 超过 maxInputBytes（{预算}）；只存了正文')
         return 有界
 
@@ -426,42 +432,43 @@ class 接收队列:
 
 ################################ 准入 ################################
 
-def 准入(来源:准入规则,机器人:str,消息:dict)->bool:
-    '第一条命中的规则：机器人与聊天都要对上，发送者还要过允许名单'
-    return 准入聊天(来源,机器人,消息['chat']) and 允许发送者(来源.用户,消息['sender']['id'])
+class 准入工具:
+    '准入规则对机器人、聊天与发送者的判定'
+    @staticmethod
+    def 准入聊天(来源:准入规则,机器人:str,聊天引用:dict)->bool:
+        '规则是否点名这个机器人（或任意机器人）与这个聊天（或任意聊天）'
+        if 来源.机器人!='*' and 来源.机器人!=机器人:
+            return False
+        名单=来源.聊天
+        聊天标识=聊天引用['id']
+        if 名单 is None or len(名单)==0:
+            return True
+        return 聊天标识 in 名单
 
-def 准入聊天(来源:准入规则,机器人:str,聊天引用:dict)->bool:
-    '规则是否点名这个机器人（或任意机器人）与这个聊天（或任意聊天）'
-    if 来源.机器人!='*' and 来源.机器人!=机器人:
-        return False
-    return 允许聊天(来源.聊天,聊天引用['id'])
-
-def 允许聊天(名单:tuple|None,聊天标识:str)->bool:
-    '缺席或为空的名单放行一切'
-    if 名单 is None or len(名单)==0:
-        return True
-    return 聊天标识 in 名单
-
-def 允许发送者(名单:tuple|None,发送者标识:str)->bool:
-    '缺席或为空的名单放行一切'
-    if 名单 is None or len(名单)==0:
-        return True
-    return 发送者标识 in 名单
+    @staticmethod
+    def 允许发送者(名单:tuple|None,发送者标识:str)->bool:
+        '缺席或为空的名单放行一切'
+        if 名单 is None or len(名单)==0:
+            return True
+        return 发送者标识 in 名单
 
 
 ################################ 字节 ################################
 
-def 只留开头(草稿:dict,空间:int)->dict:
-    '只保留装得进字节预算的那段正文开头'
-    已用=0
-    截到=0
-    for 字符 in 草稿['text']:
-        已用=已用+len(字符.encode('utf-8'))
-        if 已用>空间:
-            break
-        截到=截到+1
-    正文=草稿['text'][:截到]
-    下一=dict(草稿)
-    下一['content']={'type':'message','children':[{'type':'text','attrs':{'content':正文}}]}
-    下一['text']=正文
-    return 下一
+class 字节裁剪工具:
+    '超预算草稿只留正文开头'
+    @staticmethod
+    def 只留开头(草稿:dict,空间:int)->dict:
+        '只保留装得进字节预算的那段正文开头'
+        已用=0
+        截到=0
+        for 字符 in 草稿['text']:
+            已用=已用+len(字符.encode('utf-8'))
+            if 已用>空间:
+                break
+            截到=截到+1
+        正文=草稿['text'][:截到]
+        下一=dict(草稿)
+        下一['content']={'type':'message','children':[{'type':'text','attrs':{'content':正文}}]}
+        下一['text']=正文
+        return 下一

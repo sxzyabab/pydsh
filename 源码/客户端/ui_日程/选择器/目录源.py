@@ -1,8 +1,8 @@
 '会话和宿主目录共用的权威查询与删除。读取走服务字段，变化走广播'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类,replace as 替换
-from typing import TYPE_CHECKING as 仅类型检查
-from ....工具.线程调度 import 线程调度器
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....工具.线程调度 import 线程调度器
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ..日程.日程格式 import 日程记录

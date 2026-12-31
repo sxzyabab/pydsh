@@ -1,8 +1,8 @@
 '把保留的应用程序对象接到调用程序当前记了日志的工具绑定上'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .类型 import 观察汇聚端
-from .接口 import 创建计算机操作接口,计算机操作接口
+lazy from collections.abc import Callable as 可调用
+lazy from .类型 import 观察汇聚端
+lazy from .接口 import 创建计算机操作接口,计算机操作接口
 
 __all__=['连接计算机操作']
 

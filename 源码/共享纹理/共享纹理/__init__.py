@@ -1,12 +1,12 @@
 '''宿主把 GPU 帧交给展示宿主呈现，服务名 sharedTexture，同一时刻只有一个认领者。本仓库不接界面半边，装载器入口 应用 不登记服务，因此没有默认导出。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
 
-from . import 异常,类型
-from .异常 import 共享纹理错误
-from .类型 import 共享纹理帧租约
+lazy from . import 异常,类型
+lazy from .异常 import 共享纹理错误
+lazy from .类型 import 共享纹理帧租约
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

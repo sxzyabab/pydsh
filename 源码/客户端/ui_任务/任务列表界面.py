@@ -1,14 +1,14 @@
 '会话头部的后台任务组件：本地状态、两击停止、观察与计时'
 from __future__ import annotations
-import time
-from ...工具.线程调度 import 线程调度器#复制反馈与秒表走进程内定时堆
-from ..ui_基础界面组件 import 复制反馈毫秒#复制成功提示时长
-from ..ui_基础界面组件 import 摆位规格,锚名工具#菜单锚在触发器上
-from ..ui_基础界面组件 import 组件
-from .样式_任务列表动作 import 样式模块,所有样式 as 任务列表样式表
-from .任务形状 import 停止阶段,空作业,作业,任务列表规格,作业,任务列表规格
-from .任务形状 import 读任务列表规格
-from .任务列表视图 import 任务列表渲染
+lazy import time
+lazy from ...工具.线程调度 import 线程调度器#复制反馈与秒表走进程内定时堆
+lazy from ..ui_基础界面组件 import 复制反馈毫秒#复制成功提示时长
+lazy from ..ui_基础界面组件 import 摆位规格,锚名工具#菜单锚在触发器上
+lazy from ..ui_基础界面组件 import 组件
+lazy from .样式_任务列表动作 import 样式模块,所有样式 as 任务列表样式表
+lazy from .任务形状 import 停止阶段,空作业,作业,任务列表规格,作业,任务列表规格
+lazy from .任务形状 import 读任务列表规格
+lazy from .任务列表视图 import 任务列表渲染
 
 __all__=['任务列表动作','样式模块','所有样式']
 

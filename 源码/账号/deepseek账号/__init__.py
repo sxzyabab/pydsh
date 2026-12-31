@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from . import (
     类型,
 )
 if 仅类型检查:

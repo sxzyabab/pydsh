@@ -1,16 +1,16 @@
 '原生 v4 元数据与当前格式自有关系校验'
 from __future__ import annotations
-from os.path import isabs as 是否绝对路径#cwd须为绝对路径
-from ...基础设施.通用工具 import 紧凑json编码#未知类型诊断
-from .异常 import 会话格式错误,会话格式不支持迁移错误
-from .json import 是否会话格式json对象,会话格式计数
-from .消息结构.开发者 import 开发者消息校验
-from .消息结构.工具角色 import 工具角色校验
-from .消息结构.已退役语法 import 已退役语法校验
-from .消息结构.系统消息 import 系统消息校验
-from .消息结构.消息源列表 import 消息来源校验
-from .关系.关系 import 断言v4生命周期关系
-from .关系.分叉结果 import 断言v4分叉结果
+lazy from os.path import isabs as 是否绝对路径#cwd须为绝对路径
+lazy from ...基础设施.通用工具 import 紧凑json编码#未知类型诊断
+lazy from .异常 import 会话格式错误,会话格式不支持迁移错误
+lazy from .json import 会话格式json工具
+lazy from .消息结构.开发者 import 开发者消息校验
+lazy from .消息结构.工具角色 import 工具角色校验
+lazy from .消息结构.已退役语法 import 已退役语法校验
+lazy from .消息结构.系统消息 import 系统消息校验
+lazy from .消息结构.消息源列表 import 消息来源校验
+lazy from .关系.关系 import 断言v4生命周期关系
+lazy from .关系.分叉结果 import 分叉结果工具
 
 __all__=[
     '已发布v4头校验','已发布v4产物校验',
@@ -25,7 +25,7 @@ class 已发布v4头校验:
     def 断言(会话头:object):
         '校验精确的原生 V4 逻辑会话头'
         #先确认是 v4 对象，再查缺键和意外键
-        if not 是否会话格式json对象(会话头) or 会话头.get('version')!=4:
+        if not 会话格式json工具.是否会话格式json对象(会话头) or 会话头.get('version')!=4:
             raise 会话格式错误('需要 format v4 头')
         允许=set(已发布v4头校验.必填)|set(已发布v4头校验.可选)
         缺=None
@@ -46,8 +46,8 @@ class 已发布v4头校验:
         #id、创建时间、委派深度和 isSeeded 按字段校验
         if not isinstance(会话头.get('id'),str):
             raise 会话格式错误('format v4 头的 id 必须是字符串')
-        会话格式计数(会话头['createdAt'],'format v4 header createdAt')
-        会话格式计数(会话头['delegationDepth'],'format v4 header delegationDepth')
+        会话格式json工具.会话格式计数(会话头['createdAt'],'format v4 header createdAt')
+        会话格式json工具.会话格式计数(会话头['delegationDepth'],'format v4 header delegationDepth')
         if not isinstance(会话头.get('isSeeded'),bool):
             raise 会话格式错误('format v4 头的 isSeeded 必须是布尔')
 
@@ -68,7 +68,7 @@ class 名录事实校验:
     @staticmethod
     def 校验(待验值:object,主语:str='subagent/catalog')->dict:
         '校验名录成员所用的版本化字段，不解释扩展'
-        if not 是否会话格式json对象(待验值):
+        if not 会话格式json工具.是否会话格式json对象(待验值):
             raise 会话格式错误(主语+' 需要受支持的带版本目录事实')
         版本=待验值.get('version')
         模式=待验值.get('mode')
@@ -80,7 +80,7 @@ class 名录事实校验:
             or (模式=='continuable' and not isinstance(待验值.get('label'),str))
             or ('label' in 待验值 and not isinstance(待验值['label'],str))):
             raise 会话格式错误(主语+' 需要受支持的带版本目录事实')
-        会话格式计数(待验值['childCreatedAt'],'目录子项创建时间')
+        会话格式json工具.会话格式计数(待验值['childCreatedAt'],'目录子项创建时间')
         return 待验值
 
 class 已发布v4产物校验:
@@ -92,7 +92,7 @@ class 已发布v4产物校验:
         '校验 V4 继承、词表、原生消息准入与生命周期归属'
         #头和继承切口先拒绝越界；未播种却带继承也拒绝
         已发布v4头校验.断言(产物['header'])
-        切割=会话格式计数(产物['inheritedEventCount'],'format v4 继承事件数')
+        切割=会话格式json工具.会话格式计数(产物['inheritedEventCount'],'format v4 继承事件数')
         if 切割>len(产物['events']):
             raise 会话格式错误('format v4 的继承事件数超过了它的事件')
         if (not 产物['header']['isSeeded']) and 切割!=0:
@@ -112,8 +112,8 @@ class 已发布v4产物校验:
             已退役语法校验.断言(事件)
             系统消息校验.断言(事件)
             工具角色校验.断言(事件)
-            断言v4分叉结果(事件)
-            if (事件['type']=='session/end-seed' and 是否会话格式json对象(事件['data'])
+            分叉结果工具.断言v4分叉结果(事件)
+            if (事件['type']=='session/end-seed' and 会话格式json工具.是否会话格式json对象(事件['data'])
                 and 事件['data'].get('inherited') is True):
                 末次继承标记=下标
 
@@ -153,12 +153,12 @@ class 已发布v4产物校验:
         if 事件['type']!=已发布v4产物校验.投递事件类型:
             return None
         数据=事件['data']
-        if not 是否会话格式json对象(数据):
+        if not 会话格式json工具.是否会话格式json对象(数据):
             raise 会话格式错误('delivery-accepted 的 data 必须是对象')
-        版本=会话格式计数(0 if 'sessionFormatVersion' not in 数据 else 数据['sessionFormatVersion'],'delivery sessionFormatVersion')
+        版本=会话格式json工具.会话格式计数(0 if 'sessionFormatVersion' not in 数据 else 数据['sessionFormatVersion'],'delivery sessionFormatVersion')
         if 版本!=当前版本:
             return None
-        直至序号=会话格式计数(数据['throughSeq'],'delivery throughSeq')
+        直至序号=会话格式json工具.会话格式计数(数据['throughSeq'],'delivery throughSeq')
         if 直至序号>=事件['seq']:
             raise 会话格式错误('delivery 的 throughSeq 必须早于它的标记')
         标识=数据.get('sessionId')

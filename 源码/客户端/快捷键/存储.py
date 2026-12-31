@@ -1,8 +1,8 @@
 '快捷键偏好适配器。文档存在进程内，不经浏览器存储'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from types import SimpleNamespace as 简易命名空间
-from .协议 import 快捷键持久化
+lazy from collections.abc import Callable as 可调用
+lazy from types import SimpleNamespace as 简易命名空间
+lazy from .协议 import 快捷键持久化
 
 __all__=['快捷键存储键','Web快捷键存储','桌面快捷键存储']
 

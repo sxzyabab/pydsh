@@ -1,11 +1,11 @@
 '按配置路由能力把系统快照与对话轮次映射到 Messages'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json,base64
-from typing import TYPE_CHECKING as 仅类型检查
-from ...llm import 语言模型错误
-from ...llm import 附件引用工具
-from ..模型与定价.回放 import 回放工具
+lazy from collections.abc import Callable as 可调用
+lazy import json,base64
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...llm import 语言模型错误
+lazy from ...llm import 附件引用工具
+lazy from ..模型与定价.回放 import 回放工具
 if 仅类型检查:
     from ....附件.附件 import 请求图像附件
 

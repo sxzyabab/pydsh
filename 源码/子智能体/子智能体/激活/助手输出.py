@@ -1,7 +1,7 @@
 '子体助手输出的最终选取规则'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ....模型后端.llm import 助手流工具
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....模型后端.llm import 助手流工具
 if 仅类型检查:
     from ....内核.会话 import 会话事件
 

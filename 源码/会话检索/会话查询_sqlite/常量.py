@@ -1,6 +1,6 @@
 'SQLite 会话检索的包元'
-from ..会话查询 import 会话查询默认持久检查并发,会话查询读取窗口上限
-from .模式 import 日志模式
+lazy from ..会话查询 import 会话查询默认持久检查并发,会话查询读取窗口上限
+lazy from .模式 import 日志模式
 
 __all__=[
     '包名',

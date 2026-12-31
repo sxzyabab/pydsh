@@ -1,6 +1,6 @@
 'present 工具产出的耐久文件交付'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 __all__=['呈现文件','呈现文件字段']
 
 #已呈现文件的线协议字段：path 必填，description 可选。

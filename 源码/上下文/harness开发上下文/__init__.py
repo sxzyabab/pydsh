@@ -1,10 +1,10 @@
 '告诉模型当前 harness 检出位置和网页界面地址。值只走运行时上下文；既往段落是已发布会话里嵌过路径或网址的单行提示，有则沿用'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import json#检出路径与网址按 JSON 字符串写入上下文
-import os#从本文件上溯到检出根
-from dataclasses import dataclass as 数据类
-from ...会话.会话投影 import 投影定义
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json#检出路径与网址按 JSON 字符串写入上下文
+lazy import os#从本文件上溯到检出根
+lazy from dataclasses import dataclass as 数据类
+lazy from ...会话.会话投影 import 投影定义
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话事件
@@ -61,18 +61,22 @@ class 既往段落状态:
 )#已发布会话里嵌过网址的固定前后文
 一无所有=既往段落状态(None,None)
 
-def 截取既往段落(提示:str,前后文:既往前后文)->str|None:
-    '前后文之间的一整行，没有或跨行则空'
-    起点=提示.find(前后文.前文)
-    if 起点<0:
-        return None
-    终点=提示.find(前后文.后文,起点+len(前后文.前文))
-    if 终点<0:
-        return None
-    段落=提示[起点:终点+len(前后文.后文)]
-    if '\n' in 段落:
-        return None
-    return 段落
+class 既往段落工具:
+    '围绕既往提示段落截取的操作'
+
+    @staticmethod
+    def 截取既往段落(提示:str,前后文:既往前后文)->str|None:
+        '前后文之间的一整行，没有或跨行则空'
+        起点=提示.find(前后文.前文)
+        if 起点<0:
+            return None
+        终点=提示.find(前后文.后文,起点+len(前后文.前文))
+        if 终点<0:
+            return None
+        段落=提示[起点:终点+len(前后文.后文)]
+        if '\n' in 段落:
+            return None
+        return 段落
 
 def 重放既往提示(状态:dict,事件:会话事件)->dict:
     '只把单块非空系统文本记进已接纳段落，其它事件保持原状态'
@@ -85,8 +89,8 @@ def 重放既往提示(状态:dict,事件:会话事件)->dict:
     内容块=内容[0]
     if 内容块['type']!='text' or 内容块['text']=='':
         return 当前.转字典()
-    检出=截取既往段落(内容块['text'],既往检出)
-    网页=截取既往段落(内容块['text'],既往网页)
+    检出=既往段落工具.截取既往段落(内容块['text'],既往检出)
+    网页=既往段落工具.截取既往段落(内容块['text'],既往网页)
     if 检出==当前.检出 and 网页==当前.网页:
         return 当前.转字典()
     return 既往段落状态(检出,网页).转字典()

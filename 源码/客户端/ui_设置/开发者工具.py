@@ -1,7 +1,7 @@
 '开发者工具偏好。读走设置描述，写走该命名空间的表单'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 界面设置错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 界面设置错误
 if 仅类型检查:
     from .配置表单 import 配置表单
 

@@ -1,47 +1,45 @@
 '所有者登录路由、分享远程，以及网关活多久'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json,os
 if 仅类型检查:
     from ....依赖.cordis import 上下文
-import threading
-from dataclasses import dataclass as 数据类
-from dataclasses import replace as 替换
-from ....liveshare协议 import 身份键
-from ..所有者.所有者持久化 import 读取所有者状态,写入所有者状态
-from ..隧道与中继.中继地址 import 规范化中继地址
-from ..隧道与中继.中继权威 import 创建中继权威
-from .所有者分享操作 import 创建所有者分享操作
-from ..所有者.所有者http路由 import 登记所有者http路由
-from ..隧道与中继.隧道监督 import 创建隧道监督
-from ..查看者.源访问 import 创建源访问,激活会话
-from ..分叉.分叉执行 import 安装宿主分叉执行,预检分叉孩子
-from ..分叉.共享工具 import 描述共享工具
-from .分享远程 import 分享远程
-from ..查看者.查看者读取 import 创建查看者读取
-from ..查看者.查看者访问策略 import 创建查看者访问策略,判断读者写入拒绝
-from ..查看者.查看者声明 import 查看者声明,获取查看者声明
-from ..查看者.查看者主体 import 获取分享查看者
-from ..查看者.查看者资源 import 读查看者资源
-from ..所有者.所有者凭据文件 import 读取所有者凭据
-from ..分叉.分叉注册表 import 分叉注册表
-from ..所有者.所有者授权 import 所有者授权
+lazy import threading
+lazy from dataclasses import dataclass as 数据类
+lazy from dataclasses import replace as 替换
+lazy from ....liveshare协议 import 身份工具
+lazy from ..所有者.所有者持久化 import 读取所有者状态,写入所有者状态
+lazy from ..隧道与中继.中继地址 import 中继地址工具
+lazy from ..隧道与中继.中继权威 import 创建中继权威
+lazy from .所有者分享操作 import 所有者分享操作
+lazy from ..所有者.所有者http路由 import 登记所有者http路由
+lazy from ..隧道与中继.隧道监督 import 创建隧道监督
+lazy from ..查看者.源访问 import 创建源访问,激活会话
+lazy from ..分叉.分叉执行 import 安装宿主分叉执行,预检分叉孩子
+lazy from ..分叉.共享工具 import 描述共享工具
+lazy from .分享远程 import 分享远程
+lazy from ..查看者.查看者读取 import 创建查看者读取
+lazy from ..查看者.查看者访问策略 import 创建查看者访问策略,判断读者写入拒绝
+lazy from ..查看者.查看者声明 import 查看者声明,获取查看者声明
+lazy from ..查看者.查看者主体 import 获取分享查看者
+lazy from ..查看者.查看者资源 import 读查看者资源
+lazy from ..所有者.所有者凭据文件 import 所有者凭据
+lazy from ..分叉.分叉注册表 import 分叉注册表
+lazy from ..所有者.所有者授权 import 所有者授权
 __all__=['分享宿主插件','构造已发布分享状态','激活会话']
 
 凭据文件名='owner-credential.json'
 分叉文件名='forks.json'
 
-def 读取非空文本(候选:object)->str|None:
-    '空串当没有'
-    if not isinstance(候选,str) or 候选=='':
-        return None
-    return 候选
-
-def 获取默认状态文件()->str:
-    '没配置时放在主目录的 liveshare 下'
-    from .....工具.主目录路径 import 解析主目录
-    return os.path.join(解析主目录(),'实时共享','owner-shares.json')
+class 分享宿主工具:
+    '分享宿主配置里的非空文本'
+    @staticmethod
+    def 读取非空文本(候选:object)->str|None:
+        '空串当没有'
+        if not isinstance(候选,str) or 候选=='':
+            return None
+        return 候选
 
 class 所有者身份:
     '配置里写齐的所有者身份'
@@ -52,16 +50,6 @@ class 所有者身份:
         自身.主体=主体
         自身.显示名=显示名
 
-def 读取配置身份(配置:dict)->所有者身份|None:
-    '三个字段要齐。一个都没写就没有身份'
-    提供方=读取非空文本(配置.get('ownerIdentityProvider'))
-    租户=读取非空文本(配置.get('ownerIdentityTenant'))
-    主体=读取非空文本(配置.get('ownerIdentitySubject'))
-    if 提供方 is None and 租户 is None and 主体 is None:
-        return None
-    if 提供方 is None or 租户 is None or 主体 is None:
-        raise RuntimeError('liveshare-share-host：ownerIdentity 字段需要 provider、tenant 和 subject')
-    return 所有者身份(提供方,租户,主体,读取非空文本(配置.get('ownerIdentityDisplayName')) or 主体)
 
 @数据类(frozen=True)
 class 已发布分享状态:
@@ -106,20 +94,50 @@ class 分享宿主插件:
             原文=配置['ownerIdentity']
             身份=所有者身份(原文['providerId'],原文['tenantId'],原文['subjectId'],原文['displayName'] if 'displayName' in 原文 else 原文['subjectId'])
         else:
-            身份=读取配置身份(配置)
+            提供方=分享宿主工具.读取非空文本(配置.get('ownerIdentityProvider'))
+            租户=分享宿主工具.读取非空文本(配置.get('ownerIdentityTenant'))
+            主体=分享宿主工具.读取非空文本(配置.get('ownerIdentitySubject'))
+            if 提供方 is None and 租户 is None and 主体 is None:
+                身份=None
+            elif 提供方 is None or 租户 is None or 主体 is None:
+                raise RuntimeError('liveshare-share-host：ownerIdentity 字段需要 provider、tenant 和 subject')
+            else:
+                身份=所有者身份(提供方,租户,主体,分享宿主工具.读取非空文本(配置.get('ownerIdentityDisplayName')) or 主体)
         所有者上下文={}
         if 身份 is not None:
             所有者上下文={'ownerProviderId':身份.提供方,'ownerTenantId':身份.租户}
         允许主体=list(配置.get('allowedSubjectIds') or [])
         if any(主体标识=='' for 主体标识 in 允许主体):
             raise RuntimeError('liveshare-share-host：allowedSubjectIds 不能包含空的 subject')
-        状态文件=配置.get('ownerStateFile') or 读取非空文本(os.environ.get('LIVESHARE_OWNER_STATE_FILE')) or 获取默认状态文件()
+        from .....工具.主目录路径 import 主目录路径工具
+        状态文件=配置.get('ownerStateFile') or 分享宿主工具.读取非空文本(os.environ.get('LIVESHARE_OWNER_STATE_FILE')) or os.path.join(主目录路径工具.解析主目录(),'实时共享','owner-shares.json')
         if 状态文件=='':
             raise RuntimeError('liveshare-share-host：ownerStateFile 不能为空')
         状态=读取所有者状态(状态文件)
-        凭据文件=配置.get('ownerCredentialFile') or 读取非空文本(os.environ.get('LIVESHARE_OWNER_CREDENTIAL_FILE')) or os.path.join(os.path.dirname(状态文件),凭据文件名)
+        凭据文件=配置.get('ownerCredentialFile') or 分享宿主工具.读取非空文本(os.environ.get('LIVESHARE_OWNER_CREDENTIAL_FILE')) or os.path.join(os.path.dirname(状态文件),凭据文件名)
         分叉=分叉注册表(os.path.join(os.path.dirname(状态文件),分叉文件名))
-        凭据盒={'值':读取所有者凭据(凭据文件)}
+        try:
+            with open(凭据文件,'r',encoding='utf-8') as 句柄:
+                原文=句柄.read()
+            try:
+                解析=json.loads(原文)
+            except ValueError:
+                解析=None
+            if not isinstance(解析,dict):
+                已读凭据=None
+            elif not isinstance(解析.get('relay'),str) or 解析['relay']=='' or not isinstance(解析.get('credential'),str) or 解析['credential']=='':
+                已读凭据=None
+            else:
+                已读凭据=所有者凭据(
+                    解析['relay'],解析['credential'],
+                    解析['expiresAt'] if isinstance(解析.get('expiresAt'),str) else None,
+                    解析['displayName'] if isinstance(解析.get('displayName'),str) else None,
+                    解析['subjectId'] if isinstance(解析.get('subjectId'),str) else None,
+                    解析['avatarUrl'] if isinstance(解析.get('avatarUrl'),str) and 解析['avatarUrl']!='' else None,
+                )
+        except OSError:
+            已读凭据=None
+        凭据盒={'值':已读凭据}
         地址盒={'覆盖':状态.中继地址,'修订':0}
         拆除盒={'值':False}
         分享表=状态.分享表
@@ -131,7 +149,7 @@ class 分享宿主插件:
         def 获取当前中继()->str|None:
             if 地址盒['覆盖'] is None:
                 return None
-            return 规范化中继地址(地址盒['覆盖'])
+            return 中继地址工具.规范化中继地址(地址盒['覆盖'])
 
         def 处理访问变更():
             远程=上下文.get('remoteAccess')
@@ -222,7 +240,7 @@ class 分享宿主插件:
             if 会话标识==分享.会话标识:
                 return 中继['可驱动档位'](来源['shareId']) is not None
             孩子=分叉.查找孩子(会话标识)
-            return 孩子 is not None and 孩子.shareId==来源['shareId'] and 身份键(孩子.creator)==身份键(来源['actor']) and 分叉.执行已装(会话标识)
+            return 孩子 is not None and 孩子.shareId==来源['shareId'] and 身份工具.身份键(孩子.creator)==身份工具.身份键(来源['actor']) and 分叉.执行已装(会话标识)
         def 处理步前(派发对象:object,载荷:dict,下一步:可调用)->object:
             #不是进入这一步就原样交回
             决定=下一步()
@@ -274,7 +292,7 @@ class 分享宿主插件:
             for 分享 in list(分享表.values()):
                 隧道['发送']({'type':'add-share','share':隧道['分享规格'](分享,凭据盒['值'])})
             threading.Thread(target=隧道['调和分享标题'],daemon=True).start()
-            启动中继=规范化中继地址(地址盒['覆盖'])
+            启动中继=中继地址工具.规范化中继地址(地址盒['覆盖'])
             启动凭据=凭据盒['值']
             def 启动认领():
                 try:
@@ -292,7 +310,7 @@ class 分享宿主插件:
             return {'override':地址盒['覆盖'],'effective':地址盒['覆盖']}
         def 选择地址(覆盖:object):
             地址盒['覆盖']=覆盖
-        操作=创建所有者分享操作({
+        操作=所有者分享操作({
             'ownerShares':分享表,'pendingRemovals':待删除,'allowedSubjectIds':允许主体,'forks':分叉,
             'viewerRead':读取盒['值'],'viewerDeclarations':声明,'relay':中继,'tunnel':隧道,
             'effectiveRelay':获取当前中继,'relayState':获取中继状态,'selectRelayAddress':选择地址,

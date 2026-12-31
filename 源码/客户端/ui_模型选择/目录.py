@@ -1,15 +1,15 @@
 '每个会话一份模型目录。两条入口共用它'
 from __future__ import annotations
-from dataclasses import replace as 替换字段
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import replace as 替换字段
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .服务 import 会话模型选择
     from .代际目录 import 代际目录
-from .异常 import 模型选择错误
-from .提供方顺序 import 提供方顺序工具
-from .规格 import (
+lazy from .异常 import 模型选择错误
+lazy from .提供方顺序 import 提供方顺序工具
+lazy from .规格 import (
     目录规格,
     选定成功,
     选定失败,

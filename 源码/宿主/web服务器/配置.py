@@ -1,9 +1,9 @@
 '网页服务器的部署配置：监听地址、端口、TLS 与 WSGI 中间件'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ipaddress import ip_address as 地址解析
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from .异常 import 拒绝非字面地址
+lazy from dataclasses import dataclass as 数据类
+lazy from ipaddress import ip_address as 地址解析
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from .异常 import 网页服务器错误工具
 
 __all__=['网页服务器配置','传输安全材料']
 
@@ -13,20 +13,6 @@ class 传输安全材料:
     '证书与私钥的文件路径'
     证书文件:str
     密钥文件:str
-
-
-def 收传输安全(原始:object)->传输安全材料|None:
-    '显式 null 保持空；给了就必须带 certFile 与 keyFile'
-    if 原始 is None:
-        return None
-    if not isinstance(原始,dict):
-        raise ValueError('网页服务器：tls 必须是对象')
-    if not isinstance(原始.get('certFile'),str):
-        raise ValueError('网页服务器：缺少 tls.certFile')
-    if not isinstance(原始.get('keyFile'),str):
-        raise ValueError('网页服务器：缺少 tls.keyFile')
-    return 传输安全材料(原始['certFile'],原始['keyFile'])
-
 
 class 网页服务器配置(BaseModel):
     '监听地址、端口、TLS 与中间件。未知键拒绝'
@@ -42,7 +28,7 @@ class 网页服务器配置(BaseModel):
         '主机必须是具体 IP 字面量，且不能是通配地址'
         地址=地址解析(待验) if isinstance(待验,str) else None
         if 地址 is None:
-            拒绝非字面地址(待验)
+            网页服务器错误工具.拒绝非字面地址(待验)
         if 地址.is_unspecified:
             raise ValueError(f'网页服务器：主机 {待验!r} 是未指定地址，不能绑所有网卡')
         return 待验
@@ -53,7 +39,13 @@ class 网页服务器配置(BaseModel):
         '配置里的 tls 是字典，收成材料对象'
         if isinstance(待验,传输安全材料) or 待验 is None:
             return 待验
-        return 收传输安全(待验)
+        if not isinstance(待验,dict):
+            raise ValueError('网页服务器：tls 必须是对象')
+        if not isinstance(待验.get('certFile'),str):
+            raise ValueError('网页服务器：缺少 tls.certFile')
+        if not isinstance(待验.get('keyFile'),str):
+            raise ValueError('网页服务器：缺少 tls.keyFile')
+        return 传输安全材料(待验['certFile'],待验['keyFile'])
 
     @field_validator('中间件')
     @classmethod

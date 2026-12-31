@@ -1,6 +1,6 @@
 '已结算助手步按回合汇总：首令牌延迟与解码吞吐'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['回合指标工具']#仅中文公开名
 

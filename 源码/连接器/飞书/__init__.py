@@ -1,14 +1,14 @@
 '登记飞书 CLI 账号与打包入口技能'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...连接器.命令行账号 import 账号登记,命令行描述
-from .可执行 import 程序名,解析可执行
-from .账号 import 执行操作
-from .展示 import 飞书包名,操作表,展示账号,飞书账号
-from .技能 import 飞书技能提供方,入口路径
-from . import 可执行,账号,展示,技能
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...连接器.命令行账号 import 账号登记,命令行描述
+lazy from .可执行 import 程序名,解析可执行
+lazy from .账号 import 执行操作
+lazy from .展示 import 飞书包名,操作表,展示账号,飞书账号
+lazy from .技能 import 飞书技能库,入口路径
+lazy from . import 可执行,账号,展示,技能
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -41,8 +41,8 @@ class 飞书插件:
             'check',('configuring','authorizing'),('feishu.cn','larksuite.com'),
             执行操作,操作表,展示账号,
         ))
-        def 提供方(控制:object)->飞书技能提供方:
-            return 飞书技能提供方(入口路径)
-        上下文.skills.登记提供方(提供方)
+        def 来源(使失效:object)->飞书技能库:
+            return 飞书技能库(入口路径)
+        上下文.skills.登记来源(来源)
 
 default=飞书插件

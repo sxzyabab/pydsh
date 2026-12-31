@@ -1,18 +1,18 @@
 '配置档本身：目录名、模板、pyproject.toml 清单读写，以及随附配置的规范化'
 from __future__ import annotations
-import os,re,tomllib
-from dataclasses import dataclass as 数据类,field as 字段
-from ....依赖.include import 同名配置路径
-from ....基础设施.通用工具 import 紧凑json编码
-from ....工具.主目录路径 import 解析主目录
-from ....工具.官方组合包 import (
+lazy import os,re,tomllib
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from ....依赖.include import 同名配置路径
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ....工具.主目录路径 import 主目录路径工具
+lazy from ....工具.官方组合包 import (
     配置档模板表 as 配置模板,
     安装持有配置档元组 as 安装拥有元组,
     默认配置档组合包 as 默认组合包,
     可选组合包,
     退役组合包,
 )#组合包名的唯一定义处在 工具.官方组合包
-from ..异常 import 启动错误
+lazy from ..异常 import 启动错误
 
 __all__=[#仅中文公开名
     '配置目录名','配置文件名','配置文件路径','配置补丁文件名','配置补丁路径','配置模板','默认组合包','可选组合包',
@@ -86,7 +86,7 @@ def 配置补丁路径(目录:str)->str:
 def 解析配置目录(名:str,主目录:str|None=None)->str:
     '在 Harness 主目录下解析一个配置的目录'
     if 主目录 is None:
-        主目录=解析主目录()
+        主目录=主目录路径工具.解析主目录()
     if 名=='' or '/' in 名 or '\\' in 名 or 名 in ('.','..','node_modules','.venv'):
         raise 启动错误('dsh: 非法配置档名 '+紧凑json编码(名))
     return os.path.join(主目录,配置目录名,名)

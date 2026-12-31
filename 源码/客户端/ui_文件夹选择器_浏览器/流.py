@@ -4,10 +4,10 @@
 对话框自己的浏览状态留在它自己的实例上。
 '''
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ..ui_基础界面组件 import 组件
-from .异常 import 文件夹选择器浏览器错误
-from .目录浏览器组件 import 目录浏览器
+lazy from pywebbridge.元素 import span
+lazy from ..ui_基础界面组件 import 组件
+lazy from .异常 import 文件夹选择器浏览器错误
+lazy from .目录浏览器组件 import 目录浏览器
 
 __all__=['浏览目录流']
 

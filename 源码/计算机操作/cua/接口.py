@@ -1,10 +1,11 @@
 '记在日志里的原生操作上面的对象门面。调用方拥有求值器持久化'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 严格解码base64,紧凑json编码
-from .协议 import (
-    尝试请求,请求问题消息,参数错误,协议错误,
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 严格解码base64,紧凑json编码
+lazy from .类型 import 参数错误,协议错误
+lazy from .协议 import (
+    尝试请求,请求问题消息,
     动作结果,应用程序结果,运行应用程序结果,发现应用程序结果,
     悬停结果,截图结果,显示结果,状态结果,窗口结果,能力结果,
     动作名结果,动作模式结果,
@@ -104,7 +105,7 @@ def 系统输入选项(方法:str,选项:dict|None,能力:dict)->dict:
 class 应用程序表面:
     '应用程序范围或显式窗口上的观察与动作'
 
-    def __init__(自身,派发:可调用,汇聚:观察汇聚端|None,句柄:str,进程号:int|None,窗口标识:int|None,能力:dict):
+    def __init__(自身,派发:可调用,汇聚:观察汇聚端|None,句柄:str,进程号:int|None,窗口标识:str|None,能力:dict):
         '钉住句柄与提供方能力。窗口标识缺省时从最近一次观察里选窗口'
         自身._派发=派发
         自身._汇聚=汇聚
@@ -239,7 +240,7 @@ class 应用程序表面:
 class 窗口表面(应用程序表面):
     '一个显式窗口。坐标与截图都在这个窗口上'
 
-    def __init__(自身,派发:可调用,汇聚:观察汇聚端|None,句柄:str,进程号:int|None,windowId:int,能力:dict):
+    def __init__(自身,派发:可调用,汇聚:观察汇聚端|None,句柄:str,进程号:int|None,windowId:str,能力:dict):
         '钉住窗口标识'
         super().__init__(派发,汇聚,句柄,进程号,windowId,能力)
         自身.windowId=windowId
@@ -359,7 +360,7 @@ class 应用程序(应用程序表面):
             发出文本(自身._汇聚,紧凑json编码(窗口))
         return 窗口
 
-    def getWindow(自身,windowId:int)->窗口表面:
+    def getWindow(自身,windowId:str)->窗口表面:
         '观察一个指定窗口，并先发出它的初始辅助功能状态'
         窗口=窗口表面(自身._派发,自身._汇聚,自身._句柄,自身._进程号,windowId,自身._能力)
         窗口.getAccessibilityTree()

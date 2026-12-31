@@ -1,12 +1,12 @@
 '从已记录事件里读出计划，以及计划资源地址的解析。这一层不碰页面'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-import re
-from dataclasses import dataclass as 数据类
-from urllib.parse import quote as 网址编码#地址段百分号编码
-from urllib.parse import unquote as 还原转义#百分号还原
-from ...工具.值 import 解析数据类,字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.parse import quote as 网址编码#地址段百分号编码
+lazy from urllib.parse import unquote as 还原转义#百分号还原
+lazy from ...工具.值 import 解析数据类,字段
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

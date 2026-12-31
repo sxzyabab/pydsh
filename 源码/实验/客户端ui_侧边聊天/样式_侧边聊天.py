@@ -1,5 +1,5 @@
 '侧边聊天的样式。选择器写成成品，自带 data-dsh-css 前缀，不经编译'
-from pywebbridge.样式 import 样式, css变量 as 变量, 像素
+lazy from pywebbridge.样式 import 样式, css变量 as 变量, 像素
 
 __all__=['样式模块', '前缀', '样式文本', '所有样式']
 

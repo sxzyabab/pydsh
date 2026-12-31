@@ -1,31 +1,40 @@
 '本文件对应上游 client.ts：拥有运行时子进程，在标准输入输出上讲 SDK 协议的 JSON-RPC，把服务端通知扇出给订阅，并按拆除阶梯收尾'
 from __future__ import annotations
-import os,subprocess
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from collections import deque as 双端队列
-from concurrent.futures import Future as 未来
-from threading import Lock as 互斥锁
-from ...工具.线程调度 import 线程调度器
-from ..sdk协议 import 换行JSONRPC传输,远程调用传输错误,远程调用响应错误,远程调用请求超时
-from .启动 import 解析运行时启动
-from .拆除 import 拆除运行时进程
-from .异常 import 传输已关闭错误,请求超时错误,SDK协议错误,SDK拆除错误
-from .类型 import 服务器身份,拆除宽限,提示回执,命令回执,装备通知
+lazy import os,subprocess,sys
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections import deque as 双端队列
+lazy from concurrent.futures import Future as 未来
+lazy from threading import Lock as 互斥锁
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...工具.主目录路径 import 主目录环境键
+lazy from ..sdk协议 import 换行JSONRPC传输,远程调用传输错误,远程调用响应错误,远程调用请求超时
+lazy from .启动 import 运行时启动,运行时模块名,启动选项工具
+lazy from .拆除 import 拆除工具
+lazy from .异常 import 传输已关闭错误,请求超时错误,SDK协议错误,SDK拆除错误,SDK启动错误
+lazy from .类型 import (
+    服务器身份,拆除宽限,提示回执,命令回执,装备通知,
+    默认配置档名,默认初始化超时毫秒,默认关闭超时毫秒,默认流结束宽限毫秒,默认终止确认宽限毫秒,
+)
 if 仅类型检查:
-    from .启动 import 运行时启动
+    from .启动 import 运行时启动 as 运行时启动类型
 
 __all__=[
-    '标准错误尾上限','子进程线程编号','是线路对象',
-    '通知订阅','Harness客户端','归一化输入','查询输入',
+    '标准错误尾上限','子进程线程编号','线路对象工具',
+    '通知订阅','Harness客户端',
 ]
 
 标准错误尾上限=400#够定位一次运行时猝死，又不让长跑进程攒住
 子进程线程编号='D2'#读输出与等退出，全库同一套线程分配
 
-def 是线路对象(待判定值:object)->bool:
-    '线协议报文是普通字典，数组与标量都不是'
-    return type(待判定值) is dict
+class 线路对象工具:
+    '判断线协议报文是不是普通字典'
+
+    @staticmethod
+    def 是线路对象(待判定值:object)->bool:
+        '线协议报文是普通字典，数组与标量都不是'
+        return type(待判定值) is dict
+
 
 class 通知订阅:
     '一条客户端通知流。有存货立刻交出，没有就挂起一个等待者'
@@ -100,7 +109,52 @@ class Harness客户端:
     '经子进程标准输入输出讲 SDK 协议。惰性拉起，关闭即终态'
     def __init__(自身,选项:dict,启动规格:运行时启动|None=None):
         '按启动选项解析一次运行时规格；已解析的规格可直接传入。选项是 dict，字段名沿用上游'
-        自身.规格=启动规格 if 启动规格 is not None else 解析运行时启动(选项,os.getcwd())
+        if 启动规格 is not None:
+            自身.规格=启动规格
+        else:
+            配置=选项
+            调用方目录=os.getcwd()
+            子进程环境=None
+            原始环境=配置['env'] if 'env' in 配置 else None
+            if 原始环境 is not None:
+                if not isinstance(原始环境,dict):
+                    raise SDK启动错误('启动选项 env 必须是字典')
+                子进程环境=dict(原始环境)
+            环境追加={}
+            家目录=配置['dshHome'] if 'dshHome' in 配置 else None
+            if 家目录 is not None:
+                if not isinstance(家目录,str) or 家目录=='':
+                    raise SDK启动错误('启动选项 dshHome 必须是非空字符串')
+                环境追加[主目录环境键]=os.path.abspath(os.path.join(调用方目录,家目录))
+            工作目录=None
+            进程目录=配置['processCwd'] if 'processCwd' in 配置 else None
+            if 进程目录 is not None:
+                工作目录=os.path.abspath(os.path.join(调用方目录,进程目录))
+            配置档=配置['profile'] if 'profile' in 配置 else None
+            if 配置档 is None:
+                配置档=默认配置档名
+            if not isinstance(配置档,str) or 配置档=='':
+                raise SDK启动错误('启动选项 profile 必须是非空字符串')
+            原始补丁=配置['patches'] if 'patches' in 配置 else None
+            补丁列表=[] if 原始补丁 is None else 原始补丁
+            if not isinstance(补丁列表,list) or not all(isinstance(补丁项,str) for 补丁项 in 补丁列表):
+                raise SDK启动错误('启动选项 patches 必须是字符串列表')
+            参数=['-m',运行时模块名,'--profile',配置档]
+            for 补丁项 in 补丁列表:
+                参数.extend(['--patch',os.path.abspath(os.path.join(调用方目录,补丁项))])
+            自身.规格=运行时启动(
+                命令=sys.executable,
+                参数=tuple(参数),
+                工作目录=工作目录,
+                环境=子进程环境,
+                环境追加=环境追加,
+                描述=f'dsh 配置档 {配置档}',
+                初始化超时毫秒=启动选项工具.取毫秒(配置,'initializeTimeoutMs',默认初始化超时毫秒),
+                请求超时毫秒=启动选项工具.取毫秒(配置,'requestTimeoutMs',None),
+                关闭超时毫秒=启动选项工具.取毫秒(配置,'shutdownTimeoutMs',默认关闭超时毫秒),
+                流结束宽限毫秒=启动选项工具.取毫秒(配置,'disposeEofGraceMs',默认流结束宽限毫秒),
+                终止确认宽限毫秒=启动选项工具.取毫秒(配置,'disposeGraceMs',默认终止确认宽限毫秒),
+            )
         自身.子进程=None
         自身.传输=None
         自身.标准错误尾=双端队列(maxlen=标准错误尾上限)#猝死诊断用
@@ -185,8 +239,8 @@ class Harness客户端:
     def 初始化(自身,参数:dict)->服务器身份:
         '做一次进程级握手并交出线稳定身份。缺身份即协议破坏'
         结果=自身.发送请求('initialize',dict(参数),自身.规格.初始化超时毫秒)
-        信息=结果['serverInfo'] if 是线路对象(结果) and 'serverInfo' in 结果 else None
-        if (not 是线路对象(信息)
+        信息=结果['serverInfo'] if 线路对象工具.是线路对象(结果) and 'serverInfo' in 结果 else None
+        if (not 线路对象工具.是线路对象(信息)
             or 'name' not in 信息 or 'version' not in 信息
             or not isinstance(信息['name'],str) or not isinstance(信息['version'],str)):
             raise SDK协议错误(f'initialize 未返回服务器身份：{结果}')
@@ -198,7 +252,7 @@ class Harness客户端:
         if 时区 is not None:
             请求参数['timeZone']=时区
         结果=自身.发送请求('session/prompt',请求参数)
-        消息标识=结果['messageId'] if 是线路对象(结果) and 'messageId' in 结果 else None
+        消息标识=结果['messageId'] if 线路对象工具.是线路对象(结果) and 'messageId' in 结果 else None
         if not isinstance(消息标识,str):
             raise SDK协议错误(f'session/prompt 未返回消息 id：{结果}')
         return 消息标识
@@ -221,7 +275,7 @@ class Harness客户端:
     def _工作目录请求(自身,方法:str,请求参数:dict)->str:
         '两个工作目录方法共用的回包校验'
         结果=自身.发送请求(方法,请求参数)
-        工作目录=结果['cwd'] if 是线路对象(结果) and 'cwd' in 结果 else None
+        工作目录=结果['cwd'] if 线路对象工具.是线路对象(结果) and 'cwd' in 结果 else None
         if not isinstance(工作目录,str):
             raise SDK协议错误(f'{方法} 未返回工作目录：{结果}')
         return 工作目录
@@ -280,7 +334,7 @@ class Harness客户端:
             '本会话或其后代发出的通知'
             方法=通知.方法
             原始参数=通知.参数
-            请求参数=原始参数 if 是线路对象(原始参数) else {}
+            请求参数=原始参数 if 线路对象工具.是线路对象(原始参数) else {}
             if 方法=='subagent.started' or 方法=='subagent.finished':
                 父会话号=请求参数['parentSessionId'] if 'parentSessionId' in 请求参数 else None
                 子会话号=请求参数['childSessionId'] if 'childSessionId' in 请求参数 else None
@@ -365,7 +419,27 @@ class Harness客户端:
                 自身._在传输上请求(传输,'shutdown',{},自身.规格.关闭超时毫秒)
             except (请求超时错误,传输已关闭错误,远程调用响应错误) as 错误:
                 自身.标准错误尾.append(f'shutdown 请求失败：{错误}')
-        拆除运行时进程(子进程,拆除宽限(自身.规格.流结束宽限毫秒,自身.规格.终止确认宽限毫秒))
+        宽限=拆除宽限(自身.规格.流结束宽限毫秒,自身.规格.终止确认宽限毫秒)
+        平台名=sys.platform
+        if 子进程.poll() is None:
+            已关输入=False
+            if 子进程.stdin is not None:
+                try:
+                    子进程.stdin.close()
+                except OSError:
+                    已关输入=True
+            if not 已关输入:
+                if not 拆除工具.是否限内退出(子进程,宽限.流结束宽限毫秒):
+                    if 平台名!='win32':
+                        子进程.terminate()
+                        if not 拆除工具.是否限内退出(子进程,宽限.终止确认宽限毫秒):
+                            子进程.kill()
+                            if not 拆除工具.是否限内退出(子进程,宽限.终止确认宽限毫秒):
+                                raise SDK拆除错误(f'运行时进程在强制结束后的 {宽限.终止确认宽限毫秒}ms 内没有退出')
+                    else:
+                        子进程.kill()
+                        if not 拆除工具.是否限内退出(子进程,宽限.终止确认宽限毫秒):
+                            raise SDK拆除错误(f'运行时进程在强制结束后的 {宽限.终止确认宽限毫秒}ms 内没有退出')
         if 传输 is not None:
             传输.关闭()
         自身._令订阅失败(自身._关闭错误('DeepSeek Harness 运行时客户端已关闭'))
@@ -382,26 +456,3 @@ class Harness客户端:
             段列表.append('标准错误尾部：\n'+'\n'.join(自身.标准错误尾))
         return 传输已关闭错误('\n'.join(段列表))
 
-def 归一化输入(输入:object)->list:
-    '字符串收成一块文本；内容块列表原样通过'
-    if isinstance(输入,str):
-        return [{'type':'text','text':输入}]
-    return 输入
-
-def 查询输入(客户端:Harness客户端,会话号:str,输入:object,时区:str|None=None)->提示回执|命令回执:
-    '按原生输入路由排一条消息，返回提示回执或已结算的原生命令'
-    请求参数={'sessionId':会话号,'contentBlocks':归一化输入(输入)}
-    if 时区 is not None:
-        请求参数['timeZone']=时区
-    结果=客户端.发送请求('session/query',请求参数)
-    if 是线路对象(结果):
-        结果种类=结果['kind'] if 'kind' in 结果 else None
-        消息标识=结果['messageId'] if 'messageId' in 结果 else None
-        命令执行=结果['execution'] if 'execution' in 结果 else None
-        if 结果种类=='prompt' and isinstance(消息标识,str) and 消息标识!='':
-            return 提示回执(消息标识)
-        if 结果种类=='command' and 是线路对象(命令执行):
-            命令号=命令执行['commandId'] if 'commandId' in 命令执行 else None
-            if isinstance(命令号,str) and 命令号!='':
-                return 命令回执(命令号,命令执行)
-    raise SDK协议错误(f'session/query 返回了无法路由的结果：{结果}')

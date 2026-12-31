@@ -1,6 +1,6 @@
 '打包的企业微信入口技能与上游指南钉'
-from ...连接器.上游技能 import 上游技能集
-import os
+lazy from ...连接器.上游技能 import 上游技能集
+lazy import os
 
 __all__=['入口路径','企业微信技能集']
 

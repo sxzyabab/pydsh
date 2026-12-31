@@ -1,14 +1,14 @@
 '把 harness 请求历史转换成 pi-ai 的 Context 词表'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.工具 import 二进制#base64 编解码
-from ...附件.附件 import 请求图像尺寸,图像请求目标
-from .. import llm
-from ..llm import 语言模型错误,需要卸载图片
-from .配置 import 默认请求图像素预算,默认请求图最大字节
-from .回放 import 回放工具
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.工具 import 二进制#base64 编解码
+lazy from ...附件.附件 import 请求投影工具,图像请求目标
+lazy from .. import llm
+lazy from ..llm import 语言模型错误,需要卸载图片
+lazy from .配置 import 默认请求图像素预算,默认请求图最大字节
+lazy from .回放 import 回放工具
 if 仅类型检查:
     from ...附件.附件 import 附件插件
 
@@ -124,7 +124,7 @@ class 上下文工具:
             类.收集图片引用(消息.get('content') or [],引用表)
         版本表={}
         for 引用 in 引用表.values():
-            几何=请求图像尺寸(引用['width'],引用['height'],预算.最大像素)
+            几何=请求投影工具.请求图像尺寸(引用['width'],引用['height'],预算.最大像素)
             目标=图像请求目标(几何.宽度,几何.高度,预算.最大字节,预算.最大字节)
             版本表[引用['attachmentId']]=附件.读取图像请求(引用,目标)
         return 版本表

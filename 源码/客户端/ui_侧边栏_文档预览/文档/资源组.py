@@ -1,6 +1,6 @@
 '一个预览标签依赖的文件资源。成员元数据变了就通知正文'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
 class 资源组:
     '转发成员元数据变化'

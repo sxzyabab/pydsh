@@ -1,5 +1,5 @@
-from . import 高亮
-from .高亮 import (
+lazy from . import 高亮
+lazy from .高亮 import (
     启动语法名,惰性语法名,语言别名,语言登记,
     中日韩扩展,文件链工具,
 )

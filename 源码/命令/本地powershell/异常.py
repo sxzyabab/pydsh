@@ -3,7 +3,7 @@
 配置数值和提供方交回的非异常失败都走这个类。原先没有线上码，
 工具结果因此缺 info。LOCAL_EXEC_FAILED 只在这里产生。'''
 from __future__ import annotations
-from ...模型后端.llm import harness错误
+lazy from ...模型后端.llm import harness错误
 
 __all__=['本地执行错误']
 

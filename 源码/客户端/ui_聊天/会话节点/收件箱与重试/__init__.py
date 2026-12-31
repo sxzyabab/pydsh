@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     注册,
     收件箱,
     重试,

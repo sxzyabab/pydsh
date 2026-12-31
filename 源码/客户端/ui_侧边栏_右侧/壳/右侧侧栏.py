@@ -1,12 +1,12 @@
 '右栏席：一席面板，正文和标题交给已登记的类型'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div
-from ...ui_基础界面组件 import 组件
-from ..状态.存储 import 页签变了
-from ..标签.标签注册表 import 类型表变了
-from ...ui_通用设置 import 快捷键变了
-from .侧栏面板 import 停靠意图,侧栏面板,读面板规格
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..状态.存储 import 页签变了
+lazy from ..标签.标签注册表 import 类型表变了
+lazy from ...ui_通用设置 import 快捷键变了
+lazy from .侧栏面板 import 停靠意图,侧栏面板,读面板规格
 if 仅类型检查:
     from .侧栏面板 import 面板规格
 

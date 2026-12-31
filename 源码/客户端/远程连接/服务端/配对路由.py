@@ -1,11 +1,11 @@
 '匿名配对路由。正文超过 1KiB 回 413 并切断连接'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-import re
-from urllib.parse import urlsplit
-from ....宿主.web服务器 import 桥接响应,规范化绑定地址
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy import re
+lazy from urllib.parse import urlsplit
+lazy from ....宿主.web服务器 import 桥接响应,绑定地址工具
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from .配对申请 import 配对申请仓
@@ -74,7 +74,7 @@ def 处理配对(上下文:上下文,申请仓:配对申请仓,已停判定:可�
         地址=None
         if hasattr(请求,'_瓶') and 请求._瓶.environ.get('REMOTE_ADDR'):
             try:
-                地址=规范化绑定地址(请求._瓶.environ['REMOTE_ADDR'])
+                地址=绑定地址工具.规范化绑定地址(请求._瓶.environ['REMOTE_ADDR'])
             except Exception:
                 地址=None
         票=申请仓.创建(权威,地址,{'id':标识,'secret':密钥})

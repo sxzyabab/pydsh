@@ -1,12 +1,12 @@
 '按目标排序解析菜单。关掉或卸插件时取消还在查的元数据'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from urllib.parse import quote as 编码组件
-from .异常 import 右键菜单错误
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.parse import quote as 编码组件
+lazy from .异常 import 右键菜单错误
 
 __all__=[
-    '菜单登记表','菜单解析','提供方规格','读提供方规格',
+    '菜单登记表','菜单解析','提供方规格',
 ]
 
 可复制字段=(
@@ -14,9 +14,13 @@ __all__=[
 )#展示字段原样带走，run 与 failureLabel 留在回调表
 
 
-def 编码段(文本:object)->str:
-    '逐段编码，避免 id 里的斜杠串到路径上'
-    return 编码组件(str(文本),safe="-_.!~*'()")
+class 编码工具:
+    '把菜单标识收成路径段'
+
+    @staticmethod
+    def 编码段(文本:object)->str:
+        '逐段编码，避免 id 里的斜杠串到路径上'
+        return 编码组件(str(文本),safe="-_.!~*'()")
 
 
 @数据类(frozen=True)
@@ -27,24 +31,6 @@ class 提供方规格:
     顺序:int
     解析:object
     观察:object=None
-
-
-def 读提供方规格(输入:object)->提供方规格:
-    '''外部协议只在这里读一次。
-    输入不是 dict 时抛 TypeError。
-    id、target、order、resolve 必须给出，缺了就是 KeyError。
-    observe 缺席或为 None 时没有，其余键忽略。
-    '''
-    if type(输入) is not dict:
-        raise TypeError('菜单贡献必须是 dict')
-    观察=输入.get('observe')
-    return 提供方规格(
-        标识=输入['id'],
-        目标种类=输入['target'],
-        顺序=输入['order'],
-        解析=输入['resolve'],
-        观察=观察,
-    )
 
 
 @数据类(frozen=True)
@@ -74,8 +60,17 @@ class 菜单登记表:
         '登记后续打开要用的提供方。同一目标下 id 重复则拒绝。返回拆除器'
         if 自身.已拆除:
             raise 右键菜单错误('菜单登记表已经拆除，不能再登记')
-        规格=读提供方规格(输入)
-        键=编码段(规格.目标种类)+'/'+编码段(规格.标识)
+        if type(输入) is not dict:
+            raise TypeError('菜单贡献必须是 dict')
+        观察=输入.get('observe')
+        规格=提供方规格(
+            标识=输入['id'],
+            目标种类=输入['target'],
+            顺序=输入['order'],
+            解析=输入['resolve'],
+            观察=观察,
+        )
+        键=编码工具.编码段(规格.目标种类)+'/'+编码工具.编码段(规格.标识)
         if 键 in 自身.提供方表:
             raise 右键菜单错误('同样的菜单贡献登记了两次：'+键)
         提供方=菜单提供方(规格)
@@ -152,7 +147,7 @@ class 菜单登记表:
 
                     def 投影(动作:dict,父路径:str)->dict:
                         '去掉 run 与 failureLabel，id 改成编码路径'
-                        号=父路径+'/'+编码段(动作['id'])
+                        号=父路径+'/'+编码工具.编码段(动作['id'])
                         if 号 in 下一:
                             raise 右键菜单错误(
                                 '同样的菜单动作出现了两次：'+号)
@@ -172,7 +167,7 @@ class 菜单登记表:
                     视图列=[]
                     for 动作 in 动作列:
                         视图列.append(投影(
-                            动作,编码段(提供方.规格.标识)))
+                            动作,编码工具.编码段(提供方.规格.标识)))
                     for 号 in 动作号:
                         if 号 in 回调表:
                             del 回调表[号]

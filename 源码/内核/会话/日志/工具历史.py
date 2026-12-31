@@ -1,9 +1,9 @@
 '有状态重建历史工具定义，供请求投影使用'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ....工具.值 import 深相等json
-from ..异常 import 会话错误
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....工具.值 import json值工具
+lazy from ..异常 import 会话错误
 if 仅类型检查:
     from ..事件.信封 import 会话事件
 
@@ -57,7 +57,7 @@ class 工具历史投影:
         自身._头表[序号]=工具列表
         #保留名若换定义会丢掉前缀复用；未改动的恢复名由其记录的追加再次提供
         重声明=any(
-            工具['name'] in 自身._已声明 and not 深相等json(自身._已声明[工具['name']],工具)
+            工具['name'] in 自身._已声明 and not json值工具.深相等json(自身._已声明[工具['name']],工具)
             for 工具 in 工具列表
         )
         开新序列=(自身._基线序号 is None

@@ -1,7 +1,7 @@
 '分叉孩子每次工具调用单独判定。上限没装上、串了会话、或不在允许名单里都拒绝'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .分叉策略 import 分叉决定
+lazy from dataclasses import dataclass as 数据类
+lazy from .分叉策略 import 分叉决定
 __all__=['上限请求','分叉工具决定']
 
 @数据类(frozen=True)

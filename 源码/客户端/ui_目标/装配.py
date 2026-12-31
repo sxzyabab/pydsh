@@ -1,17 +1,17 @@
 '浏览器里的目标条、命令输入气泡和命令引用'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...目标.目标 import 目标错误 as 目标域错误,目标引用,目标视图
-from .异常 import 目标错误
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...目标.目标 import 目标错误 as 目标域错误,目标引用,目标视图
+lazy from .异常 import 目标错误
+lazy from . import (
     命令输入,
     命令输入视图,
     命令引用,
     用户文本规则,
     目标条,
 )
-from .目标条 import (
+lazy from .目标条 import (
     目标激活边,
     目标变更成功,
     目标变更失败,

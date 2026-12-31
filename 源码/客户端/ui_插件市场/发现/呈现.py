@@ -1,8 +1,8 @@
 '发现页的查询和展示。界面句子不在这里'
 from __future__ import annotations
-import datetime
-from dataclasses import dataclass as 数据类
-from urllib.parse import urlparse
+lazy import datetime
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.parse import urlparse
 
 __all__=[
     '初始查询','带文本','已声明查询','显示声明','呈现版本','来源事实','索引标签','条目标题','格式日期','可安装',

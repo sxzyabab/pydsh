@@ -1,12 +1,12 @@
 '面向模型的整文件写入'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
-from dataclasses import dataclass as 数据类
-from ...内核.工具 import 线上键
-from .差异 import 差异计算工具,差异元数据工具
-from ..文件系统 import 文件系统错误,存在观察载荷
-from .异常 import 工具文件系统错误,失败收成工具
-from .会话工作目录 import 会话目录工具
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
+lazy from dataclasses import dataclass as 数据类
+lazy from ...内核.工具 import 线上键
+lazy from .差异 import 差异计算工具,差异元数据工具
+lazy from ..文件系统 import 文件系统错误,存在观察载荷
+lazy from .异常 import 工具文件系统错误,失败收成工具
+lazy from .会话工作目录 import 会话目录工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行

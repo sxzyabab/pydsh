@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     助手定义,
     助手状态,
     代码程序,

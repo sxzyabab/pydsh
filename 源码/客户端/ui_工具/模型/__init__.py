@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     差异,
     槽名,
     工具块,

@@ -1,5 +1,5 @@
 '机器人对话框的样式：标题行、说明、滚动正文、页脚与字段。选择器写成成品，自带 data-dsh-css 前缀'
-from pywebbridge.样式 import 样式,像素
+lazy from pywebbridge.样式 import 样式,像素
 
 __all__=['样式模块','前缀','样式文本','所有样式']
 

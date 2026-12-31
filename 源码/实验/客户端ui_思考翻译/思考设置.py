@@ -1,12 +1,12 @@
 '插件页上的翻译服务、目标语言和对外发送说明'
-from pywebbridge.元素 import (
+lazy from pywebbridge.元素 import (
     div,
     label,
     option,
     p,
     select,
 )#元素描述构造器
-from ...客户端.ui_基础界面组件 import (
+lazy from ...客户端.ui_基础界面组件 import (
     按钮,
     只读标签 as 标签,
     取值字段,
@@ -16,8 +16,8 @@ from ...客户端.ui_基础界面组件 import (
     标签所有样式 as 标签样式表,
     设置表单样式表 as 设置表单样式,
 )#共享控件与样式表
-from .偏好表单 import 设置表单变了,翻译偏好变了#表单变化与偏好变化事件名
-from .样式_思考翻译 import 样式模块,所有样式 as 思考样式#本页样式
+lazy from .偏好表单 import 设置表单变了,翻译偏好变了#表单变化与偏好变化事件名
+lazy from .样式_思考翻译 import 样式模块,所有样式 as 思考样式#本页样式
 
 __all__=['思考设置']
 

@@ -1,6 +1,6 @@
 '工作区指令去重所用的内容身份'
 from __future__ import annotations
-from ...基础设施.通用工具 import 摘要十六进制
+lazy from ...基础设施.通用工具 import 摘要十六进制
 
 
 class 指令摘要工具:

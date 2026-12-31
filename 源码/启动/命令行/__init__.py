@@ -1,11 +1,11 @@
 '命令行是启动器交给应用的参数面。命令可链式声明，应用就绪在启动成功后放行，onReady 这个方法名是 appReady 服务约定。'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import argparse,sys,threading
-from dataclasses import dataclass as 数据类
-from . import 异常
-from .异常 import 命令错误,启动错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import argparse,sys,threading
+lazy from dataclasses import dataclass as 数据类
+lazy from . import 异常
+lazy from .异常 import 命令错误,启动错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -22,17 +22,6 @@ class 选项声明项:
     '一条选项。旗标是原串，说明进帮助'
     旗标:str
     说明:str
-
-def 短横转驼峰(短横名:str)->str:
-    '把短横名收成驼峰'
-    名字分段=短横名.split('-')
-    if len(名字分段)==0:
-        return 短横名
-    结果=名字分段[0]
-    for 分段 in 名字分段[1:]:
-        if len(分段)>0:
-            结果=结果+分段[:1].upper()+分段[1:]
-    return 结果
 
 class 命令:
     '应用自己的命令：名称、说明、位置参数、选项。解析成功后跑动作'
@@ -182,7 +171,16 @@ class 命令:
             旗标=声明项.旗标.split()[0]
             属性=旗标.lstrip('-').replace('-','_')
             参数值=getattr(命名空间,属性,None)
-            驼峰=短横转驼峰(旗标.lstrip('-'))
+            短横名=旗标.lstrip('-')
+            名字分段=短横名.split('-')
+            if len(名字分段)==0:
+                驼峰=短横名
+            else:
+                结果=名字分段[0]
+                for 分段 in 名字分段[1:]:
+                    if len(分段)>0:
+                        结果=结果+分段[:1].upper()+分段[1:]
+                驼峰=结果
             if 参数值 is not None:
                 自身.解析出的选项[驼峰]=参数值
         自身.位置词=[]
@@ -263,12 +261,14 @@ def 标准输入结束退出(上下文:上下文,标签:object):
     if 退出 is None or 就绪 is None:
         raise 启动错误('stdio 应用：启动器必须在插件树挂载前提供 appExit 与 appReady')
 
-def 有动作(程序:命令)->bool:
-    '程序是否登记了成功解析后的 action'
-    return 程序.动作 is not None and callable(程序.动作)
-
-def 配置退出与输出(程序:命令):
-    '把退出与输出接到内部流'
+def 解析命令行(上下文:上下文,程序:命令):
+    '用应用的命令程序解析启动器不可变的参数快照'
+    参数=上下文.获取服务('cmdlineArgs',False)
+    退出=上下文.获取服务('appExit',False)
+    if 参数 is None or 退出 is None:
+        raise 启动错误(程序.设置程序名()+': 启动器必须在插件树挂载前提供 ctx.cmdlineArgs 与 ctx.appExit')
+    if not (程序.动作 is not None and callable(程序.动作)):
+        raise 启动错误(程序.设置程序名()+': 程序中没有任何命令声明 action；parseCmdline 在解析成功后跑被调用命令的 action，应用代码在那里发布服务')
     def 写入标准(文本:str):
         '写标准输出'
         内部流['stdout'].write(文本)
@@ -276,23 +276,9 @@ def 配置退出与输出(程序:命令):
         '写标准错误'
         内部流['stderr'].write(文本)
     程序.覆盖退出().配置输出({'writeOut':写入标准,'writeErr':写入错误})
-
-def 是否命令错误(错误:object)->bool:
-    '帮助和解析拒绝走进程退出，其余失败继续抛'
-    return isinstance(错误,命令错误)
-
-def 解析命令行(上下文:上下文,程序:命令):
-    '用应用的命令程序解析启动器不可变的参数快照'
-    参数=上下文.获取服务('cmdlineArgs',False)
-    退出=上下文.获取服务('appExit',False)
-    if 参数 is None or 退出 is None:
-        raise 启动错误(程序.设置程序名()+': 启动器必须在插件树挂载前提供 ctx.cmdlineArgs 与 ctx.appExit')
-    if not 有动作(程序):
-        raise 启动错误(程序.设置程序名()+': 程序中没有任何命令声明 action；parseCmdline 在解析成功后跑被调用命令的 action，应用代码在那里发布服务')
-    配置退出与输出(程序)
     try:
         程序.解析参数(参数['get'](),{'from':'user'})
     except Exception as 错误:
-        if not 是否命令错误(错误):
+        if not isinstance(错误,命令错误):
             raise
         退出(错误.exitCode)

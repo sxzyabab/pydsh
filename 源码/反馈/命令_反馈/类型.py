@@ -1,5 +1,5 @@
 '会话级反馈的类别和一条评语'
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 __all__=['反馈类别表','反馈记录']
 
 反馈类别表=(

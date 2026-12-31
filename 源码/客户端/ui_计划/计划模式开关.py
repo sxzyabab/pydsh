@@ -1,10 +1,10 @@
 '输入栏上的计划模式开关。开着时显示，按下执行 /plan off 退出计划模式'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import span
-from .计划元素 import 计划开关按钮
-from ..ui_基础界面组件 import 组件
-from .样式_计划模式开关 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import span
+lazy from .计划元素 import 计划开关按钮
+lazy from ..ui_基础界面组件 import 组件
+lazy from .样式_计划模式开关 import 样式模块,所有样式
 
 __all__=['计划模式开关','样式模块','所有样式']
 

@@ -1,6 +1,6 @@
 '非步骤事件行：请求、提示词、工具集、重试、审批和裁剪'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['位置回合步','事件指标','统计事件']
 

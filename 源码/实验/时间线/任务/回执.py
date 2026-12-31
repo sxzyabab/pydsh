@@ -1,6 +1,6 @@
 '一次任务批次的进度卡片。不读对话历史，也不读模型输出'
 from __future__ import annotations
-from .进度 import 任务进度工具
+lazy from .进度 import 任务进度工具
 
 __all__=['任务回执工具']
 

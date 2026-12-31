@@ -1,8 +1,8 @@
 '谁可以分叉、在哪条边界上分叉、孩子跑在哪条上限下'
 from __future__ import annotations
-import datetime
-from dataclasses import dataclass as 数据类
-from .共享工具 import 共享工具名
+lazy import datetime
+lazy from dataclasses import dataclass as 数据类
+lazy from .共享工具 import 共享工具名
 __all__=['只读分叉上限','可写分叉上限','分叉上限规格','分叉决定','分叉请求','决定分叉','判断已过期']
 
 只读拒绝能力=(

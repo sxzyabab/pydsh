@@ -1,10 +1,10 @@
 '列表里的两张卡片：组合包卡片与官方插件卡片'
 from __future__ import annotations
-from pywebbridge.元素 import li
-from ..ui_基础界面组件 import 插件画稿默认
-from .常量 import 卡片画稿尺寸,条目画稿类,样式模块
-from .骨架 import 启用开关,状态标签工具,卡片头
-from .画稿与预览 import 包画稿,元数据错误
+lazy from pywebbridge.元素 import li
+lazy from ..ui_基础界面组件 import 插件画稿默认
+lazy from .常量 import 卡片画稿尺寸,条目画稿类,样式模块
+lazy from .骨架 import 启用开关,状态标签工具,卡片头
+lazy from .画稿与预览 import 包画稿,元数据错误
 
 __all__=['包卡片','条目卡片']
 

@@ -1,14 +1,14 @@
 'DeepSeek 适配器的模型目录。标识和名称在行上，容量在展开里'
 from __future__ import annotations
-from dataclasses import dataclass
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,p,section,span
+lazy from dataclasses import dataclass
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,p,section,span
 if 仅类型检查:
     from .模型推理强度 import 推理条目
-from ..ui_基础界面组件 import 图标
-from .模型表行 import 模型行,模型行数据,模型草稿,模型表编辑,容量文本工具
-from .编辑器页脚 import 样式模块
+lazy from ..ui_基础界面组件 import 图标
+lazy from .模型表行 import 模型行,模型行数据,模型草稿,模型表编辑,容量文本工具
+lazy from .编辑器页脚 import 样式模块
 
 __all__=[
     'DeepSeek模型编辑器规格','模型目录编辑','模型目录节',

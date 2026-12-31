@@ -1,9 +1,9 @@
 '''审批详情里的关联命令。节点来自线协议，只在这里收窄成字符串'''
 from __future__ import annotations
-import json
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import span,text
-from ....ui_基础界面组件 import 组件
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import span,text
+lazy from ....ui_基础界面组件 import 组件
 
 __all__=['审批命令','命令自调用读取','审批规格','审批规格读取']
 

@@ -1,11 +1,11 @@
 '把会话事件折成一步的指标'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from ...模型后端.llm import 助手流工具
-from .用量 import 上下文词数,输出词数,缓存命中率,缓存写词数,缓存读词数,是数
-from .折叠文本 import 有界文本,截断,调用参数
-from .合计 import 统计度量
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from ...模型后端.llm import 助手流工具
+lazy from .用量 import 上下文词数,输出词数,缓存命中率,缓存写词数,缓存读词数,是数
+lazy from .折叠文本 import 有界文本,截断,调用参数
+lazy from .合计 import 统计度量
 
 __all__=[
     '调用上限','触发发送方','新状态','提问内容','折叠事件','工具区间并','步骤指标','回退状态',

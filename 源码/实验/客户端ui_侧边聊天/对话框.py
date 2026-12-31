@@ -1,10 +1,10 @@
 '侧边聊天的两个对话框：改名与停止并归档。两者都只读控制器上的当前目标'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,input,li,span,text,ul
-from ...客户端.ui_基础界面组件 import 按钮,模态,组件
-from .控制器 import 通知变了
-from .样式_侧边聊天 import 样式模块,所有样式
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,input,li,span,text,ul
+lazy from ...客户端.ui_基础界面组件 import 按钮,模态,组件
+lazy from .控制器 import 通知变了
+lazy from .样式_侧边聊天 import 样式模块,所有样式
 if 仅类型检查:
     from .控制器 import 侧边重命名目标,侧边归档确认
 

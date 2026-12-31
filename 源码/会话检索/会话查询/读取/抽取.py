@@ -1,6 +1,6 @@
 '会话检索消费方用的第一方语义文本抽取'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ....内核.会话 import 会话事件
 

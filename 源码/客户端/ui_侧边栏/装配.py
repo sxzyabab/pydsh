@@ -1,9 +1,9 @@
 '把侧栏列与窗框左上控件登记进这一棵树'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..ui_槽位 import 解析槽标签
-from . import 约定,侧栏根,头部前置控件
-from .侧栏规格 import 面板登记,侧栏变了
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..ui_槽位 import 登记表工具
+lazy from . import 约定,侧栏根,头部前置控件
+lazy from .侧栏规格 import 面板登记,侧栏变了
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -51,7 +51,7 @@ class 侧边栏界面插件:
                 if 序 is None:
                     序=0
                 标签源=选项['label'] if 'label' in 选项 else None
-                标签=解析槽标签(标签源)
+                标签=登记表工具.解析槽标签(标签源)
                 if 标签 is None:
                     标签=身份
                 下一批.append(面板登记(标识=身份,顺序=序,标签=标签))

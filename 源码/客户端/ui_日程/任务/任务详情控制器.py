@@ -1,8 +1,8 @@
 '任务详情页的草稿、页签和删除确认状态。列表页和右栏任务页共用'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ..日程.日程格式 import 日程记录
-from ..选择器.目录源 import 目录快照
+lazy from dataclasses import dataclass as 数据类
+lazy from ..日程.日程格式 import 日程记录
+lazy from ..选择器.目录源 import 目录快照
 
 __all__=['任务详情控制器','任务详情快照']
 

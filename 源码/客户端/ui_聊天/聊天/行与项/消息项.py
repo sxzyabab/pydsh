@@ -1,19 +1,19 @@
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ....ui_基础界面组件 import 结构化块
-from ....ui_基础界面组件 import 组件
-from .用户消息项 import (
+lazy from pywebbridge.元素 import div
+lazy from ....ui_基础界面组件 import 结构化块
+lazy from ....ui_基础界面组件 import 组件
+lazy from .用户消息项 import (
     待插话泡,
     待提交泡,
     用户消息行,
     用户消息节点视图,
     所有样式,
 )
-from .消息失败项 import 重试节点视图,回合错误节点视图,回合满令牌节点视图
-from .上下文注入行 import 上下文消息节点视图
-from .压缩项 import 压缩项
-from ..样式_消息项 import 样式模块
-from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
+lazy from .消息失败项 import 重试节点视图,回合错误节点视图,回合满令牌节点视图
+lazy from .上下文注入行 import 上下文消息节点视图
+lazy from .压缩项 import 压缩项
+lazy from ..样式_消息项 import 样式模块
+lazy from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
 
 __all__=[
     '待插话泡','待提交泡','用户消息节点视图','用户消息行',

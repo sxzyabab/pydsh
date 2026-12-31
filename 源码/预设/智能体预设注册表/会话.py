@@ -2,7 +2,7 @@
 模型可见的更换必须记入日志，重建只看 agentPreset 投影，不看会话头。
 """
 from __future__ import annotations
-from ...会话.会话投影 import 投影定义
+lazy from ...会话.会话投影 import 投影定义
 
 __all__=['智能体预设投影定义']
 
@@ -18,16 +18,20 @@ def 应用预设投影(状态:str|None,事件:object)->str|None:
         return 事件.数据['agentPreset']
     return 状态
 
-def 校验预设状态(状态:object)->str|None:
-    '投影状态只能是预设标识字符串或空'
-    if 状态 is None or isinstance(状态,str):
-        return 状态
-    raise TypeError('智能体预设投影的状态必须是字符串或空')
+class 预设投影校验工具:
+    '校验智能体预设投影的状态只能是标识字符串或空'
+
+    @staticmethod
+    def 校验预设状态(状态:object)->str|None:
+        '投影状态只能是预设标识字符串或空'
+        if 状态 is None or isinstance(状态,str):
+            return 状态
+        raise TypeError('智能体预设投影的状态必须是字符串或空')
 
 def 视图预设投影(状态:str|None)->str|None:
     '主机状态原样作为可见视图'
     return 状态
 
 智能体预设投影定义=投影定义(
-    'agentPreset',1,校验预设状态,初始化预设投影,应用预设投影,视图预设投影,校验预设状态,
+    'agentPreset',1,预设投影校验工具.校验预设状态,初始化预设投影,应用预设投影,视图预设投影,预设投影校验工具.校验预设状态,
 )

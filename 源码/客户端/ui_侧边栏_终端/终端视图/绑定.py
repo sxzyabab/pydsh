@@ -1,9 +1,9 @@
 '内容身份到终端身份的记录彼此独立，并发写入不会互相覆盖'
 from __future__ import annotations
-import json
-import re
-from ....基础设施.通用工具 import 紧凑json编码#键里要放数组
-from .命令解释器偏好 import 当前存储,记日志
+lazy import json
+lazy import re
+lazy from ....基础设施.通用工具 import 紧凑json编码#键里要放数组
+lazy from .命令解释器偏好 import 存储工具,日志工具
 
 __all__=['终端绑定']
 
@@ -24,7 +24,7 @@ class 终端绑定:
         if 内存身份 is not None:
             return 内存身份
         try:#存储不可用则当没有
-            存储=当前存储()
+            存储=存储工具.当前存储()
             if 存储 is None:#后台调用或没有页
                 return None
             原始=存储.getItem(存储键)
@@ -43,24 +43,24 @@ class 终端绑定:
         存储键=自身._拼存储键(会话标识,内容标识)
         自身._内存[存储键]=标识#先记住，存储失败也不撤回
         try:
-            存储=当前存储()
+            存储=存储工具.当前存储()
             if 存储 is None:#后台调用或没有页
                 return
             存储.setItem(存储键,紧凑json编码(标识))#存成 JSON 字符串
         except Exception as 错误:
-            记日志('终端绑定保存失败：',错误)
+            日志工具.记日志('终端绑定保存失败：',错误)
 
     def 删除(自身,会话标识:str,内容标识:str):
         '关闭意图已经保存之后，去掉这个内容的目标'
         存储键=自身._拼存储键(会话标识,内容标识)
         自身._内存.pop(存储键,None)
         try:#存储失败不把内存加回来
-            存储=当前存储()
+            存储=存储工具.当前存储()
             if 存储 is None:#后台调用或没有页
                 return
             存储.removeItem(存储键)
         except Exception as 错误:
-            记日志('终端绑定清理失败：',错误)
+            日志工具.记日志('终端绑定清理失败：',错误)
 
     def 清空(自身):
         '界面拆除时放开缓存。不删存储里的绑定'

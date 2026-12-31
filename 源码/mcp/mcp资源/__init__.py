@@ -1,13 +1,13 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 紧凑json编码
-from ...依赖.cordis import 服务
-from ...内核.作用域 import 作用域 as 作用域类型,上下文作用域标签,具名条目,作用域层集
-from .资源工具登记 import 登记资源工具
-from .异常 import mcp资源错误
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...依赖.cordis import 服务
+lazy from ...内核.作用域 import 作用域 as 作用域类型,上下文作用域标签,具名条目,作用域层集
+lazy from .资源工具登记 import 登记资源工具
+lazy from .异常 import mcp资源错误
+lazy from . import (
     渲染,
     资源工具登记,
     异常,

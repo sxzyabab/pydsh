@@ -1,11 +1,11 @@
 '''共享 browserUse 上同时只能有一个登记名。重复登记即使同名也失败，槽占到调用方纤程拆除。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 异常
-from ...依赖.cordis import 服务
-from .异常 import 浏览器操作错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 异常
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 浏览器操作错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

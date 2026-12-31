@@ -1,5 +1,5 @@
 from __future__ import annotations
-from ..节点工厂 import 聊天节点工具
+lazy from ..节点工厂 import 聊天节点工具
 
 __all__=['未知回退定义']
 

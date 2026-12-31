@@ -1,9 +1,9 @@
 '跟菜单和图片组件无关的原始文件动作'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..ui_基础界面组件 import 描边图标集,具名图标
-from .文件 import 浏览器文件动作
-from .菜单 import 登记文件菜单,图标另存描边
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..ui_基础界面组件 import 描边图标集,具名图标,描边图标工具,常规描边
+lazy from .文件 import 浏览器文件动作
+lazy from .菜单 import 登记文件菜单
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -42,6 +42,13 @@ class 文件动作界面插件:
                 yield 子.slots.register(
                     {'name':'contextMenu.icon','key':'file-actions.download'},
                     具名图标.下载16)
+                def 图标另存描边(属性:object=None)->object:
+                    '另存为的磁盘轮廓'
+                    return 描边图标工具.描边图标(属性,'0 0 16 16',[
+                        'M3 2.5h7.2L13.5 5.8V13.5H3z',
+                        'M5 2.5V6.2H10',
+                        'M5 13.5V9.2H11V13.5',
+                    ],16,常规描边)
                 yield 子.slots.register(
                     {'name':'contextMenu.icon','key':'file-actions.save'},
                     图标另存描边)

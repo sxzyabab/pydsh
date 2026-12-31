@@ -1,11 +1,11 @@
 '市场索引的版本规则：SemVer 区间、发布时间戳与版本表'
 from __future__ import annotations
-import math
-import re#模块层编译一次
-from dataclasses import dataclass as 数据类
-from .读取与校验.字段 import 字段读取
-from .读取与校验.类型 import 市场引擎,市场版本
-from .网址 import 网址规则
+lazy import math
+lazy import re#模块层编译一次
+lazy from dataclasses import dataclass as 数据类
+lazy from .读取与校验.字段 import 字段读取
+lazy from .读取与校验.类型 import 市场引擎,市场版本
+lazy from .网址 import 网址规则
 
 __all__=()
 

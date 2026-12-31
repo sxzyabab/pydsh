@@ -1,16 +1,16 @@
 '向导正文。链上有人接走就用那一页，否则画出入口'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,kbd,span
-from ...ui_基础界面组件 import 组件
-from ...ui_通用设置 import 快捷键变了
-from ..约定.槽位 import 席名右侧向导,席名右侧向导条目
-from ..状态.存储 import 页签变了
-from .标签注册表 import 类型表变了
-from .向导标题 import 罗盘字形,立方字形
-from .向导.样式_向导体 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,kbd,span
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_通用设置 import 快捷键变了
+lazy from ..约定.槽位 import 席名右侧向导,席名右侧向导条目
+lazy from ..状态.存储 import 页签变了
+lazy from .标签注册表 import 类型表变了
+lazy from .向导标题 import 罗盘字形,立方字形
+lazy from .向导.样式_向导体 import 样式模块,所有样式
 if 仅类型检查:
     from .标签域 import 页签动作
 

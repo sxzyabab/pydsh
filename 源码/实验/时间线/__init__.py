@@ -1,7 +1,7 @@
 '时间线插件。一个进程里改会话计划；界面在同包的 ui_ 文件里，包根只装宿主半边'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import (
     异常,
     样式_时间线,
     策略,
@@ -19,27 +19,27 @@ from . import (
     外观,
     客户端插件,
 )
-from .异常 import 时间线错误,时间线插件冲突
-from .策略 import 策略,默认,周期
-from .策略.策略 import 配置标识
-from ...配置.配置 import 设置命名空间,安装设置段,设置段钩子
-from .策略 import 配置 as 配置模块
-from .策略.配置 import 实时配置
-from .记录 import 记录,协议
-from .任务 import 任务,回执,检查点
-from .协作 import 控制,委派
-from .协作.委派 import 委派工具
-from .存储 import 存储,投影
-from .存储.存储 import 时间线存储
-from .存储.投影.投影 import 时间线投影
-from .报告 import 报告,提示,摘要
-from .报告.报告 import 报告安装工具
-from .工具 import 工具
-from .工具.工具 import 计划工具
-from .接入 import 命令,引导,提醒
-from .接入.命令 import 命令工具
-from .接入.引导 import 引导工具
-from .接入.提醒 import 提醒工具
+lazy from .异常 import 时间线错误,时间线插件冲突
+lazy from .策略 import 策略,默认,周期
+lazy from .策略.策略 import 配置标识
+lazy from ...配置.配置 import 设置命名空间工具,设置段工具,设置段钩子
+lazy from .策略 import 配置 as 配置模块
+lazy from .策略.配置 import 实时配置
+lazy from .记录 import 记录,协议
+lazy from .任务 import 任务,回执,检查点
+lazy from .协作 import 控制,委派
+lazy from .协作.委派 import 委派工具
+lazy from .存储 import 存储,投影
+lazy from .存储.存储 import 时间线存储
+lazy from .存储.投影.投影 import 时间线投影
+lazy from .报告 import 报告,提示,摘要
+lazy from .报告.报告 import 报告安装工具
+lazy from .工具 import 工具
+lazy from .工具.工具 import 计划工具
+lazy from .接入 import 命令,引导,提醒
+lazy from .接入.命令 import 命令工具
+lazy from .接入.引导 import 引导工具
+lazy from .接入.提醒 import 提醒工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -93,7 +93,7 @@ class 时间线插件:
             '时间线没有需要按设置重建的派生对象'
             return None
 
-        安装设置段(上下文,设置命名空间(配置标识),配置,输入,设置段钩子(设置读取源,变更时))
+        设置段工具.安装设置段(上下文,设置命名空间工具.设置命名空间(配置标识),配置,输入,设置段钩子(设置读取源,变更时))
 
         实时=实时配置(当前实时输入,读取语言)
         读取=时间线投影.登记(上下文)
@@ -109,8 +109,8 @@ class 时间线插件:
     @staticmethod
     def 建报告槽位(上下文:上下文)->object:
         '为时间线报告声明辅助模型任务。默认跟随辅助模型并继承共用力度'
-        from ...模型后端.辅助模型 import 绑定槽位,任务声明
-        return 绑定槽位(上下文,任务声明(
+        from ...模型后端.辅助模型 import 辅助模型工具,任务声明
+        return 辅助模型工具.绑定槽位(上下文,任务声明(
             'timeline-report','时间线报告','auxiliary','inherit',
             'auxiliary-model-timeline-report',
         ))

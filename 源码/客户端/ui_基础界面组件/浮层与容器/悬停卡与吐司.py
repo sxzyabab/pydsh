@@ -1,16 +1,16 @@
 '锚旁的悬停卡与吐司。两者都由父级决定出现与否，根跟着父级的描述树重建'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.js import JavaScript对象 as 页面节点
-from pywebbridge.元素 import button,div,span,text,元素
-from ..组件 import 组件
-from ..icons import 描边图标集
-from ...样式工具 import 写剪贴板
-from ....工具.线程调度 import 线程调度器#吐司的保持时长走进程内定时堆
-from .浮层 import 摆位规格
-from ..样式_悬停卡 import 样式模块,所有样式
-from ..样式_吐司 import 样式模块 as 吐司样式模块,所有样式 as 吐司样式表
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.js import JavaScript对象 as 页面节点
+lazy from pywebbridge.元素 import button,div,span,text,元素
+lazy from ..组件 import 组件
+lazy from ..icons import 描边图标集
+lazy from ...样式工具 import 剪贴板工具
+lazy from ....工具.线程调度 import 线程调度器#吐司的保持时长走进程内定时堆
+lazy from .浮层 import 摆位规格
+lazy from ..样式_悬停卡 import 样式模块,所有样式
+lazy from ..样式_吐司 import 样式模块 as 吐司样式模块,所有样式 as 吐司样式表
 
 __all__=[
     '悬停卡','悬停卡规格','悬停卡动作',
@@ -136,7 +136,7 @@ class 悬停卡(组件):
         规格=悬停卡规格.从份额(自身.属性)
         if 规格.动作.文本 is None or 自身.已复制:
             return
-        if 写剪贴板(str(规格.动作.文本)) is False:
+        if 剪贴板工具.写剪贴板(str(规格.动作.文本)) is False:
             return
         自身.已复制=True
         自身.刷新()

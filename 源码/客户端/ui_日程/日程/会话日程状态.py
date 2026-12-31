@@ -1,7 +1,7 @@
 '把共享宿主目录投成某一会话的活动任务'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ..选择器.目录源 import 目录快照
 

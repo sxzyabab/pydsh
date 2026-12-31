@@ -1,12 +1,12 @@
 '面向模型的 read_image 工具：读取 PNG/JPEG/WebP/GIF 文件，经附件服务持久提交其字节，并返回图像块'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
-from ...附件.附件 import 图像准入错误,保存图像附件
-from ...内核.工具 import 线上键
-from dataclasses import dataclass as 数据类
-from .读取目标 import 读取目标解析器
-from ..文件系统 import 文件系统错误,存在观察载荷
-from .异常 import 工具文件系统错误,失败收成工具
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
+lazy from ...附件.附件 import 图像准入错误,保存图像附件
+lazy from ...内核.工具 import 线上键
+lazy from dataclasses import dataclass as 数据类
+lazy from .读取目标 import 读取目标解析器
+lazy from ..文件系统 import 文件系统错误,存在观察载荷
+lazy from .异常 import 工具文件系统错误,失败收成工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行

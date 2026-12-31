@@ -1,10 +1,10 @@
 '一张签的读面。状态在右侧侧栏存储上，读发生在提交里'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ...ui_停靠套件 import 查找标签窗格
-from ...ui_通用设置 import 快捷键变了
-from ..异常 import 右侧侧栏错误
-from ..状态.存储 import 页签变了
+lazy from collections.abc import Callable as 可调用
+lazy from ...ui_停靠套件 import 查找标签窗格
+lazy from ...ui_通用设置 import 快捷键变了
+lazy from ..异常 import 右侧侧栏错误
+lazy from ..状态.存储 import 页签变了
 
 __all__=['页签信息','页签变了','快捷键变了']
 

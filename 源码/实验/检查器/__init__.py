@@ -1,13 +1,13 @@
 '检查器包的宿主半边与不迁的客户端半边'
 from __future__ import annotations
-from . import (
+lazy from . import (
     异常,
     客户端,
     检查器,
 )
 
-from .检查器 import 检查器插件
-from .异常 import 检查器错误
+lazy from .检查器 import 检查器插件
+lazy from .异常 import 检查器错误
 
 __all__=[
     '检查器插件',

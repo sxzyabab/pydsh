@@ -1,6 +1,6 @@
 from __future__ import annotations
-import json,re
-from dataclasses import dataclass as 数据类
+lazy import json,re
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['脱敏会话快照标识']#仅中文公开名
 

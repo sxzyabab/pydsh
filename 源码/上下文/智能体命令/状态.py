@@ -1,14 +1,14 @@
 '会话里模型看得见的工作区指令状态，以及把它跟磁盘上的文件对齐。基线组装、收件箱同步与步骤触及暂存也在这里'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import math,weakref
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...模型后端.llm import 消息工具
-from .摘要 import 指令摘要工具
-from .异常 import 智能体命令错误
-from .文件 import 指令发现工具,文件探测工具,位置存在,位置确认没有,位置暂时读不到,指令读取工具
-from .渲染 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import math,weakref
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from ...模型后端.llm import 消息工具
+lazy from .摘要 import 指令摘要工具
+lazy from .异常 import 智能体命令错误
+lazy from .文件 import 指令发现工具,文件探测工具,位置存在,位置确认没有,位置暂时读不到,指令读取工具
+lazy from .渲染 import (
     指令位置工具,
     变更记录,
     变更包裹,

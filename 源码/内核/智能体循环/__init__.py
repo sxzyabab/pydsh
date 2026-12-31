@@ -1,5 +1,5 @@
 '具体 Agent 工厂与驱动服务'
-from . import (
+lazy from . import (
     助手流,
     工具调用,
     收件箱,
@@ -13,8 +13,8 @@ from . import (
     驱动器,
     循环服务,
 )
-from .异常 import 循环错误,中止错误
-from .循环服务 import 智能体循环,智能体循环设置命名空间,智能体循环设置
+lazy from .异常 import 循环错误,中止错误
+lazy from .循环服务 import 智能体循环,智能体循环设置命名空间,智能体循环设置
 
 __all__=[#仅中文公开名；Cordis 槽不入表
     '智能体循环',

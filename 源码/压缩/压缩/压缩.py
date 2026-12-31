@@ -1,8 +1,8 @@
 '抽象压缩服务：把一段表面跨度替换成摘要节点，并串行化同会话压缩'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from .异常 import 压缩错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 压缩错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

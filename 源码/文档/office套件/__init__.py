@@ -1,17 +1,18 @@
 '宿主上的 Office 套件。内建纯 Python 转换器，渲染、转换与重算在进程内完成'
 from __future__ import annotations
-import os,shutil,tempfile
-from uuid import uuid4 as 生成标识
-from typing import TYPE_CHECKING as 仅类型检查
-from ...工具.主目录路径 import 主目录路径
-from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
-from ...依赖.cordis import 服务
-from ...依赖 import libreoffice_kit
-from ...附件.附件 import 保存图像附件
-from .异常 import 套件错误
-from .定位 import 解析套件模块
-from ...工具.超时 import 定时器延迟上限毫秒
-from . import 异常,定位
+lazy import os,shutil
+lazy from uuid import uuid4 as 生成标识
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...工具.主目录路径 import 主目录路径工具
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
+lazy from ...依赖.cordis import 服务
+lazy from ...依赖 import libreoffice_kit
+lazy from ...附件.附件 import 保存图像附件
+lazy from .异常 import 套件错误
+lazy from .定位 import 套件定位
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from ...存储.临时目录 import 临时目录工具
+lazy from . import 异常,定位
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 __all__=['办公套件插件','套件','套件配置','套件错误']
@@ -29,7 +30,7 @@ class 套件配置(BaseModel):
     最大缓存条数:int=Field(8,alias='maxCachedEntries',ge=1,description='缓存条数上限')
     最大缓存字节:int=Field(134217728,alias='maxCachedBytes',ge=1,description='缓存占用的字节上限')
     最大来源条数:int=Field(64,alias='maxSourceEntries',ge=1,description='一份来源里最多几条')
-    输出目录:str=Field(default_factory=lambda:主目录路径('办公套件','输出'),alias='outputDirectory',description='输出文件目录，必须是绝对路径')
+    输出目录:str=Field(default_factory=lambda:主目录路径工具.主目录路径('办公套件','输出'),alias='outputDirectory',description='输出文件目录，必须是绝对路径')
     输出保留毫秒:int=Field(24*60*60*1000,alias='outputRetentionMs',ge=1,le=定时器延迟上限毫秒,description='输出文件的保留时长')
     最大输出库字节:int=Field(512*1024*1024,alias='maxOutputStoreBytes',ge=1,description='输出库的字节上限')
     超时毫秒:int=Field(60000,alias='timeoutMs',ge=1,le=定时器延迟上限毫秒,description='一次转换的墙钟上限')
@@ -69,9 +70,14 @@ class 套件配置(BaseModel):
             raise ValueError('maxSourceBytes 不得小于 maxInputBytes。')
         return 自身
 
-def _套件错误(错误:libreoffice_kit.转换错误)->套件错误:
-    '把转换器错误转成套件错误，保留分类'
-    return 套件错误(str(错误),错误,错误.类别)
+class 套件错误工具:
+    '把转换器错误转成套件错误'
+
+    @staticmethod
+    def 转成套件错误(错误:libreoffice_kit.转换错误)->套件错误:
+        '把转换器错误转成套件错误，保留分类'
+        return 套件错误(str(错误),错误,错误.类别)
+
 
 class 套件(服务):
     '渲染、转换和重算。进程内纯 Python 引擎提供全部能力'
@@ -103,7 +109,7 @@ class 套件(服务):
 
     def _要求套件(自身):
         '确认内建转换器可用'
-        位置=解析套件模块()
+        位置=套件定位('可用',None)
         if 位置.种类!='可用':
             raise 自身._缺失('未安装 LibreOffice Kit。',位置.错误)
 
@@ -139,13 +145,13 @@ class 套件(服务):
         if not isinstance(格式,str) or 格式=='':
             raise 套件错误('缺少目标格式。',类别='invalid-document')
         路径=自身._读入路径(请求)
-        临时目录=tempfile.mkdtemp(prefix='pydsh-office-')
+        临时目录=临时目录工具.开临时目录('office')
         try:
             临时输出=自身._临时输出路径(临时目录,格式)
             try:
                 结果=自身.转换器.转换(libreoffice_kit.转换请求(路径,临时输出,请求.get('sheet')))
             except libreoffice_kit.转换错误 as 错误:
-                raise _套件错误(错误) from 错误
+                raise 套件错误工具.转成套件错误(错误) from 错误
             with open(临时输出,'rb') as 文件:
                 数据=文件.read()
             目标=自身._保存输出(路径,格式,数据)
@@ -168,7 +174,7 @@ class 套件(服务):
             分辨率=144
         if not isinstance(分辨率,int) or isinstance(分辨率,bool):
             raise 套件错误('dpi 必须是整数。',类别='invalid-document')
-        临时目录=tempfile.mkdtemp(prefix='pydsh-office-')
+        临时目录=临时目录工具.开临时目录('office')
         try:
             图片目录=os.path.join(临时目录,'images')
             try:
@@ -176,7 +182,7 @@ class 套件(服务):
                     路径,图片目录,页码,请求.get('sheet'),请求.get('range'),分辨率,
                 ))
             except libreoffice_kit.转换错误 as 错误:
-                raise _套件错误(错误) from 错误
+                raise 套件错误工具.转成套件错误(错误) from 错误
             附件=自身.ctx.获取服务('attachments',False)
             if 附件 is None:
                 raise 套件错误('渲染图像需要附件服务，但当前没有加载。',类别='unavailable')
@@ -205,13 +211,13 @@ class 套件(服务):
         '按会话文件系统授权读一个文件再转 PDF'
         自身._要求套件()
         绝对路径=os.path.abspath(路径)
-        临时目录=tempfile.mkdtemp(prefix='pydsh-office-')
+        临时目录=临时目录工具.开临时目录('office')
         try:
             临时输出=os.path.join(临时目录,'output.pdf')
             try:
                 自身.转换器.渲染(libreoffice_kit.渲染请求(绝对路径,临时输出))
             except libreoffice_kit.转换错误 as 错误:
-                raise _套件错误(错误) from 错误
+                raise 套件错误工具.转成套件错误(错误) from 错误
             with open(临时输出,'rb') as 文件:
                 数据=文件.read()
             版本=str(os.stat(绝对路径).st_mtime_ns)
@@ -235,13 +241,13 @@ class 套件(服务):
         if not isinstance(格式,str) or 格式=='':
             raise 套件错误('缺少目标格式。',类别='invalid-document')
         路径=自身._读入路径(请求)
-        临时目录=tempfile.mkdtemp(prefix='pydsh-office-')
+        临时目录=临时目录工具.开临时目录('office')
         try:
             临时输出=自身._临时输出路径(临时目录,格式)
             try:
                 结果=自身.转换器.重算(libreoffice_kit.转换请求(路径,临时输出))
             except libreoffice_kit.转换错误 as 错误:
-                raise _套件错误(错误) from 错误
+                raise 套件错误工具.转成套件错误(错误) from 错误
             with open(临时输出,'rb') as 文件:
                 数据=文件.read()
             目标=自身._保存输出(路径,格式,数据)

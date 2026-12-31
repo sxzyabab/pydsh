@@ -1,6 +1,6 @@
 '把 pydantic 模型类投影成配置文档与设置页用的 JSON Schema，不执行其校验器'
 from __future__ import annotations
-from .模式工具 import 表达式化
+lazy from .模式工具 import 表达式化
 
 __all__=['投影pydantic']
 

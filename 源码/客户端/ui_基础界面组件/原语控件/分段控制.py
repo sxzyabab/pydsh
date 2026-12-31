@@ -1,12 +1,12 @@
 '分段控件：等宽分段与滑块。两套外观共用一套页签逻辑，每轮整棵换自己'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from collections.abc import Callable as 可调用
-from pywebbridge import JavaScript对象
-from pywebbridge.元素 import button,div,span,text,元素
-from ..组件 import 组件
-from ..样式_分段控制 import 所有样式 as 分段控制样式表
-from ..样式_分段标签页 import 所有样式 as 分段标签页样式表
+lazy from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge import JavaScript对象
+lazy from pywebbridge.元素 import button,div,span,text,元素
+lazy from ..组件 import 组件
+lazy from ..样式_分段控制 import 所有样式 as 分段控制样式表
+lazy from ..样式_分段标签页 import 所有样式 as 分段标签页样式表
 
 __all__=['分段控件','所有样式']
 

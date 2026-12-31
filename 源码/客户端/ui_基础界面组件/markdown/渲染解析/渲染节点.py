@@ -1,9 +1,9 @@
 '渲染节点：文法与 TeX 后端装载、链接净化与引用表、mdast→视图节点'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import re#语言 id 截断
-from urllib.parse import urlparse as 解析URL#协议检查
-from ...异常 import 基础界面错误,去掉绝对路径
+lazy from collections.abc import Callable as 可调用
+lazy import re#语言 id 截断
+lazy from urllib.parse import urlparse as 解析URL#协议检查
+lazy from ...异常 import 基础界面错误,去掉绝对路径
 
 __all__=[#仅中文公开名
     '文法后端','TeX后端','链接工具','引用目标','引用目标工具',

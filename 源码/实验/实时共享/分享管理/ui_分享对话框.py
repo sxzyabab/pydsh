@@ -1,19 +1,19 @@
 '所有者这一会话的分享对话框'
 from __future__ import annotations
-from pywebbridge.元素 import button,div,footer,h2,header,img,input,p,span
-from ....客户端.ui_基础界面组件 import 按钮
-from ....客户端.ui_基础界面组件 import 模态
-from ....客户端.ui_基础界面组件 import 组件
-from ....客户端.样式工具 import 写剪贴板
-from ..分享选项 import 获取文案
-from ..所有者分享 import 字段
-from ..所有者.所有者身份 import 可以创建分享
-from ..所有者.分享中继地址 import 分享中继地址
-from ..所有者.所有者身份登录 import 所有者身份登录
-from .分享编辑状态 import 分享编辑状态
-from .ui_分享编辑面板 import 分享编辑面板
-from .ui_分享创建表单 import 分享创建状态,分享创建表单
-from .样式_分享对话框 import 样式模块,所有样式
+lazy from pywebbridge.元素 import button,div,footer,h2,header,img,input,p,span
+lazy from ....客户端.ui_基础界面组件 import 按钮
+lazy from ....客户端.ui_基础界面组件 import 模态
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ....客户端.样式工具 import 剪贴板工具
+lazy from ..分享选项 import 分享选项工具
+lazy from ..所有者分享 import 所有者分享工具
+lazy from ..所有者.所有者身份 import 可以创建分享
+lazy from ..所有者.分享中继地址 import 分享中继地址
+lazy from ..所有者.所有者身份登录 import 所有者身份登录
+lazy from .分享编辑状态 import 分享编辑状态
+lazy from .ui_分享编辑面板 import 分享编辑面板
+lazy from .ui_分享创建表单 import 分享创建状态,分享创建表单
+lazy from .样式_分享对话框 import 样式模块,所有样式
 
 __all__=['分享对话框']
 
@@ -77,7 +77,7 @@ class 分享对话框(组件):
         面板=自身.造面板(译函数)
         声明.append(('模态',模态,{
             'open':True,'headless':True,'onClose':自身.请求关闭,
-            'title':获取文案(译函数,'dialog.title'),'class':'modal','children':面板,
+            'title':分享选项工具.获取文案(译函数,'dialog.title'),'class':'modal','children':面板,
         }))
         return tuple(声明)
 
@@ -137,7 +137,7 @@ class 分享对话框(组件):
 
     def 采纳创建(自身,数据:object,信息:object):
         '先摆上链接，再按宿主记录填编辑区'
-        自身.链接=字段(数据,'link') or ''
+        自身.链接=所有者分享工具.字段(数据,'link') or ''
         报出=None if not isinstance(信息,dict) else 信息.get('reportedMode')
         分叉=False if not isinstance(信息,dict) else 信息.get('allowsFork')
         自身.编辑.采纳创建(数据,报出,分叉)
@@ -184,12 +184,12 @@ class 分享对话框(组件):
 
     def 复制(自身):
         '复制分享链接'
-        已写入=写剪贴板(自身.链接) is True
+        已写入=剪贴板工具.写剪贴板(自身.链接) is True
         自身.已复制=已写入
         if 已写入:
             自身.错误=''
         else:
-            自身.错误=获取文案(自身.属性.get('t'),'dialog.copyFailed')
+            自身.错误=分享选项工具.获取文案(自身.属性.get('t'),'dialog.copyFailed')
         自身.通知()
 
     def 可以配置(自身)->bool:
@@ -212,24 +212,24 @@ class 分享对话框(组件):
         if 尝试 is not None:
             return 自身.身份.阶段行(尝试.get('phase'),尝试.get('failure'))
         if 自身.中继.草稿未保存():
-            return 获取文案(译函数,'dialog.relayUnsavedHint')
+            return 分享选项工具.获取文案(译函数,'dialog.relayUnsavedHint')
         if 自身.中继.已命名 is not True:
-            return 获取文案(译函数,'dialog.addressHint')
+            return 分享选项工具.获取文案(译函数,'dialog.addressHint')
         if 自身.中继.需再验证:
-            return 获取文案(译函数,'dialog.relayReverify')
+            return 分享选项工具.获取文案(译函数,'dialog.relayReverify')
         if 自身.中继.连通=='unreachable':
             return 自身.中继.连通错误
         if 自身.中继.连通!='ok':#testing 与未定都在检查
-            return 获取文案(译函数,'dialog.connectivityChecking')
+            return 分享选项工具.获取文案(译函数,'dialog.connectivityChecking')
         if 自身.可以配置() is not True:
             return 自身.身份.状态行()
         if 自身.中继.权限=='checking':
-            return 获取文案(译函数,'dialog.permissionChecking')
+            return 分享选项工具.获取文案(译函数,'dialog.permissionChecking')
         if 自身.中继.权限=='blocked' or 自身.中继.权限=='warn':
             return 自身.中继.权限错误
         if 自身.中继.权限=='ok':
-            return 获取文案(译函数,'dialog.permissionOk')
-        return 获取文案(译函数,'dialog.permissionPending')
+            return 分享选项工具.获取文案(译函数,'dialog.permissionOk')
+        return 分享选项工具.获取文案(译函数,'dialog.permissionPending')
 
     def 状态类(自身)->str:
         '成功、警告，或必须处理的失败'
@@ -261,7 +261,7 @@ class 分享对话框(组件):
         '创建按钮不能点时，用挡住它的那句话当提示'
         译函数=自身.属性.get('t')
         if 自身.中继.已命名 is not True or 自身.中继.草稿未保存():
-            return 获取文案(译函数,'dialog.addressHint')
+            return 分享选项工具.获取文案(译函数,'dialog.addressHint')
         if 自身.中继.连通=='unreachable':
             return 自身.中继.连通错误
         if 自身.可以配置() is not True:
@@ -300,9 +300,9 @@ class 分享对话框(组件):
         #页头放标题、帮助、管理和关闭
         属性=自身.属性
         会话标题=属性.get('sessionTitle') or ''
-        标题文=获取文案(译函数,'dialog.title')
-        帮助文=获取文案(译函数,'dialog.help')
-        关文=获取文案(译函数,'dialog.cancel' if 自身.链接=='' else 'dialog.done')
+        标题文=分享选项工具.获取文案(译函数,'dialog.title')
+        帮助文=分享选项工具.获取文案(译函数,'dialog.help')
+        关文=分享选项工具.获取文案(译函数,'dialog.cancel' if 自身.链接=='' else 'dialog.done')
         页头子=[
             div({'class':'panelTitleBlock','data-dsh-css':样式模块},
                 h2({'class':'panelTitle','data-dsh-css':样式模块},标题文),
@@ -322,18 +322,18 @@ class 分享对话框(组件):
             if 自身.创建状态.忙碌:
                 管理属性['disabled']=True
             管理属性['被点击时']=自身.点击_管理按钮
-            页头子.append(button(管理属性,获取文案(译函数,'dialog.manage')))
+            页头子.append(button(管理属性,分享选项工具.获取文案(译函数,'dialog.manage')))
         页头子.append(button({
             'type':'button','class':'iconAction','data-dsh-css':样式模块,
             'aria-label':关文,'被点击时':自身.点击_关闭按钮,
         },'×'))
 
         #中继地址。没保存的草稿留一行提示
-        中继文=获取文案(译函数,'dialog.relay')
+        中继文=分享选项工具.获取文案(译函数,'dialog.relay')
         输入属性={
             'class':'relayInput','data-dsh-css':样式模块,
             'aria-label':中继文,
-            'placeholder':获取文案(译函数,'dialog.relayUnset'),
+            'placeholder':分享选项工具.获取文案(译函数,'dialog.relayUnset'),
             'value':自身.中继.草稿,
             'title':自身.中继.草稿,
             '输入中时':自身.改地址,
@@ -348,7 +348,7 @@ class 分享对话框(组件):
             未存样式['display']='none'#不占位
         未存=span({
             'class':'hint','data-dsh-css':样式模块,'data-dsh-relay-unsaved':'',
-        },获取文案(译函数,'dialog.relayUnsavedHint'),样式=未存样式)
+        },分享选项工具.获取文案(译函数,'dialog.relayUnsavedHint'),样式=未存样式)
         地址子=[
             span({'class':'label','data-dsh-css':样式模块},中继文),
             div({'class':'linkRow','data-dsh-css':样式模块},输入框),
@@ -362,7 +362,7 @@ class 分享对话框(组件):
 
         #已有分享链接时给出只读框
         if 自身.链接!='':
-            链文=获取文案(译函数,'dialog.shareLink')
+            链文=分享选项工具.获取文案(译函数,'dialog.shareLink')
             链框属性={
                 'class':'relayInput','data-dsh-css':样式模块,'aria-label':链文,
                 'value':自身.链接,'readonly':True,
@@ -371,11 +371,11 @@ class 分享对话框(组件):
             复制钮=按钮(
                 变体='outline',
                 按下=自身.复制,
-                子节点=获取文案(译函数,'dialog.copied' if 自身.已复制 else 'dialog.copy'))
+                子节点=分享选项工具.获取文案(译函数,'dialog.copied' if 自身.已复制 else 'dialog.copy'))
             正文子.append(div({'class':'field','data-dsh-css':样式模块},
                 span({'class':'label','data-dsh-css':样式模块},链文),
                 div({'class':'linkRow','data-dsh-css':样式模块},input(链框属性),复制钮),
-                span({'class':'hint','data-dsh-css':样式模块},获取文案(译函数,'dialog.linkHelp')),
+                span({'class':'hint','data-dsh-css':样式模块},分享选项工具.获取文案(译函数,'dialog.linkHelp')),
             ))
 
         #已核身显示头像和名称，否则给出登录
@@ -399,23 +399,23 @@ class 分享对话框(组件):
             if 自身.创建状态.忙碌 or 自身.身份.忙碌() or 自身.可以验证() is not True:
                 再登属性['disabled']=True
             if 自身.可以验证() is not True:
-                再登属性['title']=获取文案(译函数,'dialog.identity.verifyBlocked')
+                再登属性['title']=分享选项工具.获取文案(译函数,'dialog.identity.verifyBlocked')
             再登属性['被点击时']=自身.点击_再登录按钮
-            账号子.append(button(再登属性,获取文案(译函数,'dialog.identity.reverify')))
+            账号子.append(button(再登属性,分享选项工具.获取文案(译函数,'dialog.identity.reverify')))
         elif 自身.身份.需要验证():
             账号子.append(按钮(
                 变体='primary',
                 尺寸='sm',
                 禁用=自身.创建状态.忙碌 or 自身.身份.忙碌() or 自身.可以验证() is not True,
                 按下=自身.身份.开始,
-                子节点=获取文案(译函数,'dialog.identity.verify')))
+                子节点=分享选项工具.获取文案(译函数,'dialog.identity.verify')))
         elif 自身.身份.状态.get('state')=='unknown':
             账号子.append(按钮(
                 变体='ghost',
                 尺寸='sm',
                 禁用=自身.创建状态.忙碌 or 自身.可以验证() is not True,
                 按下=自身.身份.刷新,
-                子节点=获取文案(译函数,'dialog.identity.retry')))
+                子节点=分享选项工具.获取文案(译函数,'dialog.identity.retry')))
         正文子.append(div({'class':'accountRow','data-dsh-css':样式模块},*账号子))
 
         #状态行、表单坑和创建错误
@@ -432,7 +432,7 @@ class 分享对话框(组件):
         if 自身.创建状态.模式结果=='notGranted':
             正文子.append(p({
                 'class':'testWarn','data-dsh-css':样式模块,
-            },获取文案(译函数,'dialog.sessionMode.notGranted')))
+            },分享选项工具.获取文案(译函数,'dialog.sessionMode.notGranted')))
         if 自身.错误!='':
             正文子.append(错误行(自身.错误))
 
@@ -443,30 +443,30 @@ class 分享对话框(组件):
                 变体='outline',
                 禁用=自身.创建状态.忙碌,
                 按下=自身.直接关闭,
-                子节点=获取文案(译函数,'dialog.cancel')))
+                子节点=分享选项工具.获取文案(译函数,'dialog.cancel')))
             受阻=自身.创建受阻()
             创建钮=按钮(
                 变体='primary',
                 禁用=自身.创建状态.忙碌 or 自身.中继.检测中 or 自身.中继.已命名 is not True or 自身.中继.草稿未保存() or 自身.中继.连通=='unreachable' or 自身.中继.权限=='blocked' or 可以创建分享(自身.身份.状态) is not True,
                 按下=自身.创建状态.创建,
-                子节点=获取文案(译函数,'dialog.creating' if 自身.创建状态.忙碌 else ('dialog.testing' if 自身.中继.检测中 else 'dialog.create')),
+                子节点=分享选项工具.获取文案(译函数,'dialog.creating' if 自身.创建状态.忙碌 else ('dialog.testing' if 自身.中继.检测中 else 'dialog.create')),
                 额外属性=None if 受阻 is None else {'title':受阻})
             页脚子.append(创建钮)
         else:
             if 自身.编辑.脏():
                 脏类='testWarn' if 自身.编辑.已警告丢弃 else 'hint'
                 脏键='dialog.permissions.discard' if 自身.编辑.已警告丢弃 else 'dialog.permissions.unsaved'
-                页脚子.append(span({'class':脏类,'data-dsh-css':样式模块},获取文案(译函数,脏键)))
+                页脚子.append(span({'class':脏类,'data-dsh-css':样式模块},分享选项工具.获取文案(译函数,脏键)))
             页脚子.append(span({'class':'headerGap','data-dsh-css':样式模块}))
             页脚子.append(按钮(
                 变体='outline',
                 按下=自身.请求关闭,
-                子节点=获取文案(译函数,'dialog.done')))
+                子节点=分享选项工具.获取文案(译函数,'dialog.done')))
             页脚子.append(按钮(
                 变体='primary',
                 禁用=自身.编辑.脏() is not True or 自身.编辑.保存中 or 自身.编辑.可编辑分享 is None,
                 按下=自身.编辑.保存权限,
-                子节点=获取文案(译函数,'dialog.permissions.saving' if 自身.编辑.保存中 else 'dialog.permissions.save')))
+                子节点=分享选项工具.获取文案(译函数,'dialog.permissions.saving' if 自身.编辑.保存中 else 'dialog.permissions.save')))
         return div({'class':'panel','data-dsh-css':样式模块},
             header({'class':'panelHeader','data-dsh-css':样式模块},*页头子),
             div({'class':'body','data-dsh-css':样式模块},*正文子),

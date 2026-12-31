@@ -1,13 +1,13 @@
 '设置表单的暂存模型与外壳。模型是数据，读、写、保存都收在模型的方法上；外壳把这一轮的宿主态与字段坑摆成描述树'
 from __future__ import annotations
-from dataclasses import dataclass
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge import JavaScript对象
-from pywebbridge.元素 import button,div,p,元素
-from ..组件 import 组件
-from ..异常 import 去掉绝对路径
-from .样式_设置表单 import 样式模块,所有样式
+lazy from dataclasses import dataclass
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge import JavaScript对象
+lazy from pywebbridge.元素 import button,div,p,元素
+lazy from ..组件 import 组件
+lazy from ..异常 import 去掉绝对路径
+lazy from .样式_设置表单 import 样式模块,所有样式
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

@@ -1,7 +1,7 @@
 '会话日志导出的浏览器半边：页眉更多菜单与状态对话框'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import ui_会话日志下载页眉
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import ui_会话日志下载页眉
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

@@ -1,8 +1,8 @@
 '变更页的错误提示和行内评审动作'
 from __future__ import annotations
-from pywebbridge.元素 import div,span
-from ....客户端.ui_基础界面组件 import 按钮
-from .变更页公共 import 样式模块
+lazy from pywebbridge.元素 import div,span
+lazy from ....客户端.ui_基础界面组件 import 按钮
+lazy from .变更页公共 import 样式模块
 
 __all__=[]
 

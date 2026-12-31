@@ -1,15 +1,15 @@
 '创建分享：会话权限、分叉、端点档，以及一次创建'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import fieldset,legend,span
-from ....客户端.ui_基础界面组件 import 组件
-from ..分享选项 import 获取文案
-from ..所有者分享 import 调用分享,读远程,字段
-from ..所有者.所有者身份 import 可以创建分享
-from .ui_分享能力选择 import 层级选择
-from .ui_分享权限字段 import 分享权限字段,表单行,行标签
-from ..查看者能力 import 读会话模式
-from .样式_分享对话框 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import fieldset,legend,span
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..分享选项 import 分享选项工具
+lazy from ..所有者分享 import 所有者分享工具
+lazy from ..所有者.所有者身份 import 可以创建分享
+lazy from .ui_分享能力选择 import 层级选择
+lazy from .ui_分享权限字段 import 分享权限字段,表单行,行标签
+lazy from ..查看者能力 import 读会话模式
+lazy from .样式_分享对话框 import 样式模块,所有样式
 
 __all__=['分享创建状态','分享创建表单']
 
@@ -93,34 +93,34 @@ class 分享创建状态:
                     return
 
             #创建这一份分享
-            创建结果=调用分享(选项.get('shares'),'create',{
+            创建结果=所有者分享工具.调用分享(选项.get('shares'),'create',{
                 'sessionId':选项.get('sessionId'),
                 'sessionTitle':选项.get('sessionTitle'),
                 'sessionMode':自身.会话模式,
                 'allowsFork':自身.允许分叉,
             })
-            成功,数据,_=读远程(创建结果)
+            成功,数据,_=所有者分享工具.读远程(创建结果)
             if 成功 is not True:
                 if callable(报错):
-                    报错(获取文案(译函数,'dialog.hostUnavailable'))
+                    报错(分享选项工具.获取文案(译函数,'dialog.hostUnavailable'))
                 return
-            报出=读会话模式(字段(数据,'sessionMode'))
+            报出=读会话模式(所有者分享工具.字段(数据,'sessionMode'))
             自身.模式结果='granted' if 报出==自身.会话模式 else 'notGranted'
 
             #端点另写。失败不撤回已创建的分享
             提供=选项.get('offered') or []
             if len(提供)>0 and 自身.能力层级!='none':
                 try:
-                    端点=调用分享(选项.get('shares'),'setCapabilities',{
-                        'shareId':字段(数据,'shareId'),
+                    端点=所有者分享工具.调用分享(选项.get('shares'),'setCapabilities',{
+                        'shareId':所有者分享工具.字段(数据,'shareId'),
                         'capabilities':层级选择(提供,自身.能力层级),
                     })
-                    端点好,_,_=读远程(端点)
+                    端点好,_,_=所有者分享工具.读远程(端点)
                     if 端点好 is not True and callable(报错):
-                        报错(获取文案(译函数,'dialog.capabilities.createFailed'))
+                        报错(分享选项工具.获取文案(译函数,'dialog.capabilities.createFailed'))
                 except Exception:
                     if callable(报错):
-                        报错(获取文案(译函数,'dialog.capabilities.createFailed'))
+                        报错(分享选项工具.获取文案(译函数,'dialog.capabilities.createFailed'))
 
             #创建回答交给调用方
             采纳=选项.get('onCreated')
@@ -132,7 +132,7 @@ class 分享创建状态:
                 })
         except Exception:
             if callable(报错):
-                报错(获取文案(译函数,'dialog.hostUnavailable'))
+                报错(分享选项工具.获取文案(译函数,'dialog.hostUnavailable'))
         finally:
             自身.正在创建=False
             自身.忙碌=False
@@ -170,11 +170,11 @@ class 分享创建表单(组件):
         译函数=自身.属性.get('t')
         return fieldset({'data-dsh-css':样式模块,'class':'capabilities'},
             legend({'data-dsh-css':样式模块,'class':'label'},
-                获取文案(译函数,'dialog.permissions')),
+                分享选项工具.获取文案(译函数,'dialog.permissions')),
             权限坑,
             表单行(
-                行标签(获取文案(译函数,'dialog.expiry')),
+                行标签(分享选项工具.获取文案(译函数,'dialog.expiry')),
                 span({'class':'description','data-dsh-css':样式模块},
-                    获取文案(译函数,'dialog.expiry.never')),
+                    分享选项工具.获取文案(译函数,'dialog.expiry.never')),
             ),
         )

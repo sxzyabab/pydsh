@@ -1,16 +1,16 @@
 '''会话和宿主目录共用的记录形状、频率句子、下次运行与排序。
 全部文本在进程内算完，不读页面上的 Intl 与 Date。'''
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from ....工具.时间 import (
-    解析瞬间,本地时刻,时区清单 as 全部区名,时区偏移分钟,时区标签,
-    月日文本,年月日时刻文本,重复规则,时间规则错误,
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from ....工具.时间 import (
+    瞬间工具,时区工具,时间文本工具,
+    重复规则,时间规则错误,
 )
-from ....工具.值 import 解析数据类,字段
-from ....基础设施.通用工具 import 当前毫秒
-from ..异常 import 日程错误
-from ..任务.任务定时 import 定时解析
+lazy from ....工具.值 import 解析数据类,字段
+lazy from ....基础设施.通用工具 import 当前毫秒
+lazy from ..异常 import 日程错误
+lazy from ..任务.任务定时 import 定时解析
 
 __all__=[
     '日程记录','运行两段','时区偏移项','时间单位','日程格式工具',
@@ -139,16 +139,16 @@ class 日程记录:
             if 解析 is not None:
                 if 自身.时区==系统:
                     return 解析.预览()
-                return 解析.预览()+'（'+时区标签(自身.时区)+'）'
+                return 解析.预览()+'（'+时区工具.时区标签(自身.时区)+'）'
             if 自身.时区==系统:
                 return 'Cron '+自身.表达式
-            return 'Cron '+自身.表达式+'（'+时区标签(自身.时区)+'）'
+            return 'Cron '+自身.表达式+'（'+时区工具.时区标签(自身.时区)+'）'
         #每天和每周带时钟，时区不同才加括号
         if 自身.种类=='daily':
             时间=日程格式工具.短时刻文本(自身.时刻)
             if 自身.时区==系统:
                 return '每天 '+时间
-            return '每天 '+时间+'（'+时区标签(自身.时区)+'）'
+            return '每天 '+时间+'（'+时区工具.时区标签(自身.时区)+'）'
         if 自身.种类=='weekly':
             星期名=[]
             for 日 in 自身.星期:
@@ -158,7 +158,7 @@ class 日程记录:
             时间=日程格式工具.短时刻文本(自身.时刻)
             if 自身.时区==系统:
                 return '每周'+星期+' '+时间
-            return '每周'+星期+' '+时间+'（'+时区标签(自身.时区)+'）'
+            return '每周'+星期+' '+时间+'（'+时区工具.时区标签(自身.时区)+'）'
         #间隔取能整除的最大单位
         if 自身.种类=='every':
             选中=秒单位
@@ -182,7 +182,7 @@ class 日程记录:
         带序=[]
         序=0
         for 记录 in 记录表:
-            毫秒=解析瞬间(记录.计划于)
+            毫秒=瞬间工具.解析瞬间(记录.计划于)
             if 毫秒 is None:
                 毫秒=float('inf')
             带序.append((1 if 毫秒<=现在 else 0,毫秒,序,记录))
@@ -207,7 +207,7 @@ class 日程格式工具:
     @staticmethod
     def 时区名(时区:str,系统:str,毫秒:int|float|None=None)->str:
         '是本机时区时在后面加上（系统）'
-        名=时区标签(时区,毫秒)
+        名=时区工具.时区标签(时区,毫秒)
         if 时区==系统:
             return 名+'（系统）'
         return 名
@@ -216,7 +216,7 @@ class 日程格式工具:
     def 时区选项(已存:str|None,系统:str,毫秒:int|float|None=None)->tuple:
         '菜单顺序：本机时区，再按当前偏移和标识排'
         去重=[]
-        for 项 in (回退时区,*全部区名(),已存):
+        for 项 in (回退时区,*时区工具.时区清单(),已存):
             if 项 is None or 项 in 去重:
                 continue
             去重.append(项)
@@ -224,7 +224,7 @@ class 日程格式工具:
         for 项 in 去重:
             if 项==系统:
                 continue
-            偏移=时区偏移分钟(项,毫秒)
+            偏移=时区工具.时区偏移分钟(项,毫秒)
             带偏移.append(时区偏移项(时区标识=项,偏移=float('inf') if 偏移 is None else 偏移))
 
         def 排序键(项:时区偏移项)->tuple:
@@ -237,27 +237,27 @@ class 日程格式工具:
     @staticmethod
     def 格式化下次运行(计划于:str,时区:str|None=None,此刻毫秒:int|float|None=None)->str:
         '月日加时刻。跨年才带年。解析不了就返回原文'
-        毫秒=解析瞬间(计划于)
+        毫秒=瞬间工具.解析瞬间(计划于)
         if 毫秒 is None:
             return 计划于
         if 此刻毫秒 is None:
             此刻毫秒=当前毫秒()
-        if 本地时刻(毫秒,时区).year==本地时刻(此刻毫秒,时区).year:
-            return 月日文本(毫秒,时区)
-        return 年月日时刻文本(毫秒,时区)
+        if 时区工具.本地时刻(毫秒,时区).year==时区工具.本地时刻(此刻毫秒,时区).year:
+            return 时间文本工具.月日文本(毫秒,时区)
+        return 时间文本工具.年月日时刻文本(毫秒,时区)
 
     @staticmethod
     def 格式化绝对(计划于:str,时区:str|None=None)->str:
         '设备时区里的绝对时刻，精确到分钟'
-        毫秒=解析瞬间(计划于)
+        毫秒=瞬间工具.解析瞬间(计划于)
         if 毫秒 is None:
             return 计划于
-        return 月日文本(毫秒,时区)
+        return 时间文本工具.月日文本(毫秒,时区)
 
     @staticmethod
     def 格式化相对(计划于:str,现在:int|float)->str:
         '用最大的自然时钟单位说相对时间'
-        毫秒=解析瞬间(计划于)
+        毫秒=瞬间工具.解析瞬间(计划于)
         if 毫秒 is None:
             return 计划于
         差=毫秒-现在

@@ -10,7 +10,7 @@ from ...依赖.cordis import 服务
 from ...依赖.工具 import 路径转文件url,文件url转路径
 from ...依赖.hmr import 通配命中 as 匹配通配
 from . import 异常,监视配置,模块文件
-from .异常 import 处理错误
+from .监视配置 import 上下文路径登记
 from ..app启动 import 启动错误
 from ..app启动 import (
     读取配置清单,配置补丁路径,加载可选补丁,加载配置目录,
@@ -28,21 +28,20 @@ __all__=['热更新','重载记录']
     变化种类.deleted:'删除',
 }
 
-def 规范路径(文件名:str)->str:
-    '按真实路径规范文件名；缺失时沿父目录回溯再拼回'
-    try:
-        return os.path.realpath(文件名)
-    except OSError as 错误:
-        if getattr(错误,'errno',None) not in (2,3) and getattr(错误,'winerror',None)!=2:#非缺失
-            raise
-        父目录=os.path.dirname(文件名)
-        if 父目录==文件名:
-            raise
-        return os.path.normpath(os.path.join(规范路径(父目录),os.path.basename(文件名)))
-
-def 是否外部模块(网址:str)->bool:
-    '安装在 site-packages 里的模块不参与插件热更新'
-    return '/site-packages/' in 网址.replace('\\','/')
+class 热更新路径工具:
+    '热更新监视与派发用的文件路径'
+    @staticmethod
+    def 规范路径(文件名:str)->str:
+        '按真实路径规范文件名；缺失时沿父目录回溯再拼回'
+        try:
+            return os.path.realpath(文件名)
+        except OSError as 错误:
+            if getattr(错误,'errno',None) not in (2,3) and getattr(错误,'winerror',None)!=2:#非缺失
+                raise
+            父目录=os.path.dirname(文件名)
+            if 父目录==文件名:
+                raise
+            return os.path.normpath(os.path.join(热更新路径工具.规范路径(父目录),os.path.basename(文件名)))
 
 class 重载记录:
     '一个待热更新插件的入口网址与运行时'
@@ -140,7 +139,7 @@ class 热更新(服务):
     def 监视配置(自身,文件名:str,刷新:可调用)->可调用:
         '经独占队列监视一条配置路径；返回拆除器'
         解析=os.path.abspath(文件名)
-        路径列表=[解析,规范路径(文件名)]
+        路径列表=[解析,热更新路径工具.规范路径(文件名)]
         if any(路径 in 自身.配置路径集 for 路径 in 路径列表):
             raise RuntimeError('配置路径已登记')
         for 路径 in 路径列表:
@@ -149,7 +148,99 @@ class 热更新(服务):
             def 刷新体():
                 '把刷新送进独占重载队列'
                 自身.运行重载(刷新)
-            拆除=监视配置.监视配置(自身.拥有上下文,文件名,自身.配置,刷新体,自身.处于事务中)
+            上下文=自身.拥有上下文
+            刷新回调=刷新体
+            是否事务=自身.处于事务中
+            if 是否事务 is None:
+                def 非事务()->bool:
+                    '默认不在事务内'
+                    return False
+                是否事务=非事务
+            根=os.path.dirname(文件名)
+            深度=0
+            while True:
+                try:
+                    if not os.path.exists(根):
+                        raise FileNotFoundError(根)
+                    if not os.path.isdir(根):
+                        raise OSError('配置监视的父路径不是目录')
+                    规范根=os.path.realpath(根)
+                    相对=os.path.relpath(文件名,根)
+                    目标={'filename':os.path.normpath(os.path.join(规范根,相对)),'root':规范根,'depth':深度}
+                    break
+                except FileNotFoundError:
+                    父目录=os.path.dirname(根)
+                    if 父目录==根:
+                        raise
+                    根=父目录
+                    深度+=1
+            上下文键=id(上下文)
+            if 上下文键 not in 上下文路径登记:
+                上下文路径登记[上下文键]=set()
+            if 目标['filename'] in 上下文路径登记[上下文键]:
+                raise OSError('配置路径已登记')
+            上下文路径登记[上下文键].add(目标['filename'])
+            脏=threading.Event()
+            停止=threading.Event()
+            运行锁=threading.Lock()
+            上次=None
+
+            def 观测路径()->tuple|None:
+                '读目标文件的存在与修改时间'
+                候选=(文件名,目标['filename'])
+                for 路径 in 候选:
+                    try:
+                        状态=os.stat(路径)
+                        return (路径,状态.st_mtime_ns)
+                    except FileNotFoundError:
+                        continue
+                return None
+
+            def 刷新循环():
+                '脏位串行刷新。单次刷新失败留下监视，不让这条线程退出'
+                nonlocal 上次
+                while not 停止.is_set():
+                    脏.wait(0.25)
+                    if 停止.is_set():
+                        return
+                    当前=观测路径()
+                    变化=当前!=上次
+                    上次状态=上次
+                    if 变化:
+                        上次=当前
+                        if 上次状态 is None and 上次 is None:
+                            脏.clear()
+                            continue
+                        脏.set()
+                    if not 脏.is_set():
+                        continue
+                    with 运行锁:
+                        while 脏.is_set():
+                            脏.clear()
+                            try:
+                                刷新回调()
+                            except Exception as 错误:
+                                日志=getattr(上下文,'日志',None)
+                                if 日志 is not None:
+                                    日志.警告('配置重载失败')
+                                    日志.警告(错误)
+                                else:
+                                    sys.stderr.write(f'配置重载失败: {错误}\n')
+
+            刷新线程=threading.Thread(target=刷新循环,daemon=True)
+            刷新线程.start()
+            def 拆除监视():
+                '关闭监视并按事务标志排空当前刷新'
+                停止.set()
+                刷新线程.join()
+                上下文路径登记[上下文键].discard(目标['filename'])
+                if not 是否事务():
+                    with 运行锁:
+                        pass
+            def 登记体()->可调用:
+                '交出拆除器供纤程在卸载时调用'
+                return 拆除监视
+            拆除=上下文.副作用(登记体,'hmr.watchConfig()')
             def 包装拆除():
                 '拆除监视并释放路径占用'
                 拆除()
@@ -322,7 +413,7 @@ class 热更新(服务):
             包含树集=set()
             加载器=自身.所属上下文.加载器
             for 相对 in 批次:
-                文件名=规范路径(os.path.join(监视基准,相对))
+                文件名=热更新路径工具.规范路径(os.path.join(监视基准,相对))
                 配置文件名=os.path.abspath(os.path.join(自身.基准目录,相对))
                 if 文件名 in 自身.配置路径集 or 配置文件名 in 自身.配置路径集:
                     continue
@@ -410,7 +501,43 @@ class 热更新(服务):
                 导出=自身.所属上下文.加载器.导入(信息.入口网址,自身.获取外层栈)
                 新插件表[信息.入口网址]=自身.所属上下文.加载器.取出默认导出(导出)
         except Exception as 原因:
-            处理错误(自身.所属上下文,原因)
+            构建错误=getattr(原因,'errors',None)
+            是构建失败=isinstance(构建错误,list) and len(构建错误)>0
+            if 是构建失败:
+                for 错误项 in 构建错误:
+                    if not isinstance(错误项,dict) or 'text' not in 错误项 or not isinstance(错误项['text'],str):
+                        是构建失败=False
+                        break
+            if not 是构建失败:
+                自身.所属上下文.日志.警告(原因)
+            else:
+                for 错误项 in 原因.errors:
+                    位置=错误项['location'] if 'location' in 错误项 else None
+                    if 位置 is None:
+                        自身.所属上下文.日志.警告(错误项['text'])
+                        continue
+                    try:
+                        with open(位置['file'],'r',encoding='utf-8') as 文件:
+                            源码=文件.read()
+                        源码各行=源码.splitlines()
+                        行号=位置['line']
+                        列号=位置['column']
+                        消息=错误项['text']
+                        起始=max(0,行号-2)
+                        结束=min(len(源码各行),行号+1)
+                        行号宽=len(str(max(结束,1)))
+                        片段=[]
+                        for 下标 in range(起始,结束):
+                            是当前行=下标+1==行号
+                            片段.append(f"{'>' if 是当前行 else ' '} {str(下标+1).rjust(行号宽)} | {源码各行[下标]}")
+                            if 是当前行:
+                                片段.append('  '+' '*行号宽+' | '+' '*(max(列号,1)-1)+'^ '+消息)
+                        代码框='\n'.join(片段)
+                        自身.所属上下文.日志.警告(代码框)
+                    except OSError as 打开原因:
+                        自身.所属上下文.日志.警告(打开原因)
+                    except KeyError as 打开原因:
+                        自身.所属上下文.日志.警告(打开原因)
             备份.回滚模块()
             raise
 
@@ -469,7 +596,7 @@ class 热更新(服务):
                     continue
                 try:
                     网址=自身.解析说明符(名称,基准网址)
-                    if 是否外部模块(网址):
+                    if '/site-packages/' in 网址.replace('\\','/'):
                         continue
                     入口路径=os.path.normpath(os.path.abspath(文件url转路径(网址)))
                 except Exception as 错误:

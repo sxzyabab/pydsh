@@ -1,13 +1,13 @@
 '命令节点。普通命令优先走专用视图，没有专用视图就退回泛型卡'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div
-from ....ui_基础界面组件 import 组件
-from ....ui_渲染器 import 页面节点工具
-from ..卡片.压缩命令卡 import 压缩命令卡
-from ..卡片.泛型命令卡 import 泛型命令卡
-from .渲染条目 import 聊天变了,会话变了,投影变了
-from ..样式_聊天视图 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div
+lazy from ....ui_基础界面组件 import 组件
+lazy from ....ui_渲染器 import 页面节点工具
+lazy from ..卡片.压缩命令卡 import 压缩命令卡
+lazy from ..卡片.泛型命令卡 import 泛型命令卡
+lazy from .渲染条目 import 聊天变了,会话变了,投影变了
+lazy from ..样式_聊天视图 import 样式模块,所有样式
 
 __all__=['命令节点视图','手动压缩节点视图','所有样式']
 

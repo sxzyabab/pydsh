@@ -1,11 +1,11 @@
 '宿主文件系统上的溢出存储'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import os
-from pydantic import BaseModel,ConfigDict,Field
-from ..溢出 import 溢出插件,溢出引用
-from . import 存储
-from .存储 import 私有根,保存文本文件
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ..溢出 import 溢出插件,溢出引用
+lazy from . import 存储
+lazy from .存储 import 私有根,保存文本文件
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..溢出 import 保存请求

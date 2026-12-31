@@ -1,9 +1,9 @@
 '一步助手的状态折叠：流式块、用量、计时与定稿'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类,replace as 替换字段
-from ....模型后端.llm import 助手流工具#定稿流的首 token
-from ..支撑.轨迹记录 import 轨迹用量,助手块,文本块,思考块,工具调用块
-from .轨迹表投影 import 轨迹投影工具
+lazy from dataclasses import dataclass as 数据类,replace as 替换字段
+lazy from ....模型后端.llm import 助手流工具#定稿流的首 token
+lazy from ..支撑.轨迹记录 import 轨迹用量,助手块,文本块,思考块,工具调用块
+lazy from .轨迹表投影 import 轨迹投影工具
 
 __all__=[
     '重试事实','助手状态','边界判定',

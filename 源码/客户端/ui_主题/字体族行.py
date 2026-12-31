@@ -1,11 +1,11 @@
 '一个角色的字体列表。失焦或回车后规范化再写入，空串恢复内置栈'
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ..ui_基础界面组件 import 受控输入规格,受控输入
-from ..ui_基础界面组件 import 组件
-from .主题设置 import 规范化字体族
-from .样式_字号行 import 样式模块,所有样式 as 字号行样式
-from .样式_字体族行 import 所有样式 as 字体族行样式
+lazy from pywebbridge.元素 import div
+lazy from ..ui_基础界面组件 import 受控输入规格,受控输入
+lazy from ..ui_基础界面组件 import 组件
+lazy from .主题设置 import 主题设置工具
+lazy from .样式_字号行 import 样式模块,所有样式 as 字号行样式
+lazy from .样式_字体族行 import 所有样式 as 字体族行样式
 
 __all__=['字体族行','所有样式','字体设置变了']
 
@@ -65,7 +65,7 @@ class 字体族行(组件):
     def 失焦(自身,事件:object):
         '规范化后写入。空串恢复内置栈'
         输入框=事件.currentTarget
-        输入框.value=规范化字体族(输入框.value)
+        输入框.value=主题设置工具.规范化字体族(输入框.value)
         自身.属性['setFontFamily'](输入框.value)
 
     def 按下(自身,事件:object):

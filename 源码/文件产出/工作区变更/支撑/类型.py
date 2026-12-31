@@ -1,7 +1,7 @@
 '每轮工作区变更摘要、宣告事件与服务面'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pydantic import BaseModel,ConfigDict,Field
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field
 __all__=[
     '工作区变更文件','快照标识','工作区变更摘要','差异块','文本差异','拒绝差异',
     '工作区变更服务字段','工作区变更配置',

@@ -1,10 +1,10 @@
 '计时与身份两个会话投影单元。折叠状态落盘保持字典，视图在线协议边界转字典'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 子智能体描述符错误
-from ..描述符.描述符 import 子智能体描述符工具,可续运行子智能体描述符数据
-from ....会话.会话投影 import 投影定义
-from ..类型.投影类型 import 计时活动,计时投影 as 计时投影视图,身份投影 as 身份投影视图
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 子智能体描述符错误
+lazy from ..描述符.描述符 import 子智能体描述符工具,可续运行子智能体描述符数据
+lazy from ....会话.会话投影 import 投影定义
+lazy from ..类型.投影类型 import 计时活动,计时投影 as 计时投影视图,身份投影 as 身份投影视图
 if 仅类型检查:
     from ....内核.会话 import 会话事件
 

@@ -1,26 +1,15 @@
 '已存分享的权限区：权限值、到期说明、链接说明和保存反馈'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from datetime import datetime,timezone
-from pywebbridge.元素 import div,fieldset,legend,p,span
-from ....客户端.ui_基础界面组件 import 按钮
-from ....客户端.ui_基础界面组件 import 组件
-from ..分享选项 import 获取文案
-from .ui_分享权限字段 import 分享权限字段,表单行,行标签
-from .样式_分享对话框 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from datetime import datetime,timezone
+lazy from pywebbridge.元素 import div,fieldset,legend,p,span
+lazy from ....客户端.ui_基础界面组件 import 按钮
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..分享选项 import 分享选项工具
+lazy from .ui_分享权限字段 import 分享权限字段,表单行,行标签
+lazy from .样式_分享对话框 import 样式模块,所有样式
 
 __all__=['分享编辑面板']
-
-
-def 到期日(文本:str)->str:
-    'UTC 日历日。解析不了就原样'
-    try:
-        时刻=datetime.fromisoformat(文本.replace('Z','+00:00'))
-    except ValueError:
-        return 文本
-    if 时刻.tzinfo is None:
-        时刻=时刻.replace(tzinfo=timezone.utc)
-    return 时刻.astimezone(timezone.utc).date().isoformat()
 
 
 class 说明段(p):
@@ -52,22 +41,22 @@ class 分享编辑面板(组件):
 
     def 造链接子(自身,译函数:可调用|object,编辑:object)->list:
         '链接说明区。访问方式或译文变了就换说明'
-        不可用文=获取文案(译函数,'dialog.accessUnavailable')
+        不可用文=分享选项工具.获取文案(译函数,'dialog.accessUnavailable')
         if 编辑.访问 is None:
             return [说明段(不可用文)]
         访问=编辑.访问
         文案键='dialog.mode.selected' if 访问.get('mode')=='selected' else 'dialog.mode.open'
-        子节点=[说明段(获取文案(译函数,文案键))]
+        子节点=[说明段(分享选项工具.获取文案(译函数,文案键))]
         if 访问.get('mode')=='selected':
             子节点.append(说明段(
-                获取文案(译函数,'dialog.selectedCount',{'count':访问.get('selectedCount')})))
+                分享选项工具.获取文案(译函数,'dialog.selectedCount',{'count':访问.get('selectedCount')})))
             子节点.append(p({
                 'class':'testWarn','data-dsh-css':样式模块,
-            },获取文案(译函数,'dialog.selectedRetired')))
+            },分享选项工具.获取文案(译函数,'dialog.selectedRetired')))
         if 访问.get('deploymentCount',0)>0:
             子节点.append(p({
                 'class':'testWarn','data-dsh-css':样式模块,
-            },获取文案(译函数,'dialog.deploymentAccess',{'count':访问.get('deploymentCount')})))
+            },分享选项工具.获取文案(译函数,'dialog.deploymentAccess',{'count':访问.get('deploymentCount')})))
         return 子节点
 
     def 渲染(自身)->object:
@@ -82,11 +71,19 @@ class 分享编辑面板(组件):
         #有截止时间才给清除
         译函数=属性.get('t')
         if 编辑.存下到期 is None:
-            到期文=获取文案(译函数,'dialog.expiry.never')
+            到期文=分享选项工具.获取文案(译函数,'dialog.expiry.never')
         else:
-            到期文=获取文案(译函数,'dialog.expiry.until',{'time':到期日(编辑.存下到期)})
+            try:
+                到期时刻=datetime.fromisoformat(编辑.存下到期.replace('Z','+00:00'))
+            except ValueError:
+                到期日文=编辑.存下到期
+            else:
+                if 到期时刻.tzinfo is None:
+                    到期时刻=到期时刻.replace(tzinfo=timezone.utc)
+                到期日文=到期时刻.astimezone(timezone.utc).date().isoformat()
+            到期文=分享选项工具.获取文案(译函数,'dialog.expiry.until',{'time':到期日文})
         到期行子=[
-            行标签(获取文案(译函数,'dialog.expiry')),
+            行标签(分享选项工具.获取文案(译函数,'dialog.expiry')),
             span({'class':'description','data-dsh-css':样式模块},到期文),
         ]
         if 编辑.存下到期 is not None:
@@ -95,17 +92,17 @@ class 分享编辑面板(组件):
                 尺寸='sm',
                 禁用=编辑.保存中,
                 按下=编辑.清除到期,
-                子节点=获取文案(译函数,'dialog.expiry.clear')))
+                子节点=分享选项工具.获取文案(译函数,'dialog.expiry.clear')))
 
         #标题、权限、到期和链接说明
         子节点=[
             legend({'class':'label','data-dsh-css':样式模块},
-                获取文案(译函数,'dialog.permissions')),
+                分享选项工具.获取文案(译函数,'dialog.permissions')),
             权限坑,
             表单行(*到期行子),
             div({'class':'field','data-dsh-css':样式模块},
                 span({'class':'label','data-dsh-css':样式模块},
-                    获取文案(译函数,'dialog.linkSharing')),
+                    分享选项工具.获取文案(译函数,'dialog.linkSharing')),
                 *自身.造链接子(译函数,编辑)),
         ]
 

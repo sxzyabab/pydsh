@@ -1,8 +1,8 @@
-from .轮次修复 import 工具未启动,工具结局未知,轮次修复工具
-from .事件发表 import 附着表,会话条目,事件发表工具
-from .插件记录 import 插件记录类型规则,插件记录工具
-from .工具历史 import 工具历史投影
-from .会话 import 会话,会话事件工具,增量折叠
+lazy from .轮次修复 import 工具未启动,工具结局未知,轮次修复工具
+lazy from .事件发表 import 附着表,会话条目,事件发表工具
+lazy from .插件记录 import 插件记录类型规则,插件记录工具
+lazy from .工具历史 import 工具历史投影
+lazy from .会话 import 会话,会话事件工具,增量折叠
 
 __all__=[
     '工具未启动','工具结局未知','轮次修复工具',

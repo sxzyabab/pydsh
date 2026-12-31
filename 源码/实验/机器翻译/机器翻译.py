@@ -1,15 +1,15 @@
 '匿名文本翻译服务：路由、在途翻译与拆除'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from threading import Event as 完成事件,Lock as 互斥锁,get_ident as 获取线程标识
-from ...依赖.cordis import 服务
-from .异常 import 翻译错误
-from .提供方 import 匿名翻译线路
-from .存储 import 翻译存储
-from .深求 import 深求提供方
-from .配置 import 翻译配置
-from .类型 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from threading import Event as 完成事件,Lock as 互斥锁,get_ident as 获取线程标识
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 翻译错误
+lazy from .提供方 import 匿名翻译线路
+lazy from .存储 import 翻译存储
+lazy from .深求 import 深求提供方
+lazy from .配置 import 翻译配置
+lazy from .类型 import (
     翻译身份,
     翻译请求,
     翻译工具,

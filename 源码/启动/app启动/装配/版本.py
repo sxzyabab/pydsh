@@ -1,8 +1,8 @@
 '版本区间与插件兼容：区间判断、运行时版本，以及 Requires-Dist 里的 pydsh 要求'
 from __future__ import annotations
-import os,re
-import tomllib
-from ..异常 import 启动错误
+lazy import os,re
+lazy import tomllib
+lazy from ..异常 import 启动错误
 
 __all__=['版本段模式','解析语义版本','满足版本区间','获取dsh运行时版本','评估插件兼容']
 

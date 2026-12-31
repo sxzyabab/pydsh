@@ -1,23 +1,23 @@
 '运行期创建的即时通讯机器人。平台插件登记一个平台上的机器人怎么跑；连接器把每条机器人的记录与密钥存下来，把每个启用的机器人当作其平台插件上下文里的一个适配器实例运行，并把该机器人的准入规则交给即时通讯宿主'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import secrets,threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import secrets,threading
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-from ...依赖.cordis import 服务
-from ...基础设施.通用工具 import 当前毫秒
-from ..即时通讯 import 即时通讯错误
-from .异常 import (
+lazy from ...依赖.cordis import 服务
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ..即时通讯 import 即时通讯错误
+lazy from .异常 import (
     即时通讯连接器错误,
     即时通讯连接器配置错误,
     即时通讯连接器冲突,
     即时通讯连接器不存在,
     即时通讯连接器不可用,
 )
-from .键 import 连接器键工具
-from ...凭据.凭据 import 授权记录
-from .类型 import (
+lazy from .键 import 连接器键工具
+lazy from ...凭据.凭据 import 授权记录
+lazy from .类型 import (
     机器人补丁,
     机器人记录,
     机器人创建请求,
@@ -31,7 +31,7 @@ from .类型 import (
     运行中,
     运行失败,
 )
-from .状态 import 连接器域声明
+lazy from .状态 import 连接器域声明
 
 __all__=['即时通讯连接器']
 

@@ -1,33 +1,30 @@
 from __future__ import annotations
-import os,sys,threading,uuid
-import tempfile,shutil
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 上下文 as 新建上下文
-from ...依赖.工具 import 二进制
-from ...文件系统.文件系统 import (
+lazy import os,sys,threading,uuid
+lazy import tempfile,shutil
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 上下文 as 新建上下文
+lazy from ...依赖.工具 import 二进制
+lazy from ...文件系统.文件系统 import (
     文件过大,解析选项,文件系统目标,仅新建意图,按版本替换意图,编辑请求,编辑守卫,字节窗口,
 )
-from ...文件系统.文件系统沙盒 import 沙箱文件系统
-from ...子进程.子进程 import 可执行未找到错误,进程环境
-from ...子进程.本地子进程 import 本地子进程运行时
-from ...沙盒.本地沙盒 import 本地沙箱提供方
-from ...沙盒.沙盒策略 import 沙箱政策插件,沙箱政策
-from ...会话.会话投影 import 会话投影注册表
-from ...基础设施.通用工具 import 摘要十六进制
-from ...基础设施.通用工具 import 路径转正斜杠
-from .异常 import ssh错误,远端可执行文件未找到
-from .协议 import ssh请求对等,ssh进程句柄上限,ssh文本流上限,ssh协议版本
-from .流安全 import 一次性门
-from .远端进程 import 远端进程
-from .模式 import (
+lazy from ...文件系统.文件系统沙盒 import 沙箱文件系统
+lazy from ...子进程.子进程 import 可执行未找到错误,进程环境
+lazy from ...子进程.本地子进程 import 本地子进程运行时
+lazy from ...沙盒.本地沙盒 import 本地沙箱提供方
+lazy from ...沙盒.沙盒策略 import 沙箱政策插件,沙箱政策
+lazy from ...会话.会话投影 import 会话投影注册表
+lazy from ...基础设施.通用工具 import 摘要十六进制
+lazy from ...基础设施.通用工具 import 路径转正斜杠
+lazy from .异常 import ssh错误,远端可执行文件未找到
+lazy from .协议 import ssh请求对等,ssh进程句柄上限,ssh文本流上限,ssh协议版本
+lazy from .流安全 import 一次性门
+lazy from .远端进程 import 远端进程
+lazy from .模式 import (
     编辑模式,
     环境模式,
     意图模式,
     政策模式,
-    进程标识模式,
-    远端路径,
-    目标模式,
-    文本流标识模式,
+    线模式工具,
 )
 
 __all__=['运行ssh辅助']
@@ -61,13 +58,13 @@ def 进程标识请求(待验:object)->标识请求:
     '只含 id'
     if not isinstance(待验,dict) or 'id' not in 待验:
         raise ssh错误('需要进程 id')
-    return 标识请求(进程标识模式(待验['id']))
+    return 标识请求(线模式工具.进程标识模式(待验['id']))
 
 def 文本流标识请求(待验:object)->标识请求:
     '只含流 id'
     if not isinstance(待验,dict) or 'id' not in 待验:
         raise ssh错误('需要文本流 id')
-    return 标识请求(文本流标识模式(待验['id']))
+    return 标识请求(线模式工具.文本流标识模式(待验['id']))
 
 def 装服务()->服务装配:
     '挂投影、政策、沙箱 fs、本地进程与本地沙箱'
@@ -141,7 +138,7 @@ def 运行ssh辅助(传输:dict):
 
     def 作目标(原始:object)->文件系统目标:
         '校验目标'
-        目标=目标模式(原始)
+        目标=线模式工具.目标模式(原始)
         return 文件系统目标(目标.目标键,目标.展示路径)
 
     def 处理方法(方法:str,原始:object)->object:
@@ -155,7 +152,7 @@ def 运行ssh辅助(传输:dict):
                 raise ssh错误('需要 hello 对象')
             if 原始.get('protocol')!=ssh协议版本:
                 raise ssh错误('需要协议 '+str(ssh协议版本))
-            工作区路径=远端路径(原始.get('workspace'))
+            工作区路径=线模式工具.远端路径(原始.get('workspace'))
             租期毫秒=原始.get('leaseMs')
             if isinstance(租期毫秒,bool) or not isinstance(租期毫秒,int) or 租期毫秒<3000 or 租期毫秒>600000:
                 raise ssh错误('需要 leaseMs')
@@ -164,7 +161,7 @@ def 运行ssh辅助(传输:dict):
             if 种类=='executable' and 引导 is not None:#可执行文件自带引导，不能再给路径
                 raise ssh错误('可执行的 SSH 助手使用其内嵌的 PTC 引导')
             if 引导 is not None:
-                远端路径(引导)
+                线模式工具.远端路径(引导)
             工作区=上下文.fs.进程路径(上下文.fs.解析(工作区路径))
             已握手=True
             入口字节=open(传输['entryPath'],'rb').read()
@@ -207,7 +204,7 @@ def 运行ssh辅助(传输:dict):
         if 方法=='terminal.resize':
             if not isinstance(原始,dict):
                 raise ssh错误('需要调整大小对象')
-            return 进程表.调整终端尺寸(进程标识模式(原始.get('id')),原始['cols'],原始['rows'])
+            return 进程表.调整终端尺寸(线模式工具.进程标识模式(原始.get('id')),原始['cols'],原始['rows'])
         if 方法=='terminal.write' or 方法=='terminal.inspect' or 方法=='terminal.activity' or 方法=='terminal.signal':
             if not isinstance(原始,dict):
                 raise ssh错误('需要终端对象')
@@ -219,7 +216,7 @@ def 运行ssh辅助(传输:dict):
                 操作='activity'
             else:
                 操作='signal'
-            return 进程表.终端操作(进程标识模式(原始.get('id')),操作,原始.get('value'))
+            return 进程表.终端操作(线模式工具.进程标识模式(原始.get('id')),操作,原始.get('value'))
         if 方法=='executable':
             if not isinstance(原始,dict) or 'command' not in 原始:
                 raise ssh错误('需要 command')

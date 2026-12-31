@@ -1,5 +1,5 @@
 from __future__ import annotations
-from ..llm import 语言模型错误#Files 错误基类
+lazy from ..llm import 语言模型错误#Files 错误基类
 
 __all__=('文件解析失败','深求配置错误','深求文件错误','非法上传索引错误')#仅中文公开名
 

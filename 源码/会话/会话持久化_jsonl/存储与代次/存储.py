@@ -1,13 +1,13 @@
 'JSONL 提供方的会话句柄与写者登记。句柄只做文件读写，已落盘条数由协调器的记账唯一持有'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import threading#句柄写锁
-from dataclasses import dataclass as 数据类
-from ....基础设施.通用工具 import 重载运算符#运算符重载
-from ...会话持久化 import 会话持久化修订
-from ...会话持久化 import 存储契约工具
-from ...会话持久化 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import threading#句柄写锁
+lazy from dataclasses import dataclass as 数据类
+lazy from ....基础设施.通用工具 import 重载运算符#运算符重载
+lazy from ...会话持久化 import 修订工具
+lazy from ...会话持久化 import 存储契约工具
+lazy from ...会话持久化 import (
     会话已存在错误,
     会话已有写主错误,
     会话只读错误,
@@ -226,7 +226,7 @@ class jsonl写者登记:
         自身._计数+=1
         自身._挂起[会话头['id']]=挂起会话(
             会话头,
-            会话持久化修订(f'memory:{自身.name}:{自身._计数}'),
+            修订工具.会话持久化修订(f'memory:{自身.name}:{自身._计数}'),
             继承事件数,
         )
 

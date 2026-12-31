@@ -1,17 +1,17 @@
 '从配置或环境安装 LLM 回放。会话夹具解析在 会话夹具.py，脚本处理在 回放脚本.py'
 from __future__ import annotations
-import os
-from typing import TYPE_CHECKING as 仅类型检查
-from . import (
+lazy import os
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import (
     异常,
     会话夹具,
     回放脚本,
     回放实现,
 )
-from .异常 import 回放错误
-from .会话夹具 import 会话夹具工具
-from .回放脚本 import 回放脚本工具
-from .回放实现 import 回放安装器
+lazy from .异常 import 回放错误
+lazy from .会话夹具 import 会话夹具工具
+lazy from .回放脚本 import 回放脚本工具
+lazy from .回放实现 import 回放安装器
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

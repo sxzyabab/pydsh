@@ -1,17 +1,17 @@
 '聊天组席组件。过程组：显示策略只改可见性，不改成员的父节点'
 from __future__ import annotations
-import time as 时间模块
-from pywebbridge.元素 import button,div,span
-from .....工具.线程调度 import 线程调度器#标题稳定走进程内定时堆
-from ....ui_基础界面组件 import 图标,具名图标,描边图标集
-from ....ui_基础界面组件 import 组件
-from ....ui_基础界面组件 import 闪烁文字
-from ....ui_基础界面组件 import 文字闪烁所有样式 as 闪烁样式
-from .步骤过程 import 步骤摘要读取
-from ..视图与流程.渲染条目 import 渲染条目读取,聊天变了,会话变了,投影变了
-from .聊天节点席 import 聊天节点席
-from ..样式_聊天组席 import 样式模块,所有样式 as 组席样式
-from .组席规格 import (
+lazy import time as 时间模块
+lazy from pywebbridge.元素 import button,div,span
+lazy from .....工具.线程调度 import 线程调度器#标题稳定走进程内定时堆
+lazy from ....ui_基础界面组件 import 图标,具名图标,描边图标集
+lazy from ....ui_基础界面组件 import 组件
+lazy from ....ui_基础界面组件 import 闪烁文字
+lazy from ....ui_基础界面组件 import 文字闪烁所有样式 as 闪烁样式
+lazy from .步骤过程 import 步骤摘要读取
+lazy from ..视图与流程.渲染条目 import 渲染条目读取,聊天变了,会话变了,投影变了
+lazy from .聊天节点席 import 聊天节点席
+lazy from ..样式_聊天组席 import 样式模块,所有样式 as 组席样式
+lazy from .组席规格 import (
     组席标题比较,
     组头规格,
     组席规格读取,

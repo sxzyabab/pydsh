@@ -1,7 +1,7 @@
 '代码托管页共用的样式与快照选择器'
 from __future__ import annotations
-from pywebbridge.元素 import p
-from ..样式_代码托管页 import 所有样式,样式模块
+lazy from pywebbridge.元素 import p
+lazy from ..样式_代码托管页 import 所有样式,样式模块
 
 __all__=['样式模块','所有样式','原样','空标题段']
 

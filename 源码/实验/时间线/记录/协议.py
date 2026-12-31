@@ -1,11 +1,12 @@
 '用户编辑在进会话状态之前先校验。键名保持上游英文'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .校验任务 import 任务校验工具
-from .校验批注 import 目标校验工具
-from .记录 import 检查点字节,记录工具
-from ..异常 import 记录无效
-from ..策略.策略 import 输出语言表
+lazy from dataclasses import dataclass as 数据类
+lazy from .校验任务 import 任务校验工具
+lazy from .校验批注 import 目标校验工具
+lazy from .记录 import 检查点字节,记录工具
+lazy from ..异常 import 记录无效
+lazy from ....工具.值 import 字段要求工具
+lazy from ..策略.策略 import 输出语言表
 
 __all__=['编辑请求工具','导入请求','移除请求','控制请求','送达请求','讨论请求','优先级请求']
 
@@ -157,7 +158,7 @@ class 编辑请求工具:
             目标校验工具.从控制字典(值.get('target')),
             任务校验工具.校验笔记标识(值.get('id')),
             意图,
-            记录工具.校验去空白(值.get('text'),1,4000),
+            字段要求工具.是去空白文本(1,4000)(值.get('text')),
         )
 
     @staticmethod
@@ -178,7 +179,7 @@ class 编辑请求工具:
             编辑请求工具.校验会话(值),
             目标校验工具.从讨论字典(值.get('target')),
             任务校验工具.校验笔记标识(值.get('id')),
-            记录工具.校验去空白(值.get('text'),1,4000),
+            字段要求工具.是去空白文本(1,4000)(值.get('text')),
         )
 
     @staticmethod

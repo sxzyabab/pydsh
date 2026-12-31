@@ -2,8 +2,8 @@
 
 离开执行函数时，本类记 ToolArgsError，文件系统失败记 FsError'''
 from __future__ import annotations
-from ...模型后端.llm import harness错误
-from ..文件系统 import 文件系统错误,失败码表
+lazy from ...模型后端.llm import harness错误
+lazy from ..文件系统 import 文件系统错误,失败码表
 
 class 错误(ValueError):
     '参数或命令不合法，改调用就能过'

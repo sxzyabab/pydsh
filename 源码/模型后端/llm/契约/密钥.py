@@ -1,7 +1,7 @@
 '格式良好的提供方 API 密钥的唯一定义'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
+lazy import re
+lazy from dataclasses import dataclass as 数据类
 
 __all__=('合法密钥','密钥判定','密钥工具')#仅中文公开名
 

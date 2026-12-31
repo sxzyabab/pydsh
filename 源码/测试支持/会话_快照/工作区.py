@@ -1,5 +1,5 @@
 from __future__ import annotations
-import os
+lazy import os
 
 __all__=['空工作区标记','捕获工作区快照','捕获期望工作区快照']#仅中文公开名
 

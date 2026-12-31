@@ -1,8 +1,8 @@
 '浏览器一半：官方构建才把侧栏标志和名称登记进槽位'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import os
-from .品牌 import 官方品牌标志,官方品牌名称#两个槽位要画的描述
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy from .品牌 import 官方品牌标志,官方品牌名称#两个槽位要画的描述
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

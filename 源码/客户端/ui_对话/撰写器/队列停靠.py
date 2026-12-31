@@ -1,15 +1,15 @@
 '队列停靠：排队消息的列表、内联编辑与逐条动作。整棵描述按快照算'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,li,span,ul
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 组件
-from ...ui_基础界面组件 import 文本度量工具
-from ...ui_基础界面组件 import 文件类型字形
-from ...ui_基础界面组件 import 内联编辑器
-from ...ui_渲染器 import 页面节点工具
-from .样式_队列停靠 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,li,span,ul
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_基础界面组件 import 文本度量工具
+lazy from ...ui_基础界面组件 import 文件类型字形
+lazy from ...ui_基础界面组件 import 内联编辑器
+lazy from ...ui_渲染器 import 页面节点工具
+lazy from .样式_队列停靠 import 样式模块,所有样式
 
 __all__=['队列停靠','发送中提示','所有样式']
 

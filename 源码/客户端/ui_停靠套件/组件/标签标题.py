@@ -1,7 +1,7 @@
 '标签标题：一行，放不下时右端直接裁掉'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from .渲染 import 样式模块
+lazy from pywebbridge.元素 import span
+lazy from .渲染 import 样式模块
 
 __all__=['标签标题']
 

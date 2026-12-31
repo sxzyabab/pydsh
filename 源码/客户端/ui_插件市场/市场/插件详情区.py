@@ -1,13 +1,13 @@
 '一个版本的详细介绍。相对图片从 Host 上该文档旁边加载'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div,p,section,span
-from ...ui_基础界面组件 import Markdown文本
-from ...ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式表
-from ...ui_基础界面组件 import 状态点标记
-from ...ui_基础界面组件 import 组件
-from ..样式_插件详情区 import 样式模块,所有样式 as 详情区样式表
-from .市场存储 import (
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div,p,section,span
+lazy from ...ui_基础界面组件 import Markdown文本
+lazy from ...ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式表
+lazy from ...ui_基础界面组件 import 状态点标记
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..样式_插件详情区 import 样式模块,所有样式 as 详情区样式表
+lazy from .市场存储 import (
     详情键,详情变了,详情展示过大,详情展示网络,详情展示拒绝,详情展示无git,详情展示无效,
 )
 

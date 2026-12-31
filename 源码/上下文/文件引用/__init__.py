@@ -4,16 +4,16 @@
 提示文本是模型请求边界，一个字符都不改。
 '''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from . import (词法,)
-from .词法 import 光标处活动令牌,格式化文件提及,活动令牌,文件引用候选
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from . import (词法,)
+lazy from .词法 import 光标处活动令牌,文件提及工具,活动令牌,文件引用候选
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
     '包名','文件引用提示','文件引用服务',
-    '光标处活动令牌','格式化文件提及','活动令牌','文件引用候选',
+    '光标处活动令牌','文件提及工具','活动令牌','文件引用候选',
 ]
 
 包名='@deepseek-ai/dsh-file-reference'

@@ -1,12 +1,12 @@
 '分支范围有文件、且没有以当前分支为头的打开变更请求时，显示在列表上方'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,li,section,span,ul
-from ....客户端.ui_基础界面组件 import 按钮
-from ....客户端.ui_基础界面组件 import 组件
-from ..差异视图.文件标签 import 文件标签
-from ..差异视图.变更地址 import 生成变更地址
-from ..样式_变更页 import 所有样式,样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,li,section,span,ul
+lazy from ....客户端.ui_基础界面组件 import 按钮
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..差异视图.文件标签 import 文件标签
+lazy from ..差异视图.变更地址 import 生成变更地址
+lazy from ..样式_变更页 import 所有样式,样式模块
 
 __all__=['本地变更卡片']
 

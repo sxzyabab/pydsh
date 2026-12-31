@@ -1,6 +1,6 @@
 '应用帧的样式。选择器写成成品，自带 data-dsh-css 前缀，不经编译'
-from pywebbridge.样式 import 样式,css变量 as 变量,像素
-from .列宽 import 中栏下限, 侧栏上限, 侧栏收起宽, 右栏最大比, 抽屉断点
+lazy from pywebbridge.样式 import 样式,css变量 as 变量,像素
+lazy from .列宽 import 中栏下限, 侧栏上限, 侧栏收起宽, 右栏最大比, 抽屉断点
 
 __all__=['样式模块','所有样式']
 

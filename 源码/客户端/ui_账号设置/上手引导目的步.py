@@ -1,17 +1,17 @@
 '选择工作用途。两张卡片可以同时选'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,em,h1,img,input,label,p,span,元素
-from ..ui_基础界面组件 import 描边图标集
-from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
-from ..ui_基础界面组件 import 文件类型字形
-from ..ui_基础界面组件 import 组件
-from .上手引导状态 import 引导变了
-from .上手引导插图 import 图地址
-from .样式_桌面上手引导 import 样式模块,所有样式 as 桌面样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,em,h1,img,input,label,p,span,元素
+lazy from ..ui_基础界面组件 import 描边图标集
+lazy from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
+lazy from ..ui_基础界面组件 import 文件类型字形
+lazy from ..ui_基础界面组件 import 组件
+lazy from .上手引导状态 import 引导变了
+lazy from .上手引导插图 import 插图地址工具
+lazy from .样式_桌面上手引导 import 样式模块,所有样式 as 桌面样式
 
-__all__=['上手引导目的步','目的卡片','目的步规格','读目的步规格','所有样式']
+__all__=['上手引导目的步','目的卡片','目的步规格','目的步规格工具','所有样式']
 
 所有样式=(*桌面样式,*按钮样式)
 
@@ -33,24 +33,19 @@ class 目的卡片规格:
     切换:可调用|None=None
 
 
-def 读目的卡片规格(属性:dict)->目的卡片规格:
-    '外部份额只在这里读一次，渲染只读字段'
-    if type(属性) is not dict:
-        raise TypeError('目的卡片份额必须是 dict')
-    用途=属性.get('purpose')
-    return 目的卡片规格(
-        用途='development' if 用途 is None else 用途,
-        选中=bool(属性.get('checked')),
-        入场=bool(属性.get('entering')),
-        切换=属性.get('onToggle'),
-    )
-
-
 class 目的卡片(元素):
     '一张可勾选的用途卡。刚选中时图标入场'
     def __init__(自身,属性:dict):
         '只把份额收成规格，不建节点'
-        自身.规格=读目的卡片规格(属性)
+        if type(属性) is not dict:
+            raise TypeError('目的卡片份额必须是 dict')
+        用途=属性.get('purpose')
+        自身.规格=目的卡片规格(
+            用途='development' if 用途 is None else 用途,
+            选中=bool(属性.get('checked')),
+            入场=bool(属性.get('entering')),
+            切换=属性.get('onToggle'),
+        )
         super().__init__({})
 
     def 构建(自身)->元素:
@@ -90,7 +85,7 @@ class 目的卡片(元素):
             if 规格.用途!='office':
                 图名='onboarding-code.svg'
             顶=img({
-                'src':图地址(图名),
+                'src':插图地址工具.图地址(图名),
                 'width':40,
                 'height':40,
                 'alt':'',
@@ -125,16 +120,20 @@ class 目的步规格:
     继续:可调用|None=None
 
 
-def 读目的步规格(属性:dict)->目的步规格:
-    '外部份额只在这里读一次，渲染只读字段'
-    if type(属性) is not dict:
-        raise TypeError('上手引导目的步份额必须是 dict')
-    return 目的步规格(
-        用途=属性.get('purpose'),
-        是否忙碌=bool(属性.get('busy')),
-        选择=属性.get('onSelect'),
-        继续=属性.get('onContinue'),
-    )
+class 目的步规格工具:
+    '目的步份额的读取'
+
+    @staticmethod
+    def 读目的步规格(属性:dict)->目的步规格:
+        '外部份额只在这里读一次，渲染只读字段'
+        if type(属性) is not dict:
+            raise TypeError('上手引导目的步份额必须是 dict')
+        return 目的步规格(
+            用途=属性.get('purpose'),
+            是否忙碌=bool(属性.get('busy')),
+            选择=属性.get('onSelect'),
+            继续=属性.get('onContinue'),
+        )
 
 
 class 上手引导目的步(组件):
@@ -155,7 +154,7 @@ class 上手引导目的步(组件):
 
     def 渲染(自身)->元素:
         '标题、两张卡和继续按钮'
-        规格=读目的步规格(自身.属性)
+        规格=目的步规格工具.读目的步规格(自身.属性)
         题=h1({'id':'desktop-onboarding-title','tabIndex':-1},
             '你希望 ',
             em({'data-dsh-css':样式模块,'class':'brand'},
@@ -193,7 +192,7 @@ class 上手引导目的步(组件):
 
     def 切换(自身,目的取值:str):
         '点一下翻转这一张，再合成 office、development、both 或空'
-        规格=读目的步规格(自身.属性)
+        规格=目的步规格工具.读目的步规格(自身.属性)
         if 规格.是否忙碌:
             return
         办公=自身.已选(规格,'office')
@@ -223,7 +222,7 @@ class 上手引导目的步(组件):
 
     def 继续(自身):
         '不忙才继续'
-        规格=读目的步规格(自身.属性)
+        规格=目的步规格工具.读目的步规格(自身.属性)
         if 规格.是否忙碌:
             return
         if 规格.继续 is not None:

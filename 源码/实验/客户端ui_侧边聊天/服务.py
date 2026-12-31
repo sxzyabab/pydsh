@@ -1,13 +1,13 @@
 '侧边会话的宿主服务：分叉、按无用归档，以及把已用过的侧边会话记到来源日志上'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from ...依赖.cordis import 服务
-from .归档 import 归档无用的侧边会话,是使用事件
-from .分叉 import 分叉侧边会话
-from .投影 import 侧边会话投影定义,侧边自身投影定义,记下侧边会话,读取侧边来源
-from .策略 import 登记侧边策略
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from ...依赖.cordis import 服务
+lazy from .归档 import 归档无用的侧边会话,是使用事件
+lazy from .分叉 import 分叉侧边会话
+lazy from .投影 import 侧边会话投影定义,侧边自身投影定义,记下侧边会话,读取侧边来源
+lazy from .策略 import 登记侧边策略
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件

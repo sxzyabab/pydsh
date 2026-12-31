@@ -1,16 +1,16 @@
 '挑选与添加工作区。挑选流给浏览区和对话空态共用'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import span
-from ..ui_基础界面组件 import 菜单
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 图标
-from ..ui_渲染器 import 页面节点工具
-from .树 import 工作区显示标题
-from ...工作区.工作区 import 工作区列表变了
-from ..ui_通用设置 import 槽位变了
-from .样式_选择器 import 所有样式
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import span
+lazy from ..ui_基础界面组件 import 菜单
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 图标
+lazy from ..ui_渲染器 import 页面节点工具
+lazy from .树 import 浏览树工具
+lazy from ...工作区.工作区 import 工作区列表变了
+lazy from ..ui_通用设置 import 槽位变了
+lazy from .样式_选择器 import 所有样式
 if 仅类型检查:
     from pywebbridge.元素 import 元素
 
@@ -33,20 +33,24 @@ class 挑选流规格:
     渲染流:object
 
 
-def 读挑选流规格(属性:dict)->挑选流规格:
-    '只收工作区、目录流和回调。open 与 addOnly 只有 True 才算'
-    if type(属性) is not dict:
-        raise TypeError('挑选流份额必须是 dict')
-    return 挑选流规格(
-        打开=属性.get('open') is True,
-        只添加=属性.get('addOnly') is True,
-        选定=属性.get('selectedId'),
-        创建=属性['createWorkspace'],
-        选中=属性['onPick'],
-        关闭=属性['onClose'],
-        忙报告=属性.get('onBusyChange'),
-        渲染流=属性['renderDirectoryFlow'],
-    )
+class 挑选流规格工具:
+    '挑选流份额'
+
+    @staticmethod
+    def 读挑选流规格(属性:dict)->挑选流规格:
+        '只收工作区、目录流和回调。open 与 addOnly 只有 True 才算'
+        if type(属性) is not dict:
+            raise TypeError('挑选流份额必须是 dict')
+        return 挑选流规格(
+            打开=属性.get('open') is True,
+            只添加=属性.get('addOnly') is True,
+            选定=属性.get('selectedId'),
+            创建=属性['createWorkspace'],
+            选中=属性['onPick'],
+            关闭=属性['onClose'],
+            忙报告=属性.get('onBusyChange'),
+            渲染流=属性['renderDirectoryFlow'],
+        )
 
 
 class 工作区挑选流(组件):
@@ -81,7 +85,7 @@ class 工作区挑选流(组件):
         for 工作区 in 工作区列:
             条目.append({
                 'id':工作区.标识,
-                'label':工作区显示标题(工作区.标题,默认工作区名),
+                'label':浏览树工具.工作区显示标题(工作区.标题,默认工作区名),
                 'disabled':忙,
                 'icon':图标('folder-close-16',{'size':16}),
             })
@@ -89,7 +93,7 @@ class 工作区挑选流(组件):
 
     def 子组件(自身):
         '菜单列。目录流节点由洞里的占用者直接交出，不占坑'
-        规格=读挑选流规格(自身.属性)
+        规格=挑选流规格工具.读挑选流规格(自身.属性)
         忙=自身.流开 or 自身.正在挑选
         自身.上报忙(规格,忙)
         条目,添加项=自身.菜单条目(规格,忙)
@@ -121,7 +125,7 @@ class 工作区挑选流(组件):
 
     def 渲染(自身)->元素:
         '菜单列与目录流节点并排，两者各自定位'
-        规格=读挑选流规格(自身.属性)
+        规格=挑选流规格工具.读挑选流规格(自身.属性)
         if 自身.流开 and not 自身.流可用():
             自身.流开=False
         子=[]
@@ -155,15 +159,15 @@ class 工作区挑选流(组件):
     def 选中(自身,标识:object):
         '添加则开流，否则选这个工作区'
         if 标识==添加令牌:
-            自身.打开目录流(读挑选流规格(自身.属性))
+            自身.打开目录流(挑选流规格工具.读挑选流规格(自身.属性))
             自身.刷新()
             return
-        读挑选流规格(自身.属性).选中(标识)
+        挑选流规格工具.读挑选流规格(自身.属性).选中(标识)
 
     def 选了(自身,路径:str):
         '采纳期间流保持忙'
         自身.正在挑选=True
-        自身.采纳目录(读挑选流规格(自身.属性),路径)
+        自身.采纳目录(挑选流规格工具.读挑选流规格(自身.属性),路径)
 
     def 取消流(自身):
         '关掉流'

@@ -1,6 +1,6 @@
 '定位托管的 lark-cli'
 from __future__ import annotations
-import os,sys
+lazy import os,sys
 
 __all__=['程序名','解析可执行']
 

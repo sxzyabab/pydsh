@@ -1,7 +1,7 @@
 '从原生选择或已保存提供方配置准入的应用程序身份'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .类型 import 应用程序许可
+lazy from collections.abc import Callable as 可调用
+lazy from .类型 import 应用程序许可
 
 __all__=['应用程序标识','应用程序授予','应用程序许可','应用程序授权','访问选项']
 

@@ -1,5 +1,5 @@
 '日程与自动化任务'
-from . import (
+lazy from . import (
     任务,
     异常,
     日程,
@@ -15,12 +15,12 @@ from . import (
     样式_日期选择,
     样式_任务管理页,
 )
-from .装配.应用 import 日程界面插件
-from .异常 import 日程错误,定时不变式错误
-from .任务 import 规则草稿,保存请求,时刻草稿,任务详情
-from .日程 import 日程记录,日程格式工具
-from .选择器 import 目录快照
-from .装配 import 会话标签值,运行记录页,投递摘要
+lazy from .装配.应用 import 日程界面插件
+lazy from .异常 import 日程错误,定时不变式错误
+lazy from .任务 import 规则草稿,保存请求,时刻草稿,任务详情
+lazy from .日程 import 日程记录,日程格式工具
+lazy from .选择器 import 目录快照
+lazy from .装配 import 会话标签值,运行记录页,投递摘要
 
 __all__=[
     '日程界面插件','任务','日程','装配','选择器','异常',

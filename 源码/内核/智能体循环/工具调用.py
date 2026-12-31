@@ -4,11 +4,11 @@
 全由 工具注册表_原生 的唯一调度池负责，这里只把本轮参数翻成它的输入
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.工具 import 去掉壳
-from ..工具注册表_原生 import 批次执行工具
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.工具 import 去掉壳
+lazy from ..工具注册表_原生 import 批次执行工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

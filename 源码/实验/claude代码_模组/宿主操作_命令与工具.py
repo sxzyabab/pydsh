@@ -1,12 +1,12 @@
 '$.command.* 与 $.tool.*：把模组登记的短名接进宿主注册表'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import re,uuid
-from ...类型化远程调用.协议 import 线模式校验
-from ...模型后端.llm import 标识构造工具
-from ...交互.命令 import 命令名形态,命令成功结果,命令输入
-from .值 import 记录,要求字符串
-from .宿主值 import 模组工具名,工具调用结果来自
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import re,uuid
+lazy from ...类型化远程调用.协议 import 线模式校验
+lazy from ...模型后端.llm import 标识构造工具
+lazy from ...交互.命令 import 命令名形态,命令成功结果,命令输入
+lazy from .值 import 值工具
+lazy from .宿主值 import 宿主值工具
 if 仅类型检查:
     from .宿主环境 import 宿主操作环境
     from ...交互.命令 import 命令调用
@@ -21,11 +21,11 @@ def 创建命令与工具操作(环境:宿主操作环境)->dict:
 
     def 登记命令(输入:object,操作上下文:dict):
         '$.command.register'
-        规格=记录(输入)
-        名字=要求字符串(规格.get('name'),'$.command.register name')
+        规格=值工具.记录(输入)
+        名字=值工具.要求字符串(规格.get('name'),'$.command.register name')
         if 登记名规则.fullmatch(名字) is None:#Claude 的规则
             raise RuntimeError('"/'+名字+'" 被拒绝：命令名是字母、数字、_ 和 -，最多 64 个字符')
-        描述=要求字符串(规格.get('description'),'$.command.register description')
+        描述=值工具.要求字符串(规格.get('description'),'$.command.register description')
         if len(描述.strip())==0:#宿主不收空白描述
             raise TypeError('$.command.register 的 description 不能是空白')
         小写=名字.lower()#宿主命令名是小写
@@ -72,8 +72,8 @@ def 创建命令与工具操作(环境:宿主操作环境)->dict:
         注册表=环境.获取服务('commands')
         if 注册表 is None:
             raise RuntimeError('$.command.run 需要命令注册表，这次部署没有装上')
-        字段=记录(输入)
-        名字=要求字符串(字段.get('command'),'$.command.run command')
+        字段=值工具.记录(输入)
+        名字=值工具.要求字符串(字段.get('command'),'$.command.run command')
         参数=字段.get('args')
         命令行文本='/'+名字+(' '+参数 if isinstance(参数,str) and len(参数)>0 else '')
         执行结果=注册表.执行(智能体,命令行文本,[],None)
@@ -103,12 +103,12 @@ def 创建命令与工具操作(环境:宿主操作环境)->dict:
 
     def 登记工具(输入:object,操作上下文:dict):
         '$.tool.register'
-        规格=记录(输入)
-        名字=要求字符串(规格.get('name'),'$.tool.register name')
+        规格=值工具.记录(输入)
+        名字=值工具.要求字符串(规格.get('name'),'$.tool.register name')
         if 登记名规则.fullmatch(名字) is None:
             raise RuntimeError('工具 "'+名字+'" 被拒绝：工具名是字母、数字、_ 和 -，最多 64 个字符')
-        描述=要求字符串(规格.get('description'),'$.tool.register description')
-        模式={'type':'object','properties':{}} if 'inputSchema' not in 规格 or 规格.get('inputSchema') is None else 记录(规格.get('inputSchema'))#默认空对象
+        描述=值工具.要求字符串(规格.get('description'),'$.tool.register description')
+        模式={'type':'object','properties':{}} if 'inputSchema' not in 规格 or 规格.get('inputSchema') is None else 值工具.记录(规格.get('inputSchema'))#默认空对象
         线模式校验.断言受支持(模式)#不支持的关键字在这里失败
         if 模式.get('type')!='object':
             raise RuntimeError('$.tool.register inputSchema.type 必须是 "object"')
@@ -116,7 +116,7 @@ def 创建命令与工具操作(环境:宿主操作环境)->dict:
         注册表=环境.从智能体获取(智能体,'tools')
         if 注册表 is None:
             raise RuntimeError('$.tool.register 需要工具注册表，这次部署没有装上')
-        全名=模组工具名(操作上下文['mod']['name'],名字)
+        全名=宿主值工具.模组工具名(操作上下文['mod']['name'],名字)
         模组名=操作上下文['mod']['name']
         def 执行体(参数:object,执行上下文:object):
             '没有 tool.call 钩子回答时失败'
@@ -140,7 +140,7 @@ def 创建命令与工具操作(环境:宿主操作环境)->dict:
         注册表=环境.获取服务('tools')
         if 注册表 is None:
             raise RuntimeError('$.tool.call 需要工具注册表，这次部署没有装上')
-        字段=记录(输入)
+        字段=值工具.记录(输入)
         参数={}
         for 字段名,字段值 in 字段.items():
             if 字段名 not in ('tool','tool_use_id','agentId'):
@@ -150,7 +150,7 @@ def 创建命令与工具操作(环境:宿主操作环境)->dict:
         try:#用完就删
             执行输入={
                 'callId':调用号,
-                'name':别名.转到宿主名(要求字符串(字段.get('tool'),'$.tool.call tool')),
+                'name':别名.转到宿主名(值工具.要求字符串(字段.get('tool'),'$.tool.call tool')),
                 'arguments':参数,
             }
             if 智能体 is not None:
@@ -161,7 +161,7 @@ def 创建命令与工具操作(环境:宿主操作环境)->dict:
                 if isinstance(附加,(list,tuple)):
                     for 一段 in 附加:
                         智能体.注入(一段)
-            return 工具调用结果来自(结果)
+            return 宿主值工具.工具调用结果来自(结果)
         finally:
             if 调用号 in 环境.选项['callOrigins']:
                 del 环境.选项['callOrigins'][调用号]

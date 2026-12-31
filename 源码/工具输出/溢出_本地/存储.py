@@ -1,6 +1,6 @@
 '本地溢出文件：私有会话目录、安全路径段、独占写入'
 from __future__ import annotations
-import os,hashlib,secrets,tempfile,re
+lazy import os,hashlib,secrets,tempfile,re
 
 默认根=None
 安全字符=re.compile(r'^[A-Za-z0-9._-]\Z',re.ASCII)

@@ -1,9 +1,9 @@
 '语法扩展登记：共享高亮、中日韩友好强调、数学兼容、文件链与本地图'
 from __future__ import annotations
-import re
-import unicodedata
-from urllib.parse import unquote as 百分号解码
-from ...品牌与图标 import 文件类型分类#按路径判是否图片
+lazy import re
+lazy import unicodedata
+lazy from urllib.parse import unquote as 百分号解码
+lazy from ...品牌与图标 import 文件类型分类#按路径判是否图片
 
 __all__=[#仅中文公开名
     '启动语法名','惰性语法名','语言别名','语言登记',

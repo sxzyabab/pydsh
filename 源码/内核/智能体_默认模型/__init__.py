@@ -1,16 +1,16 @@
 '默认模型选择。每次读写都走当前这份配置'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from ...模型后端.llm import 标识构造工具
-from ...工具.值 import 解析数据类,字段
-from ...配置.配置 import 页面策略
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from ...模型后端.llm import 标识构造工具
+lazy from ...工具.值 import 解析数据类,字段
+lazy from ...配置.配置 import 页面策略
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...依赖.loader import 插件配置
 
-__all__=('投影选择','模型选择记录','智能体默认模型配置','默认模型配置')
+__all__=('默认模型工具','模型选择记录','智能体默认模型配置','默认模型配置')
 
 
 class 默认模型配置(BaseModel):
@@ -34,9 +34,13 @@ class 模型选择记录:
     模型:str=字段(键名='model')
     推理力度:str|None=字段(键名='reasoningEffort',默认值=None,校验=标识构造工具.推理力度标识)
 
-def 投影选择(设置:dict)->模型选择记录:
-    '本包唯一的边界转换：配置或选择字典收成值对象'
-    return 模型选择记录.解析(设置)
+class 默认模型工具:
+    '默认模型选择的边界转换'
+
+    @staticmethod
+    def 投影选择(设置:dict)->模型选择记录:
+        '本包唯一的边界转换：配置或选择字典收成值对象'
+        return 模型选择记录.解析(设置)
 
 class 智能体默认模型配置(服务):
     '登记为 agentDefaultModel。配置数据在实例上，校验模式在类上'
@@ -58,7 +62,7 @@ class 智能体默认模型配置(服务):
 
     def 当前选择(自身)->模型选择记录:
         '当前配置投影成的选择'
-        return 投影选择(自身.配置)
+        return 默认模型工具.投影选择(自身.配置)
 
     def 保存选择(自身,下一选择:模型选择记录):
         '写回完整选择。没有配置编辑器时保持原组合'

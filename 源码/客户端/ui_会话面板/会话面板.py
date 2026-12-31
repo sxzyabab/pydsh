@@ -1,17 +1,17 @@
 '聊天视图侧栏里的会话面板：分区标题与体、停靠探针、覆盖关闭与拖排'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import aside,div,h2,span,text
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 合成观察
-from ..ui_基础界面组件 import 模态层
-from .元素标识 import 面板元素标识,开关元素标识
-from .图标 import 图标拖柄
-from .槽位 import 环境分区标识,槽名分区,槽名分区动作
-from .可见性 import 呈现于
-from .样式_会话面板 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import aside,div,h2,span,text
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 合成观察
+lazy from ..ui_基础界面组件 import 模态层
+lazy from ..ui_基础界面组件 import 描边图标工具,常规描边
+lazy from .元素标识 import 元素标识工具
+lazy from .槽位 import 环境分区标识,槽名分区,槽名分区动作
+lazy from .可见性 import 可见性工具
+lazy from .样式_会话面板 import 样式模块,所有样式
 if 仅类型检查:
     from .分区 import 分区条目
 
@@ -26,12 +26,6 @@ __all__=['会话面板','会话面板规格','动效状态','样式模块','所�
 分区顺序变了='session-panel/order/changed'
 
 探针计数=[0]
-
-
-def 下一个探针键()->str:
-    '每个面板一份探针标识，用来在同一页的探针表里区分多份面板'
-    探针计数[0]=探针计数[0]+1
-    return 'p'+str(探针计数[0])
 
 
 @数据类(frozen=True)
@@ -78,53 +72,6 @@ class 会话面板规格:
     移动分区:object
 
 
-def 读会话面板份额(属性:dict,探针键:str)->会话面板份额:
-    '''外部份额只在这里读一次。
-    必需 sessionId、状态与分区。
-    状态 交出探针宽表与可见性；表里没有本探针按不够宽。
-    关覆盖与移动分区直接调服务对象，renderSlot 缺席时对应动作不做事。
-    '''
-    if 'sessionId' not in 属性:
-        raise ValueError('会话面板缺少 sessionId')
-    会话标识=属性['sessionId']
-    状态=属性['状态']
-    够宽=状态.读探针宽().get(探针键) is True
-    可见性=状态.读可见()
-    钉住=可见性.get('pinned') is not False
-    呈现=呈现于(够宽,可见性,会话标识)
-    分区列=tuple(属性['分区'].读快照())
-    关覆盖回调=状态.关覆盖
-    移动分区=属性['分区'].移动
-    渲染槽=None
-    if 'renderSlot' in 属性:
-        渲染槽=属性['renderSlot']
-    return 会话面板份额(
-        会话标识=会话标识,呈现=呈现,钉住=钉住,够宽=够宽,分区列=分区列,
-        关覆盖回调=关覆盖回调,移动分区=移动分区,渲染槽=渲染槽)
-
-
-def 推进动效(动效:动效状态,呈现:str,够宽:bool,减动:bool)->动效状态:
-    '读者按开关显隐才播进出；够宽变化、换会话或减动立刻切'
-    之前=动效.呈现
-    if (之前==隐藏)==(呈现==隐藏):
-        return 动效状态(
-            呈现=呈现,够宽=够宽,阶段=动效.阶段,退场=动效.退场)
-    if 动效.够宽!=够宽 or 减动 is True:
-        return 动效状态(呈现=呈现,够宽=够宽)
-    if 之前==隐藏:
-        return 动效状态(呈现=呈现,够宽=够宽,阶段='enter')
-    return 动效状态(呈现=呈现,够宽=够宽,阶段='exit',退场=之前)
-
-
-def 可重排(分区列:tuple)->bool:
-    '至少两块带拖柄的分区才可拖。带拖柄的是环境以外的分区'
-    带柄=0
-    for 分区 in 分区列:
-        if 分区.标识!=环境分区标识:
-            带柄=带柄+1
-    return 带柄>=2
-
-
 class 会话面板(组件):
     'conversation.chat.aside 条目：探针常在，面板按呈现画'
     __样式表__=所有样式
@@ -142,7 +89,8 @@ class 会话面板(组件):
         自身.拖中=None
         自身.落点=None
         自身.合成=None
-        自身.探针键=下一个探针键()
+        探针计数[0]=探针计数[0]+1
+        自身.探针键='p'+str(探针计数[0])
         自身.动作盒={}
         自身.体盒={}
 
@@ -164,13 +112,39 @@ class 会话面板(组件):
 
     def 对齐(自身)->会话面板规格:
         '份额、动效与槽位出口都在这里对齐一次'
-        份额=读会话面板份额(自身.属性,自身.探针键)
+        属性=自身.属性
+        if 'sessionId' not in 属性:
+            raise ValueError('会话面板缺少 sessionId')
+        会话标识=属性['sessionId']
+        状态=属性['状态']
+        够宽=状态.读探针宽().get(自身.探针键) is True
+        可见性=状态.读可见()
+        钉住=可见性.get('pinned') is not False
+        呈现=可见性工具.呈现于(够宽,可见性,会话标识)
+        分区列=tuple(属性['分区'].读快照())
+        关覆盖回调=状态.关覆盖
+        移动分区=属性['分区'].移动
+        渲染槽=None
+        if 'renderSlot' in 属性:
+            渲染槽=属性['renderSlot']
+        份额=会话面板份额(
+            会话标识=会话标识,呈现=呈现,钉住=钉住,够宽=够宽,分区列=分区列,
+            关覆盖回调=关覆盖回调,移动分区=移动分区,渲染槽=渲染槽)
         动效=自身.动效
         if 动效 == None:
             动效=动效状态(呈现=份额.呈现,够宽=份额.够宽)
         elif 动效.呈现!=份额.呈现 or 动效.够宽!=份额.够宽:
             减动=自身.属性['页面能力'].媒体查询命中(减少动效条件)
-            动效=推进动效(动效,份额.呈现,份额.够宽,减动)
+            之前=动效.呈现
+            if (之前==隐藏)==(份额.呈现==隐藏):
+                动效=动效状态(
+                    呈现=份额.呈现,够宽=份额.够宽,阶段=动效.阶段,退场=动效.退场)
+            elif 动效.够宽!=份额.够宽 or 减动 is True:
+                动效=动效状态(呈现=份额.呈现,够宽=份额.够宽)
+            elif 之前==隐藏:
+                动效=动效状态(呈现=份额.呈现,够宽=份额.够宽,阶段='enter')
+            else:
+                动效=动效状态(呈现=份额.呈现,够宽=份额.够宽,阶段='exit',退场=之前)
         自身.动效=动效
         渲染呈现=份额.呈现
         if 份额.呈现==隐藏 and 动效.退场 != None:
@@ -212,7 +186,7 @@ class 会话面板(组件):
         for 分区 in 规格.分区列:
             分区节点.append(自身.计算分区(分区))
         面板属性={
-            'id':面板元素标识(规格.会话标识),
+            'id':元素标识工具.面板元素标识(规格.会话标识),
             'class':'panel',
             'data-dsh-css':样式模块,
             'aria-label':'会话面板',
@@ -227,7 +201,7 @@ class 会话面板(组件):
         '一个分区：标题行与体。环境分区没有拖柄，也不能被拖动'
         规格=自身.规格
         #标题和槽位动作先放进标题行，可拖的分区再把拖柄接到同一行
-        标题标识=面板元素标识(规格.会话标识)+'-'+str(分区.标识)
+        标题标识=元素标识工具.面板元素标识(规格.会话标识)+'-'+str(分区.标识)
         头子=[h2({
             'id':标题标识,
             'class':'title',
@@ -246,7 +220,9 @@ class 会话面板(组件):
                 'data-dsh-css':样式模块,
                 'aria-hidden':'true',
                 'data-session-panel-grip':'',
-            },图标拖柄({})))
+            },描边图标工具.描边图标({},'0 0 16 16',[
+                'M4 5h8M4 8h8M4 11h8',
+            ],14,常规描边)))
         头属性={'class':'head','data-dsh-css':样式模块}
         if 可拖 is True:
             头属性['draggable']='true'
@@ -310,7 +286,12 @@ class 会话面板(组件):
         if 事件 == None:
             return None
         规格=自身.规格
-        if 规格 == None or 可重排(规格.分区列) is not True:
+        带柄=0
+        if 规格 != None:
+            for 分区 in 规格.分区列:
+                if 分区.标识!=环境分区标识:
+                    带柄=带柄+1
+        if 规格 == None or 带柄<2:
             事件.preventDefault()
             return None
         事件.dataTransfer.effectAllowed='move'
@@ -407,7 +388,7 @@ class 会话面板(组件):
 
     def 取面板节点(自身)->object|None:
         '面板根。文档监听要看它在不在文档里'
-        return 自身.属性['页面能力'].按ID查询元素(面板元素标识(自身.规格.会话标识))
+        return 自身.属性['页面能力'].按ID查询元素(元素标识工具.面板元素标识(自身.规格.会话标识))
 
     def 文档按下(自身,事件:object|None=None):
         '点外关掉覆盖。面板、页眉开关与打开着的菜单都算里面'
@@ -431,7 +412,7 @@ class 会话面板(组件):
             return False
         if 面板.contains(目标) is True:
             return True
-        标识=开关元素标识(自身.规格.会话标识)
+        标识=元素标识工具.开关元素标识(自身.规格.会话标识)
         开关=自身.属性['页面能力'].按ID查询元素(标识)
         if 开关 != None and 开关.contains(目标) is True:
             return True
@@ -465,7 +446,7 @@ class 会话面板(组件):
         if 关 != None:
             关()
         if 焦在内 is True:
-            开关=能力.按ID查询元素(开关元素标识(自身.规格.会话标识))
+            开关=能力.按ID查询元素(元素标识工具.开关元素标识(自身.规格.会话标识))
             if 开关 != None:
                 开关.focus()
         return None

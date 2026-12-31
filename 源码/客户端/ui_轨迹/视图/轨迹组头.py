@@ -1,8 +1,8 @@
 '轨迹组头：标题和可选的次要描述'
 from __future__ import annotations
-from pywebbridge.元素 import div,span,text
-from ...ui_基础界面组件 import 组件
-from .样式_轨迹组头 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div,span,text
+lazy from ...ui_基础界面组件 import 组件
+lazy from .样式_轨迹组头 import 样式模块,所有样式
 
 __all__=['轨迹组头','样式模块','所有样式']
 

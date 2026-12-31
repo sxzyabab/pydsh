@@ -1,10 +1,10 @@
 from __future__ import annotations
-import argparse
-from dataclasses import dataclass as 数据类
-from .服务器 import (
+lazy import argparse
+lazy from dataclasses import dataclass as 数据类
+lazy from .服务器 import (
     模拟LLM行为名表,模拟LLM定时器延迟上限毫秒,
 )
-from .异常 import 模拟服务器错误
+lazy from .异常 import 模拟服务器错误
 
 __all__=[#仅中文公开名
     '连接拒绝行为','模拟LLM命令用法','解析模拟LLM命令参数',

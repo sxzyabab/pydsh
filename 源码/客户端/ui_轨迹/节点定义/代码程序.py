@@ -1,9 +1,9 @@
 'PTC 代码程序：从已记录的工具参数与 schema 取回可回放的程序'
 from __future__ import annotations
-import json
-import re
-from dataclasses import dataclass as 数据类
-from ..支撑.轨迹记录 import 账本格
+lazy import json
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from ..支撑.轨迹记录 import 账本格
 
 __all__=['代码程序','编程工具调用名']
 

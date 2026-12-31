@@ -1,15 +1,15 @@
 '宿主作业服务：把一个会话看得到的名册和一条作业的保留输出流给页面，并代人类停止作业。冲洗是把一阵提交收成一帧'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from ...基础设施.通用工具 import utf8字节数
-from ...基础设施.通用工具 import 是否整值数
-from ...基础设施.通用工具 import 紧凑json编码
-from .异常 import 后台任务错误
-from .唤醒 import 输出等待者,休眠
-from .模型 import 客户端作业模型
-from .服务 import 客户端作业
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from ...基础设施.通用工具 import utf8字节数
+lazy from ...基础设施.通用工具 import 是否整值数
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from .异常 import 后台任务错误
+lazy from .唤醒 import 输出等待者,休眠工具
+lazy from .模型 import 客户端作业模型
+lazy from .服务 import 客户端作业
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...后台任务.后台任务 import 任务事件,任务注册表
@@ -59,7 +59,7 @@ class 后台任务控制器插件(服务):
             yield {'type':'rows','jobs':[作业.转字典() for 作业 in 注册表.列出(请求['sessionId'])]}
             while True:
                 等待者.等待()
-                休眠(自身._冲洗毫秒)
+                休眠工具.休眠(自身._冲洗毫秒)
                 yield {'type':'rows','jobs':[作业.转字典() for 作业 in 注册表.列出(请求['sessionId'])]}
         finally:#无论生成怎样停
             退订()
@@ -133,7 +133,7 @@ class 后台任务控制器插件(服务):
                     yield {'type':'status','job':作业.转字典()}
                     return
                 等待者.等待()
-                休眠(自身._冲洗毫秒)
+                休眠工具.休眠(自身._冲洗毫秒)
         finally:#无论生成怎样停
             退订()
 

@@ -1,9 +1,9 @@
 '强制的原生 v4 关系；不完整尾部保留其开放事务'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类,replace
-from ....基础设施.通用工具 import 紧凑json编码#重试键
-from ..异常 import 会话格式错误
-from ..json import 十进制序号模式,要求对象,要求字符串,要求数组,要求更早序号,会话格式计数
+lazy from dataclasses import dataclass as 数据类,replace
+lazy from ....基础设施.通用工具 import 紧凑json编码#重试键
+lazy from ..异常 import 会话格式错误
+lazy from ..json import 十进制序号模式,会话格式json工具
 
 @数据类(frozen=True)
 class 工具调用:
@@ -102,14 +102,14 @@ class 关系状态:
         '校验 tool-addition 指向先前请求头中恰好一条完整工具定义'
         if 'headerSeq' not in 数据:
             return
-        头序号=要求更早序号(数据['headerSeq'],事件['seq'],'developer/message headerSeq')
+        头序号=会话格式json工具.要求更早序号(数据['headerSeq'],事件['seq'],'developer/message headerSeq')
         头事件=自身.产物['events'][头序号] if 头序号<len(自身.产物['events']) else None
         if 头事件 is None or 头事件.get('type')!='request/header':
             raise 会话格式错误('developer/message 的 headerSeq 必须引用更早的 request/header')
         if 头事件['type'] not in 自身.已知事件类型:
             raise 会话格式错误('developer/message 的 headerSeq 必须引用已知的 request/header')
-        工具列表=要求对象(要求对象(头事件.get('data'),'request/header data').get('header'),'request header').get('tools')
-        内容=要求数组(要求对象(数据.get('message'),'developer message').get('content'),'developer content')
+        工具列表=会话格式json工具.要求对象(会话格式json工具.要求对象(头事件.get('data'),'request/header data').get('header'),'request header').get('tools')
+        内容=会话格式json工具.要求数组(会话格式json工具.要求对象(数据.get('message'),'developer message').get('content'),'developer content')
         for 内容项 in 内容:
             if not isinstance(内容项,dict) or 内容项.get('type')!='tool-addition':
                 continue
@@ -132,15 +132,15 @@ class 关系状态:
                 自身.受保护头=事件['seq']
             自身.表面.append(事件['seq'])
             return
-        操作=要求对象(事件.get('surfaceOp'),事件['type']+' surfaceOp')
-        起序号=要求更早序号(操作.get('startSeq'),事件['seq'],'replacement start')
-        止序号=要求更早序号(操作.get('endSeq'),事件['seq'],'replacement end')
+        操作=会话格式json工具.要求对象(事件.get('surfaceOp'),事件['type']+' surfaceOp')
+        起序号=会话格式json工具.要求更早序号(操作.get('startSeq'),事件['seq'],'replacement start')
+        止序号=会话格式json工具.要求更早序号(操作.get('endSeq'),事件['seq'],'replacement end')
         起点下标=自身.表面.index(起序号) if 起序号 in 自身.表面 else -1
         终点下标=自身.表面.index(止序号) if 止序号 in 自身.表面 else -1
         if 起点下标<0 or 终点下标<起点下标:
             raise 会话格式错误(事件['type']+' 的替换范围不在当前表面上')
         移除=自身.表面[起点下标:终点下标+1]
-        溯源=要求数组(事件.get('sourceEventSeqs'),'replacement sourceEventSeqs')
+        溯源=会话格式json工具.要求数组(事件.get('sourceEventSeqs'),'replacement sourceEventSeqs')
         if any(序号 not in 溯源 for 序号 in 移除):
             raise 会话格式错误('replacement 的 sourceEventSeqs 漏掉了一个被遮蔽的表面节点')
         if 自身.受保护头 is not None and 自身.受保护头 in 移除:
@@ -156,18 +156,18 @@ class 关系状态:
             return
         自身.要求步骤(事件,数据)
         if 事件['type']=='assistant/message':
-            消息=要求对象(数据.get('message'),'assistant message')
-            for 内容项 in 要求数组(消息.get('content'),'assistant content'):
-                内容块=要求对象(内容项,'assistant content block')
+            消息=会话格式json工具.要求对象(数据.get('message'),'assistant message')
+            for 内容项 in 会话格式json工具.要求数组(消息.get('content'),'assistant content'):
+                内容块=会话格式json工具.要求对象(内容项,'assistant content block')
                 if 内容块.get('type')!='tool-call':
                     continue
-                标识=要求字符串(内容块.get('id'),'tool call id',True)
+                标识=会话格式json工具.要求字符串(内容块.get('id'),'tool call id',True)
                 if 标识 in 自身.工具:
                     raise 会话格式错误('assistant/message 重复了已公布的工具调用 '+标识)
                 自身.工具[标识]=工具调用(内容块.get('name'),内容块.get('arguments'),False)
             return
-        消息=要求对象(数据.get('message'),'tool result message') if 事件['type']=='tool/result' else None
-        标识=要求字符串(数据.get('callId') if 消息 is None else 消息.get('toolCallId'),'tool call id',True)
+        消息=会话格式json工具.要求对象(数据.get('message'),'tool result message') if 事件['type']=='tool/result' else None
+        标识=会话格式json工具.要求字符串(数据.get('callId') if 消息 is None else 消息.get('toolCallId'),'tool call id',True)
         待定=自身.工具.get(标识)
         if 待定 is None:
             raise 会话格式错误(事件['type']+' '+标识+' 没有已公布的工具生命周期')
@@ -183,9 +183,9 @@ class 关系状态:
     def 派发(自身,事件:dict,数据:dict):
         '校验 PTC 分发起止与根/父调用标识'
         自身.要求回合(事件['type'])
-        标识=要求字符串(数据.get('subCallId'),'PTC subCallId',True)
-        根调用=要求字符串(数据.get('rootCallId'),'PTC rootCallId',True)
-        父调用=要求字符串(数据.get('parentCallId'),'PTC parentCallId',True)
+        标识=会话格式json工具.要求字符串(数据.get('subCallId'),'PTC subCallId',True)
+        根调用=会话格式json工具.要求字符串(数据.get('rootCallId'),'PTC rootCallId',True)
+        父调用=会话格式json工具.要求字符串(数据.get('parentCallId'),'PTC parentCallId',True)
         既有分发=自身.分发.get(标识)
         if 既有分发 is not None and 既有分发.数据.get('rootCallId')!=根调用:
             raise 会话格式错误('PTC 分发改变了它的 rootCallId')
@@ -208,8 +208,8 @@ class 关系状态:
     def 重试关系(自身,事件:dict,数据:dict):
         '校验调度与启动重试键的坐标与序号'
         #启动事件必须配上同坐标的先前调度，且同一键只启动一次
-        标识=要求字符串(数据.get('retryId'),'retryId',True)
-        次数=会话格式计数(数据.get('retry'),'retry')
+        标识=会话格式json工具.要求字符串(数据.get('retryId'),'retryId',True)
+        次数=会话格式json工具.会话格式计数(数据.get('retry'),'retry')
         if 事件['type']=='llm/retry-started':
             配对调度=None
             for 项 in 自身.重试:
@@ -236,7 +236,7 @@ class 关系状态:
             if all(项.get(键名)==数据.get(键名) for 键名 in ('turn','step','provider','policyKey')):
                 先前=项
                 break
-        期望=1 if 先前 is None else 会话格式计数(先前.get('retry'),'prior retry')+1
+        期望=1 if 先前 is None else 会话格式json工具.会话格式计数(先前.get('retry'),'prior retry')+1
         if 次数!=期望:
             raise 会话格式错误('llm/retry 跳过了策略尝试序列')
         if (先前 is None and any(项.get('retryId')==标识 for 项 in 自身.重试)) or (先前 is not None and 先前.get('retryId')!=标识):
@@ -252,10 +252,10 @@ class 关系状态:
         if 事件['type']=='compaction/start':
             if 自身.压缩 is not None:
                 raise 会话格式错误('compaction/start 与一个打开的压缩重叠')
-            所有者=None if ('turn' in 数据 and 数据['turn'] is None) else 会话格式计数(数据.get('turn'),'compaction turn')
+            所有者=None if ('turn' in 数据 and 数据['turn'] is None) else 会话格式json工具.会话格式计数(数据.get('turn'),'compaction turn')
             if 所有者!=自身.回合:
                 raise 会话格式错误('compaction/start 与打开的回合不符')
-            自身.压缩=开放压缩(要求字符串(数据.get('compactionId'),'compactionId',True),数据.get('sourceCommandId'),所有者,事件['seq'],False)
+            自身.压缩=开放压缩(会话格式json工具.要求字符串(数据.get('compactionId'),'compactionId',True),数据.get('sourceCommandId'),所有者,事件['seq'],False)
             return
         当前=自身.压缩所有者(数据,事件['type'])
         if 当前.回合!=自身.回合:
@@ -279,12 +279,12 @@ class 关系状态:
 
     def 跨度(自身,事件:dict,数据:dict):
         '遮蔽序号须恰好为当前表面一段'
-        范围=要求对象(数据.get('shadowedRange'),'compaction shadowedRange')
-        起序号=要求更早序号(范围.get('start'),事件['seq'],'compaction range start')
-        止序号=要求更早序号(范围.get('end'),事件['seq'],'compaction range end')
+        范围=会话格式json工具.要求对象(数据.get('shadowedRange'),'compaction shadowedRange')
+        起序号=会话格式json工具.要求更早序号(范围.get('start'),事件['seq'],'compaction range start')
+        止序号=会话格式json工具.要求更早序号(范围.get('end'),事件['seq'],'compaction range end')
         起点下标=自身.表面.index(起序号) if 起序号 in 自身.表面 else -1
         终点下标=自身.表面.index(止序号) if 止序号 in 自身.表面 else -1
-        序号列表=要求数组(数据.get('shadowedSeqs'),'compaction shadowedSeqs')
+        序号列表=会话格式json工具.要求数组(数据.get('shadowedSeqs'),'compaction shadowedSeqs')
         if 起点下标<0 or 终点下标<起点下标 or 自身.表面[起点下标:终点下标+1]!=序号列表:
             raise 会话格式错误(事件['type']+' 的 shadowedSeqs 没有精确点名当前表面的一段')
         if 自身.受保护头 is not None and 自身.受保护头 in 序号列表:
@@ -295,7 +295,7 @@ class 关系状态:
         #未知类型或非关系事件不解释
         if 事件['type'] not in 自身.已知事件类型 or 事件['type'] not in 关系类型:
             return
-        数据=要求对象(事件.get('data'),事件['type'])
+        数据=会话格式json工具.要求对象(事件.get('data'),事件['type'])
         if 事件['type'] in 步骤事件类型:
             自身.要求步骤(事件,数据)
 
@@ -333,7 +333,7 @@ class 关系状态:
             自身.开发者(事件,数据)
         elif 类型=='request/header':
             自身.要求回合(类型)
-            自身.提供方=要求对象(要求对象(数据.get('header'),'request header').get('config'),'request config').get('provider')
+            自身.提供方=会话格式json工具.要求对象(会话格式json工具.要求对象(数据.get('header'),'request header').get('config'),'request config').get('provider')
         elif 类型=='request/context':
             自身.要求回合(类型)
         elif 类型 in ('tool/ptc-dispatch-start','tool/ptc-dispatch'):
@@ -343,22 +343,22 @@ class 关系状态:
         elif 类型 in ('session/title','session/title-llm-request'):
             自身.标题来源(事件,数据)
         elif 类型=='command/run':
-            标识=要求字符串(数据.get('commandId'),'commandId',True)
+            标识=会话格式json工具.要求字符串(数据.get('commandId'),'commandId',True)
             if 标识 in 自身.命令:
                 raise 会话格式错误('command/run 重复了 commandId '+标识)
             自身.命令.add(标识)
         elif 类型=='command/done':
-            if 要求字符串(数据.get('commandId'),'commandId',True) not in 自身.命令:
+            if 会话格式json工具.要求字符串(数据.get('commandId'),'commandId',True) not in 自身.命令:
                 raise 会话格式错误('command/done 没有先前的 command/run')
             if 'sourceEventSeq' in 数据:
-                源序号=要求更早序号(数据['sourceEventSeq'],事件['seq'],'command sourceEventSeq')
+                源序号=会话格式json工具.要求更早序号(数据['sourceEventSeq'],事件['seq'],'command sourceEventSeq')
                 源事件=自身.产物['events'][源序号] if 源序号<len(自身.产物['events']) else None
                 if 数据.get('kind')!='success' or (源事件 is not None and 源事件.get('type') in ('command/run','command/done')):
                     raise 会话格式错误('command/done 的 sourceEventSeq 非法')
         elif 类型 in ('compaction/start','compaction/summary','compaction/end','compaction/prune'):
             自身.压缩关系(事件,数据)
         elif 类型=='user/message':
-            来源=要求对象(数据.get('source'),'user message source')
+            来源=会话格式json工具.要求对象(数据.get('source'),'user message source')
             if 事件.get('surfaceOp')!='append' and 来源.get('kind')=='compact-checkpoint':
                 自身.压缩所有者(来源,'compaction checkpoint')
         elif 类型=='session/end-seed':
@@ -366,15 +366,15 @@ class 关系状态:
 
     def 未启动修复(自身,事件:dict,数据:dict,消息:dict,调用标识:str)->bool:
         '识别规范的 TOOL_NOT_STARTED 修复'
-        错误=要求对象(数据.get('error'),'not-started error')
+        错误=会话格式json工具.要求对象(数据.get('error'),'not-started error')
         if 错误.get('name')!='ToolNotStartedError' or 错误.get('code')!='TOOL_NOT_STARTED' or 消息.get('isError') is not True or 'sourceEventSeqs' in 事件:
             return False
-        标识=要求字符串(消息.get('id'),'not-started message id',True)
+        标识=会话格式json工具.要求字符串(消息.get('id'),'not-started message id',True)
         if 标识.startswith('forked-tool-result-'+调用标识+'-'):#分叉身份由断言v4分叉结果检查
             return True
         前缀='interrupted-tool-result-'+调用标识+'-'
         后缀=标识[len(前缀):]
-        内容=要求数组(消息.get('content'),'not-started content')
+        内容=会话格式json工具.要求数组(消息.get('content'),'not-started content')
         首块=内容[0] if len(内容)>0 else None
         匹配=十进制序号模式.fullmatch(后缀)
         return (标识.startswith(前缀) and 匹配 is not None
@@ -383,25 +383,25 @@ class 关系状态:
 
     def 标题来源(自身,事件:dict,数据:dict):
         '标题消息序号须引用更早的人类 user/message'
-        引用=要求数组(数据.get('messageSeqs'),'title messageSeqs')
-        if 事件['type']=='session/title' and (len(引用)==0)!=(要求对象(数据.get('source'),'title source').get('kind')=='user'):#用户标题须空引用
+        引用=会话格式json工具.要求数组(数据.get('messageSeqs'),'title messageSeqs')
+        if 事件['type']=='session/title' and (len(引用)==0)!=(会话格式json工具.要求对象(数据.get('source'),'title source').get('kind')=='user'):#用户标题须空引用
             raise 会话格式错误('session/title 的 messageSeqs 必须且仅在用户标题时为空')
         事件列表=自身.产物['events']
         见过序号=set()
         for 引用值 in 引用:
-            序号=要求更早序号(引用值,事件['seq'],'title messageSeqs')
+            序号=会话格式json工具.要求更早序号(引用值,事件['seq'],'title messageSeqs')
             源事件=事件列表[序号] if 序号<len(事件列表) else None
             if (序号 in 见过序号 or 源事件 is None or 源事件.get('type')!='user/message' or 源事件['type'] not in 自身.已知事件类型
-                or 要求对象(要求对象(源事件.get('data'),'title input').get('source'),'title input source').get('kind')!='user'):
+                or 会话格式json工具.要求对象(会话格式json工具.要求对象(源事件.get('data'),'title input').get('source'),'title input source').get('kind')!='user'):
                 raise 会话格式错误(事件['type']+' 的 messageSeqs 必须引用互不相同的、更早的人类 user/message 事件')
             见过序号.add(序号)
         if 事件['type']!='session/title-llm-request':
             return
-        消息列表=要求数组(数据.get('messages'),'title messages')
-        消息=要求对象(消息列表[0] if len(消息列表)>0 else None,'title message')
-        内容=要求数组(消息.get('content'),'title content')
+        消息列表=会话格式json工具.要求数组(数据.get('messages'),'title messages')
+        消息=会话格式json工具.要求对象(消息列表[0] if len(消息列表)>0 else None,'title message')
+        内容=会话格式json工具.要求数组(消息.get('content'),'title content')
         首块=内容[0] if len(内容)>0 else None
         if (len(引用)==0 or len(消息列表)!=1 or 消息.get('role')!='user'
-            or 要求对象(消息.get('source'),'title source').get('kind')!='dsh-session-title-llm'
+            or 会话格式json工具.要求对象(消息.get('source'),'title source').get('kind')!='dsh-session-title-llm'
             or len(内容)!=1 or not isinstance(首块,dict) or 首块.get('type')!='text'):
             raise 会话格式错误('session/title-llm-request 的 messages 没有表示 messageSeqs')

@@ -1,15 +1,15 @@
 '提问行。能回到回答面板时在行尾给入口，其余退回普通工具行'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类,replace as 替换
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button
-from ...ui_基础界面组件 import icons
-from ..模型.提问 import 提问解析
-from ..模型.工具行材料 import 行状态
-from ..模型.工具块 import 工具块读取
-from .工具行 import 工具行,聊天变了
-from .样式_问题工具表行 import 样式模块 as 面板样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button
+lazy from ...ui_基础界面组件 import icons
+lazy from ..模型.提问 import 提问解析
+lazy from ..模型.工具行材料 import 行状态
+lazy from ..模型.工具块 import 工具块读取
+lazy from .工具行 import 工具行,聊天变了
+lazy from .样式_问题工具表行 import 样式模块 as 面板样式
 if 仅类型检查:
     from ..模型.工具行材料 import 工具行材料
 

@@ -1,19 +1,19 @@
 '按提供方政策恢复失败的模型请求。每次等待前先把重试写进会话，投影键记下已经重试的次数。'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import random,threading,time,uuid
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 紧凑json编码,是否正有限数
-from ..llm import 始终重试政策,普通重试政策,错误结束,中止结束
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy import random,threading,time,uuid
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 紧凑json编码,是否正有限数
+lazy from ..llm import 始终重试政策,普通重试政策,错误结束,中止结束
+lazy from . import (
     标识构造,
     异常,
 )
-from .标识构造 import 重试身份
-from .异常 import 重试错误
-from ...会话.会话投影 import 投影定义
-from pydantic import BaseModel,ConfigDict
+lazy from .标识构造 import 重试身份
+lazy from .异常 import 重试错误
+lazy from ...会话.会话投影 import 投影定义
+lazy from pydantic import BaseModel,ConfigDict
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

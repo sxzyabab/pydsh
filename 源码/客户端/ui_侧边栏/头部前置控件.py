@@ -1,12 +1,12 @@
 '窗框左上的打开侧栏与新建会话，两个图标按钮合成一行'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,元素
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 描边图标工具,悬停提示,锚名工具
-from ..ui_通用设置 import 快捷键变了
-from .侧栏规格 import 快捷键项,新聊路径,左栏路径
-from .样式_头部前置控件 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,元素
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 描边图标工具,悬停提示,锚名工具
+lazy from ..ui_通用设置 import 快捷键变了
+lazy from .侧栏规格 import 快捷键项,新聊路径,左栏路径
+lazy from .样式_头部前置控件 import 样式模块,所有样式
 
 __all__=['头部前置控件','头部规格']
 

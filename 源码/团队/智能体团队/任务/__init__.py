@@ -1,5 +1,5 @@
 '任务：共享任务板的命令、授权与派生视图'
-from . import (
+lazy from . import (
     任务,
     任务板,
     任务图,

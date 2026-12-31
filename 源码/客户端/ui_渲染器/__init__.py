@@ -1,5 +1,5 @@
 '槽位渲染器：登记表、渲染会话、包裹、子槽展开与挂载入口'
-from . import (
+lazy from . import (
     登记表,
     页面节点,
     组件呈现,
@@ -11,8 +11,8 @@ from . import (
     样式_出口,
     异常,
 )
-from .页面节点 import 页面节点工具
-from .槽挂载 import 挂载工具
+lazy from .页面节点 import 页面节点工具
+lazy from .槽挂载 import 挂载工具
 
 __all__=[
     '渲染会话',

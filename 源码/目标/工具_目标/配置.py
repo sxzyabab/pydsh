@@ -1,6 +1,6 @@
 '目标工具的部署配置：连续多少个目标轮次才允许标记阻塞'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field
+lazy from pydantic import BaseModel,ConfigDict,Field
 
 __all__=['目标配置']
 

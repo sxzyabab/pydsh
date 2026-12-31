@@ -1,8 +1,8 @@
 from __future__ import annotations
-import csv,io
-from ..异常 import 表格编码错误,表格过大
-from ..配置 import 表格上限
-from .模型 import 格式化单元格,初始选区
+lazy import csv,io
+lazy from ..异常 import 表格编码错误,表格过大
+lazy from ..配置 import 表格上限
+lazy from .模型 import 格式化单元格,初始选区
 
 __all__=['转换分隔文本']
 

@@ -1,17 +1,17 @@
 '可搜索、可编辑的快捷键速查。本地状态、行内编辑、恢复确认与吐司'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 模态
-from ..ui_基础界面组件 import 吐司
-from ..ui_基础界面组件 import 组件
-from .反馈 import 快捷键失败
-from .图标 import 快捷键图标
-from .编辑器 import 快捷键编辑器
-from .样式_参考 import 样式模块
-from .快捷键规格 import 读目录列,读配置表,读快捷键速查规格,所有样式,快捷键速查规格
-from .速查视图 import 速查渲染,速查面板变了,快捷键状态变了
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 模态
+lazy from ..ui_基础界面组件 import 吐司
+lazy from ..ui_基础界面组件 import 组件
+lazy from .反馈 import 快捷键失败
+lazy from .图标 import 快捷键图标
+lazy from .编辑器 import 快捷键编辑器
+lazy from .样式_参考 import 样式模块
+lazy from .快捷键规格 import 读目录列,读配置表,读快捷键速查规格,所有样式,快捷键速查规格
+lazy from .速查视图 import 速查渲染,速查面板变了,快捷键状态变了
 
 __all__=['快捷键速查']
 

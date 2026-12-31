@@ -1,7 +1,7 @@
 from __future__ import annotations
-import json,sys,time,signal
-from .命令行 import 模拟LLM命令用法,解析模拟LLM命令参数,命令帮助
-from .服务器 import 启动模拟LLM服务器
+lazy import json,sys,time,signal
+lazy from .命令行 import 模拟LLM命令用法,解析模拟LLM命令参数,命令帮助
+lazy from .服务器 import 启动模拟LLM服务器
 
 __all__=['主入口']#仅中文公开名
 

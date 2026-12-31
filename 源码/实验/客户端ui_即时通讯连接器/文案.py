@@ -2,11 +2,11 @@
 上游 locales.ts 是一份多语言字典，这里只留中文
 '''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ..即时通讯连接器 import 异常 as 连接器异常
-from .异常 import 即时通讯绑定界面错误
-from .数据 import 所有人准入,仅创建者准入,保留名单准入
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ..即时通讯连接器 import 异常 as 连接器异常
+lazy from .异常 import 即时通讯绑定界面错误
+lazy from .数据 import 所有人准入,仅创建者准入,保留名单准入
 if 仅类型检查:
     from .数据 import 机器人视图,就绪问题
 

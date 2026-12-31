@@ -1,7 +1,7 @@
 '创建卡片的编号、份额派生与动作执行'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .解析 import 解析数据,解析详情
+lazy from collections.abc import Callable as 可调用
+lazy from .解析 import 解析数据,解析详情
 
 __all__=['卡片行为']
 

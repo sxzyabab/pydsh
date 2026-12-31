@@ -1,31 +1,31 @@
 'jobs 服务的进程内提供方'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import math,threading
-from dataclasses import dataclass as 数据类
-from dataclasses import field as 字段默认
-from ...工具.线程调度 import 线程调度器
-from ...基础设施.通用工具 import 当前毫秒
-from ...基础设施.通用工具 import 紧凑json编码
-from ...基础设施.通用工具 import 是否整值数
-from pydantic import BaseModel,ConfigDict,Field
-from ...子进程.子进程 import 一次读取
-from ...内核.作用域 import 作用域层集,上下文作用域标签
-from ..后台任务 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import math,threading
+lazy from dataclasses import dataclass as 数据类
+lazy from dataclasses import field as 字段默认
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...基础设施.通用工具 import 是否整值数
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...子进程.子进程 import 一次读取
+lazy from ...内核.作用域 import 作用域层集,上下文作用域标签
+lazy from ..后台任务 import (
     任务注册表,终态,任务投影,任务输出摘要,任务输出分块,
     任务读取结果,任务偏移读取,任务事件,任务事件入口,
 )
-from . import (
+lazy from . import (
     异常,
     事件,
     泵送,
     环,
 )
-from .事件 import 任务层,任务事件枢纽
-from .泵送 import 守护输出源,泵送器,泵送汇
-from .环 import 追加选项,输出环
-from .异常 import 本地任务错误,本地任务参数非法,本地任务不存在,本地任务状态不允许,本地任务依赖缺席
+lazy from .事件 import 任务层,任务事件枢纽
+lazy from .泵送 import 守护输出源,泵送器,泵送汇
+lazy from .环 import 追加选项,输出环
+lazy from .异常 import 本地任务错误,本地任务参数非法,本地任务不存在,本地任务状态不允许,本地任务依赖缺席
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...子进程.子进程 import 一次读取

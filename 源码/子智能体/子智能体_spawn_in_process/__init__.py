@@ -1,8 +1,8 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 配置
-from .配置 import 启动配置
-from ..子智能体 import 子智能体能力,可续运行创建规格,可续运行创建请求
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 配置
+lazy from .配置 import 启动配置
+lazy from ..子智能体 import 子智能体能力,可续运行创建规格,可续运行创建请求
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

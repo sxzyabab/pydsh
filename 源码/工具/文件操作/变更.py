@@ -2,12 +2,13 @@
 每次变更先取元数据，用版本令牌守住过期，再经 发布工具 落盘
 '''
 from __future__ import annotations
-import os,secrets,shutil,stat
-from ...文件系统.文件系统 import (
+lazy import os,stat
+lazy from ...文件系统.文件系统 import (
     权限不足,沙箱拒绝,读写失败,不是普通文件,尚未观察,同一目标,失败码表,
 )
-from .异常 import 错误分类工具,文件操作错误
-from .读取 import (
+lazy from ...工具.原子写入 import 原子发布工具,耐久档_同步目录,守卫创建失败
+lazy from .异常 import 错误分类工具,文件操作错误
+lazy from .读取 import (
     消息容量,
     元数据工具,
     文本工具,
@@ -18,26 +19,7 @@ from .读取 import (
 ################################ 暂存与发布 ################################
 
 class 发布工具:
-    '同目录私有暂存目录里的独占创建、同步与提交'
-
-    @staticmethod
-    def 暂存目录名(路径:str)->str:
-        '目标同目录下的私有暂存目录名。进程号加随机后缀，两个写者不会暂存进同一个目录'
-        return f'.{os.path.basename(路径)}.{os.getpid()}.{secrets.token_hex(8)}.tmpdir'
-
-    @staticmethod
-    def 写临时文件(临时路径:str,内容:object):
-        '以独占创建写临时文件并同步落盘。文本按 UTF-8，字节原样'
-        标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY|(os.O_BINARY if os.name=='nt' else 0)
-        描述符=os.open(临时路径,标志)
-        try:
-            数据=内容.encode('utf-8') if isinstance(内容,str) else bytes(内容)
-            已写字节=0
-            while 已写字节<len(数据):
-                已写字节+=os.write(描述符,数据[已写字节:])
-            os.fsync(描述符)
-        finally:
-            os.close(描述符)
+    '原子发布到目标路径，守卫创建与错误分类留在本包'
 
     @staticmethod
     def 受守卫创建失败(错误:object,路径:str,展示:str):
@@ -61,46 +43,19 @@ class 发布工具:
         raise 错误分类工具.构造(读写失败,f'不能写入「{展示}」：{错误分类工具.描述(错误)}',错误)
 
     @staticmethod
-    def 提交(临时路径:str,路径:str,展示:str,创建若不存:bool):
-        '把已经写好的临时文件提交到目标：改名或对受守卫的创建改用硬链接'
-        if not 创建若不存:
-            os.replace(临时路径,路径)
-            return
-        try:
-            os.link(临时路径,路径)
-        except OSError as 链接错误:
-            发布工具.受守卫创建失败(链接错误,路径,展示)
-
-    @staticmethod
     def 发布(路径:str,展示:str,内容:object,创建若不存:bool):
         '''把内容原子地发布到路径。
 
-        先在同目录的私有暂存目录里建临时文件、写入、同步，再提交给目标。
         读者因此永远看到完整的旧文件或完整的新文件；目标提交之后，暂存残留清不掉也不能把这次写入变成失败
         '''
-        目录=os.path.dirname(路径)
-        暂存目录=os.path.join(目录,发布工具.暂存目录名(路径))
-        临时路径=os.path.join(暂存目录,os.path.basename(路径)+'.tmp')
         try:
-            os.makedirs(目录,exist_ok=True)
-            os.mkdir(暂存目录)
-            发布工具.写临时文件(临时路径,内容)
-            发布工具.提交(临时路径,路径,展示,创建若不存)
-        except (OSError,文件操作错误) as 错误:
-            失败=错误 if isinstance(错误,文件操作错误) else 错误分类工具.写入失败(展示,错误)
-            try:
-                shutil.rmtree(暂存目录)
-            except FileNotFoundError:
-                raise 失败#暂存目录都没建成，那失败就是它本身
-            except OSError as 清理错误:
-                raise 错误分类工具.构造(读写失败,f'不能写入「{展示}」：{错误分类工具.描述(失败)}，且临时文件清理失败（{错误分类工具.描述(清理错误)}）',失败)
-            raise 失败
-        try:
-            shutil.rmtree(暂存目录)
-        except FileNotFoundError:
-            return#改名已经把暂存内容搬走，Windows 上目录本身也一并消失
-        except OSError:
-            return#目标已提交；私有暂存残留是可清理的垃圾，不能反转一次成功的写入
+            原子发布工具.发布(路径,内容,耐久档_同步目录,创建若不存=创建若不存)
+        except 守卫创建失败 as 错误:
+            发布工具.受守卫创建失败(错误.__cause__,路径,展示)
+        except 文件操作错误:
+            raise
+        except OSError as 错误:
+            raise 错误分类工具.写入失败(展示,错误)
 
     @staticmethod
     def 移除文件(路径:str,展示:str)->object|None:

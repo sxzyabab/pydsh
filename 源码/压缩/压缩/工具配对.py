@@ -1,9 +1,9 @@
 '会话表面上的工具配对平衡'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 获取内部数据,设置内部数据
 
-from .异常 import 工具配对错误
+lazy from .异常 import 工具配对错误
 if 仅类型检查:
     from ...内核.会话 import 会话
 

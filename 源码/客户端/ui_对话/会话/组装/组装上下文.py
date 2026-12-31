@@ -1,9 +1,9 @@
 '事件分发、上下文匹配与依赖登记'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from ...异常 import 对话错误
-from ...约定.会话 import 会话键工具
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from ...异常 import 对话错误
+lazy from ...约定.会话 import 会话键工具
 
 __all__=['上下文重放']
 

@@ -1,12 +1,12 @@
 '表格正文：只读工作表，整棵描述每轮重算'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,span,table,td,tr
-from ...ui_基础界面组件 import 组件
-from ..异常 import 表格预览错误,表格打不开
-from ..服务.远程过程调用 import 宿主文件
-from .格式 import excel格式
-from .转换 import 转换excel
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,span,table,td,tr
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..异常 import 表格预览错误,表格打不开
+lazy from ..服务.远程过程调用 import 宿主文件
+lazy from .格式 import excel格式
+lazy from .转换 import 转换excel
 
 __all__=['表格正文']
 

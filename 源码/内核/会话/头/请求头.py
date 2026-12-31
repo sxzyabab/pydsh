@@ -1,8 +1,8 @@
 '请求头的归一、相等与增量折叠。要不要写一条新的 request/header 由这里的相等判断决定。请求头是会话日志载荷，按线协议键保持字典，这三个方法就是它的全部纯操作'
 from __future__ import annotations
-from ....工具.值 import 深相等json
-from ....模型后端.llm import 调用配置工具
-from ..事件.校验 import 允许适配器键
+lazy from ....工具.值 import json值工具
+lazy from ....模型后端.llm import 调用配置工具
+lazy from ..事件.校验 import 允许适配器键
 
 __all__=['请求头工具']
 
@@ -34,7 +34,7 @@ class 请求头工具:
         乙方工具=乙.get('tools') or []
         if len(甲方工具)!=len(乙方工具):
             return False
-        return all(深相等json(甲项,乙项) for 甲项,乙项 in zip(甲方工具,乙方工具))
+        return all(json值工具.深相等json(甲项,乙项) for 甲项,乙项 in zip(甲方工具,乙方工具))
 
     @staticmethod
     def 折叠请求头(事件列表:list,起始:dict|None=None)->dict|None:

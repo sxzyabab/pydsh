@@ -1,7 +1,7 @@
 '智能体循环设置页：摘要一行说明，其余视图画共享设置表单'
 from __future__ import annotations
-from ..ui_基础界面组件 import 取值字段
-from ..ui_基础界面组件 import 插件设置页
+lazy from ..ui_基础界面组件 import 取值字段
+lazy from ..ui_基础界面组件 import 插件设置页
 
 __all__=['智能体循环设置']
 

@@ -1,10 +1,10 @@
 '启动诊断：未激活条目、必需条目审计与致命失败处理器'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import sys,threading
-from ....依赖.cordis import 纤程状态
-from ..异常 import 启动错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import sys,threading
+lazy from ....依赖.cordis import 纤程状态
+lazy from ..异常 import 启动错误
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

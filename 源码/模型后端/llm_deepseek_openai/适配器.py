@@ -2,13 +2,13 @@
 from __future__ import annotations
 from dataclasses import dataclass as 数据类
 from typing import TYPE_CHECKING as 仅类型检查
-from openai import OpenAI as 开放客户端#官方 OpenAI SDK
-from openai import (
-    APIStatusError as 接口状态错误,
+lazy from openai import OpenAI as 开放客户端#官方 OpenAI SDK，只在造客户端时用
+lazy from openai import (
+    APIStatusError as 接口状态错误,#只在错误分类里 isinstance
     APIConnectionError as 接口连接错误,
     APITimeoutError as 接口超时错误,
 )
-from ...工具.超时 import 空闲看门狗句柄,取超时
+from ...工具.超时 import 空闲看门狗句柄,超时取值工具
 from ..llm import 语言模型错误,适配器准备,配额耗尽
 from ..llm import 语言模型适配器#父类契约
 from .翻译 import 流翻译器#SSE 增量翻译
@@ -200,7 +200,7 @@ class 深求开放适配器(语言模型适配器):
                     return
                 yield 下一步['value']
         except Exception as 错误:
-            if 取超时(错误,流空闲超时码) is not None or 取超时(看门狗,流空闲超时码) is not None:
+            if 超时取值工具.取超时原因(错误,流空闲超时码) is not None or 超时取值工具.取超时原因(看门狗,流空闲超时码) is not None:
                 raise 语言模型错误('DeepSeek OpenAI 兼容线路空闲超时','TIMEOUT',{'cause':错误})
             if isinstance(错误,语言模型错误):
                 raise

@@ -1,8 +1,8 @@
 '配额须知宿主。全窗口只有一条额度须知，离开聊天面板也不丢掉'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,text
-from ....ui_基础界面组件 import 组件
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,text
+lazy from ....ui_基础界面组件 import 组件
 
 __all__=['配额须知宿主']
 

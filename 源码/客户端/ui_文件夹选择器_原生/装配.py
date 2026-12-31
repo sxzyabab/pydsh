@@ -1,21 +1,13 @@
 '无渲染原生目录流：两个 directory-flow 洞各登记一份占用者'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 文件夹选择器原生错误
-from . import 流
-from ..ui_入口 import 发起页
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 文件夹选择器原生错误
+lazy from . import 流
+lazy from ..ui_入口 import 发起页
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=['流','文件夹选择器原生插件']
-
-def 取页()->object:
-    '这条调用发起的页的窗口。还没挂上就抛'
-    页面=发起页()
-    if 页面 is None:
-        raise 文件夹选择器原生错误('选择目录的调用没有发起的页面')
-    return 页面.窗口
-
 
 class 文件夹选择器原生插件:
     '桌面桥在就用它的 pick，否则用宿主的 pickDirectory。两个 directory-flow 洞声明齐了，再同一笔事务各登记一份占用者'
@@ -29,7 +21,10 @@ class 文件夹选择器原生插件:
         上下文=自身.上下文
         def 挑选()->object:
             '桌面桥在就用它，否则打开宿主的单目录选择器'
-            桌面=取页()['__DSH_DIRECTORY_PICKER__']
+            页面=发起页()
+            if 页面 is None:
+                raise 文件夹选择器原生错误('选择目录的调用没有发起的页面')
+            桌面=页面.窗口['__DSH_DIRECTORY_PICKER__']
             if 桌面 == None:#属性不存在。桥值可能是 undefined
                 return 上下文.uiWorkspace.pickDirectory()
             return 桌面.pick()

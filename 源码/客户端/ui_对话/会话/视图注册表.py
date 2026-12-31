@@ -1,7 +1,7 @@
 '每个目标一份快照构建器'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .定义注册表 import 会话定义注册表
+lazy from collections.abc import Callable as 可调用
+lazy from .定义注册表 import 会话定义注册表
 
 __all__=['会话视图注册表']
 

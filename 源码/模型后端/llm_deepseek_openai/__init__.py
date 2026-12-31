@@ -8,8 +8,8 @@ from . import (
     适配器,
     异常,
 )
-from ...工具.启动环境 import 取启动环境#启动环境快照
-from ...配置.配置 import json深度相等#政策比较
+from ...工具.启动环境 import 启动环境工具#启动环境快照
+from ...配置.配置 import json工具#政策比较
 from ..llm import 缺少凭证
 from ..llm import 密钥断言工具#凭证断言
 from .适配器 import 深求开放适配器,开放钩子
@@ -48,7 +48,7 @@ class llm_deepseek_openai插件:
 
         def 选项()->开放连接:
             '按请求解析连接事实'
-            return 连接事实解析器.解析(原始配置,取启动环境(上下文))
+            return 连接事实解析器.解析(原始配置,启动环境工具.取启动环境(上下文))
         选项()#加载时先校验一次，配置错当场暴露
 
         def 解析接口密钥(连接:开放连接)->str:
@@ -60,7 +60,7 @@ class llm_deepseek_openai插件:
                 if 命中 is not None:
                     return 密钥断言工具.断言可用密钥(命中.解析值,'llm-deepseek-openai',引用)
             else:
-                环境项=取启动环境(上下文)[引用]
+                环境项=启动环境工具.取启动环境(上下文)[引用]
                 if 环境项 is not None and len(环境项['value'])>0:
                     return 密钥断言工具.断言可用密钥(环境项['value'],'llm-deepseek-openai',引用)
             raise 缺少凭证(
@@ -83,7 +83,7 @@ class llm_deepseek_openai插件:
             except 深求开放线路错误 as 错误:
                 上下文.日志.警告(错误)
                 return
-            if json深度相等(政策,登记过的政策):
+            if json工具.json深度相等(政策,登记过的政策):
                 return
             登记.替换([提供方])
             登记过的政策=政策

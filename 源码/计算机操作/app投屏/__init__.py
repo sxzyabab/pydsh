@@ -3,13 +3,13 @@
 有窗口目标的已授权计算机操作会打开或再次访问所属文档的预览。预览浮在应用之上，
 位于对话框、菜单和提示之下。桌面缺失时不启动预览。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-import uuid
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from .类型 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy import uuid
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from .类型 import (
     投屏客户端配置,投屏标识,投屏窗口,投屏媒体,投屏覆盖层,投屏失败,投屏状态,
 )
 if 仅类型检查:

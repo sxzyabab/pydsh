@@ -1,5 +1,5 @@
 from __future__ import annotations
-from ..异常 import 表格打不开
+lazy from ..异常 import 表格打不开
 
 __all__=['excel格式']
 

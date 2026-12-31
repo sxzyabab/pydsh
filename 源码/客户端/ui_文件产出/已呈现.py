@@ -1,7 +1,7 @@
 '已声明交付文件的地址、会话日志声明校验，与宿主桌面元数据的形状'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from urllib.parse import urlencode
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.parse import urlencode
 
 __all__=[
     '呈现打开路径','呈现宿主路径','呈现打开路由','呈现宿主路由',

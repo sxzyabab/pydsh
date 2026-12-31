@@ -1,11 +1,11 @@
 '配置域拥有者：settings 与并列的 credentials。红化指描述里去掉秘密'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from .凭据 import 凭据控制器
-from .远程错误与中止 import 远程错误消息
-from .异常 import 远程错误
-from .投影与写入 import 投影命名空间描述,拒绝写入
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from .凭据 import 凭据控制器
+lazy from .远程错误与中止 import 远程错误消息工具
+lazy from .异常 import 远程错误
+lazy from .投影与写入 import 命名空间投影工具,拒绝写入
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...配置.配置 import 设置提供方
@@ -37,8 +37,8 @@ class 设置控制器(服务):
             内部={}
         自身._打开文本=内部['openTextFile'] if 'openTextFile' in 内部 else None
         if 自身._打开文本 is None:#测试可注入，否则用系统打开
-            from ...工具.原生命令 import 打开原生文本文件 as 打开文本文档
-            自身._打开文本=打开文本文档
+            from ...工具.原生命令 import 路径打开工具
+            自身._打开文本=路径打开工具.打开原生文本文件
         上下文.启动插件(凭据控制器)
 
     def 描述设置(自身)->dict:
@@ -47,7 +47,7 @@ class 设置控制器(服务):
         return {
             'writable':设置.可写,
             'hasDocument':设置.文档路径 is not None,#没有可打开文档时界面不显示按钮
-            'namespaces':[投影命名空间描述(描述符) for 描述符 in 设置.描述命名空间(True)],
+            'namespaces':[命名空间投影工具.投影命名空间描述(描述符) for 描述符 in 设置.描述命名空间(True)],
         }
 
     def 合并设置(自身,命名空间:str,补丁:object,期望修订:int|None=None)->dict:
@@ -68,12 +68,12 @@ class 设置控制器(服务):
         try:
             路径=设置.准备文档()
         except BaseException as 错误:
-            raise 远程错误('gateway/internal','准备设置文档失败：'+远程错误消息(错误),{},原因=错误)
+            raise 远程错误('gateway/internal','准备设置文档失败：'+远程错误消息工具.远程错误消息(错误),{},原因=错误)
         try:
             自身._打开文本(路径,None)
             return {'opened':True}
         except BaseException as 错误:
-            raise 远程错误('gateway/internal','打开路径失败：'+远程错误消息(错误),{},原因=错误)
+            raise 远程错误('gateway/internal','打开路径失败：'+远程错误消息工具.远程错误消息(错误),{},原因=错误)
 
     def _写入(自身,命名空间:str,模式:str,输入:object,期望修订:int|None)->dict:
         '执行 update/replace/mutate 并返回红化视图'
@@ -96,7 +96,7 @@ class 设置控制器(服务):
                 break
         if 描述符 is None:
             raise 远程错误('gateway/internal','设置命名空间 "'+命名空间+'" 在 '+模式+' 之后已被释放',{})
-        return 投影命名空间描述(描述符)
+        return 命名空间投影工具.投影命名空间描述(描述符)
 
     def _获取提供方(自身)->设置提供方:
         '获取 settings 提供方，缺席时说明如何挂载'

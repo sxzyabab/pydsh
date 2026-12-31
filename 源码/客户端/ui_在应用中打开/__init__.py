@@ -1,8 +1,8 @@
 '登记工作区目录按钮，以及文档和投递文件的打开按钮。'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...宿主.在应用中打开 import 图标前缀
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...宿主.在应用中打开 import 图标前缀
+lazy from . import (
     异常,
     应用列表,
     控制器,
@@ -15,8 +15,8 @@ from . import (
     打开路径空动作,
     文件路由动作,
 )
-from .控制器 import 应用变了
-from .在应用中打开动作 import 在应用中打开动作,快捷键变了
+lazy from .控制器 import 应用变了
+lazy from .在应用中打开动作 import 在应用中打开动作,快捷键变了
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

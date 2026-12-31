@@ -1,7 +1,7 @@
 '凭证区间的显示形式。掩码从共享串上切，一行一次，多行则每行一次'
 from __future__ import annotations
-import re
-from .凭证格式 import 地址,带前缀
+lazy import re
+lazy from .凭证格式 import 地址,带前缀
 
 编译正则=re.compile
 掩码字符='*'

@@ -1,13 +1,13 @@
 '收起时，对话标题角上的打开按钮'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,span
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 悬停提示,锚名工具
-from ...ui_基础界面组件 import 组件
-from ...ui_通用设置 import 快捷键变了
-from ..状态.存储 import 页签变了
-from .样式_展开按钮 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,span
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 悬停提示,锚名工具
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_通用设置 import 快捷键变了
+lazy from ..状态.存储 import 页签变了
+lazy from .样式_展开按钮 import 样式模块,所有样式
 
 __all__=['展开按钮','展开规格','读展开规格','样式模块','所有样式']
 

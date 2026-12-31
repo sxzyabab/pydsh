@@ -1,6 +1,6 @@
 '用插件当前提供的端点核对所有者提交的选择。没有勾任何端点时，记录上就不写这个字段'
 from __future__ import annotations
-from ..线路json import 是记录
+lazy from ..线路json import 线路json工具
 __all__=['读查看者能力选择','能力不合法','插件不认识','端点未提供']
 
 class 能力拒绝:
@@ -42,7 +42,7 @@ def 读查看者能力选择(提供:list,输入:object)->object:
     按插件={组['plugin']:组 for 组 in 提供}
     选中组={}
     for 提交项 in 输入:
-        if not 是记录(提交项):
+        if not 线路json工具.是记录(提交项):
             return 能力不合法()
         插件=提交项.get('plugin')
         if not isinstance(插件,str) or 插件=='':

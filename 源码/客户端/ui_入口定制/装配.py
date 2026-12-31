@@ -1,9 +1,9 @@
 '把同一组菜单行登记进三个区域的更多菜单'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 入口菜单内容
-from .入口菜单内容 import 入口菜单内容 as 入口菜单内容类,导航在场变了
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 入口菜单内容
+lazy from .入口菜单内容 import 入口菜单内容 as 入口菜单内容类,导航在场变了
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

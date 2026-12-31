@@ -1,16 +1,16 @@
 '退出登录前按当前任务影响确认'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,h2,p,元素
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import (
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,h2,p,元素
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import (
     模态规格,模态样式模块 as 模态模块,模态样式表,
 )
-from ..ui_基础界面组件 import 描边图标集
-from ..ui_基础界面组件 import 组件
-from .样式_登录对话框 import 样式模块,所有样式 as 登出款式
+lazy from ..ui_基础界面组件 import 描边图标集
+lazy from ..ui_基础界面组件 import 组件
+lazy from .样式_登录对话框 import 样式模块,所有样式 as 登出款式
 
-__all__=['登出对话框','登出对话框规格','读登出对话框规格','所有样式']
+__all__=['登出对话框','登出对话框规格','登出对话框规格工具','所有样式']
 
 所有样式=[*模态样式表,*登出款式]
 
@@ -28,19 +28,23 @@ class 登出对话框规格:
     关闭:object=None
 
 
-def 读登出对话框规格(属性:dict)->登出对话框规格:
-    '外部份额只在这里读一次，渲染只读字段'
-    退出=属性['signOut'] if 'signOut' in 属性 else None
-    if 退出 == None or not callable(退出):
-        退出=None
-    关闭=属性['close'] if 'close' in 属性 else None
-    if 关闭 == None or not callable(关闭):
-        关闭=None
-    return 登出对话框规格(
-        影响=属性['running'] if 'running' in 属性 else None,
-        退出=退出,
-        关闭=关闭,
-    )
+class 登出对话框规格工具:
+    '登出对话框份额的读取'
+
+    @staticmethod
+    def 读登出对话框规格(属性:dict)->登出对话框规格:
+        '外部份额只在这里读一次，渲染只读字段'
+        退出=属性['signOut'] if 'signOut' in 属性 else None
+        if 退出 == None or not callable(退出):
+            退出=None
+        关闭=属性['close'] if 'close' in 属性 else None
+        if 关闭 == None or not callable(关闭):
+            关闭=None
+        return 登出对话框规格(
+            影响=属性['running'] if 'running' in 属性 else None,
+            退出=退出,
+            关闭=关闭,
+        )
 
 
 class 登出对话框(组件):
@@ -55,7 +59,7 @@ class 登出对话框(组件):
 
     def 渲染(自身)->元素:
         '遮罩与对话框。忙与失败只影响按钮与提示，整棵每轮重建'
-        规格=读登出对话框规格(自身.属性)
+        规格=登出对话框规格工具.读登出对话框规格(自身.属性)
         框规格=模态规格.从份额({
             'open':True,
             'headless':True,
@@ -125,7 +129,7 @@ class 登出对话框(组件):
         '忙的时候不能关'
         if 自身.忙:
             return
-        规格=读登出对话框规格(自身.属性)
+        规格=登出对话框规格工具.读登出对话框规格(自身.属性)
         if 规格.关闭 is not None:
             规格.关闭()
 
@@ -135,7 +139,7 @@ class 登出对话框(组件):
         自身.失败了=False
         自身.刷新()
         try:
-            规格=读登出对话框规格(自身.属性)
+            规格=登出对话框规格工具.读登出对话框规格(自身.属性)
             if 规格.退出 is not None:
                 规格.退出()
             if 规格.关闭 is not None:

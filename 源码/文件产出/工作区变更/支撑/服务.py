@@ -1,14 +1,14 @@
 '工作区变更的插件装配：限额校验、服务挂载与事件接线'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import os,sys,tempfile
-from pydantic import BaseModel,ConfigDict,Field
-from ..记录.记录器 import 轮次记录器,记录环境
-from ..比对.版本库 import 版本库运行器,版本库限额
-from ..异常 import 工作区变更错误
-from .类型 import 工作区变更配置
-from ....子进程.子进程 import 启动规格,三路输入输出,收集模式
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import os,sys,tempfile
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ..记录.记录器 import 轮次记录器,记录环境
+lazy from ..比对.版本库 import 版本库运行器,版本库限额
+lazy from ..异常 import 工作区变更错误
+lazy from .类型 import 工作区变更配置
+lazy from ....子进程.子进程 import 启动规格,三路输入输出,收集模式
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话,会话事件
@@ -19,38 +19,6 @@ if 仅类型检查:
 __all__=[
     '工作区变更插件','工作区变更配置','工作区变更服务',
 ]
-
-def 可记录(会话:会话)->str|None:
-    '子代理或委托会话不记录。顶层会话返回工作目录，没有则为空'
-    会话头=会话.header
-    来源=会话头['origin'] if 'origin' in 会话头 else None
-    委托=会话头['delegationDepth'] if 'delegationDepth' in 会话头 else 0
-    if 委托 is None:
-        委托=0
-    if 来源=='subagent' or 委托>0:
-        return None
-    return 会话头['cwd'] if 'cwd' in 会话头 else None
-
-def 解析git(上下文:上下文)->str|None:
-    '解析 git。macOS 上未选定开发者工具时，/usr/bin/git 只是桩，视为不可用'
-    try:
-        可执行=上下文.subprocess.解析可执行文件('git',None)
-    except Exception:
-        return None
-    if sys.platform!='darwin' or 可执行!='/usr/bin/git':
-        return 可执行
-    句柄=上下文.subprocess.启动(启动规格(
-        ('/usr/bin/xcode-select','-p'),
-        os.path.expanduser('~'),
-        三路输入输出('ignore',收集模式(4096),收集模式(4096)),
-        1000,
-    ))
-    try:
-        句柄.完成.wait()
-        结局=句柄.退出事实[0]
-    except Exception:
-        return None
-    return 可执行 if 结局.退出码==0 else None
 
 class 工作区变更插件:
     '校验限额，挂上服务，并把会话与文件事件交给它'
@@ -121,7 +89,25 @@ class 工作区变更服务:
         '第一次需要时解析 git。解析失败后不再重试'
         if not 自身.已解析:
             自身.已解析=True
-            可执行=解析git(自身.上下文)
+            try:
+                可执行=自身.上下文.subprocess.解析可执行文件('git',None)
+            except Exception:
+                可执行=None
+            if 可执行 is not None and sys.platform=='darwin' and 可执行=='/usr/bin/git':
+                句柄=自身.上下文.subprocess.启动(启动规格(
+                    ('/usr/bin/xcode-select','-p'),
+                    os.path.expanduser('~'),
+                    三路输入输出('ignore',收集模式(4096),收集模式(4096)),
+                    1000,
+                ))
+                try:
+                    句柄.完成.wait()
+                    结局=句柄.退出事实[0]
+                except Exception:
+                    可执行=None
+                else:
+                    if 结局.退出码!=0:
+                        可执行=None
             if 可执行 is None:
                 自身.上下文.日志.信息('工作区变更：git 不可用，只汇总文件工具编辑')
                 自身.运行器=None
@@ -147,7 +133,15 @@ class 工作区变更服务:
     def 会话事件(自身,派发对象:object,会话:会话,事件:会话事件):
         '开轮拍基线，工具结果记序号，关轮收口'
         if 事件.类型=='turn/start':
-            工作目录=可记录(会话)
+            会话头=会话.header
+            来源=会话头['origin'] if 'origin' in 会话头 else None
+            委托=会话头['delegationDepth'] if 'delegationDepth' in 会话头 else 0
+            if 委托 is None:
+                委托=0
+            if 来源=='subagent' or 委托>0:
+                工作目录=None
+            else:
+                工作目录=会话头['cwd'] if 'cwd' in 会话头 else None
             if 工作目录 is not None:
                 自身.记录器自(会话,工作目录).开始(事件.数据['turn'])
             return

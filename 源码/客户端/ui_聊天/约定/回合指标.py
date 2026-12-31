@@ -1,5 +1,5 @@
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['助手步骤读数','助手指标']
 

@@ -1,7 +1,7 @@
 '纯文本实现，走和别的查看器同一套文档扩展点'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .文本体 import 文本体
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .文本体 import 文本体
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

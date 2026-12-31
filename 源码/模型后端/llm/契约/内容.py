@@ -1,9 +1,9 @@
 '内容块结构辅助'
 from __future__ import annotations
-import json,math#引用字符串与 base64 长度
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
+lazy import json,math#引用字符串与 base64 长度
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ....附件.附件 import 附件插件,请求图像附件,图像请求目标,投影尺寸
 

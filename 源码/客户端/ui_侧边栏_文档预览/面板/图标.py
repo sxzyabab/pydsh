@@ -1,8 +1,8 @@
 '不换行与换行两枚字形，用于文本预览的换行开关'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ...ui_基础界面组件 import path,svg
-from ...ui_基础界面组件 import 组件
+lazy from pywebbridge.元素 import span
+lazy from ...ui_基础界面组件 import path,svg
+lazy from ...ui_基础界面组件 import 组件
 
 __all__=['不换行字形','换行字形']
 

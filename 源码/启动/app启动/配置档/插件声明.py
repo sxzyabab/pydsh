@@ -1,9 +1,9 @@
 '包级插件清单：一个发行版声明它贡献哪些插件模块，不 import 就能读'
 from __future__ import annotations
-import os
-import importlib.metadata as 元数据
-from .模块回退 import 模块所属发行版,发行版目录,解析优先序
-from ....依赖.cordis import 默认插件槽
+lazy import os
+lazy import importlib.metadata as 元数据
+lazy from .模块回退 import 模块所属发行版,发行版目录,解析优先序
+lazy from ....依赖.cordis import 默认插件槽
 
 __all__=['插件入口点组','组合包入口点组','读取默认插件包','解析插件模块名','读取插件属性名','校验属性名','模块可寻址']
 

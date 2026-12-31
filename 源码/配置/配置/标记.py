@@ -5,10 +5,10 @@
 所以拼错、带参数都会当场报错，不会等到设置页或脱敏时才静默失效。
 '''
 from __future__ import annotations
-from dataclasses import dataclass
-from typing import Annotated,get_args,get_origin
+lazy from dataclasses import dataclass
+lazy from typing import Annotated,get_args,get_origin
 
-__all__=['密钥','易变','字段标记','是否密钥','是否易变','剥密钥','易变子字段']
+__all__=['密钥','易变','标注工具','剥密钥','易变子字段']
 
 
 @dataclass(frozen=True)
@@ -24,22 +24,21 @@ class 易变:
 标记类型=(密钥,易变)
 
 
-def 字段标记(标注:object)->tuple:
-    '从一个字段的类型标注里取出标记实例。非 Annotated 返回空'
-    if get_origin(标注) is not Annotated:
-        return ()
-    参数=get_args(标注)
-    return tuple(项 for 项 in 参数[1:] if isinstance(项,标记类型))
+class 标注工具:
+    '从字段类型标注读取设置标记'
 
+    @staticmethod
+    def 字段标记(标注:object)->tuple:
+        '从一个字段的类型标注里取出标记实例。非 Annotated 返回空'
+        if get_origin(标注) is not Annotated:
+            return ()
+        参数=get_args(标注)
+        return tuple(项 for 项 in 参数[1:] if isinstance(项,标记类型))
 
-def 是否密钥(标注:object)->bool:
-    '这个标注上标了密钥'
-    return any(isinstance(项,密钥) for 项 in 字段标记(标注))
-
-
-def 是否易变(标注:object)->bool:
-    '这个标注上标了易变'
-    return any(isinstance(项,易变) for 项 in 字段标记(标注))
+    @staticmethod
+    def 是否易变(标注:object)->bool:
+        '这个标注上标了易变'
+        return any(isinstance(项,易变) for 项 in 标注工具.字段标记(标注))
 
 
 def 剥密钥(标注:object)->object:
@@ -58,6 +57,6 @@ def 易变子字段(模型类:type)->tuple:
     '一个 pydantic 模型类里标了易变的字段名，按声明顺序'
     结果=[]
     for 字段名,字段信息 in 模型类.model_fields.items():
-        if 是否易变(字段信息.annotation):
+        if 标注工具.是否易变(字段信息.annotation):
             结果.append(字段名)
     return tuple(结果)

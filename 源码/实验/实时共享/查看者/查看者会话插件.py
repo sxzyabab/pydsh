@@ -1,7 +1,7 @@
 '查看页上的会话插件。这一页的查看状态由它持有'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .查看者状态 import 查看者页面存储
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .查看者状态 import 查看者页面存储
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 __all__=['查看者会话插件']

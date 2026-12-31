@@ -1,15 +1,15 @@
 'PDF 页占位、加载与失败重试'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div
-from ..异常 import pdf工作线程失败
-from .存储 import pdf存储变了,pdf存储
-from ...ui_侧边栏_右侧 import 页签变了
-from .运行时 import 打开pdf
-from ..面板.加载指示器 import 加载描述
-from ...ui_基础界面组件 import 组件
-from .样式_pdf体 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div
+lazy from ..异常 import pdf工作线程失败
+lazy from .存储 import pdf存储变了,pdf存储
+lazy from ...ui_侧边栏_右侧 import 页签变了
+lazy from .运行时 import 打开pdf
+lazy from ..面板.加载指示器 import 加载描述
+lazy from ...ui_基础界面组件 import 组件
+lazy from .样式_pdf体 import 样式模块,所有样式
 
 __all__=['pdf体','pdf面板','新建pdf面板','失败说明','样式模块','所有样式']
 

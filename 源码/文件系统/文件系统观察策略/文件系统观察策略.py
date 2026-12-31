@@ -1,9 +1,9 @@
 '按所有者记下文件在或不在。写和编辑按这次记录决定能不能动'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass
-from ..文件系统 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass
+lazy from ..文件系统 import (
     尚未观察,路径不存在,仅新建意图,按版本替换意图,编辑守卫,
     存在观察载荷,缺失观察载荷,
 )
@@ -23,17 +23,21 @@ class 存在观察:
 class 缺失观察:
     '这个目标当时不在'
 
-def 取所有者(行动者:工具执行|None)->object:
-    '从工具执行取会话标识，拿不到给 None'
-    if 行动者 is None:
-        return None
-    智能体=行动者.智能体
-    if 智能体 is None:
-        return None
-    会话=智能体.session
-    if 会话 is None:
-        return None
-    return 会话.id
+class 观察所有者工具:
+    '从工具执行取出观察所有者的会话标识'
+
+    @staticmethod
+    def 取所有者(行动者:工具执行|None)->object:
+        '从工具执行取会话标识，拿不到给 None'
+        if 行动者 is None:
+            return None
+        智能体=行动者.智能体
+        if 智能体 is None:
+            return None
+        会话=智能体.session
+        if 会话 is None:
+            return None
+        return 会话.id
 
 class 观察态门:
     '一个上下文里的观察，按所有者记下目标在或不在。'
@@ -43,7 +47,7 @@ class 观察态门:
 
     def _先前(自身,目标:文件系统目标,行动者:工具执行|None)->存在观察|缺失观察|None:
         '取这个所有者在这个目标上记下的上一次观察；没有给 None'
-        所有者标识=取所有者(行动者)
+        所有者标识=观察所有者工具.取所有者(行动者)
         if 所有者标识 is None:
             return None
         if 所有者标识 not in 自身.观察簿:
@@ -72,7 +76,7 @@ class 观察态门:
 
     def 观察(自身,目标:文件系统目标,观察载荷:存在观察载荷|缺失观察载荷,行动者:工具执行|None):
         '有所有者时记下这一次在或不在'
-        所有者标识=取所有者(行动者)
+        所有者标识=观察所有者工具.取所有者(行动者)
         if 所有者标识 is None:
             return
         if type(观察载荷) is 存在观察载荷:

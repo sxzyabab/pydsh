@@ -1,6 +1,6 @@
 '日期行用的 14 像素日历轮廓。共享图标集里没有这枚'
 from __future__ import annotations
-from ...ui_基础界面组件 import path,rect,svg
+lazy from ...ui_基础界面组件 import path,rect,svg
 
 __all__=['日历图标']
 

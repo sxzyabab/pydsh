@@ -1,11 +1,11 @@
-from . import 定义注册表
-from . import 事件注册表
-from . import 视图注册表
-from . import 组注册表
-from . import 组存储
-from . import 用户文本注册表
-from . import 用户文本文档
-from . import 存储
-from . import 组装
-from . import 既往图像
-from . import 装配
+lazy from . import 定义注册表
+lazy from . import 事件注册表
+lazy from . import 视图注册表
+lazy from . import 组注册表
+lazy from . import 组存储
+lazy from . import 用户文本注册表
+lazy from . import 用户文本文档
+lazy from . import 存储
+lazy from . import 组装
+lazy from . import 既往图像
+lazy from . import 装配

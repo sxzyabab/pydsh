@@ -1,9 +1,9 @@
 from __future__ import annotations
-from pywebbridge.元素 import div,pre
-from ...ui_基础界面组件 import 组件
-from ...ui_侧边栏_右侧 import 页签变了
-from .行 import 行们
-from ..样式_文本预览 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div,pre
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_侧边栏_右侧 import 页签变了
+lazy from .行 import 行们
+lazy from ..样式_文本预览 import 样式模块,所有样式
 
 __all__=['文本体','样式模块','所有样式']
 

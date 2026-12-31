@@ -1,6 +1,6 @@
 '宿主配置与浏览器偏好草稿共用的校验'
-import re
-from ...工具.值 import 解析数据类,字段
+lazy import re
+lazy from ...工具.值 import 解析数据类,字段
 
 __all__=['翻译偏好']
 

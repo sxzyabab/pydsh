@@ -1,11 +1,11 @@
 '本包私有引导入口：Linux 消费启动请求后 execve，Windows 走作业运行器'
 from __future__ import annotations
-import json,os,subprocess,sys
-from subprocess import DEVNULL
-from .运行器启动 import 消费运行器选择,消费运行器请求,解析运行器目标参数,Windows运行器选择
-from .运行器协议 import 启动文件从定位,消费启动请求,发布运行结果,序列化运行器错误,归整派生错误
-from .Linux范围 import 加载LinuxExecve,读取Linux启动错误
-from .异常 import 本地子进程错误
+lazy import json,os,subprocess,sys
+lazy from subprocess import DEVNULL
+lazy from .运行器启动 import 消费运行器选择,消费运行器请求,解析运行器目标参数,Windows运行器选择
+lazy from .运行器协议 import 启动文件从定位,消费启动请求,发布运行结果,运行器协议工具,归整派生错误
+lazy from .Linux范围 import Linux范围工具
+lazy from .异常 import 本地子进程错误
 
 终止轮询秒=0.05#轮询私有终止标记的间隔
 
@@ -25,7 +25,7 @@ def 运行Linux引导(定位:str,参数表:list)->int:
         return 127
     try:
         os.chdir(请求['cwd'])
-        加载LinuxExecve()(参数表[0],参数表,请求['env'])
+        Linux范围工具.加载LinuxExecve()(参数表[0],参数表,请求['env'])
     except (OSError,本地子进程错误) as 错误:
         try:
             with open(错误路径,'x',encoding='utf-8') as 文件:
@@ -90,7 +90,7 @@ def 运行Windows引导(参数表:list)->int:
     try:
         退出码=等待目标退出(孩子,文件)
     except BaseException as 错误:
-        写回结局(文件,{'type':'error','error':序列化运行器错误(错误)})
+        写回结局(文件,{'type':'error','error':运行器协议工具.序列化运行器错误(错误)})
         return 127
     值=退出码 if isinstance(退出码,int) and not isinstance(退出码,bool) and 退出码>=0 else 0
     if not 写回结局(文件,{'type':'target-exit','exitCode':值}):

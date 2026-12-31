@@ -1,11 +1,11 @@
 'DeepSeek 导出里的图片条目：按对话挑出、解压并交给附件服务'
 from __future__ import annotations
-import re
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...附件.附件 import 保存图像附件,图像附件引用
-from .压缩包 import 导出遍
-from .异常 import 导入已停止,生成说明文本
+lazy import re
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...附件.附件 import 保存图像附件,图像附件引用
+lazy from .压缩包 import 导出遍
+lazy from .异常 import 导入已停止,说明文本工具
 if 仅类型检查:
     from threading import Event as 事件门闩
     from .压缩包 import 导出条目信息
@@ -122,7 +122,7 @@ class 图像遍(导出遍):
         标识=图像工具.解析条目对话标识(条目.名称)
         if 标识 is None or 标识 not in 自身.对话标识集:
             return
-        自身.已存[条目.名称]=未存图片结局(生成说明文本(错误))
+        自身.已存[条目.名称]=未存图片结局(说明文本工具.生成说明文本(错误))
 
     def 收下条目(自身,条目:导出条目信息,数据:bytes):
         '存进附件服务。失败只影响这一张'
@@ -139,7 +139,7 @@ class 图像遍(导出遍):
             #停止之后附件服务抛什么都算停止，不算这一张图片的失败
             if 自身.停止门闩.is_set():
                 raise 导入已停止() from 错误
-            自身.已存[条目.名称]=未存图片结局(生成说明文本(错误))
+            自身.已存[条目.名称]=未存图片结局(说明文本工具.生成说明文本(错误))
 
     def 读取结局(自身,条目名:str)->图像结局|None:
         '这条图片条目的结局；这一遍没处理过就是 None'

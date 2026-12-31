@@ -1,15 +1,15 @@
 '快捷键速查的界面描述：对话框根、内容、命令行与页脚'
 from __future__ import annotations
-from pywebbridge.元素 import (
+lazy from pywebbridge.元素 import (
     button,div,footer,h2,h3,header,input,li,p,section,span,ul,
 )
-from ..ui_基础界面组件 import 名次匹配
-from ..ui_基础界面组件 import 描边图标集
-from .图标 import 快捷键图标
-from .样式_参考 import 样式模块
-from .快捷键规格 import 矢量图形,键帽,搜索路径,刷新路径,组名
-from .快捷键规格 import 读目录列,读配置表,排序列
-from .快捷键规格 import 读快捷键速查规格,速查外壳,快捷键速查规格
+lazy from ..ui_基础界面组件 import 名次匹配
+lazy from ..ui_基础界面组件 import 描边图标集
+lazy from .图标 import 快捷键图标
+lazy from .样式_参考 import 样式模块
+lazy from .快捷键规格 import 矢量图形,键帽,搜索路径,刷新路径,组名
+lazy from .快捷键规格 import 读目录列,读配置表,排序列
+lazy from .快捷键规格 import 读快捷键速查规格,速查外壳,快捷键速查规格
 
 __all__=['速查渲染']
 

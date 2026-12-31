@@ -1,11 +1,11 @@
 '累积的源文本和高亮。字节内容不画'
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ....工具.工作区路径 import 解析文件地址
-from ...ui_基础界面组件 import 代码块
-from ...ui_基础界面组件 import 组件
-from ...ui_基础界面组件 import 文本度量工具
-from ..代码.样式_代码体 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div
+lazy from ....工具.工作区路径 import 文件地址工具
+lazy from ...ui_基础界面组件 import 代码块
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_基础界面组件 import 文本度量工具
+lazy from ..代码.样式_代码体 import 样式模块,所有样式
 
 __all__=['代码体','样式模块','所有样式']
 
@@ -39,7 +39,7 @@ class 代码体(组件):
         内容=自身.属性.get('content')
         if 内容 is None or 内容.get('kind')!='text':
             return ()
-        文件=解析文件地址(自身.属性['resourceAddress'])
+        文件=文件地址工具.解析文件地址(自身.属性['resourceAddress'])
         if 文件 is None:
             raise ValueError('ui-sidebar-documentpreview: not a file address "'+str(自身.属性['resourceAddress'])+'"')
         return (('块',代码块,代码份额(自身.属性,文件)),)

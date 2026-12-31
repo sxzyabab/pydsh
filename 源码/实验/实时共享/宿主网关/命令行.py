@@ -1,9 +1,9 @@
 '进程入口。宿主用标准输入交命令，工人用标准输出交事件'
 from __future__ import annotations
-import json
-import sys
-import threading
-from .工人 import 跑网关工人
+lazy import json
+lazy import sys
+lazy import threading
+lazy from .工人 import 跑网关工人
 __all__=['要求工人通道']
 
 def 要求工人通道(有通道:bool):

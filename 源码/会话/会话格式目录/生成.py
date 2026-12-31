@@ -1,10 +1,10 @@
 '直接导入使当前格式可读性独立于已挂载插件'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...内核.会话 import 会话格式版本
-from ..会话格式 import 创建会话格式目录
-from ..会话格式 import 已发布v4会话格式编解码器
-from .当前版本 import 当前版本恢复工具
+lazy from dataclasses import dataclass as 数据类
+lazy from ...内核.会话 import 会话格式版本
+lazy from ..会话格式 import 创建会话格式目录
+lazy from ..会话格式 import 已发布v4会话格式编解码器
+lazy from .当前版本 import 当前版本恢复工具
 
 @数据类(frozen=True)
 class 会话格式目录装配:

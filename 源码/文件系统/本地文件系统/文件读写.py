@@ -1,10 +1,11 @@
 '不含 Cordis 的本地文件系统机制'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import os,re,uuid,stat,codecs
-from operator import attrgetter
-from dataclasses import dataclass
-from .. import 文件系统 as fs
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os,re,stat,codecs
+lazy from operator import attrgetter
+lazy from dataclasses import dataclass
+lazy from .. import 文件系统 as fs
+lazy from ...工具.原子写入 import 原子发布工具,耐久档_同步文件,守卫创建失败
 if 仅类型检查:
     from ..文件系统 import 文件系统目标
 
@@ -380,31 +381,12 @@ class 原子写入工具:
         '''换上之后读者只看到完整旧文件或完整新文件。
         给出创建展示路径时用 os.link，目标已存在则失败。
         '''
-        #同目录临时文件先写完并 fsync，再换到目标路径
-        os.makedirs(os.path.dirname(绝对路径),exist_ok=True)
-        临时=绝对路径+'.'+uuid.uuid4().hex+'.tmp'
         try:
-            描述符=os.open(临时,os.O_CREAT|os.O_EXCL|os.O_WRONLY|(os.O_BINARY if os.name=='nt' else 0))
-            try:
-                数据=内容.encode('utf-8')
-                写入字节=0
-                while 写入字节<len(数据):
-                    写入字节+=os.write(描述符,数据[写入字节:])
-                os.fsync(描述符)
-            finally:
-                os.close(描述符)
-            if 创建展示路径 is not None:
-                try:
-                    os.link(临时,绝对路径)
-                except OSError as 错误:
-                    原子写入工具.受守卫创建失败(错误,绝对路径,创建展示路径)
-            else:
-                os.replace(临时,绝对路径)
-        finally:
-            try:
-                os.unlink(临时)#搬走后这里是 ENOENT，忽略
-            except OSError:
-                pass
+            原子发布工具.发布(绝对路径,内容,耐久档_同步文件,创建若不存=创建展示路径 is not None)
+        except 守卫创建失败 as 错误:
+            原子写入工具.受守卫创建失败(错误.__cause__,绝对路径,创建展示路径)
+        except OSError:
+            raise
 
 class 编辑工具:
     'LF 正文上的字面量替换'

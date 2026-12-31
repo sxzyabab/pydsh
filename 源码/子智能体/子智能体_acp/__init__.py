@@ -1,9 +1,9 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..子智能体 import 子智能体启动请求
-from ..子智能体 import 无启动能力,工作目录工具
-from .运行 import 启动acp运行
-from .配置 import acp配置
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..子智能体 import 子智能体启动请求
+lazy from ..子智能体 import 无启动能力,工作目录工具
+lazy from .运行 import 启动acp运行
+lazy from .配置 import acp配置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

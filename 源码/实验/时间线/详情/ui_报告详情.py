@@ -1,10 +1,10 @@
 '一份报告的摘要和它包含的子报告'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div
-from ..样式_时间线 import 样式模块
-from .ui_详情正文 import 详情正文视图
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div
+lazy from ..样式_时间线 import 样式模块
+lazy from .ui_详情正文 import 详情正文视图
 if 仅类型检查:
     from ..记录.校验报告 import 时间线报告
 

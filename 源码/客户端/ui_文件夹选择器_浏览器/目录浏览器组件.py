@@ -5,21 +5,21 @@
 每轮只换它里面的子节点。
 '''
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ..ui_基础界面组件 import 模态层
-from ..ui_基础界面组件 import 组件
-from ...工具.线程调度 import 线程调度器#慢扫描与草稿预览的防抖走进程内定时堆
-from .异常 import 文件夹选择器浏览器错误
-from .目录列举 import (
+lazy from pywebbridge.元素 import div
+lazy from ..ui_基础界面组件 import 模态层
+lazy from ..ui_基础界面组件 import 组件
+lazy from ...工具.线程调度 import 线程调度器#慢扫描与草稿预览的防抖走进程内定时堆
+lazy from .异常 import 文件夹选择器浏览器错误
+lazy from .目录列举 import (
     目录导航,
     草稿预览毫秒,
     慢扫描毫秒,
-    读草稿,
-    读目录规格,
+    目录列举工具,
+    目录规格工具,
 )
-from .目录绘制 import 目录绘制
-from .目录交互 import 目录交互
-from .样式_目录浏览器 import 样式模块,所有样式
+lazy from .目录绘制 import 目录绘制
+lazy from .目录交互 import 目录交互
+lazy from .样式_目录浏览器 import 样式模块,所有样式
 
 __all__=['目录浏览器']
 
@@ -39,7 +39,7 @@ class 目录浏览器(目录绘制,目录导航,目录交互,组件):
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
-        自身.规格=读目录规格(合并)
+        自身.规格=目录规格工具.读目录规格(合并)
         自身.左层=None#整宽那一层
         自身.选中=None#选中的文件夹
         自身.右层=None#选中文件夹里面那一层
@@ -72,7 +72,7 @@ class 目录浏览器(目录绘制,目录导航,目录交互,组件):
 
     def 渲染(自身)->object:
         '同步打开边沿，安排两条定时，再交整棵遮罩'
-        自身.规格=读目录规格(自身.属性)
+        自身.规格=目录规格工具.读目录规格(自身.属性)
         自身.同步打开()
         自身.安排慢扫描()
         自身.安排草稿预览()
@@ -216,7 +216,7 @@ class 目录浏览器(目录绘制,目录导航,目录交互,组件):
             当前=自身.当前源()
             if 当前 is None:
                 return
-            读=读草稿(当前,自身.路径草稿,自身.已扫描)
+            读=目录列举工具.读草稿(当前,自身.路径草稿,自身.已扫描)
             if 读.目录 is None or 读.末段 is not None:
                 return
             自身.着陆(读.目录,False,False)

@@ -1,5 +1,5 @@
 '侧边聊天：从当前对话分一支出去，可归档、可配置策略。宿主半边在 服务，界面在 装配'
-from . import (
+lazy from . import (
     投影,
     分叉,
     归档,
@@ -18,9 +18,9 @@ from . import (
     装配,
     异常,
 )
-from .服务 import 侧边聊天服务
-from .控制器 import 侧边聊天控制器
-from .装配 import 侧边聊天插件
+lazy from .服务 import 侧边聊天服务
+lazy from .控制器 import 侧边聊天控制器
+lazy from .装配 import 侧边聊天插件
 
 __all__=[
     '侧边聊天服务','侧边聊天控制器','侧边聊天插件',

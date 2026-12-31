@@ -1,18 +1,18 @@
 '按原始字节传递，并按平台选择保存或剪贴板'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import queue
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import a
-from pywebbridge.js import new as 新建
-from ...工具.文件拖拽 import 解析拖拽文件名
-from .异常 import 文件动作错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import queue
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import a
+lazy from pywebbridge.js import new as 新建
+lazy from ...工具.文件拖拽 import 拖拽文件名工具
+lazy from .异常 import 文件动作错误
 if 仅类型检查:
     from ..ui_入口 import 页面
 
 __all__=[
-    '导出文件名','文件来源','保存结果','读保存结果','浏览器文件动作',
+    '文件来源','保存结果','浏览器文件动作',
 ]
 
 允许协议=('http:','https:','blob:','data:','dsh-app:')#浏览器能直接取的来源
@@ -38,31 +38,6 @@ class 保存结果:
     只有 saved 带绝对路径；requested 不表示知道本机保存位置。'''
     状态:str
     路径:str|None=None
-
-
-def 读保存结果(值:object)->保存结果:
-    '''桌面适配器的保存结果只在这里读一次。
-    值不是 dict 时抛 文件动作错误。
-    status 缺失时抛 KeyError；不是那三种状态时抛 文件动作错误。
-    saved 缺 path 或 path 为桥上缺席值时抛 文件动作错误；
-    requested 与 cancelled 忽略 path。'''
-    if type(值) is not dict:
-        raise 文件动作错误('保存结果必须是 dict')
-    状态=值['status']
-    if 状态=='cancelled' or 状态=='requested':
-        return 保存结果(状态=状态)
-    if 状态!='saved':
-        raise 文件动作错误('保存结果的状态不认识：'+str(状态))
-    if 'path' not in 值 or 值['path'] == None:
-        raise 文件动作错误('保存结果缺少路径')
-    return 保存结果(状态='saved',路径=值['path'])
-
-
-def 导出文件名(名称:str|None,媒体类型:str)->str:
-    '保留兼容后缀，并修掉已知的 MIME 冲突。字节不变'
-    if 名称 is None:
-        名称='image'
-    return 解析拖拽文件名({'name':名称,'mediaType':媒体类型})
 
 
 class 浏览器文件动作:
@@ -138,7 +113,17 @@ class 浏览器文件动作:
                     类型=块.type or 来源.媒体类型
                 if 类型:
                     请求['mediaType']=类型
-                return 读保存结果(自身.桌面.save(请求))
+                值=自身.桌面.save(请求)
+                if type(值) is not dict:
+                    raise 文件动作错误('保存结果必须是 dict')
+                状态=值['status']
+                if 状态=='cancelled' or 状态=='requested':
+                    return 保存结果(状态=状态)
+                if 状态!='saved':
+                    raise 文件动作错误('保存结果的状态不认识：'+str(状态))
+                if 'path' not in 值 or 值['path'] == None:
+                    raise 文件动作错误('保存结果缺少路径')
+                return 保存结果(状态='saved',路径=值['path'])
             finally:
                 if 块 is not None:
                     窗口.URL.revokeObjectURL(地址)
@@ -150,7 +135,9 @@ class 浏览器文件动作:
             建议=段[-1] if len(段)>0 else None
         块=自身.读取(来源)
         类型=块.type or 来源.媒体类型
-        名称=导出文件名(建议,类型)
+        if 建议 is None:
+            建议='image'
+        名称=拖拽文件名工具.解析拖拽文件名({'name':建议,'mediaType':类型})
         地址=窗口.URL.createObjectURL(块)
         if 自身.下载地址 is not None:
             窗口.URL.revokeObjectURL(自身.下载地址)

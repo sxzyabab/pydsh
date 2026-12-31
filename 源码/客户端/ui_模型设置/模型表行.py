@@ -1,13 +1,13 @@
 '一行模型：标识、显示名，展开后是容量和输入类型'
 from __future__ import annotations
-import re
-from dataclasses import dataclass
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,input,label,span
-from ..ui_基础界面组件 import 图标
-from .模型输入类型 import 输入类型
-from .模型推理强度 import 推理区,推理条目
-from .编辑器页脚 import 样式模块
+lazy import re
+lazy from dataclasses import dataclass
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,input,label,span
+lazy from ..ui_基础界面组件 import 图标
+lazy from .模型输入类型 import 输入类型
+lazy from .模型推理强度 import 推理区,推理条目
+lazy from .编辑器页脚 import 样式模块
 
 __all__=[
     '模型行数据','模型草稿','校验结果','容量文本工具','模型表编辑',

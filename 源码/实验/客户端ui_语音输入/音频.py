@@ -1,98 +1,58 @@
 '浏览器里的麦克风采集，以及重采样后的 PCM16 WAV'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import base64
-import math
-from .异常 import 录制错误
+lazy from collections.abc import Callable as 可调用
+lazy import math
+lazy from .异常 import 录制错误
 
-__all__=['逐项','编码波形','音频base64','录制']
-
-
-def 逐项(序列:object):
-    '页面数组和 Python 列表都能逐个取出'
-    #没有序列就结束
-    if 序列 is None:
-        return
-    #本地列表直接交
-    if isinstance(序列,(list,tuple)):
-        for 条目 in 序列:
-            yield 条目
-        return
-    #页面数组按 length 取
-    长度=序列.length
-    序号=0
-    while 序号<长度:
-        yield 序列[序号]
-        序号=序号+1
+__all__=['音频工具','录制']
 
 
-def 采样长度(采样:object)->int:
-    'Float32Array 用 length，列表用 len'
-    if isinstance(采样,(list,tuple)):
-        return len(采样)
-    return 采样.length
+class 音频工具:
+    '页面序列取样，以及 WAV 头的小端写入'
 
+    @staticmethod
+    def 逐项(序列:object):
+        '页面数组和 Python 列表都能逐个取出'
+        #没有序列就结束
+        if 序列 is None:
+            return
+        #本地列表直接交
+        if isinstance(序列,(list,tuple)):
+            for 条目 in 序列:
+                yield 条目
+            return
+        #页面数组按 length 取
+        长度=序列.length
+        序号=0
+        while 序号<长度:
+            yield 序列[序号]
+            序号=序号+1
 
-def 读取采样(采样:object,序号:int)->object:
-    '按下标读一个浮点样本'
-    return 采样[序号]
+    @staticmethod
+    def 采样长度(采样:object)->int:
+        'Float32Array 用 length，列表用 len'
+        if isinstance(采样,(list,tuple)):
+            return len(采样)
+        return 采样.length
 
+    @staticmethod
+    def 读取采样(采样:object,序号:int)->object:
+        '按下标读一个浮点样本'
+        return 采样[序号]
 
-def 写无符号(字节:bytearray,位置:int,数值:object,宽度:int):
-    '按小端写入无符号整数'
-    片段=int(数值).to_bytes(宽度,'little',signed=False)
-    字节[位置:位置+宽度]=片段
+    @staticmethod
+    def 写无符号(字节:bytearray,位置:int,数值:object,宽度:int):
+        '按小端写入无符号整数'
+        片段=int(数值).to_bytes(宽度,'little',signed=False)
+        字节[位置:位置+宽度]=片段
 
-
-def 写文本(字节:bytearray,位置:int,文本:str):
-    '把 ASCII 写进指定偏移'
-    序号=0
-    for 字符 in 文本:
-        字节[位置+序号]=ord(字符)
-        序号=序号+1
-
-
-def 编码波形(采样:object)->bytes:
-    '把 16 kHz 单声道浮点采样编成 Host 接受的 PCM16 WAV'
-    #头 44 字节，每个样本再占两字节
-    长度=采样长度(采样)
-    字节=bytearray(44+长度*2)
-    #按 WAV 小端布局写头
-    写文本(字节,0,'RIFF')#组标识
-    写无符号(字节,4,len(字节)-8,4)#文件长度减 8
-    写文本(字节,8,'WAVE')#格式
-    写文本(字节,12,'fmt ')#fmt 块
-    写无符号(字节,16,16,4)#fmt 块长度
-    写无符号(字节,20,1,2)#PCM
-    写无符号(字节,22,1,2)#单声道
-    写无符号(字节,24,16000,4)#采样率
-    写无符号(字节,28,32000,4)#字节率
-    写无符号(字节,32,2,2)#块对齐
-    写无符号(字节,34,16,2)#位深
-    写文本(字节,36,'data')#数据块
-    写无符号(字节,40,长度*2,4)#数据长度
-    #样本钳到 [-1, 1] 后取整，半数远离零，写成小端 PCM16
-    序号=0
-    while 序号<长度:
-        样本值=读取采样(采样,序号)
-        if 样本值>1:
-            样本值=1
-        if 样本值<-1:
-            样本值=-1
-        幅度=32768 if 样本值<0 else 32767#负向多一位
-        带半=样本值*幅度
-        if 带半>=0:
-            整数=int(带半+0.5)
-        else:
-            整数=int(带半-0.5)
-        字节[44+序号*2:44+序号*2+2]=int(整数).to_bytes(2,'little',signed=True)
-        序号=序号+1
-    return bytes(字节)
-
-
-def 音频base64(字节:bytes)->str:
-    '规范 base64，无 data URL 前缀'
-    return base64.b64encode(字节).decode('ascii')#与 btoa 的二进制结果相同
+    @staticmethod
+    def 写文本(字节:bytearray,位置:int,文本:str):
+        '把 ASCII 写进指定偏移'
+        序号=0
+        for 字符 in 文本:
+            字节[位置+序号]=ord(字符)
+            序号=序号+1
 
 
 class 录制:
@@ -114,7 +74,7 @@ class 录制:
         '停掉这一路媒体的全部轨道'
         if 流 is None:
             return
-        for 轨 in 逐项(流.getTracks()):
+        for 轨 in 音频工具.逐项(流.getTracks()):
             轨.stop()
 
     def 预览(自身,出错:可调用|None=None):
@@ -146,7 +106,7 @@ class 录制:
             自身.分析器.fftSize=自身.采样.length
             音源=自身.音频上下文.createMediaStreamSource(流)
             音源.connect(自身.分析器)
-            for 轨 in 逐项(流.getTracks()):
+            for 轨 in 音频工具.逐项(流.getTracks()):
                 def 轨结束(事件:object,这一轨出错:可调用|None=出错):
                     '设备中途断开'
                     自身.中断(这一轨出错)
@@ -202,10 +162,10 @@ class 录制:
             return 0
         自身.分析器.getFloatTimeDomainData(自身.采样)
         合计=0
-        长度=采样长度(自身.采样)
+        长度=音频工具.采样长度(自身.采样)
         序号=0
         while 序号<长度:
-            样本值=读取采样(自身.采样,序号)
+            样本值=音频工具.读取采样(自身.采样,序号)
             合计=合计+样本值*样本值
             序号=序号+1
         if 长度==0:
@@ -218,7 +178,7 @@ class 录制:
             return None
         轨列表=自身.流.getAudioTracks()
         轨=None
-        for 一项 in 逐项(轨列表):
+        for 一项 in 音频工具.逐项(轨列表):
             轨=一项
             break
         if 轨 is None:
@@ -277,7 +237,41 @@ class 录制:
             缓冲源.connect(离线.destination)
             缓冲源.start()
             重采样=离线.startRendering()
-            return 编码波形(重采样.getChannelData(0))
+            采样=重采样.getChannelData(0)
+            #头 44 字节，每个样本再占两字节
+            长度=音频工具.采样长度(采样)
+            字节=bytearray(44+长度*2)
+            #按 WAV 小端布局写头
+            音频工具.写文本(字节,0,'RIFF')#组标识
+            音频工具.写无符号(字节,4,len(字节)-8,4)#文件长度减 8
+            音频工具.写文本(字节,8,'WAVE')#格式
+            音频工具.写文本(字节,12,'fmt ')#fmt 块
+            音频工具.写无符号(字节,16,16,4)#fmt 块长度
+            音频工具.写无符号(字节,20,1,2)#PCM
+            音频工具.写无符号(字节,22,1,2)#单声道
+            音频工具.写无符号(字节,24,16000,4)#采样率
+            音频工具.写无符号(字节,28,32000,4)#字节率
+            音频工具.写无符号(字节,32,2,2)#块对齐
+            音频工具.写无符号(字节,34,16,2)#位深
+            音频工具.写文本(字节,36,'data')#数据块
+            音频工具.写无符号(字节,40,长度*2,4)#数据长度
+            #样本钳到 [-1, 1] 后取整，半数远离零，写成小端 PCM16
+            序号=0
+            while 序号<长度:
+                样本值=音频工具.读取采样(采样,序号)
+                if 样本值>1:
+                    样本值=1
+                if 样本值<-1:
+                    样本值=-1
+                幅度=32768 if 样本值<0 else 32767#负向多一位
+                带半=样本值*幅度
+                if 带半>=0:
+                    整数=int(带半+0.5)
+                else:
+                    整数=int(带半-0.5)
+                字节[44+序号*2:44+序号*2+2]=int(整数).to_bytes(2,'little',signed=True)
+                序号=序号+1
+            return bytes(字节)
         finally:
             自身.拆除()
 

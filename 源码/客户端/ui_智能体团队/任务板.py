@@ -1,12 +1,12 @@
 '共享任务分区：把这一场会话的 agentTeam 投影画成可展开的任务行'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,p,span,text
-from ..ui_基础界面组件 import 组件,状态点标记,状态点所有样式
-from ..ui_基础界面组件 import 具名图标
-from .槽位 import 投影键,会话变了,投影变了
-from .样式_任务板 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,p,span,text
+lazy from ..ui_基础界面组件 import 组件,状态点标记,状态点所有样式
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from .槽位 import 投影键,会话变了,投影变了
+lazy from .样式_任务板 import 样式模块,所有样式
 
 __all__=['共享任务分区','任务行态']
 

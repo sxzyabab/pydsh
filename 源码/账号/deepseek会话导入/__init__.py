@@ -1,5 +1,5 @@
 '把 DeepSeek 官网导出的会话写进选定工作区'
-from . import (
+lazy from . import (
     异常,
     协议,
     格式,
@@ -13,7 +13,7 @@ from . import (
     ui_导入会话,
     客户端插件,
 )
-from .服务 import 导入服务,deepseek会话导入插件,导入配置
+lazy from .服务 import 导入服务,deepseek会话导入插件,导入配置
 
 __all__=[
     '导入服务','deepseek会话导入插件','导入配置',

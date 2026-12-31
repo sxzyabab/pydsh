@@ -1,11 +1,11 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from dataclasses import dataclass as 数据类
-from ...模型后端.llm import harness错误
-from ...内核.工具 import 线上键
-from ..子智能体 import 子智能体启动请求,子智能体激活规格
-from .配置 import 子智能体工具配置
-from ..子智能体 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from dataclasses import dataclass as 数据类
+lazy from ...模型后端.llm import harness错误
+lazy from ...内核.工具 import 线上键
+lazy from ..子智能体 import 子智能体启动请求,子智能体激活规格
+lazy from .配置 import 子智能体工具配置
+lazy from ..子智能体 import (
     子智能体错误,子智能体无权,子智能体不可恢复,子智能体不支持图片,
     子智能体正在排空,子智能体激活关闭中,子智能体数量已满,子智能体续跑不可用,
     子智能体持久化不可用,子智能体父体不可用,子智能体已存在,
@@ -20,7 +20,7 @@ if 仅类型检查:
 
 委托工具集合=[]#可见委托工具定义，指引只列当前作用域看得到的
 
-__all__=['子智能体工具插件','子智能体工具配置','工具子智能体错误','作为工具失败']
+__all__=['子智能体工具插件','子智能体工具配置','工具子智能体错误','子智能体工具失败工具']
 
 #一个领域类型一个已经落过盘的码。不登记父类，避免子类被父类的码盖住
 _失败码表=(
@@ -71,12 +71,16 @@ def 取子智能体失败码(错误:object)->str|None:
     return None
 
 
-def 作为工具失败(错误:object):
-    '领域失败换成带 name/code 的工具错误。没登记的类型原样再抛'
-    码=取子智能体失败码(错误)
-    if 码 is None:
-        raise 错误
-    raise 工具子智能体错误(str(错误),码) from 错误
+class 子智能体工具失败工具:
+    '领域失败换成带 name/code 的工具错误'
+
+    @staticmethod
+    def 作为工具失败(错误:object):
+        '领域失败换成带 name/code 的工具错误。没登记的类型原样再抛'
+        码=取子智能体失败码(错误)
+        if 码 is None:
+            raise 错误
+        raise 工具子智能体错误(str(错误),码) from 错误
 
 @数据类(frozen=True)
 class 委托结果:
@@ -209,7 +213,7 @@ def _安装委托(上下文:上下文,配置值:子智能体工具配置):
             try:
                 激活=上下文.subagents.启动激活(规格)#子体已启动
             except 子智能体错误 as 错误:
-                作为工具失败(错误)
+                子智能体工具失败工具.作为工具失败(错误)
             return 委托结果(激活.子标识)
         委托工具集合.append(委托)
         def 拆除本工具():

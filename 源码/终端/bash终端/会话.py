@@ -1,15 +1,15 @@
 '叠在子进程终端原语上的持久 PTY 会话。有界文本缓冲用首块和尾块串起保留文本，发送操作是一次还没结算的写入'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import codecs
-from dataclasses import dataclass as 数据类
-from threading import Event as 线程事件,Thread as 工作线程
-from ...工具.线程调度 import 线程调度器
-from ...基础设施.通用工具 import 当前毫秒,保留utf8尾部字节,重载运算符
-from ..终端 import 终端错误,终端状态,发送请求,读取请求,读取结果,发送读取,发送结果
-from .异常 import 终端bash错误
-from .清洗 import 受控提示符,终端清洗器
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import codecs
+lazy from dataclasses import dataclass as 数据类
+lazy from threading import Event as 线程事件,Thread as 工作线程
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...基础设施.通用工具 import 当前毫秒,保留utf8尾部字节,重载运算符
+lazy from ..终端 import 终端错误,终端状态,发送请求,读取请求,读取结果,发送读取,发送结果
+lazy from .异常 import 终端bash错误
+lazy from .清洗 import 受控提示符,终端清洗器
 if 仅类型检查:
     from ...子进程.子进程 import 前台组,退出事实
     from .配置 import 终端bash配置
@@ -25,13 +25,17 @@ def 安排定时(回调:可调用,毫秒:int)->可调用:
     延迟毫秒=毫秒 if 毫秒>0 else 1#排期不接受非正延迟，原 0 秒表示尽快
     return 线程调度器.排期(延迟毫秒,回调)
 
-def 清除定时器(这次定时器:list|None):
+class 定时工具:
     '取消尚未触发的定时器。活动定时器是 [取消函数]，截止定时器保持为空'
-    if 这次定时器 is None:
-        return
-    取消=这次定时器[0]
-    if 取消 is not None:
-        取消()
+
+    @staticmethod
+    def 清除定时器(这次定时器:list|None):
+        '取消尚未触发的定时器。活动定时器是 [取消函数]，截止定时器保持为空'
+        if 这次定时器 is None:
+            return
+        取消=这次定时器[0]
+        if 取消 is not None:
+            取消()
 
 合并块单元=4096
 
@@ -48,9 +52,13 @@ def 码元表(文本:str)->list:
             码元列表.append(码点)
     return 码元列表
 
-def 码元串(文本:str)->str:
-    '按 UTF-16 码元拷贝，保留孤立代理'
-    return ''.join(chr(单元) for 单元 in 码元表(文本))
+class 码元工具:
+    '按 UTF-16 码元拷贝文本，保留孤立代理'
+
+    @staticmethod
+    def 码元串(文本:str)->str:
+        '按 UTF-16 码元拷贝，保留孤立代理'
+        return ''.join(chr(单元) for 单元 in 码元表(文本))
 
 def 从码元串(文本:str)->str:
     '把 UTF-16 码元串还原成 Python 文本'
@@ -124,7 +132,7 @@ class 有界文本缓冲:
         '追加文本并按上限截断'
         if len(文本)==0:
             return
-        文本=码元串(文本)#UTF-16 拷贝，不替换孤立代理
+        文本=码元工具.码元串(文本)#UTF-16 拷贝，不替换孤立代理
         自身.字节+=utf16的utf8字节(文本)
         尾块=自身.尾块
         if 尾块 is not None:#可能跨块合成代理对
@@ -141,7 +149,7 @@ class 有界文本缓冲:
             尾块.文本+=文本
         else:
             if 尾块 is not None and len(尾块.文本)<=合并块单元:
-                尾块.文本=码元串(尾块.文本)#脱离原存储
+                尾块.文本=码元工具.码元串(尾块.文本)#脱离原存储
             新块=文本块(文本)
             if 尾块 is None:
                 自身.首块=新块
@@ -173,7 +181,7 @@ class 有界文本缓冲:
             自身.已丢=True
         首块=自身.首块
         if 首块 is not None and 首块.起点>=len(首块.文本)/2:#丢掉至少一半后再拷贝
-            首块.文本=码元串(首块.文本[首块.起点:])
+            首块.文本=码元工具.码元串(首块.文本[首块.起点:])
             首块.起点=0
 
     def 前进(自身,单元数:int):
@@ -528,7 +536,7 @@ class 本地PTY会话:
             延迟毫秒=自身.配置.轮询毫秒
         if 自身.活动 is not 操作 or 自身.轮询中:
             return
-        清除定时器(自身.活动定时器)
+        定时工具.清除定时器(自身.活动定时器)
         槽=[None]#定时器槽；自身.活动定时器按身份共享这个单元，不能换成 nonlocal
         自身.活动定时器=槽
         def 到期():
@@ -598,12 +606,12 @@ class 本地PTY会话:
     def 停轮询(自身):
         '停全部发送计时'
         自身.停就绪轮询()
-        清除定时器(自身.活动截止定时器)
+        定时工具.清除定时器(自身.活动截止定时器)
         自身.活动截止定时器=None
 
     def 停就绪轮询(自身):
         '停就绪轮询'
-        清除定时器(自身.活动定时器)
+        定时工具.清除定时器(自身.活动定时器)
         自身.活动定时器=None
         自身.轮询就绪=None
 

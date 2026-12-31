@@ -1,6 +1,6 @@
 '固定快捷键登记：发送、换行、互补方式、命令菜单、引用菜单与停止'
 from __future__ import annotations
-from .输入.停止快捷键 import 停止快捷键装配
+lazy from .输入.停止快捷键 import 停止快捷键装配
 
 __all__=['快捷键面']
 

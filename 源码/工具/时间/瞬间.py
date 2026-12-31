@@ -4,19 +4,19 @@ datetime 只能表示 1 到 9999 年，负偏移在元年附近会落到 0 年�
 所以公历与纪元的换算走整数日序，不走 fromtimestamp。
 '''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from datetime import datetime as 日期时间,timedelta as 时间差,timezone as 时区类
-from zoneinfo import (
+lazy from dataclasses import dataclass as 数据类
+lazy from datetime import datetime as 日期时间,timedelta as 时间差,timezone as 时区类
+lazy from zoneinfo import (
     TZPATH as 时区路径,
     ZoneInfo as 区时,
     ZoneInfoNotFoundError as 时区未找到,
     available_timezones as 全部区名,
 )
-import os
-import re
-import time
+lazy import os
+lazy import re
+lazy import time
 
-from .异常 import 瞬间格式错误,日历格式错误,时区非法错误
+lazy from .异常 import 瞬间格式错误,日历格式错误,时区非法错误
 
 
 四位年下界毫秒=-62135596800000#0001-01-01T00:00:00.000Z

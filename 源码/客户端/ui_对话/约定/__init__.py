@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     快照,
     会话,
     系统提示,

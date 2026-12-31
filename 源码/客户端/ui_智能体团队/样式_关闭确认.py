@@ -1,5 +1,5 @@
 '关闭确认对话框的样式。卡片宽度压过模态的默认几何'
-from pywebbridge.样式 import 样式,像素
+lazy from pywebbridge.样式 import 样式,像素
 
 __all__=['样式模块','所有样式']
 

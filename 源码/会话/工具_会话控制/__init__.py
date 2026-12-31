@@ -1,17 +1,17 @@
 '向普通 Web 会话投递模型撰写的消息，发送方归属由运行时写入'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from dataclasses import dataclass as 数据类
-from ...内核.工具 import 工具执行,工具参数错误,线上键
-from .异常 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from dataclasses import dataclass as 数据类
+lazy from ...内核.工具 import 工具执行,工具参数错误,线上键
+lazy from .异常 import (
     会话消息错误,
     会话消息发给自己,
     会话已归档,
     会话由子智能体持有,
     工具上下文不可用错误,
 )
-from ...模型后端.llm import 消息工具
-from . import 异常
+lazy from ...模型后端.llm import 消息工具
+lazy from . import 异常
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -58,7 +58,7 @@ class 工具_会话控制插件:
                 'content':[{'type':'text','text':message}],
             }
 
-        @上下文.tools.登记(名称='send_message',呈现调用=呈现调用)
+        @上下文.tools.登记(名称='session_send_message',呈现调用=呈现调用)
         def 发送消息(
             会话标识:Annotated[str,线上键('session_id'),'目标会话 ID。'],
             消息:Annotated[str,线上键('message'),'要送达的非空白消息。'],

@@ -1,10 +1,10 @@
 '上下文溢出时省略最旧图片，释放请求预算'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...模型后端.llm import 图片卸载必需码,需要卸载图片,错误结束,中止结束
-from .图片省略 import 选图工具
-from .投影 import 图片省略投影
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...模型后端.llm import 图片卸载必需码,需要卸载图片,错误结束,中止结束
+lazy from .图片省略 import 选图工具
+lazy from .投影 import 图片省略投影
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.作用域 import 作用域载体

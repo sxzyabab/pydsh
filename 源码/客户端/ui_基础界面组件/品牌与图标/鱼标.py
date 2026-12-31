@@ -1,6 +1,6 @@
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ..icons import path,svg
+lazy from pywebbridge.元素 import span
+lazy from ..icons import path,svg
 
 __all__=['鱼形画稿','鱼路径','默认尺寸']#仅中文公开名
 

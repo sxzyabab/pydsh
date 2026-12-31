@@ -1,30 +1,22 @@
 '会话改名：菜单一行，以及浮层里的改名对话框'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,span
-from ..ui_基础界面组件 import 模态
-from ..ui_基础界面组件 import 输入框
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 材料图标
-from ..ui_基础界面组件 import 组件
-from ..ui_通用设置 import 快捷键变了
-from .快捷键 import 快捷控制变了
-from .行基础 import 菜单行
-from .样式_浏览区 import 样式模块,所有样式
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,span
+lazy from ..ui_基础界面组件 import 模态
+lazy from ..ui_基础界面组件 import 输入框
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 材料图标
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_通用设置 import 快捷键变了
+lazy from .快捷键 import 快捷控制变了
+lazy from .行基础 import 行基础工具
+lazy from .样式_浏览区 import 样式模块,所有样式
 if 仅类型检查:
     from pywebbridge import JavaScript对象
     from pywebbridge.元素 import 元素
 
-__all__=['重命名会话菜单项','会话改名对话框','找改名快捷']
-
-
-def 找改名快捷(行列:list|None)->dict|None:
-    '改名命令的快捷键。没有就是 None'
-    for 行 in 行列 or []:
-        if 行['id']=='session.rename':
-            return 行
-    return None
+__all__=['重命名会话菜单项','会话改名对话框']
 
 
 @数据类(frozen=True)
@@ -36,27 +28,31 @@ class 重命名菜单项规格:
     请求改名:object
 
 
-def 读重命名菜单项规格(属性:dict)->重命名菜单项规格:
-    'sessionId 与 requestSessionRename 必须有。快捷键服务缺席时没有键位提示'
-    if type(属性) is not dict:
-        raise TypeError('改名菜单项份额必须是 dict')
-    快捷=属性.get('快捷键')
-    标题=属性.get('displayTitle')
-    return 重命名菜单项规格(
-        会话号=属性['sessionId'],
-        显示标题='' if 标题 is None else str(标题),
-        快捷=None if 快捷 is None else 找改名快捷(快捷.读目录()),
-        请求改名=属性['requestSessionRename'],
-    )
-
-
 class 重命名会话菜单项(组件):
     '用当前标题打开改名对话框'
     __监听事件__=(快捷键变了,)
 
     def 规格(自身)->重命名菜单项规格:
         '这一轮的规格'
-        return 读重命名菜单项规格(自身.属性)
+        属性=自身.属性
+        if type(属性) is not dict:
+            raise TypeError('改名菜单项份额必须是 dict')
+        快捷=属性.get('快捷键')
+        标题=属性.get('displayTitle')
+        if 快捷 is None:
+            快捷行=None
+        else:
+            快捷行=None
+            for 行 in 快捷.读目录() or []:
+                if 行['id']=='session.rename':
+                    快捷行=行
+                    break
+        return 重命名菜单项规格(
+            会话号=属性['sessionId'],
+            显示标题='' if 标题 is None else str(标题),
+            快捷=快捷行,
+            请求改名=属性['requestSessionRename'],
+        )
 
     def 渲染(自身)->元素:
         '一行菜单项'
@@ -66,7 +62,7 @@ class 重命名会话菜单项(组件):
             '请求改名'
             规格.请求改名(规格.会话号,规格.显示标题)
 
-        return 菜单行('重命名',材料图标('edit',14),点击_改名)
+        return 行基础工具.菜单行('重命名',材料图标('edit',14),点击_改名)
 
 
 @数据类(frozen=True)
@@ -77,15 +73,19 @@ class 改名对话框规格:
     结束:object
 
 
-def 读改名对话框规格(属性:dict)->改名对话框规格:
-    '快捷控制的快照里给出改名目标，renameSession 与 settleSessionRename 必须有'
-    if type(属性) is not dict:
-        raise TypeError('会话改名份额必须是 dict')
-    return 改名对话框规格(
-        请求=属性['快捷控制'].读快照().改名目标,
-        改名=属性['renameSession'],
-        结束=属性['settleSessionRename'],
-    )
+class 改名对话框工具:
+    '改名对话框份额'
+
+    @staticmethod
+    def 读改名对话框规格(属性:dict)->改名对话框规格:
+        '快捷控制的快照里给出改名目标，renameSession 与 settleSessionRename 必须有'
+        if type(属性) is not dict:
+            raise TypeError('会话改名份额必须是 dict')
+        return 改名对话框规格(
+            请求=属性['快捷控制'].读快照().改名目标,
+            改名=属性['renameSession'],
+            结束=属性['settleSessionRename'],
+        )
 
 
 class 会话改名对话框(组件):
@@ -173,11 +173,11 @@ class 会话改名对话框(组件):
         '正在改名时不关'
         if 自身.正在:
             return
-        读改名对话框规格(自身.属性).结束()
+        改名对话框工具.读改名对话框规格(自身.属性).结束()
 
     def 确认(自身):
         '提交当前草稿。空标题不行'
-        规格=读改名对话框规格(自身.属性)
+        规格=改名对话框工具.读改名对话框规格(自身.属性)
         请求=规格.请求
         剪=自身.草稿.strip()
         if 请求 is None or 自身.正在 or 剪=='':

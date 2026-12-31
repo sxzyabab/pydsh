@@ -1,22 +1,22 @@
 '从配置档读出补丁层：组合包层与用户补丁合成一份已加载配置，再汇总成有序补丁'
 from __future__ import annotations
-import os,json
-from ....工具.主目录路径 import 解析主目录
-from ..异常 import 启动错误
-from ....基础设施.通用工具 import 紧凑json编码
-from ..装配.补丁 import 加载覆盖补丁 as 加载覆盖,加载可选补丁
-from .目录与清单 import (
+lazy import os,json
+lazy from ....工具.主目录路径 import 主目录路径工具
+lazy from ..异常 import 启动错误
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ..装配.补丁 import 加载覆盖补丁 as 加载覆盖,加载可选补丁
+lazy from .目录与清单 import (
     配置模板,初始化配置档,规范化随附配置,读取配置清单,解析配置目录,配置补丁路径,丢掉退役组合包,
 )
-from .组合包 import 组合包补丁路径,解析组合包目录,读取组合包补丁声明,组合包入口点组
-from .模块回退 import 拆开配置模块回退
+lazy from .组合包 import 组合包补丁路径,解析组合包目录,读取组合包补丁声明,组合包入口点组
+lazy from .模块回退 import 拆开配置模块回退
 
 __all__=['加载配置档','加载配置目录','读取配置档补丁']
 
 def 加载配置档(二进制名:str,名:str,安装锚点:str,主目录:str|None=None,选项:dict|None=None)->dict:
     '加载一个配置：解析每个组合包层并解析用户补丁'
     if 主目录 is None:
-        主目录=解析主目录()
+        主目录=主目录路径工具.解析主目录()
     if 选项 is None:
         选项={}
     目录=解析配置目录(名,主目录)

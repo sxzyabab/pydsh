@@ -3,12 +3,12 @@
 带行号、可选自动换行、增量追加、文件内查找与复制。任何界面插件都能渲染它，
 不必自己引入代码高亮。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...工具.代码语言 import 按路径解析语言
-from .查找 import 查找状态, 查找选项, 计算匹配
-from .词典 import 词典
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...工具.代码语言 import 按路径解析语言
+lazy from .查找 import 查找状态, 查找选项, 查找工具
+lazy from .词典 import 词典
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -79,7 +79,7 @@ class 查看器句柄:
 
     def 设置查找(自身,查询:str,选项:查找选项=None)->dict:
         '重算匹配并交回计数'
-        自身.查找=计算匹配(自身.输入.源码,查询,选项)
+        自身.查找=查找工具.计算匹配(自身.输入.源码,查询,选项)
         return {'count':自身.查找.总数,'capped':自身.查找.已截断}
 
     def 卸载(自身):

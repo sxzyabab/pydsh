@@ -1,8 +1,8 @@
 'Desktop 手势使用实时焦点、模态状态和已验证的嵌入所有权'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..ui_基础界面组件 import 模态选择器#对话框与菜单
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..ui_基础界面组件 import 模态选择器#对话框与菜单
 
 if 仅类型检查:
     from .注册表 import 快捷键注册表

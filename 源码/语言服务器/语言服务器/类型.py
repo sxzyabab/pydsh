@@ -1,6 +1,6 @@
 '''语言服务器能力缝的查询、位置与结果。进程内只传这些对象。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 语言服务器操作=('goToDefinition','findReferences','goToImplementation','hover')
 

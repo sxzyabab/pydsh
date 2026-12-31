@@ -1,13 +1,13 @@
 '会话存储的界面一侧：绑定、占用、检索、作用域、列表快照。binding/create/using/search/refresh/refreshProjections/sessionOf/fork/retain/retainInfo/scope/scopeOf/subagentAddress 对应上游 SessionStore 的服务方法名，是外部协议层，不可改。上游跨进程的接口形状留在这一层，不进内核'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from uuid import uuid4
-from ...作用域 import 作用域,上下文作用域标签
-from ..事件.界面会话 import 会话绑定,会话列表源,持有,保留源,来源占用
-from ..异常 import 会话错误
-from ....工具.工作区路径 import 工作区标题自#显示标题的目录名回退
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from uuid import uuid4
+lazy from ...作用域 import 作用域,上下文作用域标签
+lazy from ..事件.界面会话 import 会话绑定,会话列表源,持有,保留源,来源占用
+lazy from ..异常 import 会话错误
+lazy from ....工具.工作区路径 import 工作区路径工具#显示标题的目录名回退
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ..事件.界面会话 import 界面会话
@@ -168,7 +168,7 @@ class 界面适配工具:
         '没有持久标题时用工作目录末段，再退到会话标识。与上游 displayTitle 的回退一致'
         目录=会话头.get('cwd')
         if isinstance(目录,str) and 目录!='':
-            基=工作区标题自(目录)
+            基=工作区路径工具.工作区标题自(目录)
             if 基!='':
                 return 基
             return 目录

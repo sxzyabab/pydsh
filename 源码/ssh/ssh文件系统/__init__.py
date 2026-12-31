@@ -1,23 +1,22 @@
 from __future__ import annotations
-import posixpath
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.工具 import 路径转文件url,二进制
-from ...基础设施.通用工具 import 重载运算符
-from ...文件系统.文件系统 import (
+lazy import posixpath
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.工具 import 路径转文件url,二进制
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from ...文件系统.文件系统 import (
     文件系统,文件系统错误,读写失败,文件系统目标,文件元数据,路径元数据,目录子项,写结局,编辑结局,仅新建意图,
 )
-from ..ssh import (
-    目标模式,
+lazy from ..ssh import 线模式工具
+lazy from ..ssh import (
     信息可空模式,
     路径信息可空模式,
-    文本流标识模式,
     目录项模式,
     写结果模式,
     编辑结果模式,
 )
-from ..ssh import ssh错误
+lazy from ..ssh import ssh错误
 if 仅类型检查:
     from ...文件系统.文件系统 import (
         解析选项,字节窗口,按版本替换意图,编辑请求,编辑守卫,
@@ -69,7 +68,7 @@ class ssh文件系统(文件系统):
         参数={'path':路径}
         if 工作目录 is not None:
             参数['cwd']=工作目录
-        目标=自身('fs.resolve',参数,目标模式)
+        目标=自身('fs.resolve',参数,线模式工具.目标模式)
         return 文件系统目标(目标.目标键,目标.展示路径)
     def 进程路径(自身,目标:文件系统目标)->str:
         'targetKey 字符串'
@@ -111,7 +110,7 @@ class ssh文件系统(文件系统):
         #fs.stream 记下标识，已结束供后续拉取与关闭共用；streamClose 回包按 z.null，不校验
         def 空结果(待验:object)->object:
             return 待验
-        标识=自身('fs.stream',{'target':目标.转字典()},文本流标识模式)
+        标识=自身('fs.stream',{'target':目标.转字典()},线模式工具.文本流标识模式)
         已结束=False
 
         #fs.next 缺 done 或 value，或类型不符，就拒绝

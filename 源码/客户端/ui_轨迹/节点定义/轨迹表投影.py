@@ -1,8 +1,8 @@
 '轨迹自己的事件到账本视图转换。聊天列另有一份，互不调用'
 from __future__ import annotations
-import json
-from dataclasses import dataclass
-from ..支撑.轨迹记录 import 助手块
+lazy import json
+lazy from dataclasses import dataclass
+lazy from ..支撑.轨迹记录 import 助手块
 
 __all__=[
     '消息出处','轨迹投影工具','已知表单','空待处理',

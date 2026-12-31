@@ -1,22 +1,22 @@
 '''任务详情的规则形状、校验与运行时间表单'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import re
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,h2,h3,header,label,p,section,span,time
-from ...ui_基础界面组件 import 胶囊标记
-from ...ui_基础界面组件 import 受控输入规格,受控输入
-from ...ui_基础界面组件 import 具名图标
-from ..装配.日历图标 import 日历图标
-from ..选择器.日期选择 import 日期面板
-from ..选择器.时钟选择 import 时钟面板
-from ....工具.时间 import 重复规则,时间错误
-from ..日程.日程格式 import 日程格式工具,日程记录,运行两段
-from ..样式_任务管理页 import 样式模块
-from .任务菜单 import 任务菜单,菜单项
-from .任务定时 import 定时解析
-from .任务时刻 import 时刻草稿,时刻文本工具
-from .任务管理图标 import 时钟图标
+lazy from collections.abc import Callable as 可调用
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,h2,h3,header,label,p,section,span,time
+lazy from ...ui_基础界面组件 import 胶囊标记
+lazy from ...ui_基础界面组件 import 受控输入规格,受控输入
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ..装配.日历图标 import 日历图标
+lazy from ..选择器.日期选择 import 日期面板
+lazy from ..选择器.时钟选择 import 时钟面板
+lazy from ....工具.时间 import 重复规则,时间错误
+lazy from ..日程.日程格式 import 日程格式工具,日程记录,运行两段
+lazy from ..样式_任务管理页 import 样式模块
+lazy from .任务菜单 import 任务菜单,菜单项
+lazy from .任务定时 import 定时解析
+lazy from .任务时刻 import 时刻草稿,时刻文本工具
+lazy from .任务管理图标 import 时钟图标
 
 __all__=[
     '任务详情规则页','规则草稿','保存请求','重复选项','工作日','全部星期','标题上限','本地失败',

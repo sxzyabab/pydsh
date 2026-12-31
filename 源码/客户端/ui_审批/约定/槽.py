@@ -1,8 +1,8 @@
 '一次可作答的审批：界面要的呈现，以及决定与委托的结算'
 from __future__ import annotations
-import threading
-from dataclasses import dataclass as 数据类
-from ..异常 import 审批错误,审批委托#委托标记
+lazy import threading
+lazy from dataclasses import dataclass as 数据类
+lazy from ..异常 import 审批错误,审批委托#委托标记
 
 __all__=['审批呈现','待决审批']
 

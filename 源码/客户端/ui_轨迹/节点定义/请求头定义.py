@@ -1,8 +1,8 @@
 '轨迹请求头定义：系统提示变更与请求头事实'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 轨迹错误
-from ..支撑.轨迹节点 import 请求头,系统提示贡献,请求头贡献,轨迹信封
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 轨迹错误
+lazy from ..支撑.轨迹节点 import 请求头,系统提示贡献,请求头贡献,轨迹信封
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

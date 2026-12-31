@@ -1,7 +1,7 @@
 '从导航参数或存下的绑定解析这一页要看的任务'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from .任务标签绑定 import 任务标签绑定
 

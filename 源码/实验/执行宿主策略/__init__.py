@@ -3,16 +3,16 @@
 默认 switch 风格：模型用 change_host 切换。parameter 风格给工具加可选主机参数，
 prefix 风格给每台执行宿主生成带前缀的副本。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Literal
-from dataclasses import dataclass as 数据类
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from .选择 import (
-    主机不允许错误, 本机, 允许主机, 同机, 含机,
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Literal
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from .选择 import (
+    主机不允许错误, 本机, 允许主机, 允许主机工具,
     允许主机记录类型, 选择投影,
 )
-from .别名 import 执行宿主别名
+lazy from .别名 import 执行宿主别名
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -50,7 +50,7 @@ class 执行宿主策略服务(服务):
         见过=[]
         for 项 in 主机列表:
             for 已有 in 见过:
-                if 同机(已有,项):
+                if 允许主机工具.同机(已有,项):
                     raise 主机不允许错误('允许主机列表里同一台机器出现了两次')
             见过.append(项)
         自身.选择.记录允许(会话,tuple(主机列表))
@@ -66,7 +66,7 @@ class 执行宿主策略服务(服务):
     def 设当前主机(自身,智能体:object,主机:dict):
         '让后续调用在列表包含的一台机器上运行'
         会话=智能体.session
-        if not 含机(自身.允许主机(会话),主机):
+        if not any(允许主机工具.同机(项,主机) for 项 in 自身.允许主机(会话)):
             raise 主机不允许错误(
                 '会话不得使用该机器：'+自身.别名.展示(主机),
             )

@@ -1,6 +1,6 @@
 '把所有者宿主持久化的分享记录投成列表里的一行'
 from __future__ import annotations
-from ..所有者.所有者持久化 import 转换存储访问模式
+lazy from ..所有者.所有者持久化 import 转换存储访问模式
 
 __all__=[]
 

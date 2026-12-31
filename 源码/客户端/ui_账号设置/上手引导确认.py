@@ -1,29 +1,50 @@
 '跳过充值或跳过设置前的确认'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,h2,p,元素
-from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
-from ..ui_基础界面组件 import (
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,h2,p,元素
+lazy from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
+lazy from ..ui_基础界面组件 import (
     模态规格,模态样式模块 as 模态模块,模态样式表,
 )
-from ..ui_基础界面组件 import 描边图标集
-from ..ui_基础界面组件 import 组件
-from .上手引导状态 import 引导变了
-from .样式_桌面上手引导 import 样式模块,所有样式 as 桌面样式
+lazy from ..ui_基础界面组件 import 描边图标集
+lazy from ..ui_基础界面组件 import 组件
+lazy from .上手引导状态 import 引导变了
+lazy from .样式_桌面上手引导 import 样式模块,所有样式 as 桌面样式
 
-__all__=['上手引导确认','确认规格','读确认规格','所有样式']
+__all__=['上手引导确认','确认规格','确认规格工具','所有样式']
 
 所有样式=(*桌面样式,*按钮样式,*模态样式表)
 
 
-def 次动作文(种类:str)->tuple:
-    '次按钮的回调名和按钮文字。额度两类都是「知道了」'
-    if 种类=='credit-skip':
-        return 'onSkip','我知道了'
-    if 种类=='credit':
-        return 'onContinue','我知道了'
-    return 'onContinueSetup','继续设置'
+class 确认规格工具:
+    '确认框份额与次按钮文案'
+
+    @staticmethod
+    def 次动作文(种类:str)->tuple:
+        '次按钮的回调名和按钮文字。额度两类都是「知道了」'
+        if 种类=='credit-skip':
+            return 'onSkip','我知道了'
+        if 种类=='credit':
+            return 'onContinue','我知道了'
+        return 'onContinueSetup','继续设置'
+
+    @staticmethod
+    def 读确认规格(属性:dict)->确认规格:
+        '外部份额只在这里读一次，渲染只读字段'
+        if type(属性) is not dict:
+            raise TypeError('上手引导确认份额必须是 dict')
+        种类=属性.get('kind')
+        return 确认规格(
+            种类='credit' if 种类 is None else 种类,
+            是否忙碌=bool(属性.get('busy')),
+            能充值=bool(属性.get('canRecharge')),
+            关闭=属性.get('onClose'),
+            继续设置=属性.get('onContinueSetup'),
+            继续=属性.get('onContinue'),
+            去充值=属性.get('onRecharge'),
+            跳过=属性.get('onSkip'),
+        )
 
 
 @数据类(frozen=True)
@@ -45,23 +66,6 @@ class 确认规格:
     跳过:可调用|None=None
 
 
-def 读确认规格(属性:dict)->确认规格:
-    '外部份额只在这里读一次，渲染只读字段'
-    if type(属性) is not dict:
-        raise TypeError('上手引导确认份额必须是 dict')
-    种类=属性.get('kind')
-    return 确认规格(
-        种类='credit' if 种类 is None else 种类,
-        是否忙碌=bool(属性.get('busy')),
-        能充值=bool(属性.get('canRecharge')),
-        关闭=属性.get('onClose'),
-        继续设置=属性.get('onContinueSetup'),
-        继续=属性.get('onContinue'),
-        去充值=属性.get('onRecharge'),
-        跳过=属性.get('onSkip'),
-    )
-
-
 class 上手引导确认(组件):
     '额度确认和跳过设置确认。整棵对话框由本层直接造，模态样式随 __样式表__ 上页面'
     __样式表__=所有样式
@@ -69,7 +73,7 @@ class 上手引导确认(组件):
 
     def 渲染(自身)->元素:
         '遮罩与对话框。正文是确认内容，页脚没有：动作按钮由确认内容自己给'
-        规格=读确认规格(自身.属性)
+        规格=确认规格工具.读确认规格(自身.属性)
         框规格=模态规格.从份额({
             'open':True,
             'headless':True,
@@ -95,7 +99,7 @@ class 上手引导确认(组件):
                 '你可以随时前往 设置 → 通用设置 中调整工作过程、'
                 '性能与用量展示方式或开启代码工作工具。'
             )
-        _键,次文=次动作文(规格.种类)
+        _键,次文=确认规格工具.次动作文(规格.种类)
         关钮=button({
             'data-dsh-css':样式模块,
             'class':'confirmationClose',
@@ -139,14 +143,14 @@ class 上手引导确认(组件):
 
     def 点击_关闭按钮(自身,_事件:object=None):
         '关闭确认'
-        规格=读确认规格(自身.属性)
+        规格=确认规格工具.读确认规格(自身.属性)
         if 规格.关闭 is not None:
             规格.关闭()
 
     def 点击_次要按钮(自身,_事件:object=None):
         '按种类走次动作'
-        规格=读确认规格(自身.属性)
-        键,_文=次动作文(规格.种类)
+        规格=确认规格工具.读确认规格(自身.属性)
+        键,_文=确认规格工具.次动作文(规格.种类)
         if 键=='onSkip':
             回调=规格.跳过
         elif 键=='onContinue':
@@ -158,7 +162,7 @@ class 上手引导确认(组件):
 
     def 点击_主要按钮(自身,_事件:object=None):
         '额度去充值，跳过则进入应用'
-        规格=读确认规格(自身.属性)
+        规格=确认规格工具.读确认规格(自身.属性)
         if 规格.种类!='skip':
             回调=规格.去充值
         else:

@@ -1,13 +1,13 @@
 '''回合用量面板：图标行上的用量胶囊，点开后在正文里弹出明细'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,dd,div,dl,dt,span,text
-from ....ui_基础界面组件 import 具名图标
-from ....ui_基础界面组件 import 组件
-from ....ui_基础界面组件 import 锚名工具,摆位规格
-from .令牌格式 import 令牌格式
-from ..样式_回合用量面板 import 样式模块,所有样式 as 用量样式
-from ..样式_统计对话框 import 所有样式 as 对话框样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,dd,div,dl,dt,span,text
+lazy from ....ui_基础界面组件 import 具名图标
+lazy from ....ui_基础界面组件 import 组件
+lazy from ....ui_基础界面组件 import 锚名工具,摆位规格
+lazy from .令牌格式 import 令牌格式
+lazy from ..样式_回合用量面板 import 样式模块,所有样式 as 用量样式
+lazy from ..样式_统计对话框 import 所有样式 as 对话框样式
 
 __all__=[
     '回合用量面板',

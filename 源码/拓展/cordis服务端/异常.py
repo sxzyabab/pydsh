@@ -79,21 +79,26 @@ _调用表=(
     (处理出错,'handler-error'),
 )
 
-def 原因码(失败:object)->str:
-    'reason 字段上的码。没登记的种类当场 KeyError'
-    if isinstance(失败,传来的运行失败):
-        return 失败.原因
-    for 类型,码 in _原因表:
-        if isinstance(失败,类型):
-            return 码
-    raise KeyError('没有登记 Cordis 原因：'+type(失败).__name__)
+class 失败码工具:
+    '把失败种类映射到线上 reason 与 code 字段'
 
-def 调用码(失败:object)->str:
-    '调用宿主方法时 code 字段上的码'
-    for 类型,码 in _调用表:
-        if isinstance(失败,类型):
-            return 码
-    raise KeyError('没有登记 Cordis 调用失败：'+type(失败).__name__)
+    @staticmethod
+    def 原因码(失败:object)->str:
+        'reason 字段上的码。没登记的种类当场 KeyError'
+        if isinstance(失败,传来的运行失败):
+            return 失败.原因
+        for 类型,码 in _原因表:
+            if isinstance(失败,类型):
+                return 码
+        raise KeyError('没有登记 Cordis 原因：'+type(失败).__name__)
+
+    @staticmethod
+    def 调用码(失败:object)->str:
+        '调用宿主方法时 code 字段上的码'
+        for 类型,码 in _调用表:
+            if isinstance(失败,类型):
+                return 码
+        raise KeyError('没有登记 Cordis 调用失败：'+type(失败).__name__)
 
 class 原因结果:
     '一次失败回执。种类挂在失败上，同进程用类型判断'
@@ -112,7 +117,7 @@ class 原因结果:
         else:
             体={}
         体['ok']=False
-        体[键]=原因码(失败) if 键=='reason' else 调用码(失败)
+        体[键]=失败码工具.原因码(失败) if 键=='reason' else 失败码工具.调用码(失败)
         体['message']=str(失败)
         自身.正文=体
         自身.消息=体['message']
@@ -125,23 +130,27 @@ class 原因结果:
             结果[键名]=取值
         return 结果
 
-def 解析决议(决议:object)->object:
-    '客户端决议进进程后按处置归类。成功原样留下'
-    if type(决议) is 原因结果:
-        return 决议
-    if type(决议) is not dict or ('ok' in 决议 and 决议['ok']):
-        return 决议
-    原因=决议['reason'] if 'reason' in 决议 else None
-    消息=决议['message'] if 'message' in 决议 else (原因 or '')
-    if 原因=='rejected':
-        失败=运行被拒绝(消息,决议)
-    elif 原因=='host-half-failed':
-        失败=宿主半失败(消息,决议)
-    elif 原因=='client-half-failed':
-        失败=客户端半失败(消息,决议)
-    elif 原因=='plugin-missing':
-        失败=插件缺席(消息)
-        失败.原文=决议
-    else:
-        失败=传来的运行失败(原因,消息,决议)
-    return 原因结果(失败)
+class 决议工具:
+    '把客户端决议收成原因结果或原样留下'
+
+    @staticmethod
+    def 解析决议(决议:object)->object:
+        '客户端决议进进程后按处置归类。成功原样留下'
+        if type(决议) is 原因结果:
+            return 决议
+        if type(决议) is not dict or ('ok' in 决议 and 决议['ok']):
+            return 决议
+        原因=决议['reason'] if 'reason' in 决议 else None
+        消息=决议['message'] if 'message' in 决议 else (原因 or '')
+        if 原因=='rejected':
+            失败=运行被拒绝(消息,决议)
+        elif 原因=='host-half-failed':
+            失败=宿主半失败(消息,决议)
+        elif 原因=='client-half-failed':
+            失败=客户端半失败(消息,决议)
+        elif 原因=='plugin-missing':
+            失败=插件缺席(消息)
+            失败.原文=决议
+        else:
+            失败=传来的运行失败(原因,消息,决议)
+        return 原因结果(失败)

@@ -1,12 +1,12 @@
 '回合尾列出这一回合创建的任务，并用目录判断是不是还在'
 from __future__ import annotations
-from pywebbridge.元素 import div,元素
-from ...ui_基础界面组件 import 组件
-from .日程创建卡 import 日程创建卡
-from .日程创建模型 import 日程创建卡模型
-from .日程回合 import 创建工具
-from ..样式_日程回合卡 import 样式模块,所有样式
-from ..选择器.目录源 import 目录变了,目录快照
+lazy from pywebbridge.元素 import div,元素
+lazy from ...ui_基础界面组件 import 组件
+lazy from .日程创建卡 import 日程创建卡
+lazy from .日程创建模型 import 日程创建卡模型
+lazy from .日程回合 import 创建工具
+lazy from ..样式_日程回合卡 import 样式模块,所有样式
+lazy from ..选择器.目录源 import 目录变了,目录快照
 
 __all__=['日程回合卡','样式模块','所有样式']
 

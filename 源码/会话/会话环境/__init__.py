@@ -5,13 +5,13 @@
 每次模型请求之前，它让 workspace-write 可以在其中可用的目录下修改文件，
 并在模型上下文中列出同样的目录。授权与上下文都不存储。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os
-from ...依赖.cordis import 服务
-from ...会话.会话投影 import 投影定义
-from .目录筛选 import 可用目录, 物理目录
-from .跟随 import 其余目录
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy from ...依赖.cordis import 服务
+lazy from ...会话.会话投影 import 投影定义
+lazy from .目录筛选 import 可用目录, 物理目录
+lazy from .跟随 import 其余目录
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话

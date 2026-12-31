@@ -1,22 +1,22 @@
 '原生路由准入，以及不带智能体历史的 Flash 翻译'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 纤程状态
-from ...凭据.凭据 import 凭证引用
-from ...工具.启动环境 import 取启动环境
-from ...工具.超时 import 到点句柄,取超时
-from ...模型后端.llm import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 纤程状态
+lazy from ...凭据.凭据 import 凭证工具
+lazy from ...工具.启动环境 import 启动环境工具
+lazy from ...工具.超时 import 到点句柄,超时取值工具
+lazy from ...模型后端.llm import (
     块组装器,
     标识构造工具,
     结束原因,
     正常停止,
     错误结束,
 )
-from ...基础设施.通用工具 import utf8字节数
-from ...基础设施.通用工具 import 紧凑json编码
-from .异常 import 翻译错误
-from .类型 import 翻译工具
-from .配置 import 翻译配置
+lazy from ...基础设施.通用工具 import utf8字节数
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from .异常 import 翻译错误
+lazy from .类型 import 翻译工具
+lazy from .配置 import 翻译配置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .存储 import 翻译日志
@@ -132,11 +132,11 @@ class 深求提供方:
         if 引用 is not 自身.未定义:
             凭据=自身.上下文.获取服务('credentials')
             if 凭据 is None:
-                环境项=取启动环境(自身.上下文)[引用]
+                环境项=启动环境工具.取启动环境(自身.上下文)[引用]
                 长度=0 if 环境项 is None else len(环境项['value'])
                 if 长度==0:
                     return None
-            elif not 凭据.描述(凭证引用(引用)).已配置:
+            elif not 凭据.描述(凭证工具.凭证引用(引用)).已配置:
                 return None
         目录=主人.语言模型.列出模型(提供方)
         有模型=False
@@ -158,15 +158,15 @@ class 深求提供方:
             for 提供方 in ('deepseek-account','deepseek-official'):
                 try:
                     候选=自身.查找可用入口(提供方)
-                    到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                    到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                     if 到点原因 is not None:
                         raise 到点原因
                     if 候选 is not None:
                         可用.append(提供方)
                 except Exception:
-                    if 取超时(时限,'TRANSLATION_TIMEOUT') is not None:
+                    if 超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT') is not None:
                         return 可用
-                    到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                    到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                     if 到点原因 is not None:
                         raise 到点原因
             return 可用
@@ -183,7 +183,7 @@ class 深求提供方:
                     return ''
                 #确认主人仍在，并准备关闭思考的 Flash 调用
                 接受=自身.查找可用入口(提供方)
-                到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                 if 到点原因 is not None:
                     raise 到点原因
                 if 接受 is None:
@@ -195,7 +195,7 @@ class 深求提供方:
                 调用准备=主人.语言模型.准备调用({'provider':提供方,'model':自身.模型名,
                     'reasoningEffort':标识构造工具.推理力度标识('off'),
                     'maxTokens':自身.配置.深求最大输出令牌})
-                到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                 if 到点原因 is not None:
                     raise 到点原因
                 if 自身.查找可用入口(提供方) is None or 自身.读取当前主人(提供方,接受) is None:
@@ -213,19 +213,19 @@ class 深求提供方:
                 选项={**准备配置,'system':系统,'messages':消息}
                 模型请求={'config':准备配置,'system':系统,'messages':消息}
                 请求序号=日志.记录请求(身份,{'modelRequest':模型请求})
-                到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                 if 到点原因 is not None:
                     raise 到点原因
                 if 自身.查找可用入口(提供方) is None or 自身.读取当前主人(提供方,接受) is None:
                     raise 翻译错误('分派前原生 Flash 翻译提供方已变化')
-                到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                 if 到点原因 is not None:
                     raise 到点原因
                 #只收文本块；超限、非 stop、空输出都拒绝
                 组装器=块组装器()
                 终止=None
                 for 输出块 in 调用准备['stream'](选项):
-                    到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                    到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                     if 到点原因 is not None:
                         raise 到点原因
                     类型=输出块['type']
@@ -238,7 +238,7 @@ class 深求提供方:
                         终止=结束原因.从原始(输出块['reason'])
                     if utf8字节数(自身.拼装文本(组装器))>自身.配置.最大响应字节:
                         raise 翻译错误('原生 Flash 翻译超过配置的响应上限')
-                到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                 if 到点原因 is not None:
                     raise 到点原因
                 if isinstance(终止,错误结束):
@@ -249,15 +249,15 @@ class 深求提供方:
                 if 文本.strip()=='':
                     raise 翻译错误('原生 Flash 翻译返回了空输出')
                 日志.记录结果(请求序号,文本)
-                到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                 if 到点原因 is not None:
                     raise 到点原因
                 return 文本
             #到点收成超时；翻译错误原样抛，其余当请求失败
             except Exception as 错误:
-                if 取超时(时限,'TRANSLATION_TIMEOUT') is not None:
+                if 超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT') is not None:
                     raise 翻译错误('原生 Flash 翻译超时')
-                到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                 if 到点原因 is not None:
                     raise 到点原因
                 if isinstance(错误,翻译错误):

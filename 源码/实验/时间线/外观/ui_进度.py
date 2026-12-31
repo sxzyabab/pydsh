@@ -1,8 +1,8 @@
 '进度条。分段时完成、进行、待开始和阻塞各占一段'
 from __future__ import annotations
-from pywebbridge.元素 import div,span
-from ..任务.进度 import 任务进度工具,进度度量
-from ..样式_时间线 import 样式模块
+lazy from pywebbridge.元素 import div,span
+lazy from ..任务.进度 import 任务进度工具,进度度量
+lazy from ..样式_时间线 import 样式模块
 
 __all__=['进度视图']
 

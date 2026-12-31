@@ -1,9 +1,9 @@
 '按文件后缀登记预览实现。正文组件走带键的文档槽'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from .后缀 import 文档文件名,规范化后缀,匹配后缀长度
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .后缀 import 文档文件名,规范化后缀,匹配后缀长度
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

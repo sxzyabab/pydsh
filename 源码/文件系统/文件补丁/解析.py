@@ -1,9 +1,9 @@
 'Codex 风格补丁解析。只看字符串，不碰文件系统'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from dataclasses import replace as 替换
-from .异常 import 补丁解析错误
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from dataclasses import replace as 替换
+lazy from .异常 import 补丁解析错误
 
 开始标记='*** Begin Patch'
 结束标记='*** End Patch'

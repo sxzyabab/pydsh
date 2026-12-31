@@ -1,6 +1,6 @@
 '本文件对应上游 types.ts。缺省值与进程内结果形状放在这里，线路键只在转字典出现'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=[
     '默认配置档名','默认初始化超时毫秒','默认关闭超时毫秒','默认流结束宽限毫秒',

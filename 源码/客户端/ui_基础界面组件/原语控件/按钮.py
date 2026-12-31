@@ -1,16 +1,16 @@
 '按钮与标签类原语：按钮、图标按钮、命令文本、标签与胶囊。描述版交出描述，受控版交出整棵，规则只写在规格里'
 from __future__ import annotations
-from dataclasses import dataclass
-from collections.abc import Callable as 可调用
-from pywebbridge import JavaScript对象
-from pywebbridge.元素 import button,div,span,text,元素
-from ..icons import 图标
-from ..组件 import 组件
-from ..品牌与图标.图标与画稿 import 材料图标
-from ..样式_按钮 import 样式模块,所有样式
-from ..样式_命令文本 import 样式模块 as 命令文本样式模块,所有样式 as 命令文本所有样式
-from ..样式_标签 import 样式模块 as 标签样式模块,所有样式 as 标签所有样式
-from ..样式_胶囊 import 样式模块 as 胶囊样式模块,所有样式 as 胶囊所有样式
+lazy from dataclasses import dataclass
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge import JavaScript对象
+lazy from pywebbridge.元素 import button,div,span,text,元素
+lazy from ..icons import 图标
+lazy from ..组件 import 组件
+lazy from ..品牌与图标.图标与画稿 import 材料图标
+lazy from ..样式_按钮 import 样式模块,所有样式
+lazy from ..样式_命令文本 import 样式模块 as 命令文本样式模块,所有样式 as 命令文本所有样式
+lazy from ..样式_标签 import 样式模块 as 标签样式模块,所有样式 as 标签所有样式
+lazy from ..样式_胶囊 import 样式模块 as 胶囊样式模块,所有样式 as 胶囊所有样式
 
 __all__=[
     '按钮','受控按钮','按钮规格','图标按钮','图标按钮规格',

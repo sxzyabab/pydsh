@@ -1,16 +1,16 @@
 '设置动作里的「打开配置文件」按钮。元数据确认有文档之后才显示'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,span
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 组件
-from .文档存储 import 文档变了
-from .样式_文档动作 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,span
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 组件
+lazy from .文档存储 import 文档变了
+lazy from .样式_文档动作 import 样式模块,所有样式
 if 仅类型检查:
     from .文档存储 import 文档状态
 
-__all__=['文档动作','文档动作规格','读文档动作规格','所有样式']
+__all__=['文档动作','文档动作规格','所有样式']
 
 
 @数据类(frozen=True)
@@ -19,22 +19,6 @@ class 文档动作规格:
     状态:str
     打开中:bool
     错误:object|None
-
-
-def 读文档动作规格(快照:文档状态)->文档动作规格:
-    '''文档存储给的快照只在这里读一次。
-    status 只有 ready 才显示按钮，
-    unavailable 不显示错误，其余状态有错误时显示错误原文。
-    error 为 None 时没有错误。
-    '''
-    错误=None
-    if 快照.错误 is not None:
-        错误=快照.错误
-    return 文档动作规格(
-        状态=快照.状态,
-        打开中=快照.打开中 is True,
-        错误=错误,
-    )
 
 
 class 文档动作(组件):
@@ -55,7 +39,15 @@ class 文档动作(组件):
             自身.控制器=控制器
             #加载会同步通知一次快照，所以放在读快照之前
             控制器.加载()
-        规格=读文档动作规格(控制器.读快照())
+        快照=控制器.读快照()
+        错误=None
+        if 快照.错误 is not None:
+            错误=快照.错误
+        规格=文档动作规格(
+            状态=快照.状态,
+            打开中=快照.打开中 is True,
+            错误=错误,
+        )
         if 规格.状态!='ready':
             if 规格.状态!='unavailable' and 规格.错误 is not None:
                 错误文=str(规格.错误)

@@ -1,5 +1,5 @@
 '会话日志导出：宿主半边在包根，浏览器半边在 客户端插件'
-from . import (
+lazy from . import (
     归档,
     路由列表,
     会话日志导出,
@@ -9,7 +9,7 @@ from . import (
     控制器,
     样式_会话日志下载页眉,
 )
-from .会话日志导出 import (
+lazy from .会话日志导出 import (
     日志导出配置,
     会话日志导出插件,
 )

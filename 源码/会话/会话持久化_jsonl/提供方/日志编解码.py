@@ -1,18 +1,18 @@
 '日志字节的编解码、物化发布与追加'
 from __future__ import annotations
-import os,secrets,sys
-from ....基础设施.通用工具 import 紧凑json编码
-from ...会话持久化 import 持久化错误, 撕裂标记
-from ..格式.格式 import (
+lazy import os,secrets,sys
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ...会话持久化 import 持久化错误, 撕裂标记
+lazy from ..格式.格式 import (
     产物路径工具,
     物理头工具,
     事件行工具,
     日志扫描工具,
 )
-from ..格式.zstd编解码 import 帧工具
-from ..异常 import 会话文件错误
-from ..存储与代次.代次.身份 import 代次文件工具
-from ..平台.win32 import 视窗发布工具
+lazy from ..格式.zstd编解码 import 帧工具
+lazy from ..异常 import 会话文件错误
+lazy from ..平台.win32 import 视窗发布工具
+lazy from ....工具.原子写入 import 原子发布工具
 
 __all__=['日志编解码面']
 
@@ -117,7 +117,7 @@ class 日志编解码面:
             except OSError:
                 pass#清临时失败仍抛出发布错误
             raise
-        代次文件工具.同步目录(目录)
+        原子发布工具.同步目录(目录)
         try:
             os.remove(临时)
         except OSError:

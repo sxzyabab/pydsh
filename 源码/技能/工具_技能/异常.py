@@ -3,8 +3,8 @@
 领域失败没有码。离开执行函数时从类型映射成已经落盘的 name 与 code。
 技能名不合法记 ToolArgsError，其余登记过的种类记 SkillError'''
 from __future__ import annotations
-from ...模型后端.llm import harness错误
-from ..技能 import 技能错误,技能定义非法,技能未找到,技能不可调用
+lazy from ...模型后端.llm import harness错误
+lazy from ..技能 import 技能错误,技能定义非法,技能未找到,技能不可调用
 
 __all__=['工具技能错误','技能工具失败','收成技能失败']
 

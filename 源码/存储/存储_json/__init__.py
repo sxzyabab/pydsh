@@ -1,12 +1,12 @@
 'JSON 存储后端：配置根下每个单元一份人类可读文档，用原子替换发布'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import os
-from pydantic import BaseModel,ConfigDict,Field
-from ..存储 import 存储后端
-from ..存储 import 存储后端服务键
-from . import 原子,格式,单单元,按记录单元
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import os
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ..存储 import 存储后端
+lazy from ..存储 import 存储后端键工具
+lazy from . import 格式,单单元,按记录单元
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..存储 import 键值单元描述符,键值单元
@@ -56,10 +56,10 @@ class 存储json插件:
                 后端.close()
             return 拆除
         上下文.副作用(副作用)
-        上下文.提供服务(存储后端服务键('json'),后端)
+        上下文.提供服务(存储后端键工具.存储后端服务键('json'),后端)
 
 __all__=[
-    '原子','格式','单单元','按记录单元',
+    '格式','单单元','按记录单元',
     'Json存储后端','json存储配置','存储json插件',
 ]
 

@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     偏好行,
     性能用量行,
     链接打开行,

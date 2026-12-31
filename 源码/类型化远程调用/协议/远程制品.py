@@ -1,11 +1,11 @@
 '网关读取的协议面：远程方法的声明标记，以及严格编解码、调用描述符、远程贡献'
 from __future__ import annotations
-import re
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from .异常 import 协议消息错误
+lazy import re
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 协议消息错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

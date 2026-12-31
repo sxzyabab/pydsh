@@ -1,10 +1,10 @@
 '沙箱强制文件系统：变更前做策略围栏'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..本地文件系统 import 本地文件系统,本地文件系统配置
-from ..文件系统 import 沙箱拒绝
-from ...沙盒.沙盒 import 可写根
-from .包含 import 是否路径位于下
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..本地文件系统 import 本地文件系统,本地文件系统配置
+lazy from ..文件系统 import 沙箱拒绝
+lazy from ...沙盒.沙盒 import 沙盒根工具
+lazy from .包含 import 包含判定工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...沙盒.沙盒策略 import 沙箱政策
@@ -49,8 +49,8 @@ class 沙箱文件系统(本地文件系统):
         # workspace-write：对解析后的新鲜路径做包含判定，避免沿用已被替换的符号链接祖先。
         新鲜=自身.解析(展示路径)
         已包含=False
-        for 根 in 可写根(政策):
-            if 是否路径位于下(新鲜.目标键,根):
+        for 根 in 沙盒根工具.可写根(政策):
+            if 包含判定工具.是否路径位于下(新鲜.目标键,根):
                 已包含=True
                 break
         if 已包含 is False:

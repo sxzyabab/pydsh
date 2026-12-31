@@ -3,13 +3,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 import json
 import os
-import sqlite3
+lazy import sqlite3#只在打开库时用
 import threading
 import uuid
 from dataclasses import dataclass as 数据类
 from ..会话持久化 import 持久化错误,会话持久化损坏错误,会话格式不支持错误,会话持久化未找到错误,会话已存在错误,会话快照
 from ..会话持久化 import 存储契约工具
-from .编解码 import 解码头,建头文本,解码事件
+from .编解码 import sqlite编解码工具,建头文本,解码事件
 from .帧 import 编码帧,解码帧,帧codec约束,帧载荷
 if 仅类型检查:
     from ..会话持久化 import 会话快照 as 会话快照类型
@@ -407,7 +407,7 @@ class sqlite存储:
             'inheritedEventCount':元.继承条数,
             'events':事件列表,
             'eventState':'detached',
-            'revision':修订单(元),
+            'revision':sqlite存储工具.修订单(元),
             'status':'current',
         }
 
@@ -417,7 +417,7 @@ class sqlite存储:
             头对象=json.loads(元.头文本)
         except json.JSONDecodeError as 错误:
             raise 会话持久化损坏错误(f'会话 {标识!r} 的 SQLite 头不是合法 JSON',错误) from 错误
-        头=解码头(头对象,标识)
+        头=sqlite编解码工具.解码头(头对象,标识)
         存储契约工具.断言已存标识(标识,头)
         存储契约工具.断言版本(头,{'kind':'sqlite','path':自身.路径})
         return 头
@@ -427,7 +427,7 @@ class sqlite存储:
         元=自身.库().查询元数据(标识)
         if 元 is None:
             return None
-        return 会话快照(自身._解元头(元,标识),修订单(元),'current',带格式状态=True)
+        return 会话快照(自身._解元头(元,标识),sqlite存储工具.修订单(元),'current',带格式状态=True)
 
     def 列举(自身)->list:
         '列出全部会话快照'
@@ -437,13 +437,13 @@ class sqlite存储:
                 头=自身._解元头(元,元.标识)
             except (会话持久化损坏错误,会话格式不支持错误):
                 continue#坏头跳过，直接打开仍会报错
-            结果.append(会话快照(头,修订单(元),'current',带格式状态=True))
+            结果.append(会话快照(头,sqlite存储工具.修订单(元),'current',带格式状态=True))
         return 结果
 
     def 修订(自身,标识:str)->str|None:
         '取一条会话的修订串'
         元=自身.库().查询元数据(标识)
-        return None if 元 is None else 修订单(元)
+        return None if 元 is None else sqlite存储工具.修订单(元)
 
     def 追加(自身,标识:str,会话头:dict,事件列表:list,已物化:bool,继承事件数:int):
         '追加一批。未物化时若库里没有日志就是创建'
@@ -460,6 +460,10 @@ class sqlite存储:
         库.追加帧(元.尾段号,元.逻辑条数-元.基序号,帧列表)
 
 
-def 修订单(元:会话元数据)->str:
-    '一条会话的修订串：尾段加逻辑条数，任一项变都算语料变了'
-    return f'{元.尾段号}:{元.逻辑条数}'
+class sqlite存储工具:
+    '围绕 SQLite 会话修订串的操作'
+
+    @staticmethod
+    def 修订单(元:会话元数据)->str:
+        '一条会话的修订串：尾段加逻辑条数，任一项变都算语料变了'
+        return f'{元.尾段号}:{元.逻辑条数}'

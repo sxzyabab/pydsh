@@ -1,9 +1,9 @@
 '右栏开始页上的侧边对话入口卡片：点一下就用当前会话分一场侧边对话，并替换这张签'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,span,text
-from ...客户端.ui_基础界面组件 import 快捷键组,组件,path,svg
-from .样式_侧边聊天 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,span,text
+lazy from ...客户端.ui_基础界面组件 import 快捷键组,组件,path,svg
+lazy from .样式_侧边聊天 import 样式模块,所有样式
 
 __all__=['侧边对话引导入口','对话气泡字形']
 

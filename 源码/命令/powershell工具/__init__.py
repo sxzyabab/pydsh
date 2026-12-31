@@ -1,22 +1,21 @@
 '面向模型的 PowerShell 消费方。后台进程交给任务收集器，沙箱升级是批准后盖到常驻政策上的更宽模式'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
-import math,os
-from dataclasses import replace as 替换
-from ...基础设施.通用工具 import 紧凑json编码
-from pydantic import BaseModel,ConfigDict,Field
-from ...内核.工具 import 外部声明,构造外部定义
-from ..命令 import (
-    解析退出状态,前台结果,后台结果,渲染前台结果,命令请求,
-    收成进程结果,创建进程作业,构建进程源列表,
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
+lazy import math,os
+lazy from dataclasses import replace as 替换
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...内核.工具 import 外部声明,工具定义工具
+lazy from ..命令 import (
+    命令渲染工具,前台结果,后台结果,命令请求,
+    沙箱后台工具,
 )
-from ...沙盒.沙盒策略 import 政策解析请求
-from ...沙盒.沙盒 import (
+lazy from ...沙盒.沙盒策略 import 政策解析请求
+lazy from ...沙盒.沙盒 import (
     升级目标,
-    批准升级,
-    校验升级参数,
+    升级工具,
 )
-from .异常 import 命令工具错误,收成沙箱失败,沙箱失败类型
+lazy from .异常 import 命令工具错误,沙箱失败工具,沙箱失败类型
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
@@ -42,7 +41,7 @@ def 校验命令参数(参数:dict):
     超时=参数['timeoutMs'] if 'timeoutMs' in 参数 else None
     if 超时 is not None and (isinstance(超时,bool) or not isinstance(超时,(int,float)) or not math.isfinite(超时) or 超时<=0):
         raise 命令工具错误('非法 timeoutMs：需要正数，实际为 '+紧凑json编码(超时))
-    校验升级参数(参数['sandbox_permissions'] if 'sandbox_permissions' in 参数 else None,参数['justification'] if 'justification' in 参数 else None)
+    升级工具.校验升级参数(参数['sandbox_permissions'] if 'sandbox_permissions' in 参数 else None,参数['justification'] if 'justification' in 参数 else None)
 
 def 拼命令描述(启用后台:bool,升级模式:list)->str:
     '按组合拼面向模型的 pwsh 工具描述；升级目标非空时追加 Windows 沙箱语言模式与同轮升级指引'
@@ -132,7 +131,7 @@ class powershell工具插件:
             '在任何东西执行之前，经审批层解析沙箱升级请求'
             if len(升级模式)==0:
                 raise 命令工具错误('本组合没有可升级的沙箱执行器，不能使用 sandbox_permissions')
-            return 批准升级(
+            return 升级工具.批准升级(
                 {'requestedMode':模式,'justification':理由,'effectiveMode':常驻政策.模式,'subject':'command'},
                 {
                     'approver':上下文.获取服务('approval',False),
@@ -155,7 +154,7 @@ class powershell工具插件:
             if 值['kind']=='background':
                 文本='已启动后台任务 '+str(值['jobId'])
             else:
-                文本=渲染前台结果(前台结果.从原始(值),升级模式)
+                文本=命令渲染工具.渲染前台结果(前台结果.从原始(值),升级模式)
             return [{'type':'text','text':文本}]
         def 呈现元数据(_参数:dict,值:dict)->dict:
             '回放当前目录'
@@ -204,20 +203,20 @@ class powershell工具插件:
                             进程盒['进程']=上下文.shell.启动(上下文.shell.解析(请求))
                             return 进程盒['进程']
                         except 沙箱失败类型 as 错误:
-                            收成沙箱失败(错误)
+                            沙箱失败工具.收成沙箱失败(错误)
                     def 投影(后台进程:后台进程句柄)->dict:
                         '映射为任务结局。运行器没起来时换成带码的结果'
                         try:
-                            return 收成进程结果(后台进程,升级模式)
+                            return 沙箱后台工具.收成进程结果(后台进程,升级模式)
                         except 沙箱失败类型 as 错误:
-                            收成沙箱失败(错误)
+                            沙箱失败工具.收成沙箱失败(错误)
                     def 任务体(_句柄:object)->dict:
                         '准入后把 pwsh 进程交给进程作业'
-                        return 创建进程作业(拉起,投影)
+                        return 沙箱后台工具.创建进程作业(拉起,投影)
                     启动参数={
                         'kind':'pwsh',
                         'label':参数['command'],
-                        'output':构建进程源列表(获取进程),
+                        'output':沙箱后台工具.构建进程源列表(获取进程),
                         'run':任务体,
                     }
                     智能体=执行上下文.智能体
@@ -228,7 +227,7 @@ class powershell工具插件:
                 结果=上下文.shell.运行(上下文.shell.解析(请求))
                 return 规范前台结果(结果).转字典()
             except 沙箱失败类型 as 错误:
-                收成沙箱失败(错误)
+                沙箱失败工具.收成沙箱失败(错误)
         def 呈现调用(参数:dict)->dict:
             '后台确认不带终端退出状态；通用卡片镜像 bash 工具的后台呈现'
             if 'run_in_background' in 参数 and 参数['run_in_background'] is True:
@@ -262,7 +261,7 @@ class powershell工具插件:
             if 是后台 is True or ('isError' in 结果 and 结果['isError'] is True):
                 去尾=原文.rstrip('\n') if isinstance(原文,str) else ''
                 return {'card':'generic','content':[{'type':'text','text':'```console\n'+去尾+'\n```'}]}
-            解析=解析退出状态(原文)
+            解析=命令渲染工具.解析退出状态(原文)
             卡片={'card':'terminal','output':解析.正文}
             if 解析.信号 is not None:
                 卡片['signal']=解析.信号
@@ -317,7 +316,7 @@ class powershell工具插件:
             })
             return 后台|前台
 
-        定义=构造外部定义(
+        定义=工具定义工具.构造外部定义(
             'pwsh',
             拼命令描述(启用后台,升级模式),
             执行,

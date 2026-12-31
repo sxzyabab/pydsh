@@ -1,9 +1,9 @@
 '名册投影：按引用计数共享名册流和观察流，终止直接交给 jobController。不登记为 jobs，那个名字是任务注册表'
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .模型 import 客户端作业模型
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .模型 import 客户端作业模型
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

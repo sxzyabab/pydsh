@@ -1,9 +1,9 @@
 '面板操作的提示。标签页卸掉之后仍留在壳的覆盖层上'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ....客户端.ui_基础界面组件 import 吐司
-from ....客户端.ui_基础界面组件 import 组件
-from ..会话与工作树.来源 import 提示变了
+lazy from pywebbridge.元素 import span
+lazy from ....客户端.ui_基础界面组件 import 吐司
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..会话与工作树.来源 import 提示变了
 
 __all__=['操作提示']
 

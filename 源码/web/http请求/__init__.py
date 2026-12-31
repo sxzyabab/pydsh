@@ -1,12 +1,12 @@
 '向 web 注册匿名公开 HTTP(S) 抓取提供方'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...工具.超时 import 定时器延迟上限毫秒
-from ..web import 抓取上限
-from . import 异常,策略,提供方
-from .异常 import 抓取配置错误
-from .提供方 import HTTP抓取提供方
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from ..web import 抓取上限
+lazy from . import 异常,策略,提供方
+lazy from .异常 import 抓取配置错误
+lazy from .提供方 import HTTP抓取提供方
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ...基础设施.通用工具 import 当前毫秒
-from ...模型后端.llm import 助手流累积器,块组装器,标识构造工具
+lazy from collections.abc import Callable as 可调用
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...模型后端.llm import 助手流累积器,块组装器,标识构造工具
 
 __all__=('助手流尝试',)
 

@@ -1,6 +1,6 @@
 '本地 PTY 后端经过校验的配置'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field,model_validator
+lazy from pydantic import BaseModel,ConfigDict,Field,model_validator
 
 __all__=['终端bash配置']
 

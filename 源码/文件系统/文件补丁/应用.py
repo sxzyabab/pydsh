@@ -1,8 +1,8 @@
 '把已解析的 hunk 应用到 LF 文本。不改输入，失败不抛异常'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from operator import attrgetter as 取属性
-from .解析 import 修改块,文本规范工具
+lazy from dataclasses import dataclass as 数据类
+lazy from operator import attrgetter as 取属性
+lazy from .解析 import 修改块,文本规范工具
 
 @数据类(frozen=True)
 class 补丁失败:

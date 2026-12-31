@@ -1,8 +1,8 @@
 '网关自有 Remote 流与事件结果的线路报文'
 from __future__ import annotations
-import json
-from collections.abc import Callable as 可调用
-from ...类型化远程调用.协议 import 远程json工具,协议消息错误,远程错误
+lazy import json
+lazy from collections.abc import Callable as 可调用
+lazy from ...类型化远程调用.协议 import 远程json工具,协议消息错误,远程错误
 
 __all__=[
     '远程流复用路径','远程事件流端点','远程事件结果端点','远程事件流载荷','远程事件流就绪',

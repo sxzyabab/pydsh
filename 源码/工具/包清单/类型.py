@@ -1,5 +1,5 @@
 '发行版元数据是 pyproject.toml 与 entry point 的结构。字段名保持元数据原文'
-from typing import Literal,NotRequired,TypedDict
+lazy from typing import Literal,NotRequired,TypedDict
 
 __all__=[
     '组合包清单','配置档清单','客户端清单',

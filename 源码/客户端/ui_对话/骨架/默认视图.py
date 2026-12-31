@@ -1,6 +1,6 @@
 '视图选择状态的读取：当前视图与待完成的视图请求'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ..会话.存储 import 会话草稿状态
 __all__=['视图快照读取工具']

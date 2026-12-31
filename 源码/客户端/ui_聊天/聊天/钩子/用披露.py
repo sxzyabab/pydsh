@@ -1,6 +1,6 @@
 from __future__ import annotations
-from ....ui_基础界面组件 import 组件
-from ....ui_基础界面组件 import 披露条
+lazy from ....ui_基础界面组件 import 组件
+lazy from ....ui_基础界面组件 import 披露条
 
 __all__=['披露席位工厂','披露席位','聊天披露']
 

@@ -1,7 +1,7 @@
 '命令行应用读写的进程流，放在包入口之外，测试替换不扩大公开面'
 from __future__ import annotations
-import sys
-from dataclasses import dataclass as 数据类
+lazy import sys
+lazy from dataclasses import dataclass as 数据类
 __all__=['内部流']
 
 

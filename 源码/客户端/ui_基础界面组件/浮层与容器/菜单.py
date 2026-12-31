@@ -1,15 +1,15 @@
 '业主控 open 的菜单、分组标题的粘性观察与菜单查询的按名排序'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge import JavaScript对象
-from pywebbridge.元素 import button,div,span,元素
-from ..组件 import 组件
-from ...样式工具 import 开尺寸观察,开交叉观察
-from ..品牌与图标.图标与画稿 import 材料图标
-from ..样式_菜单 import 样式模块,所有样式
-from ..样式_菜单组 import 样式模块 as 菜单组样式模块,所有样式 as 菜单组样式表
-from .菜单表面 import 菜单表面,菜单规格,菜单条目
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge import JavaScript对象
+lazy from pywebbridge.元素 import button,div,span,元素
+lazy from ..组件 import 组件
+lazy from ...样式工具 import 页面样式工具
+lazy from ..品牌与图标.图标与画稿 import 材料图标
+lazy from ..样式_菜单 import 样式模块,所有样式
+lazy from ..样式_菜单组 import 样式模块 as 菜单组样式模块,所有样式 as 菜单组样式表
+lazy from .菜单表面 import 菜单表面,菜单规格,菜单条目
 
 __all__=[
     '菜单','粘性观察器','名次匹配',
@@ -332,7 +332,7 @@ class 粘性观察器:
                 项.越过时刻=条.time
                 画出(项)
 
-        起点观察=开交叉观察(窗口,起点回调,{'root':视口,'threshold':[0,1]})
+        起点观察=页面样式工具.开交叉观察(窗口,起点回调,{'root':视口,'threshold':[0,1]})
         for 项 in 组列:
             起点观察.observe(项.起点)
 
@@ -382,7 +382,7 @@ class 粘性观察器:
                     if 已拆 or 条观察 is not 观察者:
                         return
                     条回调(相交)
-                这一份=开交叉观察(窗口,真正,{
+                这一份=页面样式工具.开交叉观察(窗口,真正,{
                     'root':视口,
                     'rootMargin':边距,
                     'threshold':0,
@@ -390,7 +390,7 @@ class 粘性观察器:
                 条观察=这一份
                 for 项 in 组列:
                     这一份.observe(项.分组元素)
-        尺寸观察=开尺寸观察(窗口,尺寸回调)
+        尺寸观察=页面样式工具.开尺寸观察(窗口,尺寸回调)
         尺寸观察.observe(视口)
 
         def 拆除():

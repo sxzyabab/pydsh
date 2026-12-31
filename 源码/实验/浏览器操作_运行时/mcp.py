@@ -1,14 +1,14 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
-from functools import partial as 偏函数
-from urllib.parse import urlparse
-import re,threading
-from pydantic import BaseModel,ConfigDict,Field,TypeAdapter,ValidationError,field_validator
-from ...mcp import mcp客户端
-from ...内核.作用域 import 作用域
-from .异常 import 浏览器操作运行时错误
-from .浏览器操作_运行时 import 会话资源,会话资源选项
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
+lazy from functools import partial as 偏函数
+lazy from urllib.parse import urlparse
+lazy import re,threading
+lazy from pydantic import BaseModel,ConfigDict,Field,TypeAdapter,ValidationError,field_validator
+lazy from ...mcp import mcp客户端
+lazy from ...内核.作用域 import 作用域
+lazy from .异常 import 浏览器操作运行时错误
+lazy from .浏览器操作_运行时 import 会话资源,会话资源选项
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

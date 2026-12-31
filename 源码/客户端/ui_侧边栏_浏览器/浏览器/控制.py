@@ -1,8 +1,8 @@
 '校验地址并持有一页的寿命，不看具体载体'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .浏览器持久化 import 当前浏览器目标
-from .地址 import 解析浏览器地址
+lazy from collections.abc import Callable as 可调用
+lazy from .浏览器持久化 import 导航工具
+lazy from .地址 import 地址工具
 
 __all__=['浏览器控制器']
 
@@ -30,7 +30,7 @@ class 浏览器控制器:
             '来自页面的打开请求先过地址校验'
             if 自身.已拆除:
                 return
-            结果=解析浏览器地址(值,选项['applicationOrigin'])
+            结果=地址工具.解析浏览器地址(值,选项['applicationOrigin'])
             if not 结果['ok']:
                 自身.地址失败(结果['reason'])
                 return
@@ -44,7 +44,7 @@ class 浏览器控制器:
         })
         自身.快照={
             'frame':自身.页['frame'].读快照(),
-            'restoreTarget':当前浏览器目标(自身.检查点),
+            'restoreTarget':导航工具.当前浏览器目标(自身.检查点),
             'addressFailure':None,
             'addressRevision':0,
         }
@@ -61,7 +61,7 @@ class 浏览器控制器:
             新址=None if 新目标 is None else 新目标.get('url')
             变了=旧址!=新址
             if 帧.get('target') is None:
-                恢复=当前浏览器目标(自身.检查点)
+                恢复=导航工具.当前浏览器目标(自身.检查点)
             else:
                 恢复=None
             自身.快照={
@@ -101,7 +101,7 @@ class 浏览器控制器:
         '先校验再导航。无效输入留给界面改正'
         if 自身.已拆除:
             return
-        解析=解析浏览器地址(目标地址,自身.选项['applicationOrigin'])
+        解析=地址工具.解析浏览器地址(目标地址,自身.选项['applicationOrigin'])
         if not 解析['ok']:
             自身.地址失败(解析['reason'])
             return

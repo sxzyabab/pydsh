@@ -1,8 +1,8 @@
 '官方连接器清单与安装规格。列表顺序就是界面上的显示顺序'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
-__all__=['目录条目','官方连接器清单','安装规格']
+__all__=['目录条目','官方连接器清单']
 
 @数据类(frozen=True)
 class 目录条目:
@@ -42,9 +42,3 @@ class 目录条目:
         '在对话中使用 Linear 的议题、项目与评论。',
     ),
 )
-
-def 安装规格(条目:目录条目,版本:object)->str:
-    '按当前 DSH 版本拼安装规格。没有版本时交空串，界面上就没有安装钮'
-    if 版本 is None:
-        return ''
-    return 条目.包名+'@'+版本

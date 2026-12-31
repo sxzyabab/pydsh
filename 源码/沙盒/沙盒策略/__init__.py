@@ -1,21 +1,19 @@
 '沙箱政策服务：部署回落、显式附加目录，以及按会话解析的唯一所有者'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Literal
-from dataclasses import dataclass as 数据类
-import os
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...基础设施.通用工具 import 紧凑json编码
-from ...依赖.cordis import 服务
-from ...会话.会话投影 import 投影定义
-from .会话模式 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查,Literal
+lazy from dataclasses import dataclass as 数据类
+lazy import os
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...依赖.cordis import 服务
+lazy from ...会话.会话投影 import 投影定义
+lazy from .会话模式 import (
     沙盒模式表,
-    生效沙盒模式,
-    设沙盒模式,
-    折叠沙盒模式,
+    沙盒模式工具,
 )
-from .异常 import 沙箱政策错误
-from . import 异常
-from . import 会话模式
+lazy from .异常 import 沙箱政策错误
+lazy from . import 异常
+lazy from . import 会话模式
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话
@@ -48,57 +46,54 @@ class 沙盒策略配置(BaseModel):
         '工作区根必须由执行世界解析成绝对路径，且不含 NUL 字节'
         if 待验 is None:
             return None
-        return 解析工作区根(待验)
+        return 政策解析工具.解析工作区根(待验)
 
     @field_validator('附加可写根')
     @classmethod
     def 核对附加根(类,待验:tuple)->tuple:
         '每一项都必须是执行世界的绝对路径'
-        return 解析附加可写根(待验) or ()
+        return 政策解析工具.解析附加可写根(待验) or ()
 
-def 解析工作区根(路径:object)->str:
-    '保留执行世界的拼写。强制提供方再在自己的宿主上解析文件系统身份'
-    if not isinstance(路径,str) or (not os.path.isabs(路径)) or '\0' in 路径:
-        raise 沙箱政策错误('sandbox-policy: 工作区根必须是执行世界的绝对路径，且不含 NUL 字节')
-    return 路径
+class 政策解析工具:
+    '工作区根与附加可写根的解析'
 
-def 解析附加可写根(根列表:object)->tuple|None:
-    '空则没有附加授权。符号链接留给执行宿主解析'
-    if 根列表 is None or len(根列表)==0:
-        return None
-    for 根 in 根列表:
-        if not isinstance(根,str) or (not os.path.isabs(根)) or '\0' in 根:
-            raise 沙箱政策错误('sandbox-policy: additionalWritableRoots 的每一项都必须是执行世界的绝对路径')
-    return tuple(dict.fromkeys(根列表))
+    @staticmethod
+    def 解析工作区根(路径:object)->str:
+        '保留执行世界的拼写。强制提供方再在自己的宿主上解析文件系统身份'
+        if not isinstance(路径,str) or (not os.path.isabs(路径)) or '\0' in 路径:
+            raise 沙箱政策错误('sandbox-policy: 工作区根必须是执行世界的绝对路径，且不含 NUL 字节')
+        return 路径
 
-def 渲染政策上下文(政策:沙箱政策)->str:
-    '渲染政策，不声称挂载了哪些能力。模式名和英文说明是模型看到的原文'
-    模式值=政策.模式
-    if 模式值=='read-only':
-        return ('当前 DSH 文件政策：read-only。凡由 DSH 文件沙箱强制的可用操作，'
-            '在常驻模式下都不能修改文件。不要仅凭这条政策拒绝必要的修改：'
-            '正常尝试可用工具，并遵循它返回的拒绝与升级指引。')
-    if 模式值=='workspace-write':
-        附加句='' if 政策.附加可写根 is None else f' 额外可写目录：{紧凑json编码(政策.附加可写根)}。'
-        return ('当前 DSH 文件政策：workspace-write。凡由 DSH 文件沙箱强制的可用操作，'
-            '可以修改会话工作区下的文件：'
-            f'{紧凑json编码(政策.工作区根)}。{附加句}某些平台临时区可能也可写。')
-    if 模式值=='danger-full-access':
-        return ('当前 DSH 文件政策：danger-full-access。DSH 文件沙箱不限制'
-            '可用操作对文件的修改。')
-    raise 沙箱政策错误(f'不可达的沙箱模式：{模式值}')
+    @staticmethod
+    def 解析附加可写根(根列表:object)->tuple|None:
+        '空则没有附加授权。符号链接留给执行宿主解析'
+        if 根列表 is None or len(根列表)==0:
+            return None
+        for 根 in 根列表:
+            if not isinstance(根,str) or (not os.path.isabs(根)) or '\0' in 根:
+                raise 沙箱政策错误('sandbox-policy: additionalWritableRoots 的每一项都必须是执行世界的绝对路径')
+        return tuple(dict.fromkeys(根列表))
 
-def 初始沙盒模式(会话头:object):
-    '投影的初始槽。会话还没切换过模式'
-    return None
+class 政策上下文工具:
+    '把一份沙箱政策写成模型看到的政策段'
 
-def 校验沙盒模式(状态:object)->str|None:
-    '投影状态只允许三档或尚未切换'
-    if 状态 is None:
-        return None
-    if 状态 not in 沙盒模式表:
-        raise 沙箱政策错误('沙箱模式投影状态不是已知模式')
-    return 状态
+    @staticmethod
+    def 渲染政策上下文(政策:沙箱政策)->str:
+        '渲染政策，不声称挂载了哪些能力。模式名和英文说明是模型看到的原文'
+        模式值=政策.模式
+        if 模式值=='read-only':
+            return ('当前 DSH 文件政策：read-only。凡由 DSH 文件沙箱强制的可用操作，'
+                '在常驻模式下都不能修改文件。不要仅凭这条政策拒绝必要的修改：'
+                '正常尝试可用工具，并遵循它返回的拒绝与升级指引。')
+        if 模式值=='workspace-write':
+            附加句='' if 政策.附加可写根 is None else f' 额外可写目录：{紧凑json编码(政策.附加可写根)}。'
+            return ('当前 DSH 文件政策：workspace-write。凡由 DSH 文件沙箱强制的可用操作，'
+                '可以修改会话工作区下的文件：'
+                f'{紧凑json编码(政策.工作区根)}。{附加句}某些平台临时区可能也可写。')
+        if 模式值=='danger-full-access':
+            return ('当前 DSH 文件政策：danger-full-access。DSH 文件沙箱不限制'
+                '可用操作对文件的修改。')
+        raise 沙箱政策错误(f'不可达的沙箱模式：{模式值}')
 
 class 沙箱政策插件(服务):
     '拥有部署默认模式、回落工作区根、显式附加目录，以及当前请求的政策段'
@@ -110,13 +105,23 @@ class 沙箱政策插件(服务):
         自身.配置=配置
         自身.默认模式=自身.配置.模式
         if 自身.配置.工作区根 is not None:
-            自身.工作区根=解析工作区根(自身.配置.工作区根)
+            自身.工作区根=政策解析工具.解析工作区根(自身.配置.工作区根)
         else:
-            自身.工作区根=解析工作区根(os.getcwd())
-        自身.附加可写根=解析附加可写根(自身.配置.附加可写根)
+            自身.工作区根=政策解析工具.解析工作区根(os.getcwd())
+        自身.附加可写根=政策解析工具.解析附加可写根(自身.配置.附加可写根)
         自身._会话可写根={}#会话号到目录计数的表
+        def 校验沙盒模式(状态:object)->str|None:
+            '投影状态只允许三档或尚未切换'
+            if 状态 is None:
+                return None
+            if 状态 not in 沙盒模式表:
+                raise 沙箱政策错误('沙箱模式投影状态不是已知模式')
+            return 状态
+        def 初始沙盒模式(会话头:object):
+            '投影的初始槽。会话还没切换过模式'
+            return None
         上下文.sessionProjections.登记(投影定义(
-            'sandboxMode',1,校验沙盒模式,初始沙盒模式,折叠沙盒模式,
+            'sandboxMode',1,校验沙盒模式,初始沙盒模式,沙盒模式工具.折叠沙盒模式,
         ))
         def 挂提示(提示上下文:上下文,*位置参数:object):
             def 文本(组装上下文:dict)->str:
@@ -126,7 +131,7 @@ class 沙箱政策插件(服务):
                 会话=组装上下文['agent'].session
                 if 会话 is None:
                     return ''
-                return 渲染政策上下文(自身.解析(政策解析请求(会话)))
+                return 政策上下文工具.渲染政策上下文(自身.解析(政策解析请求(会话)))
             提示上下文.systemPrompt.上下文(
                 'sandbox:policy',
                 提示上下文.systemPrompt.获取上下文顺序('SANDBOX_POLICY'),
@@ -154,7 +159,7 @@ class 沙箱政策插件(服务):
         else:
             工作目录=None
             会话号=None
-        根=解析工作区根(工作目录 if 工作目录 is not None else 自身.工作区根)
+        根=政策解析工具.解析工作区根(工作目录 if 工作目录 is not None else 自身.工作区根)
         附加=自身.附加可写根
         if 会话号 is not None:
             会话根=自身.会话可写根(会话)
@@ -192,6 +197,6 @@ class 沙箱政策插件(服务):
 
 __all__=[
     '沙盒策略配置','沙箱政策','政策解析请求','沙箱政策插件','沙箱政策错误',
-    '生效沙盒模式','设沙盒模式','沙盒模式表','解析工作区根','解析附加可写根','渲染政策上下文',
+    '沙盒模式工具','沙盒模式表','政策解析工具','政策上下文工具',
 ]
 default=沙箱政策插件

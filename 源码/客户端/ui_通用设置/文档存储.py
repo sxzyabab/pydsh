@@ -1,8 +1,8 @@
 '设置文档存储：判断宿主有没有可打开的配置文件'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...工具.原生命令 import 打开原生文本文件
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...工具.原生命令 import 路径打开工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -50,7 +50,7 @@ class 设置文档存储:
         自身.上下文.广播(文档变了)
         try:
             路径=自身.上下文.settings.准备文档()
-            打开原生文本文件(路径,None)
+            路径打开工具.打开原生文本文件(路径,None)
         except Exception as 错误:
             状态.错误=str(错误)
         finally:

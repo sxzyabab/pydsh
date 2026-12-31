@@ -1,11 +1,11 @@
 '本地 PowerShell：只负责 pwsh argv 和可执行文件解析'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from pydantic import ConfigDict,Field
-from ..命令 import 获取收集流,后台进程句柄,本地执行器,外壳配置,到期分类,标记失败阶段
-from .解析 import 解析可执行路径,列出候选可执行文件
-from .异常 import 本地执行错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from pydantic import ConfigDict,Field
+lazy from ..命令 import 执行器工具,后台进程句柄,本地执行器,外壳配置,到期分类
+lazy from .解析 import 可执行路径工具,列出候选可执行文件
+lazy from .异常 import 本地执行错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..命令 import 后台进程句柄
@@ -13,7 +13,7 @@ if 仅类型检查:
 __all__=[
     '环境覆盖','编码前导',
     '本地PowerShell执行器','powershell配置',
-    '解析可执行路径','列出候选可执行文件',
+    '可执行路径工具','列出候选可执行文件',
 ]
 
 环境覆盖={'NO_COLOR':'1','PAGER':'cat','GIT_PAGER':'cat'}
@@ -40,7 +40,7 @@ class 本地PowerShell执行器(本地执行器):
     def __init__(自身,上下文:上下文,配置:powershell配置):
         '声明的 pwsh 路径变了才重新探测'
         自身.声明路径=配置.pwsh路径
-        自身.解析路径=解析可执行路径(自身.声明路径)
+        自身.解析路径=可执行路径工具.解析可执行路径(自身.声明路径)
 
         def 变更时():
             当前=自身.配置源()
@@ -48,7 +48,7 @@ class 本地PowerShell执行器(本地执行器):
             if 声明==自身.声明路径:
                 return
             自身.声明路径=声明
-            自身.解析路径=解析可执行路径(声明)
+            自身.解析路径=可执行路径工具.解析可执行路径(声明)
 
         super().__init__(上下文,配置,变更时)
 
@@ -83,10 +83,10 @@ class 本地PowerShell执行器(本地执行器):
         try:
             运行中=自身.ctx.subprocess.启动(自身.拉起规格(规格,当前.最大输出字节,参数表))
         except BaseException as 错误:
-            标记失败阶段(错误,'拉起后台子进程')
+            执行器工具.标记失败阶段(错误,'拉起后台子进程')
             自身.ctx.日志.警告('命令执行器：拉起后台子进程失败',错误)
             raise
-        收集=获取收集流(运行中,自身.错误类型)
+        收集=执行器工具.获取收集流(运行中,自身.错误类型)
 
         def 分类()->到期分类:
             return 到期分类(False,False)

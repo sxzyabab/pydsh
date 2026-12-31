@@ -1,7 +1,7 @@
 '配置表单的描述状态字，以及一份命名空间描述。描述行是设置服务的外来字典，包内只留对象，交给组件时再生成字典'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ...配置.配置 import 命名空间描述
 

@@ -1,9 +1,9 @@
 '请求鉴权的值对象：部署连接、请求目的地、请求、候选与授权。线协议驼峰键只出现在各自的转换方法里'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from urllib.parse import urlparse as 解析网址
-from ...工具.值 import 解析数据类,字段,任意json
-from .异常 import 鉴权请求非法
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.parse import urlparse as 解析网址
+lazy from ...工具.值 import 解析数据类,字段,任意json
+lazy from .异常 import 鉴权请求非法
 
 __all__=[
     '鉴权种类','计费方式','密钥请求头',

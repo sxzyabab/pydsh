@@ -1,5 +1,5 @@
 '朗读界面的浏览器半边：回复动作条上的朗读按钮、输入栏上方提示，以及组合包详情里的音色设置'
-from . import (
+lazy from . import (
     异常,
     播放器,
     状态,
@@ -12,8 +12,8 @@ from . import (
     挂载,
     样式_朗读,
 )
-from .异常 import 朗读界面错误
-from .挂载 import 朗读界面插件
+lazy from .异常 import 朗读界面错误
+lazy from .挂载 import 朗读界面插件
 
 __all__=[
     '朗读界面插件',

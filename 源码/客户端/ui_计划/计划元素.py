@@ -1,12 +1,12 @@
 '本包用到的自定义元素。把重复出现的结构写成描述类，调用处只传内容'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,span
-from pywebbridge.元素.SVG import svg
-from ..ui_基础界面组件 import 描边图标工具,常规描边#计划字形
-from ..ui_基础界面组件 import path
-from ..ui_基础界面组件 import 材料图标#文件类型图标
-from .计划 import 已提交计划
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,span
+lazy from pywebbridge.元素.SVG import svg
+lazy from ..ui_基础界面组件 import 描边图标工具,常规描边#计划字形
+lazy from ..ui_基础界面组件 import path
+lazy from ..ui_基础界面组件 import 材料图标#文件类型图标
+lazy from .计划 import 已提交计划
 
 __all__=['计划文件图标','计划卡按钮','计划开关按钮','查看全文按钮']
 

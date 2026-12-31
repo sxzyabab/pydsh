@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from .应用 import 聊天状态
 

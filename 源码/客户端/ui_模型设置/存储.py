@@ -1,11 +1,11 @@
 '模型设置页的拼合存储，以及份额归一用的只读数据类'
 from __future__ import annotations
-import re
-from dataclasses import dataclass,replace
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...工具.值 import 解析数据类,字段,任意json
-from ..ui_模型选择 import 代际目录
+lazy import re
+lazy from dataclasses import dataclass,replace
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...工具.值 import 解析数据类,字段,任意json
+lazy from ..ui_模型选择 import 代际目录
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

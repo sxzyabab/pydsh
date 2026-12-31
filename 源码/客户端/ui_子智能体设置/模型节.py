@@ -1,14 +1,14 @@
 '设置页里的模型选择节：权限开关、目录状态与按提供方分组的候选行'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import (
     button,div,fieldset,h3,input,label,legend,p,section,span,text,
 )
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 开关标记
-from .模型状态 import 模型目录状态,模型宿主变了
-from .样式_子智能体模型选择字段 import 样式模块,所有样式 as 模型字段样式
-from .样式_子智能体卡片 import 所有样式 as 卡片样式
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 开关标记
+lazy from .模型状态 import 模型目录状态,模型宿主变了
+lazy from .样式_子智能体模型选择字段 import 样式模块,所有样式 as 模型字段样式
+lazy from .样式_子智能体卡片 import 所有样式 as 卡片样式
 if 仅类型检查:
     from pywebbridge import JavaScript对象
     from pywebbridge.元素 import 元素

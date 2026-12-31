@@ -1,9 +1,9 @@
 '''回合计转尺。刻度按固定间距排，悬停给出提示与回复预览'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,text
-from ....ui_基础界面组件 import 组件
-from ..样式_回合导航器 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,text
+lazy from ....ui_基础界面组件 import 组件
+lazy from ..样式_回合导航器 import 样式模块,所有样式
 
 __all__=[
     '回合导航器','导航项','导航规格','导航规格读取','所有样式',

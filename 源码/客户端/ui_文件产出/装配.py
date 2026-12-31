@@ -1,20 +1,20 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 文件动作
-from . import 回合产出
-from . import 审阅定义
-from . import 审阅存储
-from . import 宿主读存储
-from . import 改动对比
-from . import 改动摘要
-from . import 呈现打开
-from . import 呈现行
-from . import 产出清单
-from . import 改动文件
-from . import 产出文件
-from . import 已呈现文件卡
-from . import 审阅标签
-from .改动 import 改动审阅地址
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 文件动作
+lazy from . import 回合产出
+lazy from . import 审阅定义
+lazy from . import 审阅存储
+lazy from . import 宿主读存储
+lazy from . import 改动对比
+lazy from . import 改动摘要
+lazy from . import 呈现打开
+lazy from . import 呈现行
+lazy from . import 产出清单
+lazy from . import 改动文件
+lazy from . import 产出文件
+lazy from . import 已呈现文件卡
+lazy from . import 审阅标签
+lazy from .改动 import 改动审阅地址
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话

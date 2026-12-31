@@ -1,9 +1,9 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..子智能体 import 无启动能力,工作目录工具,子智能体启动请求
-from .运行 import 启动claude运行
-from .配置 import claude配置
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..子智能体 import 无启动能力,工作目录工具,子智能体启动请求
+lazy from .运行 import 启动claude运行
+lazy from .配置 import claude配置
+lazy from . import (
     异常,
 )
 if 仅类型检查:

@@ -1,7 +1,7 @@
 '一次操作得到下一状态和把它撤回去的操作。标识都写在操作里，回放不会再铸造'
 from __future__ import annotations
-from ..异常 import 停靠错误,要求节点空闲,要求标签空闲,未处理
-from .树 import (
+lazy from ..异常 import 停靠错误,要求节点空闲,要求标签空闲,未处理
+lazy from .树 import (
     盖上,
     取窗格,
     取分割,

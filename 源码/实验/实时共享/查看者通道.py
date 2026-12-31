@@ -1,7 +1,7 @@
 '查看者经中继交给所有者的读取。中继只搬运编码后的值'
 from __future__ import annotations
-from ...基础设施.通用工具 import 是否整值数
-from ..liveshare协议 import 查看者全局名
+lazy from ...基础设施.通用工具 import 是否整值数
+lazy from ..liveshare协议 import 查看者全局名
 __all__=['查看者全局名','只读拒绝码','构造只读拒绝回答','解析查看者请求','获取查看者请求目标']
 
 只读拒绝码='liveshare/read-only'

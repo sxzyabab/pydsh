@@ -1,13 +1,13 @@
 '''改动卡的部件：抬头、行与悬停预览的形状、计数与按钮。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span,text
-from ..ui_基础界面组件 import 文件类型字形
-from ..ui_基础界面组件 import 摆位规格
-from .改动 import 改动对比网址
-from .产出文件 import 产出文件
-from .样式_改动文件 import 样式模块,所有样式 as 改动文件样式表
-from .样式_产出文件 import 所有样式 as 对比样式表
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span,text
+lazy from ..ui_基础界面组件 import 文件类型字形
+lazy from ..ui_基础界面组件 import 摆位规格
+lazy from .改动 import 改动对比网址
+lazy from .产出文件 import 产出文件
+lazy from .样式_改动文件 import 样式模块,所有样式 as 改动文件样式表
+lazy from .样式_产出文件 import 所有样式 as 对比样式表
 
 __all__=[
     '所有样式','对比样式模块','抬头规格','行规格','预览规格',

@@ -1,21 +1,25 @@
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.工具 import 聚合错误
-from ...语言服务器.语言服务器 import 语言服务器提供方非法,语言服务器已拆除,扩展语言项
-from ...工具.超时 import 定时器延迟上限毫秒
-from .宿主 import 规范化工作区,读取宿主源
-from .实例 import 语言服务器实例,实例规格
-from ...子进程.子进程 import 进程环境
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.工具 import 聚合错误
+lazy from ...语言服务器.语言服务器 import (
+    语言服务器提供方非法,语言服务器已拆除,扩展语言项,
+    语言服务器工作区错误,语言服务器源错误,
+)
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from .宿主 import 宿主工作区,宿主源,宿主错误工具
+lazy from ...文件系统.文件系统 import 解析选项
+lazy from .实例 import 语言服务器实例,实例规格
+lazy from ...子进程.子进程 import 进程环境
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...文件系统.文件系统 import 文件系统
     from ..语言服务器 import 语言服务器提供方查询
     from .宿主 import 宿主工作区,宿主源
-from . import (
+lazy from . import (
     内容长度帧,
     成帧,
     翻译,
@@ -82,13 +86,17 @@ class 本地服务器配置:
         )
 
 
-def 汇总拆除失败(失败列表:list,消息:str)->object:
-    '等每一项兄弟都结算之后，才把拆除失败交出去。单次失败原样返回，多次失败聚合，没有失败返回 None'
-    if len(失败列表)==1:
-        return 失败列表[0]
-    if len(失败列表)>1:
-        return 聚合错误(失败列表,消息)
-    return None
+class 拆除失败工具:
+    '汇总拆除过程中的失败'
+
+    @staticmethod
+    def 汇总拆除失败(失败列表:list,消息:str)->object:
+        '等每一项兄弟都结算之后，才把拆除失败交出去。单次失败原样返回，多次失败聚合，没有失败返回 None'
+        if len(失败列表)==1:
+            return 失败列表[0]
+        if len(失败列表)>1:
+            return 聚合错误(失败列表,消息)
+        return None
 
 
 class 本地语言服务器提供方:
@@ -119,6 +127,52 @@ class 本地语言服务器提供方:
                 raise 语言服务器已拆除('语言服务器标准输入提供方已拆除')
             自身.飞行.add(结束门)
         try:
+            def 规范化工作区(文件系统:文件系统,工作区根:str)->宿主工作区:
+                '通过 ctx.fs 解析并校验一个工作区'
+                try:
+                    目标=文件系统.解析(工作区根,解析选项())
+                except Exception as 错误:#对面缝的错误类型不归这里
+                    raise 语言服务器工作区错误(f'工作区根「{工作区根}」解析不了：{宿主错误工具.收成错误消息(错误)}',错误)
+                try:
+                    信息=文件系统.状态(目标)
+                except Exception as 错误:#stat 失败原样抛，类型仍由对面的缝决定
+                    raise 错误
+                种类=None if 信息 is None else 信息.类型
+                if 种类!='directory':
+                    raise 语言服务器工作区错误(f'工作区根「{工作区根}」不是目录')
+                进程路径=文件系统.进程路径(目标)
+                文件网址=文件系统.文件网址(目标)
+                return 宿主工作区(目标,进程路径,文件网址)
+            def 读取宿主源(文件系统:文件系统,文件路径:str,工作区:宿主工作区,最大文档字节:int)->宿主源:
+                '通过 ctx.fs 解析、约束并读取一份带字节上限的查询源'
+                try:
+                    目标=文件系统.解析(文件路径,解析选项(工作区.规范路径))
+                except Exception as 错误:#对面缝的错误类型不归这里
+                    raise 语言服务器源错误(f'源「{文件路径}」解析不了：{宿主错误工具.收成错误消息(错误)}',错误)
+                if 文件系统.包含(工作区.目标,目标) is False:
+                    raise 语言服务器源错误(f'源「{文件路径}」解析到了工作区之外')
+                块列表=[]
+                字节数=0
+                #按 UTF-8 字节累计。超限的那一块不收下，读停后再按累计字节报错
+                try:
+                    流=文件系统.流文本(目标)
+                    for 文本块 in 流:
+                        if isinstance(文本块,bytes):
+                            增量=len(文本块)
+                            文本=文本块.decode('utf-8')
+                        else:
+                            文本=文本块
+                            增量=len(文本.encode('utf-8'))
+                        字节数+=增量
+                        if 字节数>最大文档字节:
+                            break
+                        块列表.append(文本)
+                except Exception as 错误:#流的错误类型由对面的缝决定
+                    raise 语言服务器源错误(f'无法读取源「{文件路径}」：{宿主错误工具.收成错误消息(错误)}',错误)
+                if 字节数>最大文档字节:
+                    raise 语言服务器源错误(f'源「{文件路径}」超过 {最大文档字节} 字节上限，读到 {字节数} 字节后停下')
+                文件网址=文件系统.文件网址(目标)
+                return 宿主源(文件网址,''.join(块列表))
             工作区=规范化工作区(自身.文件系统,请求.工作区根)
             工作区键=工作区.目标.目标键
             def 执行生命周期()->object:
@@ -199,7 +253,7 @@ class 本地语言服务器提供方:
                 失败列表.append(错误)
         with 自身.锁:
             自身.队列表.clear()
-        失败=汇总拆除失败(失败列表,'语言服务器标准输入实例拆除失败')
+        失败=拆除失败工具.汇总拆除失败(失败列表,'语言服务器标准输入实例拆除失败')
         if 失败 is not None:
             raise 失败
 
@@ -273,7 +327,7 @@ class 语言服务器标准输入插件:
                         提供方.拆除全部()
                     except Exception as 错误:
                         失败列表.append(错误)
-                失败=汇总拆除失败(失败列表,'语言服务器标准输入提供方拆除失败')
+                失败=拆除失败工具.汇总拆除失败(失败列表,'语言服务器标准输入提供方拆除失败')
                 if 失败 is not None:
                     raise 失败
             return 拆除全部

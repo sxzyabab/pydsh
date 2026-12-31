@@ -1,10 +1,10 @@
 '市场索引的网址规则：规范化、图标、仓库、主页与安装来源网址'
 from __future__ import annotations
-import re#模块层编译一次
-from urllib.parse import urljoin,urlparse
-from dataclasses import dataclass as 数据类
-from .读取与校验.字段 import 字段读取
-from .读取与校验.类型 import 市场仓库,市场PyPI来源,市场git来源
+lazy import re#模块层编译一次
+lazy from urllib.parse import urljoin,urlparse
+lazy from dataclasses import dataclass as 数据类
+lazy from .读取与校验.字段 import 字段读取
+lazy from .读取与校验.类型 import 市场仓库,市场PyPI来源,市场git来源
 
 __all__=('最大内联图标字节',)
 

@@ -1,6 +1,6 @@
 'JSONL 会话持久化失败与格式辅助失败'
 from __future__ import annotations
-from ..会话持久化 import 持久化错误#持久化错误基类
+lazy from ..会话持久化 import 持久化错误#持久化错误基类
 
 __all__=[#仅中文公开名
     '会话已有写主错误','会话文件错误',

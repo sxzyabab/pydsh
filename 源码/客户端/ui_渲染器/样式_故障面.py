@@ -1,5 +1,5 @@
 '故障面的样式。样式只在样式文件里，逻辑模块不写 css'
-from pywebbridge.样式 import 样式
+lazy from pywebbridge.样式 import 样式
 
 __all__=['所有样式']
 

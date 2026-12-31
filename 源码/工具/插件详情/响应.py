@@ -1,6 +1,6 @@
 '宿主路由返回详情文档旁图片的 HTTP 响应'
 from __future__ import annotations
-from typing import TypedDict
+lazy from typing import TypedDict
 
 __all__=[
     '详情图片数据','详情图片响应',

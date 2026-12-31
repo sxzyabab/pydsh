@@ -1,7 +1,7 @@
 'ACP 子智能体的部署配置：可执行文件、参数、权限与两处宽限'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field
-from .运行 import 默认处置eof宽限毫秒,默认处置宽限毫秒
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from .运行 import 默认处置eof宽限毫秒,默认处置宽限毫秒
 
 __all__=['acp配置']
 

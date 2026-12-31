@@ -1,13 +1,19 @@
-'''跨进程写锁与同目录原子替换。锁文件是目标名加 .lock，争用方只等待，不删别人的锁。视窗指 Windows 上对瞬时改名失败的有界重试'''
+'''跨进程写锁与同目录原子发布。锁文件是目标名加 .lock，争用方只等待，不删别人的锁。发布先写同目录独占临时文件，再改名盖到目标上；耐久程度由调用方在每次发布时点明'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import os,errno,time,secrets
-from ...工具.值 import 解析数据类,字段
-from . import 异常
-from .异常 import 原子写入错误#原子写入或写锁失败
+lazy from collections.abc import Callable as 可调用
+lazy import os,errno,time,secrets
+lazy from ...工具.值 import 解析数据类,字段
+lazy from . import 异常
+lazy from .异常 import 原子写入错误,守卫创建失败#原子发布或写锁失败
 __all__=[
-    '原子替换工具','写锁工具','原子写入错误',
+    '耐久档_完整','耐久档_同步文件','耐久档_同步目录',
+    '原子发布工具','原子替换工具','写锁工具','原子写入错误','守卫创建失败',
 ]
+
+#耐久档是发布协议的一部分，不是部署可调项：调用方在每次发布时点明要哪一档，之后整改才有落点
+耐久档_完整='完整'#改名成功即返回。读者只看到完整旧文件或完整新文件，崩在盘上可能丢新内容
+耐久档_同步文件='同步文件'#临时文件写完 fsync 再改名。崩在改名之后新内容在盘上，崩在之前目标仍是旧内容
+耐久档_同步目录='同步目录'#再同步父目录，改名这个目录项本身也落到盘上
 
 #写锁协议常量。这些是跨进程写协议的健壮性不变量，不是部署可调项：争用通常在重试期限内解决，过期则让争用方失败，而不猜测现有锁是否仍有所有者。
 锁重试初始毫秒=20
@@ -17,6 +23,68 @@ __all__=[
 视窗改名重试初始毫秒=20
 视窗改名重试上限毫秒=200
 视窗改名重试次数=8
+
+class 原子发布工具:
+    '同目录临时文件写完后改名到目标。耐久程度、守卫创建与权限位都由调用方在调用处点明'
+
+    @staticmethod
+    def 同步目录(路径:str):
+        '把目录项改动落到盘上。Windows 打不开目录做 fsync，这一步跳过'
+        if os.name=='nt':
+            return
+        标志=os.O_RDONLY
+        if hasattr(os,'O_DIRECTORY'):
+            标志|=os.O_DIRECTORY
+        描述符=os.open(路径,标志)
+        try:
+            os.fsync(描述符)
+        finally:
+            os.close(描述符)
+
+    @staticmethod
+    def 发布(路径:str,内容:object,耐久:str,创建若不存:bool=False,权限模式:int|None=None):
+        '''把内容原子地发布到路径，父目录不存在时创建。
+
+        临时文件建在同一目录，改名因此留在同一文件系统上，读者只看到完整旧文件或完整新文件。
+        创建若不存为真时用硬链接发布，目标已存在则失败，不会盖掉别人刚写的文件。
+        权限模式打在新临时 inode 上并随改名带走，替换更宽权限的既有文件时无需再 chmod。
+        失败一律抛出：守卫创建发现目标已存在时抛 守卫创建失败，原始 OSError 挂在 __cause__ 上；
+        写盘或改名失败先删掉临时文件再抛出原错误，删临时文件本身的失败被吞掉
+        '''
+        父目录=os.path.dirname(路径) or '.'
+        os.makedirs(父目录,exist_ok=True)
+        数据=内容.encode('utf-8') if isinstance(内容,str) else bytes(内容)
+        临时=os.path.join(父目录,'.'+secrets.token_hex(8)+'.tmp')
+        标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY
+        if os.name=='nt':
+            标志|=os.O_BINARY#避免把文本里的换行写成 CRLF
+        try:
+            if 权限模式 is None:
+                描述符=os.open(临时,标志)
+            else:
+                描述符=os.open(临时,标志,权限模式)
+            try:
+                已写字节=0
+                while 已写字节<len(数据):
+                    已写字节+=os.write(描述符,数据[已写字节:])
+                if 耐久!=耐久档_完整:
+                    os.fsync(描述符)
+            finally:
+                os.close(描述符)
+            if 创建若不存:
+                try:
+                    os.link(临时,路径)
+                except OSError as 错误:
+                    raise 守卫创建失败(f'原子发布: 目标已存在，不能按创建语义发布 {路径}') from 错误
+            else:
+                原子替换工具.原子改名临时(临时,路径)
+        finally:
+            try:
+                os.unlink(临时)
+            except OSError:
+                pass#临时可能没建出来，或已被改名搬走；只有这类删失败能到这里
+        if 耐久==耐久档_同步目录:
+            原子发布工具.同步目录(父目录)
 
 @解析数据类(错误=ValueError)
 class 锁选项:
@@ -64,34 +132,14 @@ class 原子替换工具:
 
     @staticmethod
     def 原子写文件(文件名:str,内容:str):
-        """一步原子替换 `文件名` 为 `内容`，并创建父目录。
+        '''一步原子替换 `文件名` 为 `内容`，并创建父目录。
 
-        内容先写入以独占创建（`wx`）打开的随机后缀兄弟：打开拒绝跟随种在临时路径上的符号链接。改名也会替换作为符号链接的目标本身，而不是写穿到其指向对象；同目录兄弟使改名留在同一文件系统。Windows 替换对瞬时 `EACCES`、`EBUSY` 和 `EPERM` 在有界间隔内重试。
+        这是不 fsync 的那一档：读者只看到完整旧文件或完整新文件，崩溃可能丢新内容。
+        需要耐久时直接调 `原子发布工具.发布` 并点明档位。
 
-        成功返回 None。失败一律抛出，不返回失败值：写盘或改名失败先删掉临时文件再抛出原错误，删临时文件本身的失败被吞掉（临时可能未建成或已被改名搬走），不掩盖原错误
-        """
-        父目录=os.path.dirname(文件名) or '.'#无目录分量时与 Node path.dirname 一样落到 '.'
-        os.makedirs(父目录,exist_ok=True)
-        临时=文件名+'.'+secrets.token_hex(6)+'.tmp'
-        临时已建=False
-        try:
-            标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY
-            if os.name=='nt':
-                标志|=os.O_BINARY
-            描述符=os.open(临时,标志)
-            临时已建=True
-            try:
-                os.write(描述符,内容.encode('utf-8'))
-            finally:
-                os.close(描述符)
-            原子替换工具.原子改名临时(临时,文件名)
-            临时已建=False
-        finally:
-            if 临时已建:
-                try:
-                    os.unlink(临时)
-                except OSError:
-                    pass#临时可能未建成或已搬走；只有这类删失败能到这里
+        成功返回 None。失败一律抛出，不返回失败值
+        '''
+        原子发布工具.发布(文件名,内容,耐久档_完整)
 
 class 写锁工具:
     '目标文件的跨进程写锁：锁是目标名加 .lock 的兄弟，争用方只等待，从不删别人的锁'
@@ -116,7 +164,8 @@ class 写锁工具:
     @staticmethod
     def 带文件锁(文件名:str,操作:可调用,选项:dict|None=None)->object:
         """围绕一次操作为 `文件名` 持有跨进程写锁。
-        锁是 `wx` 创建的兄弟（`<文件名>.lock`）；与 `原子写文件` 基于改名的提交配对后，读者保持无锁，只有写方争用。
+        锁是 `wx` 创建的兄弟（`<文件名>.lock`）；与 `原子发布工具.发布` 基于改名的提交配对后，读者保持无锁，只有写方争用。
+
         `EEXIST` 直接是争用；`EPERM` 仅在新鲜 lstat 确认锁路径存在时才是争用。
         Windows 对一次未确认的 EPERM 再试。
         争用按指数退避，截止后以超时错误失败。

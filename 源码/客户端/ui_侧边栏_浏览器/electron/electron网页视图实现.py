@@ -1,9 +1,9 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..浏览器.帧 import 空浏览器帧
-from ..浏览器.浏览器持久化 import 当前浏览器目标
-from ..浏览器.地址 import 解析浏览器地址
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..浏览器.帧 import 帧工具
+lazy from ..浏览器.浏览器持久化 import 导航工具
+lazy from ..浏览器.地址 import 地址工具
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from .electron网页视图呈现形式 import electron网页视图呈现形式
@@ -11,9 +11,13 @@ if 仅类型检查:
 __all__=['electron网页视图实现']
 
 
-def 记录失败(上下文:上下文,说明:str,错误:object):
-    '桌面浏览器操作失败写到日志'
-    上下文.日志.错误(说明,错误)
+class 日志工具:
+    '把桌面浏览器操作失败写到日志'
+
+    @staticmethod
+    def 记录失败(上下文:上下文,说明:str,错误:object):
+        '桌面浏览器操作失败写到日志'
+        上下文.日志.错误(说明,错误)
 
 
 class electron网页视图实现:
@@ -27,7 +31,7 @@ class electron网页视图实现:
         自身.桥=桥
         自身.工作区=工作区
         自身.呈现=呈现
-        自身.快照=空浏览器帧()
+        自身.快照=帧工具.空浏览器帧()
         自身.元素=None
         自身.监听=[]
         自身.退订打开=None
@@ -38,7 +42,7 @@ class electron网页视图实现:
         自身.待发=None
         自身.修订=0
         自身.首份文档=True
-        自身.检查点=当前浏览器目标(选项.get('initial'))
+        自身.检查点=导航工具.当前浏览器目标(选项.get('initial'))
         自身.已拆除=False
         自身.附着=None
 
@@ -287,7 +291,7 @@ class electron网页视图实现:
         当前=自身.读快照()
         解析=None
         if 已提交:
-            解析=解析浏览器地址(元素.getURL())
+            解析=地址工具.解析浏览器地址(元素.getURL())
         if 解析 is not None and 解析['ok'] and 自身.首份文档:
             元素.clearHistory()
             自身.首份文档=False
@@ -351,7 +355,7 @@ class electron网页视图实现:
 
     def 命令失败(自身,错误:object):
         '操作失败写日志，并发布不带诊断的加载失败'
-        记录失败(自身.上下文,'Desktop browser operation failed',错误)
+        日志工具.记录失败(自身.上下文,'Desktop browser operation failed',错误)
         自身.失败()
 
     def 丢宾客(自身):
@@ -377,4 +381,4 @@ class electron网页视图实现:
         try:
             自身.桥.release(租约)
         except Exception as 错误:
-            记录失败(自身.上下文,'Desktop browser guest release failed',错误)
+            日志工具.记录失败(自身.上下文,'Desktop browser guest release failed',错误)

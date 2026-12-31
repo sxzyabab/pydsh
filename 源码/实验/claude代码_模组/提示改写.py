@@ -1,15 +1,15 @@
 '提示改写与钩子输入输出之间的值工具'
 from __future__ import annotations
-import json
-from ...基础设施.通用工具 import 是否有限数
-from .值 import 消息,记录,编码json
+lazy import json
+lazy from ...基础设施.通用工具 import 是否有限数
+lazy from .值 import 值工具
 
 __all__=[
     '人的消息','换内容','改写提示文本','附上上下文','收下提示提交','折助手',
     '紧凑','json值','读取键','严格同','模组代答','断言正数',
 ]
 
-缺席=object()#区分「键不在」和 None
+缺席=sentinel('缺席')#区分「键不在」和 None
 
 def 断言正数(字段:str,数值:object):
     '时限必须是正的毫秒，列数和行数必须是正数'
@@ -125,7 +125,7 @@ def 紧凑(值:object)->str:
 
 def json值(值:object)->object|None:
     '能无损带走的 JSON。带不走则 None'
-    文本=编码json(值)
+    文本=值工具.编码json(值)
     if not isinstance(文本,str):
         return None
     return json.loads(文本)

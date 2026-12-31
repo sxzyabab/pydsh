@@ -1,6 +1,6 @@
 from __future__ import annotations
-from typing import Literal
-from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from typing import Literal
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
 
 __all__=[
     '聊天设置命名空间','转录视图字段','折叠时机字段','折叠时机表','默认折叠时机',

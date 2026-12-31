@@ -1,10 +1,10 @@
 '效果拥有的用户文本规则和修订号'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 对话错误
-from .定义注册表 import 会话定义注册表
-from .用户文本文档 import 用户文本文档
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 对话错误
+lazy from .定义注册表 import 会话定义注册表
+lazy from .用户文本文档 import 用户文本文档
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

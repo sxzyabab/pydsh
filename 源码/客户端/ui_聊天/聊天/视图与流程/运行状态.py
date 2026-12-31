@@ -1,16 +1,16 @@
 '运行状态。回合还在跑时，流末尾的深度求索与用时'
 from __future__ import annotations
-import time as 时间模块
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,span,text
-from .....工具.线程调度 import 线程调度器#实况用时每秒一拍
-from ....ui_基础界面组件 import path,svg
-from ....ui_基础界面组件 import 闪烁文字
-from ....ui_基础界面组件 import 组件
-from ..卡片.消息铬 import 实况时钟间隔毫秒,消息时钟
-from ..样式_聊天视图 import 样式模块,所有样式 as 运行样式
-from ..样式_无障碍 import 样式模块 as 无障碍模块,所有样式 as 无障碍样式
-from ....ui_基础界面组件 import 文字闪烁所有样式 as 闪烁样式
+lazy import time as 时间模块
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,span,text
+lazy from .....工具.线程调度 import 线程调度器#实况用时每秒一拍
+lazy from ....ui_基础界面组件 import path,svg
+lazy from ....ui_基础界面组件 import 闪烁文字
+lazy from ....ui_基础界面组件 import 组件
+lazy from ..卡片.消息铬 import 实况时钟间隔毫秒,消息时钟
+lazy from ..样式_聊天视图 import 样式模块,所有样式 as 运行样式
+lazy from ..样式_无障碍 import 样式模块 as 无障碍模块,所有样式 as 无障碍样式
+lazy from ....ui_基础界面组件 import 文字闪烁所有样式 as 闪烁样式
 
 __all__=['运行状态','所有样式']
 

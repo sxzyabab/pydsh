@@ -1,19 +1,19 @@
 '别的插件能对右侧栏做的事：打开、关闭、分栏、浮动，以及现在屏幕上是哪个会话'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from uuid import uuid4 as 随机标识
-from ...ui_入口 import 发起页
-from ...ui_停靠套件 import 可分割
-from ...ui_停靠套件 import 取窗格,查找标签窗格,停靠窗格标识列表
-from ...ui_停靠套件 import 活动停靠窗格标识,查找内容标签,查找窗格内容标签
-from ..异常 import 右侧侧栏错误,未登记种类,无人认领
-from ..约定.种子 import 页面地址
-from ..状态.存储 import 可关闭标签,右侧侧栏存储,右栏表面
-from ..标签.标签域 import 标签域
-from ..标签.标签清单 import 侧栏标签清单
-from ..视图.焦点 import 从元素取右侧侧栏目标
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from uuid import uuid4 as 随机标识
+lazy from ...ui_入口 import 发起页
+lazy from ...ui_停靠套件 import 可分割
+lazy from ...ui_停靠套件 import 取窗格,查找标签窗格,停靠窗格标识列表
+lazy from ...ui_停靠套件 import 活动停靠窗格标识,查找内容标签,查找窗格内容标签
+lazy from ..异常 import 右侧侧栏错误,未登记种类,无人认领
+lazy from ..约定.种子 import 页面地址
+lazy from ..状态.存储 import 可关闭标签,右侧侧栏存储,右栏表面
+lazy from ..标签.标签域 import 标签域
+lazy from ..标签.标签清单 import 侧栏标签清单
+lazy from ..视图.焦点 import 从元素取右侧侧栏目标
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ..标签.标签注册表 import 右侧侧栏标签注册表
@@ -21,7 +21,7 @@ if 仅类型检查:
 __all__=['创建右侧侧栏控制器','右侧侧栏控制器','已认领','右栏要求','资源方案前缀']
 
 资源方案前缀='dsh-resource://'
-_缺省=object()
+_缺省=sentinel('_缺省')
 
 
 @数据类

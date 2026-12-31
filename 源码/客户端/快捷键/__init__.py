@@ -1,20 +1,20 @@
 '窗口级键盘序列的宿主配置注入'
 from __future__ import annotations
-import os,sys
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.异常 import 桥接服务异常
-from ...依赖.cordis import 服务
-from .异常 import 快捷键错误,抛出桌面键盘桥不可用
-from .协议 import (
+lazy import os,sys
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.异常 import 桥接服务异常
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 快捷键错误,抛出桌面键盘桥不可用
+lazy from .协议 import (
     绑定问题,
     初始快捷键配置,
     规范化绑定,
     绑定重叠,
     呈现绑定,
 )
-from .配置 import 快捷键配置
-from . import (
+lazy from .配置 import 快捷键配置
+lazy from . import (
     异常,
     原生,
     持久化,
@@ -26,11 +26,11 @@ from . import (
     存储,
     dom,
 )
-from .注册表 import 快捷键注册表
-from .dom import 探测环境,安装键盘
-from .存储 import Web快捷键存储,桌面快捷键存储
-from .原生 import 安装原生键盘
-from ..ui_入口 import 发起页,页面拆除时执行,页面装备时执行
+lazy from .注册表 import 快捷键注册表
+lazy from .dom import 探测环境,安装键盘
+lazy from .存储 import Web快捷键存储,桌面快捷键存储
+lazy from .原生 import 安装原生键盘
+lazy from ..ui_入口 import 发起页,页面拆除时执行,页面装备时执行
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..ui_入口 import 页面

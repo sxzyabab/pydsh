@@ -1,10 +1,10 @@
 '会话作用域：当前会话、统一状态与待处理交互。数据都在服务字段上，读是方法，变是广播'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 会话错误#重复键在发布时抛
-from ...依赖.cordis import 服务
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 会话错误#重复键在发布时抛
+lazy from ...依赖.cordis import 服务
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话存储

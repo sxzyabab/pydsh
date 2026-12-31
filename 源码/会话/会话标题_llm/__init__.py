@@ -1,14 +1,14 @@
 '模型会话标题共享策略。帧是交给模型的人类消息 JSON；路由是提供方和模型'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 紧凑json编码
-from ...基础设施.通用工具 import utf8字节数
-from ...工具.值 import 解析数据类,字段
-from ...工具.超时 import 定时器延迟上限毫秒
-from pydantic import BaseModel,ConfigDict,Field
-from ...模型后端.llm import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...基础设施.通用工具 import utf8字节数
+lazy from ...工具.值 import 解析数据类,字段
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...模型后端.llm import (
     消息工具,
     块组装器,
     错误结束,
@@ -17,12 +17,12 @@ from ...模型后端.llm import (
     达到令牌上限,
     工具调用停止,
 )
-from ..会话标题 import 归一化会话标题,标题路由
-from ...模型后端.辅助模型.偏好 import 路由
-from . import (
+lazy from ..会话标题 import 标题文本工具,标题路由
+lazy from ...模型后端.辅助模型.偏好 import 路由
+lazy from . import (
     异常,
 )
-from .异常 import 会话标题模型错误
+lazy from .异常 import 会话标题模型错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...模型后端.llm import 已解析模型信息,结束原因
@@ -150,7 +150,7 @@ class 会话标题模型策略:
             if 响应.含工具调用():
                 raise 会话标题模型错误('session-title-llm：标题输出只能包含文本')
             文本=响应.取文本()
-            标题=归一化会话标题(文本,max(1,utf8字节数(文本)))
+            标题=标题文本工具.归一化会话标题(文本,max(1,utf8字节数(文本)))
             if len(标题)==0:
                 raise 会话标题模型错误('session-title-llm：标题模型没有产生文本')
             return {'title':标题,'messageSeqs':来源序号,'model':响应.模型.转字典()}

@@ -1,11 +1,11 @@
 '统计表的共用单元格：表头、数值、时间条、状态与配色'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import col,colgroup,div,span,td,th,thead,tr
-from .格式 import 破折号,条份额,格式百分,格式毫秒,格式短词数,格式速度,格式词数,格式词数增量,格式时钟
-from .用量 import 是数
-from .样式_统计 import 样式模块
-from .合计 import 统计度量
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import col,colgroup,div,span,td,th,thead,tr
+lazy from .格式 import 破折号,条份额,格式百分,格式毫秒,格式短词数,格式速度,格式词数,格式词数增量,格式时钟
+lazy from .用量 import 是数
+lazy from .样式_统计 import 样式模块
+lazy from .合计 import 统计度量
 
 __all__=[
     '列名','总列数','工具色调','色调类','列读取','列格式',

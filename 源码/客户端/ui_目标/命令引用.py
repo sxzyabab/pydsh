@@ -1,9 +1,9 @@
 '确认过的命令只显示成引用方框，不负责执行'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import span
-from ..ui_基础界面组件 import 引用方框
-from ..ui_基础界面组件 import 组件
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import span
+lazy from ..ui_基础界面组件 import 引用方框
+lazy from ..ui_基础界面组件 import 组件
 
 __all__=['命令引用','命令引用规格']
 

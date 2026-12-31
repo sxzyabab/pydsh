@@ -1,26 +1,16 @@
 'macOS 原生计算机操作提供方。先准备原生组件，再交给共享执行器登记工具'
 from __future__ import annotations
-import os,platform,sys
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 共享原生,原生构建,指引
-from ..cua import 计算机操作后端,计算机操作配置,安装计算机操作
-from .原生构建 import 本机原生架构,准备原生可执行文件
-from .共享原生 import 创建共享原生通道
-from .指引 import 指引
+lazy import os,platform,sys
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 共享原生,原生构建,指引
+lazy from ..cua import 计算机操作后端,计算机操作配置,安装计算机操作
+lazy from .原生构建 import 本机原生架构,准备原生可执行文件
+lazy from .共享原生 import 创建共享原生通道
+lazy from .指引 import 指引
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=['计算机操作_macos插件','说明']
-
-def 节点架构()->str:
-    '把 Python 的机器名收成 Node 的 arm64 或 x64'
-    机器=os.uname().machine if hasattr(os,'uname') else platform.machine()
-    机器=机器.lower()
-    if 机器 in ('arm64','aarch64'):
-        return 'arm64'
-    if 机器 in ('x86_64','amd64','x64'):
-        return 'x64'
-    return 机器
 
 class 计算机操作_macos插件:
     '辅助路径必须是绝对路径。未给出时按本机架构准备包内可执行文件'
@@ -42,7 +32,15 @@ class 计算机操作_macos插件:
                 raise RuntimeError('dsh-cua 的 helperPath 必须是绝对路径')
             安装计算机操作(上下文,配置,计算机操作后端(配置.辅助路径,创建共享原生通道,指引,说明))
             return
-        架构=本机原生架构(sys.platform,节点架构())
+        机器=os.uname().machine if hasattr(os,'uname') else platform.machine()
+        机器=机器.lower()
+        if 机器 in ('arm64','aarch64'):
+            架构名='arm64'
+        elif 机器 in ('x86_64','amd64','x64'):
+            架构名='x64'
+        else:
+            架构名=机器
+        架构=本机原生架构(sys.platform,架构名)
         包根=os.path.dirname(os.path.abspath(__file__))
         辅助路径=准备原生可执行文件({
             'packageRoot':包根,

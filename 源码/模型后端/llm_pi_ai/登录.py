@@ -1,11 +1,11 @@
 '把已安装目录提供方的登录流登记到授权缝'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...凭据.凭据 import 是否凭证键段
-from ...凭据.授权 import 授权方法,授权流程
-from .目录 import 目录工具
-from .认证 import 认证工具
-from .模型 import 模型工具
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...凭据.凭据 import 凭证工具
+lazy from ...凭据.授权 import 授权方法,授权流程
+lazy from .目录 import 目录工具
+lazy from .认证 import 认证工具
+lazy from .模型 import 模型工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -93,7 +93,7 @@ class 登录工具:
             方法列表=类.登录方法(提供方)
             if 提供方 is None or len(方法列表)==0:
                 continue
-            if not 是否凭证键段(提供方标识):
+            if not 凭证工具.是否凭证键段(提供方标识):
                 上下文.日志.警告(
                     f'llm-pi-ai: 目录提供方 "{提供方标识}" 不能作为凭证记录地址，不提供登录',
                 )

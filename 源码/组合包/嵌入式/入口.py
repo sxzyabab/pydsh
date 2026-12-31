@@ -1,14 +1,14 @@
 '嵌入式入口：建一棵树、开会话、拆除。不占标准流，也不占退出权'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os,threading,uuid
-from dataclasses import dataclass as 数据类
-from .异常 import 嵌入错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os,threading,uuid
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 嵌入错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['建根上下文','嵌入树','建树','模型选项']
+__all__=['根上下文工具','嵌入树','模型选项']
 
 
 @数据类(frozen=True)
@@ -27,17 +27,21 @@ class 模型选项:
         return 结果
 
 
-def 建根上下文(主目录:str)->上下文:
-    '建根上下文，并提供解析到这一棵树用户数据根的 dshHomePath'
-    from ...依赖.cordis import 上下文 as 上下文类
-    os.makedirs(主目录,exist_ok=True)
-    def 主目录路径(*分段:object)->str:
-        '把路径分段拼到本树主目录上'
-        return os.path.join(主目录,*分段)
-    #根上下文自带反射、注册表、事件、日志与根纤程
-    上下文=上下文类()
-    上下文.提供服务('dshHomePath',主目录路径)#插件读主目录时要用
-    return 上下文
+class 根上下文工具:
+    '建一棵树的根上下文'
+
+    @staticmethod
+    def 建根上下文(主目录:str)->上下文:
+        '建根上下文，并提供解析到这一棵树用户数据根的 dshHomePath'
+        from ...依赖.cordis import 上下文 as 上下文类
+        os.makedirs(主目录,exist_ok=True)
+        def 主目录路径(*分段:object)->str:
+            '把路径分段拼到本树主目录上'
+            return os.path.join(主目录,*分段)
+        #根上下文自带反射、注册表、事件、日志与根纤程
+        上下文=上下文类()
+        上下文.提供服务('dshHomePath',主目录路径)#插件读主目录时要用
+        return 上下文
 
 
 class 嵌入树:
@@ -56,11 +60,11 @@ class 嵌入树:
         with 自身.锁:
             if 自身.上下文 is not None:
                 return 自身.上下文
-            from .条目 import 基础条目
-            from .装配 import 装上条目
-            上下文=建根上下文(自身.主目录)
-            条目=自身.额外条目+基础条目(自身.主目录,自身.工作根)
-            装上条目(上下文,条目,'嵌入式插件',None,自身.收集)
+            from .条目 import 基础条目工具
+            from .装配 import 条目装配工具
+            上下文=根上下文工具.建根上下文(自身.主目录)
+            条目=自身.额外条目+基础条目工具.基础条目(自身.主目录,自身.工作根)
+            条目装配工具.装上条目(上下文,条目,'嵌入式插件',None,自身.收集)
             自身.上下文=上下文#开始之后才记下
             return 上下文
 
@@ -94,8 +98,3 @@ class 嵌入树:
         上下文.纤程.拆除()
 
 
-def 建树(主目录:str,工作根:str,额外条目:list|None=None,收集:可调用|None=None)->嵌入树:
-    '建一棵已经开始的嵌入式树'
-    树=嵌入树(主目录,工作根,额外条目,收集)
-    树.开始()
-    return 树

@@ -1,18 +1,17 @@
 '动态插件的公开面：定义、运行、停止、检视与调用'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from ...依赖.cordis import 服务
-from .异常 import 宿主运行器错误, 原因结果
-from .沙箱 import 预检代码
-from .巡检注册表 import 巡检注册表服务
-from .服务常量 import (
-    包名, 宿主运行器配置, 前缀模式, 缺省超时毫秒, 缺席插件消息, 克隆尝试,
-    动态插件标识, 动态包标识, 动态运行标识, 应用动态组, 审批请求标识,
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 宿主运行器错误, 原因结果
+lazy from .沙箱 import 沙箱工具
+lazy from .巡检注册表 import 巡检注册表服务
+lazy from .服务常量 import (
+    包名, 宿主运行器配置, 前缀模式, 缺省超时毫秒, 宿主运行工具,
 )
-from .服务运行 import 运行面
-from .服务转向 import 转向面
-from .注册表 import (
+lazy from .服务运行 import 运行面
+lazy from .服务转向 import 转向面
+lazy from .注册表 import (
     动态cordis注册表,插件包元,活动运行,最近运行,插件清单行,
     插件包定义,插件记录,待审批请求,半边状态,渲染失败记录,
 )
@@ -21,7 +20,6 @@ if 仅类型检查:
 
 __all__=[
     '包名','宿主运行器配置','宿主运行器错误','动态cordis运行器','巡检注册表服务',
-    '动态插件标识','动态包标识','动态运行标识','审批请求标识',
 ]
 
 class 动态cordis运行器(运行面, 转向面, 服务):
@@ -56,25 +54,25 @@ class 动态cordis运行器(运行面, 转向面, 服务):
         if 宿主码 is None and 客户端码 is None:
             raise 宿主运行器错误('cordis_define 需要 `code.host`、`code.client`，或两者都要')
         if 宿主码 is not None:
-            预检代码(宿主码,'code.host')
+            沙箱工具.预检代码(宿主码,'code.host')
         if 客户端码 is not None:
-            预检代码(客户端码,'code.client')
+            沙箱工具.预检代码(客户端码,'code.client')
         #new 铸造插件；否则必须是本会话已有的插件
         插件选择=请求['plugin']
         if 插件选择['kind']=='new':
             前缀=插件选择['idPrefix'].strip()
             if 前缀模式.match(前缀) is None:
                 raise 宿主运行器错误('cordis_define 的 `plugin.idPrefix` 必须是 3–6 个小写英文字母')
-            插件标识=动态插件标识(自身._注册表.铸造插件标识(前缀))
+            插件标识=自身._注册表.铸造插件标识(前缀)
             插件=插件记录(插件标识,请求['sessionId'])
             自身._注册表[插件.插件标识]=插件
         else:
             找到=自身._注册表[插件选择['pluginId']]
             if 找到 is None or 找到.会话标识!=请求['sessionId']:
-                raise 宿主运行器错误(缺席插件消息(插件选择['pluginId']))
+                raise 宿主运行器错误(宿主运行工具.缺席插件消息(插件选择['pluginId']))
             插件=找到
         #这一包不可变，挂进插件的包表
-        包标识=动态包标识(自身._注册表.铸造包标识())
+        包标识=自身._注册表.铸造包标识()
         定义=插件包定义(包标识,名称值,用途,宿主码,客户端码)
         插件.包表[包标识]=定义
         return {
@@ -90,7 +88,7 @@ class 动态cordis运行器(运行面, 转向面, 服务):
         '移除插件、其活动运行与全部不可变包'
         插件=自身._属下(智能体,插件标识)
         if 插件 is None:
-            return {'ok':False,'reason':'plugin-missing','message':缺席插件消息(插件标识)}
+            return {'ok':False,'reason':'plugin-missing','message':宿主运行工具.缺席插件消息(插件标识)}
         曾在运行=插件.运行 is not None
         自身._取消待决(插件标识,f'动态插件 "{插件标识}" 在审批前被移除')
         if 插件.运行 is not None:
@@ -131,7 +129,7 @@ class 动态cordis运行器(运行面, 转向面, 服务):
             自身._失败尝试(计划.插件,尝试,'host-load',激活结果)
             return {**激活结果,'reason':'host-half-failed'}
         #有客户端半则武装审批请求，并广播 cordis/request-run
-        请求标识=审批请求标识(自身._注册表.铸造审批标识())
+        请求标识=自身._注册表.铸造审批标识()
         需要审批=(
             not 计划.插件.已批后续版本
             and 包标识 not in 计划.插件.已批客户端包
@@ -227,7 +225,7 @@ class 动态cordis运行器(运行面, 转向面, 服务):
         '读取精确活动运行的客户端源码'
         插件=自身._属下(智能体,插件标识)
         if 插件 is None:
-            raise 宿主运行器错误(缺席插件消息(插件标识))
+            raise 宿主运行器错误(宿主运行工具.缺席插件消息(插件标识))
         if 插件.运行 is None or 插件.运行.运行标识!=运行标识:
             raise 宿主运行器错误(f'动态插件 "{插件标识}" 没有在运行激活 "{运行标识}"')
         运行=插件.运行
@@ -267,7 +265,7 @@ class 动态cordis运行器(运行面, 转向面, 服务):
         '面板运行在本页加载或失败客户端半之后落定'
         插件=自身._属下(智能体,插件标识)
         if 插件 is None:
-            return {'ok':False,'reason':'plugin-missing','message':缺席插件消息(插件标识)}
+            return {'ok':False,'reason':'plugin-missing','message':宿主运行工具.缺席插件消息(插件标识)}
         结算结果=自身._结算激活(插件,决议)
         自身._注入用户运行结局(智能体,插件标识,结算结果)
         return 结算结果
@@ -276,7 +274,7 @@ class 动态cordis运行器(运行面, 转向面, 服务):
         '停止活动运行，保留全部包版本'
         插件=自身._属下(智能体,插件标识)
         if 插件 is None:
-            return {'ok':False,'reason':'plugin-missing','message':缺席插件消息(插件标识)}
+            return {'ok':False,'reason':'plugin-missing','message':宿主运行工具.缺席插件消息(插件标识)}
         待决=自身._注册表.待决请求(插件标识)
         if 插件.运行 is None and 待决 is None:
             from .异常 import 插件未在运行
@@ -376,7 +374,7 @@ class 动态cordis运行器(运行面, 转向面, 服务):
                     活动['renderFailure']=插件.运行.渲染失败.转字典()
                 插件行['activeRun']=活动
             if 插件.最近运行 is not None:
-                插件行['latestRun']=克隆尝试(插件.最近运行)
+                插件行['latestRun']=宿主运行工具.克隆尝试(插件.最近运行)
             行列表.append(插件行)
         return 行列表
 
@@ -414,7 +412,7 @@ class 动态cordis运行器(运行面, 转向面, 服务):
                 'packageId':插件.运行.包标识,
             }
         if 插件.最近运行 is not None:
-            引用视图['latestRun']=克隆尝试(插件.最近运行)
+            引用视图['latestRun']=宿主运行工具.克隆尝试(插件.最近运行)
         return 引用视图
 
     def 列出插件(自身,智能体:object)->list:
@@ -425,7 +423,7 @@ class 动态cordis运行器(运行面, 转向面, 服务):
         '检视一个插件，不返回包源码'
         插件=自身._属下(智能体,插件标识)
         if 插件 is None:
-            raise 宿主运行器错误(缺席插件消息(插件标识))
+            raise 宿主运行器错误(宿主运行工具.缺席插件消息(插件标识))
         引用=自身.引用(智能体,插件标识)
         if 引用 is None:
             raise 宿主运行器错误(f'动态插件 "{插件标识}" 没有包')
@@ -444,7 +442,7 @@ class 动态cordis运行器(运行面, 转向面, 服务):
         '读取一个不可变包及其宿主/客户端源码'
         插件=自身._属下(智能体,插件标识)
         if 插件 is None:
-            raise 宿主运行器错误(缺席插件消息(插件标识))
+            raise 宿主运行器错误(宿主运行工具.缺席插件消息(插件标识))
         定义=插件.包表[包标识] if 包标识 in 插件.包表 else None
         if 定义 is None:
             raise 宿主运行器错误(f'动态包 "{包标识}" 在插件 "{插件标识}" 上不存在')
@@ -470,7 +468,7 @@ class 动态cordis运行器(运行面, 转向面, 服务):
                 'packageId':插件.运行.包标识,
             }
         if 插件.最近运行 is not None:
-            包视图['latestRun']=克隆尝试(插件.最近运行)
+            包视图['latestRun']=宿主运行工具.克隆尝试(插件.最近运行)
         return 包视图
 
     def 报告渲染失败(自身,智能体:object,插件标识:object,运行标识:object,失败:dict):
@@ -519,9 +517,9 @@ class 动态cordis运行器(运行面, 转向面, 服务):
         try:
             return {'ok':True,'value':处理(参数)}
         except BaseException as 错误:
-            from .服务常量 import 错误详情
+            from .服务常量 import 宿主运行工具
             from .异常 import 处理出错
-            失败=错误详情(错误)
+            失败=宿主运行工具.错误详情(错误)
             自身._转向宿主处理失败(插件,运行,方法,失败)
             return 原因结果(处理出错(失败),'code').转字典()
 

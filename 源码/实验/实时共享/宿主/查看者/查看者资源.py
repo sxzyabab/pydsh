@@ -1,10 +1,10 @@
 '查看页要的 index、壳资源和客户端包。字节都从所有者自己的页面服务读'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import base64
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import base64
 if 仅类型检查:
     from ....依赖.cordis import 上下文
-from urllib.parse import urljoin
+lazy from urllib.parse import urljoin
 __all__=['读查看者资源']
 
 资源源='http://viewer.invalid/'

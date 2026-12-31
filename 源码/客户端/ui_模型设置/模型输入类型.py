@@ -1,10 +1,10 @@
 '文本和图片两种输入。还没覆盖时先显示继承来的类型'
 from __future__ import annotations
-from dataclasses import dataclass
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div,fieldset,legend
-from ..ui_基础界面组件 import 复选框标记
-from .编辑器页脚 import 样式模块
+lazy from dataclasses import dataclass
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div,fieldset,legend
+lazy from ..ui_基础界面组件 import 复选框标记
+lazy from .编辑器页脚 import 样式模块
 
 __all__=['种类表','模型输入类型规格','输入类型']
 

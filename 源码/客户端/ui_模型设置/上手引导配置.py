@@ -1,6 +1,6 @@
 '宿主和浏览器共用的页面引导选项'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field
+lazy from pydantic import BaseModel,ConfigDict,Field
 
 __all__=['引导选项']
 

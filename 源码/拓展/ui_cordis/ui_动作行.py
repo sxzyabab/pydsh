@@ -1,12 +1,12 @@
 '停止或移除 Cordis 调用的一行'
 from __future__ import annotations
-from pywebbridge.元素 import button,div,pre,span
-from ...客户端.ui_基础界面组件 import 组件
-from .卡片模型 import 动作卡片
-from .ui_准备行 import 准备卡
-from .ui_构件 import 检视图标,分隔点,垃圾桶图标,停止图标,行图标座
-from .样式_运行行 import 样式模块,所有样式
-from ...客户端.ui_基础界面组件 import 文字闪烁所有样式
+lazy from pywebbridge.元素 import button,div,pre,span
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from .卡片模型 import 动作卡,卡片工具
+lazy from .ui_准备行 import 准备卡
+lazy from .ui_构件 import 检视图标,分隔点,垃圾桶图标,停止图标,行图标座
+lazy from .样式_运行行 import 样式模块,所有样式
+lazy from ...客户端.ui_基础界面组件 import 文字闪烁所有样式
 
 __all__=['动作行']
 
@@ -30,7 +30,24 @@ class 动作行(组件):
         标题='移除 Cordis 插件' if 移除 else '停止 Cordis 插件'
         if 属性.get('phase')=='preparing':
             return 准备卡(工具名,标题,样式模块)
-        卡片=动作卡片(属性['block'])
+        调用块=属性['block']
+        已落定='kind' in 调用块
+        原文=卡片工具.参数原文(调用块,已落定)
+        参数=卡片工具.解析参数(原文)
+        状态=卡片工具.调用状态(调用块)
+        输出=卡片工具.结果文本(调用块) if 已落定 else None
+        插件=None
+        if 参数 is not None:
+            插件=卡片工具.串字段(参数,'pluginId')
+            #有的调用把插件写在 id 上
+            if 插件 is None:
+                插件=卡片工具.串字段(参数,'id')
+        卡片=动作卡(
+            插件,
+            输出,
+            卡片工具.首行(输出) if 状态=='error' and 输出 is not None else None,
+            状态,
+        )
         摘要=卡片.错误摘要
         if 摘要 is None:
             摘要=卡片.插件标识 if 卡片.插件标识 is not None else 属性['callId']

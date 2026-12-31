@@ -1,8 +1,8 @@
 '通用设置那一列，子槽 settings.general.item 自己管理条目'
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ..ui_基础界面组件 import 组件
-from .样式_通用分区 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div
+lazy from ..ui_基础界面组件 import 组件
+lazy from .样式_通用分区 import 样式模块,所有样式
 
 __all__=['常规条目分区','所有样式']
 

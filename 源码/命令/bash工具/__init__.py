@@ -1,14 +1,14 @@
 '面向模型的 bash 工具。任务挂接是登记后的任务号和读取器，晋升是前台超时后转入后台的那一次结果'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
-from collections.abc import Callable as 可调用
-import math,os
-from dataclasses import dataclass as 数据类,replace as 替换
-from ...基础设施.通用工具 import 紧凑json编码
-from ...依赖.cordis import 纤程状态
-from pydantic import BaseModel,ConfigDict,Field
-from ...内核.工具 import 外部声明,构造外部定义
-from ..命令 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
+lazy from collections.abc import Callable as 可调用
+lazy import math,os
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...依赖.cordis import 纤程状态
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...内核.工具 import 外部声明,工具定义工具
+lazy from ..命令 import (
     托管环境前缀,
     前台结果,
     命令请求,
@@ -16,22 +16,18 @@ from ..命令 import (
     进程沙箱,
     晋升结果,
     后台结果,
-    收成进程结果,
-    构建进程源列表,
+    沙箱后台工具,
     拼接环增量,
-    创建进程作业,
-    解析退出状态,
-    渲染前台结果 as 渲染结果,
+    命令渲染工具,
     渲染晋升文本 as 渲染晋升,
     渲染任务读取文本 as 渲染任务读取,
 )
-from ...沙盒.沙盒策略 import 政策解析请求
-from ...沙盒.沙盒 import (
+lazy from ...沙盒.沙盒策略 import 政策解析请求
+lazy from ...沙盒.沙盒 import (
     升级目标,
-    批准升级,
-    校验升级参数,
+    升级工具,
 )
-from .异常 import 命令工具错误,收成沙箱失败,沙箱失败类型
+lazy from .异常 import 命令工具错误,沙箱失败工具,沙箱失败类型
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
@@ -72,7 +68,7 @@ def 校验命令参数(参数:dict,生效模式:str|None=None):
     理由=参数['justification'] if 'justification' in 参数 else None
     if 权限 is None and isinstance(理由,str) and 理由.strip()=='':
         理由=None
-    校验升级参数(权限,理由)
+    升级工具.校验升级参数(权限,理由)
 
 def 拼命令描述(后台启用:bool,升级模式:list,晋升超时:bool)->str:
     '按组合拼面向模型的bash工具描述'
@@ -143,7 +139,7 @@ def 呈现命令结果(参数:dict,结果:dict)->dict|None:
     是晋升=isinstance(值,dict) and 值.get('kind')=='promoted'
     if 是后台 or 是晋升 or 结果.get('isError') is True:
         return {'card':'generic','content':[{'type':'text','text':'```console\n'+原文.rstrip('\n')+'\n```'}]}
-    解析=解析退出状态(原文)
+    解析=命令渲染工具.解析退出状态(原文)
     卡片={'card':'terminal','output':解析.正文}
     if 解析.信号 is not None:
         卡片['signal']=解析.信号
@@ -159,12 +155,16 @@ def 解析工作目录(模型工作目录:str|None,当前目录:str|None)->str|N
         return 当前目录+os.sep+模型工作目录
     return 模型工作目录
 
-def 规范前台结果(结果:object)->前台结果:
+class 前台结果工具:
     '执行器交出的进程结果，收成前台结果'
-    return 前台结果(
-        结果.退出码,结果.信号,结果.已超时,结果.已中止,结果.超时毫秒,
-        结果.标准输出,结果.标准错误,结果.沙箱,
-    )
+
+    @staticmethod
+    def 规范前台结果(结果:object)->前台结果:
+        '执行器交出的进程结果，收成前台结果'
+        return 前台结果(
+            结果.退出码,结果.信号,结果.已超时,结果.已中止,结果.超时毫秒,
+            结果.标准输出,结果.标准错误,结果.沙箱,
+        )
 
 class bash工具插件:
     '在 tools 服务上登记 bash；有隔离执行器时要求沙盒策略服务'
@@ -196,7 +196,7 @@ class bash工具插件:
             '在执行前经审批服务解析沙箱升级请求'
             if len(升级模式)==0:
                 raise 命令工具错误('本组合没有可升级的沙箱执行器，不能使用 sandbox_permissions')
-            return 批准升级(
+            return 升级工具.批准升级(
                 {'requestedMode':模式,'justification':理由,'effectiveMode':常驻政策.模式,'subject':'command'},
                 {
                     'approver':上下文.获取服务('approval',False),
@@ -232,22 +232,22 @@ class bash工具插件:
                         try:
                             活进程=上下文.shell.执行(规格)
                         except 沙箱失败类型 as 错误:
-                            收成沙箱失败(错误)
+                            沙箱失败工具.收成沙箱失败(错误)
                         return 活进程
                     def 投影结局(后台进程:后台进程句柄)->dict:
                         '带升级模式映射任务结局。运行器没起来时换成带码的结果'
                         try:
-                            return 收成进程结果(后台进程,升级模式)
+                            return 沙箱后台工具.收成进程结果(后台进程,升级模式)
                         except 沙箱失败类型 as 错误:
-                            收成沙箱失败(错误)
-                    钩子=创建进程作业(拉起,投影结局)
+                            沙箱失败工具.收成沙箱失败(错误)
+                    钩子=沙箱后台工具.创建进程作业(拉起,投影结局)
                     def 取消(原因:object=None):
                         '记下停因并终止进程'
                         nonlocal 停止原因
                         停止原因=原因
                         钩子['cancel'](原因)
                     return {'done':钩子['done'],'cancel':取消}
-                启动参数={'kind':'bash','label':参数['command'],'output':构建进程源列表(获取进程),'run':任务体}
+                启动参数={'kind':'bash','label':参数['command'],'output':沙箱后台工具.构建进程源列表(获取进程),'run':任务体}
                 智能体=执行上下文.智能体
                 if 智能体 is not None:
                     启动参数['owner']=智能体.id
@@ -286,7 +286,7 @@ class bash工具插件:
                 进程=任务挂接.取进程()
                 if 进程 is None:
                     raise 命令工具错误(视图['detail'],'TOOL_ERROR','ToolError')
-                收成=规范前台结果(进程.结果())
+                收成=前台结果工具.规范前台结果(进程.结果())
                 停止原因值=任务挂接.取停止原因()
                 if 停止原因值 is not None:
                     收成=替换(收成,已停止=停止原因值)
@@ -298,7 +298,7 @@ class bash工具插件:
                 elif 值['kind']=='promoted':
                     文本=渲染晋升(晋升结果(值['jobId'],值['timeoutMs'],值['output']))
                 else:
-                    文本=渲染结果(前台结果.从原始(值),升级模式)
+                    文本=命令渲染工具.渲染前台结果(前台结果.从原始(值),升级模式)
                 return [{'type':'text','text':文本}]
             def 呈现元数据(_参数:dict,值:dict)->dict:
                 '回放当前目录'
@@ -355,9 +355,9 @@ class bash工具插件:
                             return 等待任务(任务服务,任务挂接,执行上下文,规格).转字典()
                     句柄=上下文.shell.执行(上下文.shell.解析(请求))
                     结果=句柄.结果()
-                    return 规范前台结果(结果).转字典()
+                    return 前台结果工具.规范前台结果(结果).转字典()
                 except 沙箱失败类型 as 错误:
-                    收成沙箱失败(错误)
+                    沙箱失败工具.收成沙箱失败(错误)
             #晋升时超时说明改成转入后台，否则写明到期杀死
             超时说明=('超时毫秒数。执行器会套用配置的默认值与上限；到期时命令转入后台成为任务，而不是被杀死。'
                 if 晋升 else '超时毫秒数。执行器会套用配置的默认值与上限，到期时杀死该命令。')
@@ -417,7 +417,7 @@ class bash工具插件:
                 })
                 return 后台|晋升结果|前台
 
-            定义=构造外部定义(
+            定义=工具定义工具.构造外部定义(
                 'bash',
                 拼命令描述(后台,升级模式,晋升),
                 执行,

@@ -1,15 +1,15 @@
 '在会话的权限和执行世界里跑只读 Git'
 from __future__ import annotations
-import re
-import threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ....工具.线程调度 import 线程调度器
-from ....工具.超时 import 超时原因
-from ....沙盒.沙盒策略 import 政策解析请求
-from .解析 import 排列基准分支,解析名称,解析远端,解析顶层
-from ....文件系统.文件系统 import 解析选项
-from ....子进程.子进程 import 启动规格,三路输入输出,收集模式,进程环境
+lazy import re
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....工具.线程调度 import 线程调度器
+lazy from ....工具.超时 import 超时原因
+lazy from ....沙盒.沙盒策略 import 政策解析请求
+lazy from .解析 import 排列基准分支,解析名称,解析远端,解析顶层
+lazy from ....文件系统.文件系统 import 解析选项
+lazy from ....子进程.子进程 import 启动规格,三路输入输出,收集模式,进程环境
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话

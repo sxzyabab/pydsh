@@ -1,5 +1,5 @@
 '任务插件。装配在 装配.py，界面组件在各自文件里'
-from . import (
+lazy from . import (
     任务形状,
     任务列表视图,
     任务列表界面,
@@ -7,11 +7,11 @@ from . import (
     装配,
     异常,
 )
-from .任务形状 import 作业,作业视图,停止阶段,任务列表快照,任务列表规格
-from .任务形状 import 读任务列表规格,读任务快照,点状态,状态词
-from .任务形状 import 时长文,展示文,空作业
-from .任务列表界面 import 任务列表动作,样式模块,所有样式
-from .装配 import 任务界面插件
+lazy from .任务形状 import 作业,作业视图,停止阶段,任务列表快照,任务列表规格
+lazy from .任务形状 import 读任务列表规格,读任务快照,点状态,状态词
+lazy from .任务形状 import 时长文,展示文,空作业
+lazy from .任务列表界面 import 任务列表动作,样式模块,所有样式
+lazy from .装配 import 任务界面插件
 
 __all__=[
     '任务形状','任务列表视图','任务列表界面','样式_任务列表动作','装配','异常',

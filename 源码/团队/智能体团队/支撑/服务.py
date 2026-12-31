@@ -1,13 +1,13 @@
 '团队服务的插件装配：配置校验、投影登记与任务板接线'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ....依赖.cordis import 服务
-from ..异常 import 团队参数非法,团队身份不足,团队写入未确认,团队根不可达
-from ..投影.日志 import 团队日志
-from ..投影.投影 import 团队投影定义
-from ..投影.谱系 import 根智能体
-from ..任务.任务板 import 团队任务板
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ....依赖.cordis import 服务
+lazy from ..异常 import 团队参数非法,团队身份不足,团队写入未确认,团队根不可达
+lazy from ..投影.日志 import 团队日志
+lazy from ..投影.投影 import 团队投影定义
+lazy from ..投影.谱系 import 谱系工具
+lazy from ..任务.任务板 import 团队任务板
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话
@@ -128,7 +128,7 @@ class 团队服务(服务):
 
     def _领队(自身,智能体:object)->object:
         '解析调用方所在的 Team 根'
-        return 根智能体(自身.ctx,智能体)
+        return 谱系工具.根智能体(自身.ctx,智能体)
 
 
 class 智能体团队插件:

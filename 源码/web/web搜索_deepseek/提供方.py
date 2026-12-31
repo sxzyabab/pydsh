@@ -1,14 +1,14 @@
 '通过 Anthropic 兼容的 Messages 模型调用，使用原生 web_search_20250305 服务端工具做 DeepSeek 搜索'
 from __future__ import annotations
-import json
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from json import JSONDecodeError as JSON解码错误
-from requests import Session as 会话
-from requests import RequestException as 请求异常
-from ...基础设施.通用工具 import 紧凑json编码
-from urllib.parse import urlparse as 解析网址
-from ..web import 网络错误,提供方失败,缺少凭据,搜索来源,搜索结果
+lazy import json
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from json import JSONDecodeError as JSON解码错误
+lazy from requests import Session as 会话
+lazy from requests import RequestException as 请求异常
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from urllib.parse import urlparse as 解析网址
+lazy from ..web import 网络错误,提供方失败,缺少凭据,搜索来源,搜索结果
 if 仅类型检查:
     from ..web import 搜索请求
 

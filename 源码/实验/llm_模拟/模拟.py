@@ -4,9 +4,9 @@
 不发起网络请求，也不读取任何凭据。
 '''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...模型后端.llm import 语言模型适配器
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...模型后端.llm import 语言模型适配器
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

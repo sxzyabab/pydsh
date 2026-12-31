@@ -1,9 +1,9 @@
 '侧栏页签上的标题：等交互时一颗警告点，跑着时一枚转圈，其余用对话字形'
 from __future__ import annotations
-from pywebbridge.元素 import span,text
-from ...客户端.ui_基础界面组件 import 组件,具名图标,状态点标记,状态点状态
-from .资源 import 解析侧边会话地址
-from .样式_侧边聊天 import 样式模块,所有样式
+lazy from pywebbridge.元素 import span,text
+lazy from ...客户端.ui_基础界面组件 import 组件,具名图标,状态点标记,状态点状态
+lazy from .资源 import 解析侧边会话地址
+lazy from .样式_侧边聊天 import 样式模块,所有样式
 
 __all__=['侧边会话标题','标题状态']
 

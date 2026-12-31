@@ -1,7 +1,7 @@
 '最终 LLM 适配器边界所抛值的归一化与终止结果转换'
 from __future__ import annotations
-from ....基础设施.通用工具 import 是否整值数,是否正有限数
-from ..异常 import harness错误
+lazy from ....基础设施.通用工具 import 是否整值数,是否正有限数
+lazy from ..异常 import harness错误
 
 __all__=('适配器失败工具',)
 

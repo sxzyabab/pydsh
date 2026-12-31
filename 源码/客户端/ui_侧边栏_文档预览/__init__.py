@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     excel,
     html,
     office,
@@ -20,8 +20,8 @@ from . import (
     样式_加载指示器,
     配置,
 )
-from .配置 import 预览配置
-from .装配 import 侧边栏文档预览界面插件
+lazy from .配置 import 预览配置
+lazy from .装配 import 侧边栏文档预览界面插件
 
 __all__=[
     '侧边栏文档预览界面插件','预览配置',

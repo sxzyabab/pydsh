@@ -1,11 +1,11 @@
 from __future__ import annotations
-from pywebbridge.元素 import button,span,元素
-from ..ui_基础界面组件 import 文件类型字形
-from ..ui_基础界面组件 import 组件
-from ..ui_侧边栏_右侧 import 页签变了
-from .样式_文件体 import 样式模块,所有样式
+lazy from pywebbridge.元素 import button,span,元素
+lazy from ..ui_基础界面组件 import 文件类型字形
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_侧边栏_右侧 import 页签变了
+lazy from .样式_文件体 import 样式模块,所有样式
 
-__all__=['文件标题','挂上文件标题','样式模块','所有样式']
+__all__=['文件标题','样式模块','所有样式']
 
 
 class 文件标题(组件):
@@ -23,8 +23,3 @@ class 文件标题(组件):
         图=文件类型字形(类别='folder',尺寸=16,附加类='titleIcon')
         图.setAttribute('data-dsh-css',样式模块)
         return span({'data-dsh-css':样式模块,'style':'display:contents'},图,span({},文))
-
-
-def 挂上文件标题(属性:dict)->文件标题:
-    '槽位入口'
-    return 文件标题(属性)

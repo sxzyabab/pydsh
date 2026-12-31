@@ -1,8 +1,8 @@
 '源码检出时用 dotnet 发布 Windows 辅助程序，已安装包则直接使用现成文件'
 from __future__ import annotations
-import json,os
-from ...工具.原子写入 import 写锁工具
-from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
+lazy import json,os
+lazy from ...工具.原子写入 import 写锁工具
+lazy from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
 __all__=['本机原生架构','原生可执行路径','准备原生可执行文件']
 
 def 本机原生架构(平台:str,架构:str)->str:

@@ -1,13 +1,13 @@
 '发现页的工具栏：索引菜单、搜索、标签、排序和分类'
 from __future__ import annotations
-import threading
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,span
-from ...ui_基础界面组件 import 描边图标集
-from ...ui_基础界面组件 import 菜单
-from ...ui_基础界面组件 import 按钮,胶囊标记
-from .呈现 import 带文本,显示声明,索引标签
-from .发现浏览 import 文本延迟秒,排序菜单标识,样式模块,读状态
+lazy import threading
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,span
+lazy from ...ui_基础界面组件 import 描边图标集
+lazy from ...ui_基础界面组件 import 菜单
+lazy from ...ui_基础界面组件 import 按钮,胶囊标记
+lazy from .呈现 import 带文本,显示声明,索引标签
+lazy from .发现浏览 import 文本延迟秒,排序菜单标识,样式模块,读状态
 
 __all__=['发现筛选部分']
 

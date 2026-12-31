@@ -1,6 +1,6 @@
 '变更请求生命周期字形，以及检查结果字形'
 from __future__ import annotations
-from ....客户端.ui_基础界面组件 import circle,path,svg
+lazy from ....客户端.ui_基础界面组件 import circle,path,svg
 
 __all__=['变更请求字形','检查字形']
 

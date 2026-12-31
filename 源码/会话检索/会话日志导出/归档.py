@@ -1,18 +1,18 @@
 '把一条会话的逻辑日志和它引用的附件打成 ZIP'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import io,json,re,zipfile
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 紧凑json编码#对齐 JSON.stringify
-from ...内核.会话 import 会话格式版本#当代格式版本
-from ...附件.本地附件 import 收引用
-from ...会话.会话格式 import 会话格式日志文件名#规范日志文件名
-from ...会话.会话持久化 import 会话持久化未找到错误#缺席不是失败
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import io,json,re,zipfile
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 紧凑json编码#对齐 JSON.stringify
+lazy from ...内核.会话 import 会话格式版本#当代格式版本
+lazy from ...附件.本地附件 import 引用工具
+lazy from ...会话.会话格式 import 会话格式文件名工具#规范日志文件名
+lazy from ...会话.会话持久化 import 会话持久化未找到错误#缺席不是失败
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 默认会话日志压缩级别=6#没写压缩级别时用 6
-会话日志文件名=会话格式日志文件名(会话格式版本)#当代规范文件名
+会话日志文件名=会话格式文件名工具.会话格式日志文件名(会话格式版本)#当代规范文件名
 #各入口的 信号 是上游的取消观察点；Python 侧没有中止机制，收下不用
 
 
@@ -246,7 +246,7 @@ class 会话日志归档工具:
         for 引用 in 引用表.图片引用们():
             图像结果=依赖.附件.读取图像(引用)
             # 未知媒体类型让这张表直接失败
-            收好的=收引用(引用)
+            收好的=引用工具.收引用(引用)
             扩展=会话日志归档工具.媒体类型扩展[收好的.媒体类型]
             yield 压缩包字节条目('media/'+str(收好的.附件标识)+'.'+扩展,图像结果.数据)
         for 引用 in 引用表.文件引用们():

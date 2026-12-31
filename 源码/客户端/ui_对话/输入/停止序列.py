@@ -1,8 +1,8 @@
 '对同一次会话出现和仍在进行的回合，两次彼此独立的 Escape'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from time import monotonic as 单调秒#单调毫秒来源
-from ....工具.线程调度 import 线程调度器#D3 定时堆
+lazy from collections.abc import Callable as 可调用
+lazy from time import monotonic as 单调秒#单调毫秒来源
+lazy from ....工具.线程调度 import 线程调度器#D3 定时堆
 
 __all__=['停止序列']
 

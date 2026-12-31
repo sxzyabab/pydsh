@@ -1,17 +1,17 @@
 '选中任务的已保存运行记录。构造时读第一页，之后由按钮再读'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,footer,h3,p,section,span,text,time,元素
-from ...ui_基础界面组件 import 按钮
-from ...ui_基础界面组件 import 状态点标记
-from ...ui_基础界面组件 import 具名图标,描边图标集
-from ...ui_基础界面组件 import 组件
-from ....工具.值 import 解析数据类,字段
-from ..日程.日程格式 import 日程格式工具
-from ..任务.任务管理图标 import 时钟图标
-from ..选择器.目录反馈 import 空态块
-from ..样式_任务管理页 import 样式模块,所有样式 as 任务管理页样式表
+lazy from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,footer,h3,p,section,span,text,time,元素
+lazy from ...ui_基础界面组件 import 按钮
+lazy from ...ui_基础界面组件 import 状态点标记
+lazy from ...ui_基础界面组件 import 具名图标,描边图标集
+lazy from ...ui_基础界面组件 import 组件
+lazy from ....工具.值 import 解析数据类,字段
+lazy from ..日程.日程格式 import 日程格式工具
+lazy from ..任务.任务管理图标 import 时钟图标
+lazy from ..选择器.目录反馈 import 空态块
+lazy from ..样式_任务管理页 import 样式模块,所有样式 as 任务管理页样式表
 
 __all__=[
     '投递历史','加载失败信息','投递摘要','运行记录页','投递历史规格',

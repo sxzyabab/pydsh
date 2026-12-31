@@ -1,7 +1,7 @@
 '差异的读取。参数里的意图差异与结果里的已应用差异都从块读'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .工具块 import 工具块读取
+lazy from dataclasses import dataclass as 数据类
+lazy from .工具块 import 工具块读取
 
 __all__=['差异块','差异卡','差异读取']
 

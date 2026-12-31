@@ -1,8 +1,8 @@
 '网页结果的读取。搜索的来源列与获取的状态码都从结果元数据来'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from urllib.parse import urlparse
-from .工具块 import 工具块读取
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.parse import urlparse
+lazy from .工具块 import 工具块读取
 
 __all__=['网页来源','网页材料','网页解析']
 

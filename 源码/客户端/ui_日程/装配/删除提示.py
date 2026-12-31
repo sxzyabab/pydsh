@@ -1,10 +1,10 @@
 '全应用一条删除结果横幅。pending 不弹'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,元素
-from ...ui_基础界面组件 import 吐司
-from ...ui_基础界面组件 import 组件
-from ...ui_基础界面组件 import 具名图标
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,元素
+lazy from ...ui_基础界面组件 import 吐司
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_基础界面组件 import 具名图标
 
 __all__=['删除提示','横幅状态','横幅通知','提示变了']
 

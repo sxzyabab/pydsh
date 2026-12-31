@@ -1,5 +1,5 @@
 from __future__ import annotations
-import base64
+lazy import base64
 
 __all__=['解码文本','编码文本']
 _分块字节=0x8000

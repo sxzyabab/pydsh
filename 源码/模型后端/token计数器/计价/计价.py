@@ -1,8 +1,8 @@
 '计量服务与上下文分解共用的固定密度启发式'
 from __future__ import annotations
-from math import ceil as 上取整
+lazy from math import ceil as 上取整
 
-from ....基础设施.通用工具 import 紧凑json编码
+lazy from ....基础设施.通用工具 import 紧凑json编码
 
 __all__=['计价工具']
 

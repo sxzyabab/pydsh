@@ -1,5 +1,5 @@
 '字体族行的样式。选择器写成成品，不经编译'
-from pywebbridge.样式 import 样式,像素
+lazy from pywebbridge.样式 import 样式,像素
 
 __all__=['所有样式']
 

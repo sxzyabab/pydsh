@@ -1,15 +1,15 @@
 '纯文本抽取、结构树到元素描述、视口高亮。展示层的纯函数与按页缓存'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from weakref import WeakKeyDictionary as 弱引用键字典
-from pywebbridge.元素 import span,text
-from ...异常 import 基础界面错误
-from ....样式工具 import 元素构造器表
-from ....样式工具 import 开交叉观察
-from ..语法扩展.高亮 import 语言登记
-from .渲染节点 import 文法后端#流式 GFM 解析
-from .代码块 import 代码块规格,代码块视图,结构化块规格,结构化块视图
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from weakref import WeakKeyDictionary as 弱引用键字典
+lazy from pywebbridge.元素 import span,text
+lazy from ...异常 import 基础界面错误
+lazy from ....样式工具 import 元素构造器表
+lazy from ....样式工具 import 页面样式工具
+lazy from ..语法扩展.高亮 import 语言登记
+lazy from .渲染节点 import 文法后端#流式 GFM 解析
+lazy from .代码块 import 代码块规格,代码块视图,结构化块规格,结构化块视图
 if 仅类型检查:
     from pywebbridge import JavaScript对象
     from pywebbridge.元素 import 元素
@@ -282,7 +282,7 @@ class 视口高亮:
             if len(激活表)==0:
                 观察者.disconnect()
                 状态['观察']=None
-        状态['观察']=开交叉观察(窗口,回调)
+        状态['观察']=页面样式工具.开交叉观察(窗口,回调)
         return 状态['观察']
 
     @classmethod

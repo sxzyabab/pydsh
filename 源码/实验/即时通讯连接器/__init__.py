@@ -1,13 +1,13 @@
 '运行期创建的即时通讯机器人：平台登记、机器人记录与密钥、适配器生命周期与准入规则'
-from . import (
+lazy from . import (
     异常,
     键,
     类型,
     状态,
     连接器,
 )
-from .连接器 import 即时通讯连接器
-from .异常 import 即时通讯连接器错误
+lazy from .连接器 import 即时通讯连接器
+lazy from .异常 import 即时通讯连接器错误
 
 __all__=[
     '即时通讯连接器',

@@ -1,11 +1,11 @@
 '只读列出工作区与会话元数据的两个模型工具。分页参数与输出模式是模型可见契约'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from collections.abc import Callable as 可调用
-import json
-from dataclasses import dataclass as 数据类
-from datetime import datetime,timezone
-from ...内核.工具 import 工具参数错误,线上键
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from datetime import datetime,timezone
+lazy from ...内核.工具 import 工具参数错误,线上键
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
@@ -18,21 +18,35 @@ __all__=['工具_会话列表插件']
 最大每页条数=100#允许的最大 limit，属于模型可见模式
 
 
-def 转iso文本(纪元毫秒:int)->str:
-    '纪元毫秒转带毫秒的 ISO 8601 UTC 文本'
-    return datetime.fromtimestamp(纪元毫秒/1000,timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z')
+class 会话列表工具:
+    '围绕会话列表工具的分页解析、时间文本与输出渲染'
 
+    @staticmethod
+    def 转iso文本(纪元毫秒:int)->str:
+        '纪元毫秒转带毫秒的 ISO 8601 UTC 文本'
+        return datetime.fromtimestamp(纪元毫秒/1000,timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z')
 
-def 解析分页(入参:dict)->tuple:
-    '读任何登记表或持久化数据之前先解析分页'
-    限制=入参['limit'] if 'limit' in 入参 else 默认每页条数
-    偏移=入参['offset'] if 'offset' in 入参 else 0
-    # JSON 的 true 在 Python 里也是 int，要单独拒绝
-    if isinstance(限制,bool) or not isinstance(限制,int) or 限制<1 or 限制>最大每页条数:
-        raise 工具参数错误([f'limit 必须是 1 到 {最大每页条数} 的整数'])
-    if isinstance(偏移,bool) or not isinstance(偏移,int) or 偏移<0:
-        raise 工具参数错误(['offset 必须是非负整数'])
-    return 限制,偏移
+    @staticmethod
+    def 解析分页(入参:dict)->tuple:
+        '读任何登记表或持久化数据之前先解析分页'
+        限制=入参['limit'] if 'limit' in 入参 else 默认每页条数
+        偏移=入参['offset'] if 'offset' in 入参 else 0
+        # JSON 的 true 在 Python 里也是 int，要单独拒绝
+        if isinstance(限制,bool) or not isinstance(限制,int) or 限制<1 or 限制>最大每页条数:
+            raise 工具参数错误([f'limit 必须是 1 到 {最大每页条数} 的整数'])
+        if isinstance(偏移,bool) or not isinstance(偏移,int) or 偏移<0:
+            raise 工具参数错误(['offset 必须是非负整数'])
+        return 限制,偏移
+
+    @staticmethod
+    def 渲染json(参数:dict,值:list)->list:
+        '输出模式是数组，直接按 JSON 交给模型'
+        return [{'type':'text','text':json.dumps(值,ensure_ascii=False,separators=(',',':'))}]
+
+    @staticmethod
+    def 允许并发()->bool:
+        '只读工具总是并发安全'
+        return True
 
 
 @数据类(frozen=True)
@@ -68,14 +82,14 @@ class 会话页条目:
         return {
             'session_id':自身.会话标识,
             'title':自身.标题,
-            'created_at':转iso文本(自身.创建毫秒),
-            'updated_at':转iso文本(自身.更新毫秒),
+            'created_at':会话列表工具.转iso文本(自身.创建毫秒),
+            'updated_at':会话列表工具.转iso文本(自身.更新毫秒),
         }
 
 
 def 列出工作区(上下文:上下文,limit:int|None,offset:int|None)->list:
     '按注册表顺序读一页工作区，空工作区也算'
-    限制,偏移=解析分页({'limit':limit,'offset':offset})
+    限制,偏移=会话列表工具.解析分页({'limit':limit,'offset':offset})
     页=[]
     for 工作区 in 上下文.workspaceRegistry.列出()[偏移:偏移+限制]:
         页.append(工作区页条目(
@@ -114,7 +128,7 @@ def 会话条目排序键(条目:会话页条目)->tuple:
 
 def 列出会话(上下文:上下文,workspace_id:str|None,archived:bool|None,limit:int|None,offset:int|None)->list:
     '按最近人类提示时刻倒序列出非子智能体会话，返回一页'
-    限制,偏移=解析分页({'limit':limit,'offset':offset})
+    限制,偏移=会话列表工具.解析分页({'limit':limit,'offset':offset})
     工作区号=workspace_id
     只看归档=archived is True
     if 工作区号 is None:
@@ -180,11 +194,6 @@ def 列出会话(上下文:上下文,workspace_id:str|None,archived:bool|None,li
 }
 
 
-def 渲染json(参数:dict,值:list)->list:
-    '输出模式是数组，直接按 JSON 交给模型'
-    return [{'type':'text','text':json.dumps(值,ensure_ascii=False,separators=(',',':'))}]
-
-
 def 呈现工作区(条数:int|None,偏移:int|None)->dict:
     '通用只读卡片'
     return {'card':'generic','title':'列出工作区','kind':'read','rawInput':{'limit':条数,'offset':偏移}}
@@ -193,11 +202,6 @@ def 呈现工作区(条数:int|None,偏移:int|None)->dict:
 def 呈现会话(工作区标识:str|None,只看归档:bool|None,条数:int|None,偏移:int|None)->dict:
     '通用只读卡片'
     return {'card':'generic','title':'列出会话','kind':'read','rawInput':{'workspace_id':工作区标识,'archived':只看归档,'limit':条数,'offset':偏移}}
-
-
-def 允许并发()->bool:
-    '只读工具总是并发安全'
-    return True
 
 
 class 工具_会话列表插件:
@@ -214,9 +218,9 @@ class 工具_会话列表插件:
         @上下文.tools.登记(
             名称='workspace_list',
             描述='按注册表顺序列出工作区，包括空工作区。返回 ID、标题、路径以及创建和更新时间。',
-            渲染=渲染json,
+            渲染=会话列表工具.渲染json,
             呈现调用=呈现工作区,
-            可并行=允许并发,
+            可并行=会话列表工具.允许并发,
         )
         def 列工作区(
             条数:Annotated[int|None,线上键('limit'),f'最多返回的条数，从 1 到 {最大每页条数}。默认 {默认每页条数}。']=None,
@@ -230,9 +234,9 @@ class 工具_会话列表插件:
         @上下文.tools.登记(
             名称='session_list',
             描述='按最近一次人类提示时间列非子智能体会话，新的在前，再按 ID。返回 ID、可用标题，以及 ISO 创建和更新时间。缺少活动元数据时用创建时间；没有标题时为 null。',
-            渲染=渲染json,
+            渲染=会话列表工具.渲染json,
             呈现调用=呈现会话,
-            可并行=允许并发,
+            可并行=会话列表工具.允许并发,
         )
         def 列会话(
             工作区标识:Annotated[str|None,线上键('workspace_id'),'来自 list_workspace 的工作区 ID。只列出它的成员会话。省略则列出每个工作区里的会话以及所有工作区之外的会话。']=None,

@@ -1,6 +1,6 @@
 '分离运行是一座桥上还没落地的后台钩子。完成是 threading.Event，置位表示该次运行已经结束'
 from __future__ import annotations
-import threading
+lazy import threading
 
 class _分离跟踪器:
     '在飞登记；接线方式见模块文档'
@@ -35,6 +35,9 @@ class _分离跟踪器:
 
 分离运行=_分离跟踪器
 
-def 创建分离运行()->_分离跟踪器:
-    '每个桥的 apply 一份；落地后剔除，避免长会话堆积'
-    return _分离跟踪器()
+class 分离运行工具:
+    '每个桥一份分离运行跟踪器'
+    @staticmethod
+    def 创建分离运行()->_分离跟踪器:
+        '每个桥的 apply 一份；落地后剔除，避免长会话堆积'
+        return _分离跟踪器()

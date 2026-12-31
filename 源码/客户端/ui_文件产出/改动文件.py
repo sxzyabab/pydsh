@@ -1,15 +1,15 @@
 '一轮改动：单文件卡片，或多文件抬头加折叠列表'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,li,span,ul
-from ..ui_基础界面组件 import 描边图标工具,描边图标集
-from ..ui_基础界面组件 import 锚名工具
-from ...工具.工作区路径 import 解析工作区路径
-from .改动 import 读改动摘要
-from .已呈现 import 路径末段
-from .样式_改动文件 import 样式模块
-from .改动文件部件 import (
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,li,span,ul
+lazy from ..ui_基础界面组件 import 描边图标工具,描边图标集
+lazy from ..ui_基础界面组件 import 锚名工具
+lazy from ...工具.工作区路径 import 工作区路径工具
+lazy from .改动 import 读改动摘要
+lazy from .已呈现 import 路径末段
+lazy from .样式_改动文件 import 样式模块
+lazy from .改动文件部件 import (
     所有样式,
     读抬头规格,
     读行规格,
@@ -150,7 +150,7 @@ class 改动卡(div):
         抬头锚名=锚名工具.新锚名('改动抬头')
         子.append(改动抬头(读抬头规格(抬头份额(规格,路径标识)),抬头锚名))
         if 规格.单文件 is not None:
-            显示=解析工作区路径(规格.目录,规格.单文件.路径)
+            显示=工作区路径工具.解析工作区路径(规格.目录,规格.单文件.路径)
             子.append(改动文件预览(
                 读预览规格({
                     '会话标识':规格.会话标识,
@@ -175,13 +175,13 @@ class 改动卡(div):
                             '会话标识':规格.会话标识,
                             '序号':规格.序号,
                             '下标':条目.下标,
-                            '显示':解析工作区路径(规格.目录,条目.文件.路径),
+                            '显示':工作区路径工具.解析工作区路径(规格.目录,条目.文件.路径),
                         }),规格.对比,计算重试回调(规格,条目.下标),行锚名),
                     span({
                         'data-dsh-css':样式模块,
                         'id':描述标识,
                         'hidden':True,
-                    },解析工作区路径(规格.目录,条目.文件.路径))))
+                    },工作区路径工具.解析工作区路径(规格.目录,条目.文件.路径))))
             if len(项)>0:
                 子.append(ul({'data-dsh-css':样式模块,'class':'list'},*项))
         if 规格.可折 is True:

@@ -1,9 +1,9 @@
 '按线程分配模型登记线程，并用唯一的 D3 线程跑定时堆'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import heapq,math,threading,time
-from dataclasses import dataclass as 数据类
-from .异常 import 线程调度错误
+lazy from collections.abc import Callable as 可调用
+lazy import heapq,math,threading,time
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 线程调度错误
 
 线程类=threading.Thread
 条件类=threading.Condition

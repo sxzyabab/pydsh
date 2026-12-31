@@ -1,9 +1,9 @@
 '''定时表达式和重复规则共用的到期结果与决策下界。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
-from .异常 import 发生计算错误,瞬间格式错误
-from .瞬间 import 瞬间工具
+lazy from .异常 import 发生计算错误,瞬间格式错误
+lazy from .瞬间 import 瞬间工具
 
 
 @数据类(frozen=True)

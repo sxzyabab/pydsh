@@ -1,9 +1,9 @@
 '检查、登录与退出钉钉 dws 账号'
 from __future__ import annotations
-import json,re
-from collections.abc import Callable as 可调用
-from ...连接器.命令行账号 import 运行选项
-from .展示 import 钉钉账号
+lazy import json,re
+lazy from collections.abc import Callable as 可调用
+lazy from ...连接器.命令行账号 import 运行选项
+lazy from .展示 import 钉钉账号
 
 __all__=['绑定执行']
 

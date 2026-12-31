@@ -1,60 +1,68 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import math,os,signal,socket,subprocess as 子进程库,time
-from types import SimpleNamespace as 简易空间
-from threading import Event as 同步事件,Lock as 互斥锁,Thread as 线程
-from ...工具.线程调度 import 线程调度器
-from subprocess import Popen,DEVNULL,PIPE
-from ...工具.超时 import 定时器延迟上限毫秒
-from ..子进程 import 擦洗父环境
-from ..子进程 import 子进程控制描述符
-from ..子进程.类型 import 进程环境,收集模式,标准输入批,退出事实,收集输出集合
-from .进程检查 import 组内有活成员,节点平台
-from .异常 import 本地子进程错误
-from .输出 import 输出收集器,准备受管进程绑定
-from .控制派生 import 控制环境,控制管道
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import math,os,signal,socket,subprocess as 子进程库,time
+lazy from types import SimpleNamespace as 简易空间
+lazy from threading import Event as 同步事件,Lock as 互斥锁,Thread as 线程
+lazy from ...工具.线程调度 import 线程调度器
+lazy from subprocess import Popen,DEVNULL,PIPE
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from ..子进程 import 父环境工具
+lazy from ..子进程 import 子进程控制描述符
+lazy from ..子进程.类型 import 进程环境,收集模式,标准输入批,退出事实,收集输出集合
+lazy from .进程检查 import 组内有活成员,节点平台工具
+lazy from .异常 import 本地子进程错误
+lazy from .输出 import 输出收集器,受管进程绑定工具
+lazy from .控制派生 import 控制派生工具
 if 仅类型检查:
     from ..子进程 import 启动规格
 
-__all__=('子环境','输出收集器','启动子进程','准备受管进程绑定','绑定受管进程')
+__all__=('子环境工具','输出收集器','启动子进程','受管进程绑定工具','受管句柄工具')
 
-def 子环境(额外:进程环境|None=None)->进程环境:
-    '显式调用方条目按目标平台的环境键语义覆盖清洗后的父基线。字符串有意恢复或覆盖一条；显式 None 墓碑则删掉一条普通环境条目'
-    环境=擦洗父环境()
-    基线=list(环境.项)
-    if 额外 is None:
-        return 进程环境(tuple(基线))
-    额外项=额外.项 if type(额外) is 进程环境 else None
-    if 额外项 is None:
-        raise 本地子进程错误('子环境的额外条目必须是进程环境')
-    if 节点平台()!='win32':
-        表={}
-        for 环境键,环境值 in 基线:
-            表[环境键]=环境值
-        for 环境键,环境值 in 额外项:
-            if 环境值 is None:
-                if 环境键 in 表:
-                    del 表[环境键]
-            else:
+class 子环境工具:
+    '按目标平台语义叠调用方环境到擦洗后的父基线'
+
+    @staticmethod
+    def 子环境(额外:进程环境|None=None)->进程环境:
+        '显式调用方条目按目标平台的环境键语义覆盖清洗后的父基线。字符串有意恢复或覆盖一条；显式 None 墓碑则删掉一条普通环境条目'
+        环境=父环境工具.擦洗父环境()
+        基线=list(环境.项)
+        if 额外 is None:
+            return 进程环境(tuple(基线))
+        额外项=额外.项 if type(额外) is 进程环境 else None
+        if 额外项 is None:
+            raise 本地子进程错误('子环境的额外条目必须是进程环境')
+        if 节点平台工具.节点平台()!='win32':
+            表={}
+            for 环境键,环境值 in 基线:
                 表[环境键]=环境值
+            for 环境键,环境值 in 额外项:
+                if 环境值 is None:
+                    if 环境键 in 表:
+                        del 表[环境键]
+                else:
+                    表[环境键]=环境值
+            结果=[]
+            for 环境键,环境值 in 表.items():
+                结果.append((环境键,环境值))
+            return 进程环境(tuple(结果))
+        条目=list(基线)#Windows：键大小写不敏感
+        for 环境键,环境值 in 额外项:
+            规范=环境键.upper()
+            条目=[(继承,继承值) for 继承,继承值 in 条目 if 继承.upper()!=规范]
+            条目.append((环境键,环境值))#按调用方大小写收下（含None墓碑）
         结果=[]
-        for 环境键,环境值 in 表.items():
-            结果.append((环境键,环境值))
+        for 环境键,环境值 in 条目:
+            if 环境值 is not None:
+                结果.append((环境键,环境值))
         return 进程环境(tuple(结果))
-    条目=list(基线)#Windows：键大小写不敏感
-    for 环境键,环境值 in 额外项:
-        规范=环境键.upper()
-        条目=[(继承,继承值) for 继承,继承值 in 条目 if 继承.upper()!=规范]
-        条目.append((环境键,环境值))#按调用方大小写收下（含None墓碑）
-    结果=[]
-    for 环境键,环境值 in 条目:
-        if 环境值 is not None:
-            结果.append((环境键,环境值))
-    return 进程环境(tuple(结果))
 
-def 是否收集模式(模式:object)->bool:
-    '输出模式是否为有界收集对象'
-    return type(模式) is 收集模式
+class 收集模式工具:
+    '判断输出模式是不是有界收集对象'
+
+    @staticmethod
+    def 是否收集模式(模式:object)->bool:
+        '输出模式是否为有界收集对象'
+        return type(模式) is 收集模式
 
 def 启动子进程(规格:启动规格,内部:dict|None=None)->object:
     '按规格的每路 stdio 处置 spawn 一棵隔离的分离进程树'
@@ -64,10 +72,10 @@ def 启动子进程(规格:启动规格,内部:dict|None=None)->object:
     宽限=规格.宽限毫秒
     if isinstance(宽限,bool) or not isinstance(宽限,(int,float)) or not math.isfinite(宽限) or 宽限<=0 or 宽限>定时器延迟上限毫秒:
         raise 本地子进程错误(f'subprocess 的 graceMs 必须是不超过 {定时器延迟上限毫秒} 的正有限数')#与E2B提供方同一句
-    溢出目录=准备受管进程绑定(内部).溢出目录
+    溢出目录=受管进程绑定工具.准备受管进程绑定(内部).溢出目录
     平台=内部['platform'] if 'platform' in 内部 else None
     if 平台 is None:
-        平台=节点平台()
+        平台=节点平台工具.节点平台()
     组探针=内部['linuxProcessGroupHasLiveMembers'] if 'linuxProcessGroupHasLiveMembers' in 内部 else None
     if 组探针 is None:
         组探针=组内有活成员
@@ -81,7 +89,7 @@ def 启动子进程(规格:启动规格,内部:dict|None=None)->object:
     错模式=标准流.标准错误
     入模式=标准流.标准输入
     控制请求=标准流.控制
-    环境=控制环境(子环境(规格.环境),控制请求).转字典()
+    环境=控制派生工具.控制环境(子环境工具.子环境(规格.环境),控制请求).转字典()
     入管道=PIPE if 入模式!='ignore' else DEVNULL
     出管道=None if 出模式=='inherit' else PIPE
     错管道=None if 错模式=='inherit' else PIPE
@@ -106,10 +114,10 @@ def 启动子进程(规格:启动规格,内部:dict|None=None)->object:
     #有界收集、整树探针，以及等到树自己退出
     标准输出收集=None
     标准误收集=None
-    if 是否收集模式(出模式) and 孩子.stdout is not None:
+    if 收集模式工具.是否收集模式(出模式) and 孩子.stdout is not None:
         溢出上限=出模式.溢出.最大字节 if 出模式.溢出 is not None else None
         标准输出收集=输出收集器(出模式.最大字节,溢出上限,'stdout',溢出目录)
-    if 是否收集模式(错模式) and 孩子.stderr is not None:
+    if 收集模式工具.是否收集模式(错模式) and 孩子.stderr is not None:
         溢出上限=错模式.溢出.最大字节 if 错模式.溢出 is not None else None
         标准误收集=输出收集器(错模式.最大字节,溢出上限,'stderr',溢出目录)
 
@@ -311,7 +319,7 @@ def 启动子进程(规格:启动规格,内部:dict|None=None)->object:
             自身.标准输入=孩子.stdin if 入模式=='pipe' else None#仅pipe暴露
             自身.标准输出=孩子.stdout if 出模式=='pipe' else None
             自身.标准错误=孩子.stderr if 错模式=='pipe' else None
-            自身.控制=控制管道(孩子,控制请求)
+            自身.控制=控制派生工具.控制管道(孩子,控制请求)
             自身.收集=收集流
             自身.完成=退出完成#孩子结局已写下
             自身.退出事实=事实槽#列表第 0 项是退出事实
@@ -322,117 +330,121 @@ def 启动子进程(规格:启动规格,内部:dict|None=None)->object:
 
     return 本地句柄()
 
-def 绑定受管进程(规格:启动规格,启动结果:object,内部:dict|None=None)->object:
+class 受管句柄工具:
     '把受管启动交回的管道收成与普通启动相同的句柄'
-    if 内部 is None:
-        内部={}
-    溢出目录=准备受管进程绑定(内部).溢出目录
-    出模式=规格.标准流.标准输出
-    错模式=规格.标准流.标准错误
-    入模式=规格.标准流.标准输入
-    标准输出收集=None
-    标准误收集=None
-    if 是否收集模式(出模式) and 启动结果.标准输出 is not None:
-        溢出上限=出模式.溢出.最大字节 if 出模式.溢出 is not None else None
-        标准输出收集=输出收集器(出模式.最大字节,溢出上限,'stdout',溢出目录)
-    if 是否收集模式(错模式) and 启动结果.标准错误 is not None:
-        溢出上限=错模式.溢出.最大字节 if 错模式.溢出 is not None else None
-        标准误收集=输出收集器(错模式.最大字节,溢出上限,'stderr',溢出目录)
-    退出完成=同步事件()
-    事实槽=[None]
 
-    def 挂收集(管道:object,收集器:输出收集器)->线程:
-        '后台读管道直到 EOF'
-        def 读():
-            '逐块推入收集器'
-            try:
-                while True:
-                    数据块=管道.read(65536)
-                    if not 数据块:
-                        break
-                    收集器 << 数据块
-            except OSError:
-                pass
-            finally:
+    @staticmethod
+    def 绑定受管进程(规格:启动规格,启动结果:object,内部:dict|None=None)->object:
+        '把受管启动交回的管道收成与普通启动相同的句柄'
+        if 内部 is None:
+            内部={}
+        溢出目录=受管进程绑定工具.准备受管进程绑定(内部).溢出目录
+        出模式=规格.标准流.标准输出
+        错模式=规格.标准流.标准错误
+        入模式=规格.标准流.标准输入
+        标准输出收集=None
+        标准误收集=None
+        if 收集模式工具.是否收集模式(出模式) and 启动结果.标准输出 is not None:
+            溢出上限=出模式.溢出.最大字节 if 出模式.溢出 is not None else None
+            标准输出收集=输出收集器(出模式.最大字节,溢出上限,'stdout',溢出目录)
+        if 收集模式工具.是否收集模式(错模式) and 启动结果.标准错误 is not None:
+            溢出上限=错模式.溢出.最大字节 if 错模式.溢出 is not None else None
+            标准误收集=输出收集器(错模式.最大字节,溢出上限,'stderr',溢出目录)
+        退出完成=同步事件()
+        事实槽=[None]
+
+        def 挂收集(管道:object,收集器:输出收集器)->线程:
+            '后台读管道直到 EOF'
+            def 读():
+                '逐块推入收集器'
                 try:
-                    管道.close()
+                    while True:
+                        数据块=管道.read(65536)
+                        if not 数据块:
+                            break
+                        收集器 << 数据块
                 except OSError:
                     pass
-        工作=线程(target=读)
-        工作.daemon=True
-        工作.start()
-        return 工作
+                finally:
+                    try:
+                        管道.close()
+                    except OSError:
+                        pass
+            工作=线程(target=读)
+            工作.daemon=True
+            工作.start()
+            return 工作
 
-    if 标准输出收集 is not None:
-        挂收集(启动结果.标准输出,标准输出收集)
-    if 标准误收集 is not None:
-        挂收集(启动结果.标准错误,标准误收集)
-
-    #一次性 stdin 写完即关，目标经载体读到数据再读到 EOF
-    if type(入模式) is 标准输入批 and 启动结果.标准输入 is not None:
-        数据=入模式.数据 if 入模式.数据 is not None else b''
-        if isinstance(数据,str):
-            数据=数据.encode('utf-8')
-        try:
-            启动结果.标准输入.write(数据)
-            启动结果.标准输入.close()
-        except OSError:#EPIPE等；结局跟退出/输出走
-            try:
-                启动结果.标准输入.close()
-            except OSError:
-                pass
-
-    def 盯退出():
-        '等直接结局写下后封上收集器；失败放在事实槽第 0 项，最后释放私有启动文件'
-        启动结果.直接.done.wait()
         if 标准输出收集 is not None:
-            标准输出收集.封上()
+            挂收集(启动结果.标准输出,标准输出收集)
         if 标准误收集 is not None:
-            标准误收集.封上()
-        错误=getattr(启动结果.直接,'错误',None)
-        事实槽[0]=错误 if 错误 is not None else 启动结果.直接.退出事实[0]
-        退出完成.set()
-        清理=getattr(启动结果.所有者,'清理',None)
-        if callable(清理):
+            挂收集(启动结果.标准错误,标准误收集)
+
+        #一次性 stdin 写完即关，目标经载体读到数据再读到 EOF
+        if type(入模式) is 标准输入批 and 启动结果.标准输入 is not None:
+            数据=入模式.数据 if 入模式.数据 is not None else b''
+            if isinstance(数据,str):
+                数据=数据.encode('utf-8')
             try:
-                清理()
-            except Exception:
-                pass#残留只留在私有目录里，不掩盖已经写下的结局
-    线程(target=盯退出,daemon=True).start()
+                启动结果.标准输入.write(数据)
+                启动结果.标准输入.close()
+            except OSError:#EPIPE等；结局跟退出/输出走
+                try:
+                    启动结果.标准输入.close()
+                except OSError:
+                    pass
 
-    def 终止():
-        '等到受管范围自己退出'
-        启动结果.所有者.等待退出()
+        def 盯退出():
+            '等直接结局写下后封上收集器；失败放在事实槽第 0 项，最后释放私有启动文件'
+            启动结果.直接.done.wait()
+            if 标准输出收集 is not None:
+                标准输出收集.封上()
+            if 标准误收集 is not None:
+                标准误收集.封上()
+            错误=getattr(启动结果.直接,'错误',None)
+            事实槽[0]=错误 if 错误 is not None else 启动结果.直接.退出事实[0]
+            退出完成.set()
+            清理=getattr(启动结果.所有者,'清理',None)
+            if callable(清理):
+                try:
+                    清理()
+                except Exception:
+                    pass#残留只留在私有目录里，不掩盖已经写下的结局
+        线程(target=盯退出,daemon=True).start()
 
-    def 杀死()->bool:
-        '向受管范围请求终止。所有者没有终止动作时交出 False'
-        请求=getattr(启动结果.所有者,'请求终止',None)
-        if 请求 is None:
-            return False
-        return bool(请求())
+        def 终止():
+            '等到受管范围自己退出'
+            启动结果.所有者.等待退出()
 
-    def 等待退出(等待信号:object=None)->bool:
-        '阻塞到受管范围自己退出'
-        启动结果.所有者.等待退出()
-        return True
+        def 杀死()->bool:
+            '向受管范围请求终止。所有者没有终止动作时交出 False'
+            请求=getattr(启动结果.所有者,'请求终止',None)
+            if 请求 is None:
+                return False
+            return bool(请求())
 
-    收集流=收集输出集合(标准输出收集,标准误收集)
+        def 等待退出(等待信号:object=None)->bool:
+            '阻塞到受管范围自己退出'
+            启动结果.所有者.等待退出()
+            return True
 
-    class 本地句柄:
-        '受管启动句柄'
-        def __init__(自身):
-            '保存管道与控制面'
-            自身.进程号=-1
-            自身.标准输入=启动结果.标准输入 if 入模式=='pipe' else None
-            自身.标准输出=启动结果.标准输出 if 出模式=='pipe' else None
-            自身.标准错误=启动结果.标准错误 if 错模式=='pipe' else None
-            自身.控制=启动结果.控制
-            自身.收集=收集流
-            自身.完成=退出完成
-            自身.退出事实=事实槽
-            自身.终止=终止
-            自身.杀死=杀死
-            自身.为宿主退出终止=终止
-            自身.等待退出=等待退出
+        收集流=收集输出集合(标准输出收集,标准误收集)
 
-    return 本地句柄()
+        class 本地句柄:
+            '受管启动句柄'
+            def __init__(自身):
+                '保存管道与控制面'
+                自身.进程号=-1
+                自身.标准输入=启动结果.标准输入 if 入模式=='pipe' else None
+                自身.标准输出=启动结果.标准输出 if 出模式=='pipe' else None
+                自身.标准错误=启动结果.标准错误 if 错模式=='pipe' else None
+                自身.控制=启动结果.控制
+                自身.收集=收集流
+                自身.完成=退出完成
+                自身.退出事实=事实槽
+                自身.终止=终止
+                自身.杀死=杀死
+                自身.为宿主退出终止=终止
+                自身.等待退出=等待退出
+
+        return 本地句柄()

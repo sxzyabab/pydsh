@@ -1,7 +1,7 @@
 '一份尚未发表的精确会话，以及离开时只跑一次的释放回调'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ..日志.会话 import 会话
 __all__=['会话准备']

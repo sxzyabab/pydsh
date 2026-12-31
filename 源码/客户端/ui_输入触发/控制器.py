@@ -1,12 +1,12 @@
 '一场会话的触发跟踪与生命周期。菜单状态和候选拉取分在相邻模块'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import re
-import unicodedata
-from ...上下文.文件引用 import 光标处活动令牌
-from .内核.菜单归约 import 菜单关闭,铺分组
-from .菜单状态 import 是空白,菜单状态
-from .候选与点选 import 候选与点选
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import re
+lazy import unicodedata
+lazy from ...上下文.文件引用 import 光标处活动令牌
+lazy from .内核.菜单归约 import 菜单关闭,铺分组
+lazy from .菜单状态 import 是空白,菜单状态
+lazy from .候选与点选 import 候选与点选
 if 仅类型检查:
     from .内核.触发约定 import 触发源记录
 

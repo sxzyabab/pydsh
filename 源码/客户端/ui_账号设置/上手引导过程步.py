@@ -1,15 +1,15 @@
 '选择要看到多少工作过程。方向键在三个选项间移动'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,h1,img,p,span,元素
-from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
-from ..ui_基础界面组件 import 组件
-from .上手引导状态 import 引导变了
-from .上手引导插图 import 图地址
-from .样式_桌面上手引导 import 样式模块,所有样式 as 桌面样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,h1,img,p,span,元素
+lazy from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
+lazy from ..ui_基础界面组件 import 组件
+lazy from .上手引导状态 import 引导变了
+lazy from .上手引导插图 import 插图地址工具
+lazy from .样式_桌面上手引导 import 样式模块,所有样式 as 桌面样式
 
-__all__=['上手引导过程步','过程选项','过程步规格','读过程步规格','所有样式']
+__all__=['上手引导过程步','过程选项','过程步规格','过程步规格工具','所有样式']
 
 所有样式=(*桌面样式,*按钮样式)
 
@@ -62,16 +62,20 @@ class 过程步规格:
     进入:可调用|None=None
 
 
-def 读过程步规格(属性:dict)->过程步规格:
-    '外部份额只在这里读一次'
-    if type(属性) is not dict:
-        raise TypeError('上手引导过程步份额必须是 dict')
-    return 过程步规格(
-        当前=属性.get('process'),
-        是否忙碌=bool(属性.get('busy')),
-        选择过程=属性.get('onSelect'),
-        进入=属性.get('onComplete'),
-    )
+class 过程步规格工具:
+    '过程步份额的读取'
+
+    @staticmethod
+    def 读过程步规格(属性:dict)->过程步规格:
+        '外部份额只在这里读一次'
+        if type(属性) is not dict:
+            raise TypeError('上手引导过程步份额必须是 dict')
+        return 过程步规格(
+            当前=属性.get('process'),
+            是否忙碌=bool(属性.get('busy')),
+            选择过程=属性.get('onSelect'),
+            进入=属性.get('onComplete'),
+        )
 
 
 class 上手引导过程步(组件):
@@ -81,7 +85,7 @@ class 上手引导过程步(组件):
 
     def 渲染(自身)->元素:
         '标题、三张选项卡和进入按钮'
-        规格=读过程步规格(自身.属性)
+        规格=过程步规格工具.读过程步规格(自身.属性)
         题=h1({'id':'desktop-onboarding-title','tabIndex':-1},
             '你希望看到多少工作过程？')
         文=div({'data-dsh-css':样式模块,'class':'copy'},题,
@@ -124,7 +128,7 @@ class 上手引导过程步(组件):
             属性['aria-disabled']='true'
         return button(属性,
             span({'data-dsh-css':样式模块,'class':'processIcon'},img({
-                'src':图地址(选项.图标),
+                'src':插图地址工具.图地址(选项.图标),
                 'width':str(选项.尺寸),
                 'height':str(选项.尺寸),
                 'alt':'',
@@ -139,7 +143,7 @@ class 上手引导过程步(组件):
         '返回点中这张卡的处理器'
         def 点击_卡片(_事件:object=None):
             '不忙才选中'
-            规格=读过程步规格(自身.属性)
+            规格=过程步规格工具.读过程步规格(自身.属性)
             if 规格.是否忙碌:
                 return
             if 规格.选择过程 is not None:
@@ -150,7 +154,7 @@ class 上手引导过程步(组件):
         '返回方向键处理器'
         def 按下(事件:object):
             '把方向键交给相邻选项'
-            规格=读过程步规格(自身.属性)
+            规格=过程步规格工具.读过程步规格(自身.属性)
             if 规格.是否忙碌:
                 return
             if 事件.key in ('ArrowRight','ArrowDown'):
@@ -174,7 +178,7 @@ class 上手引导过程步(组件):
 
     def 进入(自身,_事件:object=None):
         '不忙才进入应用'
-        规格=读过程步规格(自身.属性)
+        规格=过程步规格工具.读过程步规格(自身.属性)
         if 规格.是否忙碌:
             return
         if 规格.进入 is not None:

@@ -1,10 +1,10 @@
 '一条远程流代际的有界输出队列'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from threading import Condition as 条件变量
-from threading import RLock as 可重入锁
-from collections import deque
-from ...基础设施.通用工具 import 紧凑json编码,utf8字节数,重载运算符
+lazy from dataclasses import dataclass as 数据类
+lazy from threading import Condition as 条件变量
+lazy from threading import RLock as 可重入锁
+lazy from collections import deque
+lazy from ...基础设施.通用工具 import 紧凑json编码,utf8字节数,重载运算符
 
 __all__=['终端跟随']
 

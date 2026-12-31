@@ -1,11 +1,11 @@
 '时间线设置。写入走配置表单的 mutate，不另造一套模式库'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,h2,input,label,option,select,span,textarea
-from ....客户端.ui_基础界面组件 import 组件
-from ..策略.策略 import 语言选项,进度精度选项
-from ..策略.默认 import 默认文案
-from ..样式_时间线 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,h2,input,label,option,select,span,textarea
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..策略.策略 import 语言选项,进度精度选项
+lazy from ..策略.默认 import 默认文案
+lazy from ..样式_时间线 import 样式模块,所有样式
 
 __all__=['时间线设置']
 

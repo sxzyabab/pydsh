@@ -1,8 +1,8 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import os,re,sys,platform as 平台库,stat as 文件状态,subprocess as 标准库子进程
-from dataclasses import dataclass as 数据类
-from .异常 import 本地子进程错误
+lazy from collections.abc import Callable as 可调用
+lazy import os,re,sys,platform as 平台库,stat as 文件状态,subprocess as 标准库子进程
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 本地子进程错误
 同步运行=标准库子进程.run#macOS /bin/ps
 
 数字名模式=re.compile(r'[0-9]+\Z')#pid/tid数字名；ASCII数字且锚在串尾
@@ -141,33 +141,84 @@ def 解析ProcStat(文本:str)->进程状态|None:
         return None
     return 进程状态(pid,父pid,进程组,会话,状态,终端设备,前台组,启动)
 
-def 读取LinuxStat(内部:进程检查器内部,pid:int)->进程状态|None:
-    '读并解析一个 pid 的 `/proc/<pid>/stat`；不可读当作进程已走'
-    try:
-        return 解析ProcStat(内部.读文件('/proc/'+str(pid)+'/stat'))
-    except OSError:
-        return None
+class 进程检查工具:
+    'Linux 与 mac 进程表读取辅助'
 
-def Linux设备号(设备号:int)->int:
-    '把有符号 32 位设备号归一成无符号'
-    return 设备号&0xFFFFFFFF
+    @staticmethod
+    def 读取LinuxStat(内部:进程检查器内部,pid:int)->进程状态|None:
+        '读并解析一个 pid 的 `/proc/<pid>/stat`；不可读当作进程已走'
+        try:
+            return 解析ProcStat(内部.读文件('/proc/'+str(pid)+'/stat'))
+        except OSError:
+            return None
 
-def 读取Linux终端设备(内部:进程检查器内部,pid:int,tty设备:object,tid:int|None=None)->int|None:
-    '解析 stdin 是否仍是该终端设备；失败则 None'
-    终端设备=Linux设备号(tty设备)
-    if 终端设备==0:
-        return None
-    路径='/proc/'+str(pid)+'/fd/0' if tid is None else '/proc/'+str(pid)+'/task/'+str(tid)+'/fd/0'
-    try:
-        目标=内部.读链接(路径)
-        if 目标=='/dev/tty':
-            return 终端设备
-        状态=内部.状态(路径)
-        if 状态.是字符设备 and Linux设备号(状态.设备号)==终端设备:
-            return 终端设备
-        return None
-    except OSError:
-        return None
+    @staticmethod
+    def Linux设备号(设备号:int)->int:
+        '把有符号 32 位设备号归一成无符号'
+        return 设备号&0xFFFFFFFF
+
+    @staticmethod
+    def 读取Linux终端设备(内部:进程检查器内部,pid:int,tty设备:object,tid:int|None=None)->int|None:
+        '解析 stdin 是否仍是该终端设备；失败则 None'
+        终端设备=进程检查工具.Linux设备号(tty设备)
+        if 终端设备==0:
+            return None
+        路径='/proc/'+str(pid)+'/fd/0' if tid is None else '/proc/'+str(pid)+'/task/'+str(tid)+'/fd/0'
+        try:
+            目标=内部.读链接(路径)
+            if 目标=='/dev/tty':
+                return 终端设备
+            状态=内部.状态(路径)
+            if 状态.是字符设备 and 进程检查工具.Linux设备号(状态.设备号)==终端设备:
+                return 终端设备
+            return None
+        except OSError:
+            return None
+
+    @staticmethod
+    def 数字条目(内部:进程检查器内部,路径:str)->list|None:
+        '列目录中的数字名（pid/tid）；读失败返回 None，与空目录区分'
+        try:
+            return [int(条目) for 条目 in 内部.列目录(路径) if 数字名模式.fullmatch(条目)]
+        except (ValueError,OSError):
+            return None
+
+    @staticmethod
+    def 读取内存(内部:进程检查器内部,pid:int,地址:int,长度:int)->bytes|None:
+        '读目标进程地址空间一块；失败则 None'
+        fd=None
+        try:
+            fd=内部.打开('/proc/'+str(pid)+'/mem')
+            缓冲=bytearray(长度)
+            读出字节=内部.读(fd,缓冲,长度,地址)
+            if isinstance(读出字节,bytes):#pread风格直接返回字节
+                return 读出字节
+            return bytes(缓冲[:读出字节])
+        except OSError:
+            return None
+        finally:
+            if fd is not None:
+                内部.关闭(fd)
+
+    @staticmethod
+    def 静止(状态:object)->bool:
+        '僵尸与死状态回答在表里但从不回答仍在跑'
+        return 状态 is not None and 僵尸态模式.fullmatch(状态) is not None
+
+    @staticmethod
+    def mac进程表(内部:进程检查器内部)->进程表快照:
+        '一次 `/bin/ps -axo pid=,ppid=,lstart=` 快照；返回行与完整性'
+        文本=内部.执行('/bin/ps',['-axo','pid=,ppid=,lstart='])
+        完整=True
+        行列表=[]
+        for 进程行 in 文本.split('\n'):
+            匹配=ps三列模式.match(进程行)
+            if 匹配 is None:
+                if len(进程行.strip())>0:
+                    完整=False
+                continue
+            行列表.append(进程状态(int(匹配.group(1)),int(匹配.group(2)),None,None,None,None,None,匹配.group(3)))#lstart当启动身份
+        return 进程表快照(行列表,完整)
 
 def 组内有活成员(进程组号:int,内部:进程检查器内部|None=None)->bool|None:
     '报告一个 Linux 进程组是否有正在执行的成员。False 表示组里只剩僵尸/死条目；None 表示进程表无法证明'
@@ -181,20 +232,13 @@ def 组内有活成员(进程组号:int,内部:进程检查器内部|None=None)-
     for 条目 in 条目列表:
         if not 数字名模式.fullmatch(条目):
             continue
-        状态行=读取LinuxStat(内部,int(条目))
+        状态行=进程检查工具.读取LinuxStat(内部,int(条目))
         if 状态行 is None or 状态行.进程组!=进程组号:
             continue
         见过=True
         if not 僵尸态模式.fullmatch(状态行.状态):
             return True
     return False if 见过 else None
-
-def 数字条目(内部:进程检查器内部,路径:str)->list|None:
-    '列目录中的数字名（pid/tid）；读失败返回 None，与空目录区分'
-    try:
-        return [int(条目) for 条目 in 内部.列目录(路径) if 数字名模式.fullmatch(条目)]
-    except (ValueError,OSError):
-        return None
 
 def 读取系统调用(内部:进程检查器内部,pid:int,tid:int)->系统调用样本|None:
     '读 `/proc/<pid>/task/<tid>/syscall`；失败或用户态则 None'
@@ -211,27 +255,11 @@ def 读取系统调用(内部:进程检查器内部,pid:int,tid:int)->系统调�
     except (ValueError,OSError):
         return None
 
-def 读取内存(内部:进程检查器内部,pid:int,地址:int,长度:int)->bytes|None:
-    '读目标进程地址空间一块；失败则 None'
-    fd=None
-    try:
-        fd=内部.打开('/proc/'+str(pid)+'/mem')
-        缓冲=bytearray(长度)
-        读出字节=内部.读(fd,缓冲,长度,地址)
-        if isinstance(读出字节,bytes):#pread风格直接返回字节
-            return 读出字节
-        return bytes(缓冲[:读出字节])
-    except OSError:
-        return None
-    finally:
-        if fd is not None:
-            内部.关闭(fd)
-
 def fd集含标准输入(内部:进程检查器内部,pid:int,地址:int)->bool:
     'select 的 readfds 最低位是否表示 stdin'
     if 地址==0:
         return False
-    内存=读取内存(内部,pid,地址,8)
+    内存=进程检查工具.读取内存(内部,pid,地址,8)
     if 内存 is None or len(内存)==0:
         return False
     return 内存[0]%2==1#最低位是stdin
@@ -240,7 +268,7 @@ def poll含标准输入(内部:进程检查器内部,pid:int,地址:int,数量:i
     'pollfd 数组是否在等 stdin（fd=0 且 POLLIN）'
     if 地址==0 or 数量<=0:
         return False
-    内存=读取内存(内部,pid,地址,min(数量,1024)*8)#最多看1024项
+    内存=进程检查工具.读取内存(内部,pid,地址,min(数量,1024)*8)#最多看1024项
     if 内存 is None:
         return False
     偏移=0
@@ -296,10 +324,6 @@ def 系统调用在等标准输入(内部:进程检查器内部,pid:int,tid:int,
             return a2>=1 and epoll含标准输入(内部,pid,tid,a0)
     return False
 
-def 静止(状态:object)->bool:
-    '僵尸与死状态回答在表里但从不回答仍在跑'
-    return 状态 is not None and 僵尸态模式.fullmatch(状态) is not None
-
 def 建进程树(条目列表:list,根pid:int)->list:
     '从带父指针的条目建后序进程树'
     按pid={条目.进程号:条目 for 条目 in 条目列表}
@@ -346,7 +370,7 @@ class Posix进程快照:
     def 存活(自身,身份:进程身份)->bool:
         '该精确身份当时是否为非静止进程'
         进程行=自身._按pid.get(身份.pid)
-        return 进程行 is not None and 进程行.启动==身份.started and not 静止(进程行.状态)
+        return 进程行 is not None and 进程行.启动==身份.started and not 进程检查工具.静止(进程行.状态)
 
 class Posix进程检查器:
     'POSIX 共用；子类补平台前台/快照/存活'
@@ -379,7 +403,7 @@ class Linux进程检查器(Posix进程检查器):
 
     def 前台进程组(自身,命令解释器进程标识:int)->int|None:
         'shell 的 tpgid；≤0 表示无前台'
-        状态行=读取LinuxStat(自身.内部,命令解释器进程标识)
+        状态行=进程检查工具.读取LinuxStat(自身.内部,命令解释器进程标识)
         if 状态行 is None:
             return None
         前台组=状态行.前台组
@@ -390,63 +414,49 @@ class Linux进程检查器(Posix进程检查器):
         表列表=Linux系统调用表(自身.架构)
         if 表列表 is None:
             return False
-        壳=读取LinuxStat(自身.内部,命令解释器进程标识)
+        壳=进程检查工具.读取LinuxStat(自身.内部,命令解释器进程标识)
         if 壳 is None:
             return False
-        终端设备=读取Linux终端设备(自身.内部,命令解释器进程标识,壳.终端设备)
+        终端设备=进程检查工具.读取Linux终端设备(自身.内部,命令解释器进程标识,壳.终端设备)
         if 终端设备 is None:
             return False
-        进程列表=数字条目(自身.内部,'/proc')
+        进程列表=进程检查工具.数字条目(自身.内部,'/proc')
         if 进程列表 is None:
             return False
         for pid in 进程列表:
-            状态行=读取LinuxStat(自身.内部,pid)
+            状态行=进程检查工具.读取LinuxStat(自身.内部,pid)
             if 状态行 is None or 状态行.进程组!=进程组号:
                 continue
-            线程列表=数字条目(自身.内部,'/proc/'+str(pid)+'/task')
+            线程列表=进程检查工具.数字条目(自身.内部,'/proc/'+str(pid)+'/task')
             if 线程列表 is None:
                 continue
             for tid in 线程列表:
                 调用=读取系统调用(自身.内部,pid,tid)
-                if 调用 is not None and 系统调用在等标准输入(自身.内部,pid,tid,调用,表列表) and 读取Linux终端设备(自身.内部,pid,状态行.终端设备,tid)==终端设备:
+                if 调用 is not None and 系统调用在等标准输入(自身.内部,pid,tid,调用,表列表) and 进程检查工具.读取Linux终端设备(自身.内部,pid,状态行.终端设备,tid)==终端设备:
                     return True
         return False
 
     def 是否存活(自身,身份:进程身份)->bool:
         '启动时刻匹配且非僵尸/死'
-        状态行=读取LinuxStat(自身.内部,身份.pid)
+        状态行=进程检查工具.读取LinuxStat(自身.内部,身份.pid)
         if 状态行 is None:
             return False
-        return 状态行.启动==身份.started and not 静止(状态行.状态)
+        return 状态行.启动==身份.started and not 进程检查工具.静止(状态行.状态)
 
     def 快照(自身)->Posix进程快照:
         '一次 `/proc` 快照；目录不可读则抛错'
-        进程列表=数字条目(自身.内部,'/proc')
+        进程列表=进程检查工具.数字条目(自身.内部,'/proc')
         if 进程列表 is None:
             raise 本地子进程错误('无法检查进程：/proc 目录不可读')
         完整=True
         行列表=[]
         for pid in 进程列表:
-            状态行=读取LinuxStat(自身.内部,pid)
+            状态行=进程检查工具.读取LinuxStat(自身.内部,pid)
             if 状态行 is None:
                 完整=False
                 continue
             行列表.append(状态行)
         return Posix进程快照(行列表,完整)
-
-def mac进程表(内部:进程检查器内部)->进程表快照:
-    '一次 `/bin/ps -axo pid=,ppid=,lstart=` 快照；返回行与完整性'
-    文本=内部.执行('/bin/ps',['-axo','pid=,ppid=,lstart='])
-    完整=True
-    行列表=[]
-    for 进程行 in 文本.split('\n'):
-        匹配=ps三列模式.match(进程行)
-        if 匹配 is None:
-            if len(进程行.strip())>0:
-                完整=False
-            continue
-        行列表.append(进程状态(int(匹配.group(1)),int(匹配.group(2)),None,None,None,None,None,匹配.group(3)))#lstart当启动身份
-    return 进程表快照(行列表,完整)
 
 class Mac进程检查器(Posix进程检查器):
     'macOS：经 `/bin/ps` 做前台、快照与存活检查；不采样 syscall'
@@ -464,26 +474,30 @@ class Mac进程检查器(Posix进程检查器):
 
     def 是否存活(自身,身份:进程身份)->bool:
         'ps 表里仍有同一 pid+lstart'
-        for 条目 in mac进程表(自身.内部).行列表:
+        for 条目 in 进程检查工具.mac进程表(自身.内部).行列表:
             if 条目.进程号==身份.pid and 条目.启动==身份.started:
                 return True
         return False
 
     def 快照(自身)->Posix进程快照:
         '一次 ps 快照'
-        表=mac进程表(自身.内部)
+        表=进程检查工具.mac进程表(自身.内部)
         return Posix进程快照(表.行列表,表.完整)
 
-def 节点平台()->str:
+class 节点平台工具:
     '把 sys.platform 粗映射到 Node 平台名'
-    平台名=sys.platform
-    if 平台名=='win32':
-        return 'win32'
-    if 平台名=='darwin':
-        return 'darwin'
-    if 平台名.startswith('linux'):
-        return 'linux'
-    return 平台名
+
+    @staticmethod
+    def 节点平台()->str:
+        '把 sys.platform 粗映射到 Node 平台名'
+        平台名=sys.platform
+        if 平台名=='win32':
+            return 'win32'
+        if 平台名=='darwin':
+            return 'darwin'
+        if 平台名.startswith('linux'):
+            return 'linux'
+        return 平台名
 
 def 机器架构()->str:
     '把本机 machine 粗映射到 Node arch 名'
@@ -497,7 +511,7 @@ def 机器架构()->str:
 def 创建进程检查器(平台:str|None=None,架构:str|None=None,内部:进程检查器内部|None=None)->Linux进程检查器|Mac进程检查器:
     '创建受支持平台的检查器，或在插件加载时失败'
     if 平台 is None:
-        平台=节点平台()
+        平台=节点平台工具.节点平台()
     if 架构 is None:
         架构=机器架构()
     if 内部 is None:

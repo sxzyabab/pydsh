@@ -1,9 +1,9 @@
 '新会话那一行右端的新建工作树选项'
 from __future__ import annotations
-from pywebbridge.元素 import div,input,label,span
-from ....客户端.ui_基础界面组件 import 组件
-from ..会话与工作树.来源 import 面板变了
-from ..样式_工作树开关 import 所有样式,样式模块
+lazy from pywebbridge.元素 import div,input,label,span
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..会话与工作树.来源 import 面板变了
+lazy from ..样式_工作树开关 import 所有样式,样式模块
 
 __all__=['工作树开关']
 

@@ -1,9 +1,9 @@
 '按会话保留输入壳'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import weakref#按绑定身份弱引用
-from ..异常 import 对话错误
-from .外壳 import 会话输入壳
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import weakref#按绑定身份弱引用
+lazy from ..异常 import 对话错误
+lazy from .外壳 import 会话输入壳
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ..草稿 import 草稿

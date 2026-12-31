@@ -1,10 +1,10 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...沙盒.沙盒 import 沙箱提供方,隔离结果,运行器失败规则
-from ...沙盒.沙盒 import 沙箱不可用错误
-from ..ssh import ssh错误,远程操作错误
-from . import 异常
-from .异常 import ssh沙盒错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...沙盒.沙盒 import 沙箱提供方,隔离结果,运行器失败规则
+lazy from ...沙盒.沙盒 import 沙箱不可用错误
+lazy from ..ssh import ssh错误,远程操作错误
+lazy from . import 异常
+lazy from .异常 import ssh沙盒错误
 if 仅类型检查:
     from ...沙盒.沙盒策略 import 沙箱政策
 

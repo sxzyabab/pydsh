@@ -1,17 +1,17 @@
 '三列帧：左右两列各自成轨，中列是主面板。底栏、浮层、抽屉遮罩与前导座都挂在这一层'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div
-from ..ui_基础界面组件 import 组件
-from ..ui_通用设置 import 会话列表变了
-from ...工具.线程调度 import 线程调度器#列宽过渡的落定计时走进程内定时堆
-from .列宽 import 侧栏默认, 窄屏收起, 右栏默认比, 抽屉断点
-from .异常 import 布局错误
-from .帧部件 import 格子, 抽屉遮罩, 拖柄
-from .文档标题 import 文档标题
-from .服务 import 布局变了,布局信息
-from .样式_应用帧 import 样式模块, 所有样式
-from .主题呈现 import 主题呈现器
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_通用设置 import 会话列表变了
+lazy from ...工具.线程调度 import 线程调度器#列宽过渡的落定计时走进程内定时堆
+lazy from .列宽 import 侧栏默认, 窄屏收起, 右栏默认比, 抽屉断点
+lazy from .异常 import 布局错误
+lazy from .帧部件 import 格子, 抽屉遮罩, 拖柄
+lazy from .文档标题 import 文档标题
+lazy from .服务 import 布局变了,布局信息
+lazy from .样式_应用帧 import 样式模块, 所有样式
+lazy from .主题呈现 import 主题呈现器
 
 __all__=['应用帧']
 

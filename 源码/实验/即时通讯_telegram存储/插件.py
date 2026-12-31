@@ -1,7 +1,7 @@
 'Telegram 平台插件的入口：打开 im_telegram 域并对外提供 telegram-store'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .存储 import telegram域声明,telegram存储
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .存储 import telegram域声明,telegram存储
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

@@ -1,8 +1,8 @@
 '一份已同步配置字段的只读引用：取值与订阅快照。没有写操作'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
-__all__=['已同步配置引用','已同步配置服务','取同步配置']
+__all__=['已同步配置引用','已同步配置服务','同步配置工具']
 
 
 class 已同步配置引用:
@@ -31,8 +31,12 @@ class 已同步配置服务:
         return 自身._解析(包名)
 
 
-def 取同步配置(服务:已同步配置服务|None,包名:str)->object:
-    '按包名取一份同步配置。没有该服务时抛错，不做静默回退'
-    if 服务 is None:
-        raise RuntimeError('客户端同步配置服务还没有安装')
-    return 服务.resolveConfigByPackage(包名)
+class 同步配置工具:
+    '按包名取一份已同步配置'
+
+    @staticmethod
+    def 取同步配置(服务:已同步配置服务|None,包名:str)->object:
+        '按包名取一份同步配置。没有该服务时抛错，不做静默回退'
+        if 服务 is None:
+            raise RuntimeError('客户端同步配置服务还没有安装')
+        return 服务.resolveConfigByPackage(包名)

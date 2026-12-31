@@ -1,9 +1,9 @@
 '轨迹轮次：粘性头加正文'
 from __future__ import annotations
-from pywebbridge.元素 import div,section
-from ...ui_基础界面组件 import 组件
-from .轨迹轮次头 import 轨迹轮次头#粘性头
-from .样式_轨迹轮次 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div,section
+lazy from ...ui_基础界面组件 import 组件
+lazy from .轨迹轮次头 import 轨迹轮次头#粘性头
+lazy from .样式_轨迹轮次 import 样式模块,所有样式
 
 __all__=['轨迹轮次','样式模块','所有样式']
 

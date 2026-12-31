@@ -1,19 +1,19 @@
 '收口回合上的改动卡和已声明文件'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import 描边图标集
-from ..ui_基础界面组件 import 组件
-from .改动 import 审阅坐标,读改动摘要,改动摘要网址,改动对比网址
-from .已呈现 import 已呈现文件网址
-from .已呈现文件卡 import 新建已呈现文件卡
-from .文件动作 import 槽名产出文件动作
-from .改动文件 import 改动对比坐标,改动卡,改动文件规格,读改动文件规格,上箭头
-from .回合产出 import 收口改动,收口已呈现
-from .审阅存储 import 变化事件
-from ..ui_设置 import 设置解析值变了,设置文档变了,设置命名空间变了
-from .样式_产出清单 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span
+lazy from ..ui_基础界面组件 import 描边图标集
+lazy from ..ui_基础界面组件 import 组件
+lazy from .改动 import 审阅坐标,读改动摘要,改动摘要网址,改动对比网址
+lazy from .已呈现 import 已呈现文件网址
+lazy from .已呈现文件卡 import 新建已呈现文件卡
+lazy from .文件动作 import 槽名产出文件动作
+lazy from .改动文件 import 改动对比坐标,改动卡,改动文件规格,读改动文件规格,上箭头
+lazy from .回合产出 import 收口改动,收口已呈现
+lazy from .审阅存储 import 变化事件
+lazy from ..ui_设置 import 设置解析值变了,设置文档变了,设置命名空间变了
+lazy from .样式_产出清单 import 样式模块,所有样式
 
 __all__=[
     '选出交付物','交付物','清单开关','产出清单','样式模块','所有样式',

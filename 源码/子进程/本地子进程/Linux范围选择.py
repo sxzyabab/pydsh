@@ -1,7 +1,7 @@
 'Linux 原生包含的选择器。探测只在首次或上次结论失效后再跑'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
 
 @数据类(frozen=True)
 class Linux范围决定:

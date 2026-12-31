@@ -1,10 +1,10 @@
 '变更请求页签、变更视图、进度卡片和工作树选项的动作面'
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .挂载公共 import 获取会话,包装调用,读取远程值,打开链接
-from ..评审.评审队列 import 评审队列
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .挂载公共 import 获取会话,包装调用,读取远程值,打开链接
+lazy from ..评审.评审队列 import 评审队列
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ..会话与工作树.来源 import 提示来源

@@ -1,9 +1,9 @@
 '存储枢纽面向后端的词汇：单元名约束、打开单元时的描述符，以及后端共用的打开表'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import re
-from dataclasses import dataclass as 数据类
-from .异常 import 介质格式错误,已关闭错误
+lazy from collections.abc import Callable as 可调用
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 介质格式错误,已关闭错误
 __all__=['单元名正则','校验单元描述符','存储后端','键值单元描述符','键值单元','单元快照']
 
 #同时能当文件名和 SQL 标识段。\Z 与 JS 的 $ 不同，不把结尾换行算进匹配

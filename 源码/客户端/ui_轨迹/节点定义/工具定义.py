@@ -1,10 +1,10 @@
 '轨迹工具定义：根调用、根结果与 PTC 子分派的调用树'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 轨迹错误
-from ..支撑.轨迹节点 import 工具块,工具贡献,调用树,轨迹信封
-from .助手状态 import 边界判定
-from ....工具.值 import 部分参数#流式参数视图
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 轨迹错误
+lazy from ..支撑.轨迹节点 import 工具块,工具贡献,调用树,轨迹信封
+lazy from .助手状态 import 边界判定
+lazy from ....工具.值 import 部分参数#流式参数视图
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

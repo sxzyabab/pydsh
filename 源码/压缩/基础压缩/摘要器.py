@@ -1,8 +1,8 @@
 '默认一次性摘要与耐久检查点装帧'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...模型后端.llm import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...模型后端.llm import (
     内容投影工具,
     消息工具,
     块组装器,
@@ -15,8 +15,8 @@ from ...模型后端.llm import (
     需要卸载图片,
     图片卸载必需码,
 )
-from .异常 import 基础压缩错误
-from .配置 import 路由目标
+lazy from .异常 import 基础压缩错误
+lazy from .配置 import 路由目标
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .区间 import 摘要输入

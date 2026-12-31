@@ -1,8 +1,8 @@
 '''一场会话的反馈表面：消息列表和对话框，以及两边的提交去向'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .控制器 import 消息反馈控制器,动作结果
-from .对话框 import 反馈对话框控制器,反馈目标
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .控制器 import 消息反馈控制器,动作结果
+lazy from .对话框 import 反馈对话框控制器,反馈目标
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

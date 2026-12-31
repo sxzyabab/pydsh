@@ -1,7 +1,7 @@
 '页面打开后要补进文档的主题样式。其余桥接垫片已由真实插件取代'
 from __future__ import annotations
-import os
-from dataclasses import dataclass as 数据类
+lazy import os
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['主题样式表']
 

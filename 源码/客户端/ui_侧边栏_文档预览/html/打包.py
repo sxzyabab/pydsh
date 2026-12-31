@@ -1,8 +1,8 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import re
-from pywebbridge.元素 import template
-from .字节 import 解码文本
+lazy from collections.abc import Callable as 可调用
+lazy import re
+lazy from pywebbridge.元素 import template
+lazy from .字节 import 解码文本
 __all__=['打包超文本']
 
 单资源上限=4*1024*1024

@@ -1,10 +1,10 @@
 '两侧整文件文本的逐行对比；超时后退化为整文件替换'
 from __future__ import annotations
-import difflib
-from dataclasses import dataclass
-from concurrent.futures import ThreadPoolExecutor as 线程池,TimeoutError as 期货超时#带超时的对比线程
-from ..支撑.类型 import 差异块
-__all__=['对比文本']
+lazy import difflib
+lazy from dataclasses import dataclass
+lazy from concurrent.futures import ThreadPoolExecutor as 线程池,TimeoutError as 期货超时#带超时的对比线程
+lazy from ..支撑.类型 import 差异块
+__all__=['对比工具']
 
 上下文行数=3#统一差异默认上下文行数
 
@@ -16,19 +16,50 @@ class 文本对比:
     增加:int
     删除:int
 
-def 补末换行(文本:str)->str:
-    '补上末尾换行，使末行只按内容比较；空文本为零行'
-    return 文本 if 文本=='' or 文本.endswith('\n') else 文本+'\n'
+class 对比工具:
+    '两侧整文件文本的换行补齐、分行与逐行对比'
 
-def 行列表(文本:str)->list:
-    '已终止文本的内容行；空文本为零行'
-    return [] if 文本=='' else 文本[0:-1].split('\n')
+    @staticmethod
+    def 补末换行(文本:str)->str:
+        '补上末尾换行，使末行只按内容比较；空文本为零行'
+        return 文本 if 文本=='' or 文本.endswith('\n') else 文本+'\n'
+
+    @staticmethod
+    def 行列表(文本:str)->list:
+        '已终止文本的内容行；空文本为零行'
+        return [] if 文本=='' else 文本[0:-1].split('\n')
+
+    @staticmethod
+    def 对比文本(之前:str|None,之后:str|None,超时毫秒:int)->文本对比:
+        '逐行对比两侧文本；某侧 None 表示文件不存在；超时则粗糙替换'
+        旧文本=对比工具.补末换行('' if 之前 is None else 之前)
+        新文本=对比工具.补末换行('' if 之后 is None else 之后)
+        粗糙=False
+        try:
+            with 线程池(max_workers=1) as 池:
+                未来=池.submit(计算补丁,旧文本,新文本)
+                块表=未来.result(timeout=超时毫秒/1000.0)
+        except 期货超时:
+            粗糙=True
+            旧行=对比工具.行列表(旧文本)
+            新行=对比工具.行列表(新文本)
+            正文=['-'+文本行 for 文本行 in 旧行]+['+'+文本行 for 文本行 in 新行]
+            块表=(差异块(1,len(旧行),1,len(新行),tuple(正文)),)
+        新增=0
+        删除=0
+        for 一块 in 块表:
+            for 文本行 in 一块.行表:
+                if 文本行.startswith('+'):
+                    新增+=1
+                elif 文本行.startswith('-'):
+                    删除+=1
+        return 文本对比(块表,粗糙,新增,删除)
 
 def 计算补丁(旧文本:str,新文本:str)->tuple:
     '按行生成带三行上下文的统一差异块；两侧相同则空表'
     #两侧行相同就没有差异块
-    旧行=行列表(旧文本)
-    新行=行列表(新文本)
+    旧行=对比工具.行列表(旧文本)
+    新行=对比工具.行列表(新文本)
     if 旧行==新行:
         return ()
     #按三行上下文分组，前缀用空格、减号或加号
@@ -67,31 +98,3 @@ def 计算补丁(旧文本:str,新文本:str)->tuple:
         块表.append(差异块(旧起始,旧计数,新起始,新计数,tuple(正文)))
     return tuple(块表)
 
-def 粗糙块表(旧文本:str,新文本:str)->tuple:
-    '超时退化：删掉全部旧行再加全部新行'
-    旧行=行列表(旧文本)
-    新行=行列表(新文本)
-    正文=['-'+文本行 for 文本行 in 旧行]+['+'+文本行 for 文本行 in 新行]
-    return (差异块(1,len(旧行),1,len(新行),tuple(正文)),)
-
-def 对比文本(之前:str|None,之后:str|None,超时毫秒:int)->文本对比:
-    '逐行对比两侧文本；某侧 None 表示文件不存在；超时则粗糙替换'
-    旧文本=补末换行('' if 之前 is None else 之前)
-    新文本=补末换行('' if 之后 is None else 之后)
-    粗糙=False
-    try:
-        with 线程池(max_workers=1) as 池:
-            未来=池.submit(计算补丁,旧文本,新文本)
-            块表=未来.result(timeout=超时毫秒/1000.0)
-    except 期货超时:
-        粗糙=True
-        块表=粗糙块表(旧文本,新文本)
-    新增=0
-    删除=0
-    for 一块 in 块表:
-        for 文本行 in 一块.行表:
-            if 文本行.startswith('+'):
-                新增+=1
-            elif 文本行.startswith('-'):
-                删除+=1
-    return 文本对比(块表,粗糙,新增,删除)

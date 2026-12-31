@@ -1,10 +1,10 @@
 '会话存储门面：把生命周期一侧与界面适配一侧合成同一个服务'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ....依赖.cordis import 服务
-from ..异常 import 会话错误
-from .生命周期 import 会话存储内核
-from .界面适配 import 会话存储界面
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....依赖.cordis import 服务
+lazy from ..异常 import 会话错误
+lazy from .生命周期 import 会话存储内核
+lazy from .界面适配 import 会话存储界面
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

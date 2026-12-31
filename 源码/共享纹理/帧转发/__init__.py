@@ -4,15 +4,15 @@
 frameForwarding 宿主服务打开单 producer 通道，执行帧数与字节预算，
 并让桌面呈现被接受的纹理。桌面缺失时如实报告 supported: false。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-import uuid
-from ...依赖.cordis import 服务
-from .类型 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy import uuid
+lazy from ...依赖.cordis import 服务
+lazy from .类型 import (
     帧接收标识,帧视口,帧转发能力,通道状态,通道快照,帧转发事件,视口结果,通道关闭原因,
 )
-from .预算 import 通道预算
+lazy from .预算 import 通道预算
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

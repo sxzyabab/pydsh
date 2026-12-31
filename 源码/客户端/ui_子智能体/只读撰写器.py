@@ -1,8 +1,8 @@
 '会话页眉上的只读子智能体说明'
 from __future__ import annotations
-from pywebbridge.元素 import div,span,strong,text
-from ..ui_基础界面组件 import 组件
-from .样式_只读撰写器 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div,span,strong,text
+lazy from ..ui_基础界面组件 import 组件
+lazy from .样式_只读撰写器 import 样式模块,所有样式
 
 __all__=['只读撰写器','样式模块','所有样式']
 

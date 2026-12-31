@@ -1,30 +1,30 @@
 '''子智能体管理器的启动面：物化、发布、本地与外部启动'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-import uuid
-from ....内核.会话 import 会话标识
-from .激活操作 import 激活工具
-from ..派生.描述符播种 import 子智能体消息
-from ..描述符.描述符 import 子智能体描述符工具
-from ..描述符.名录 import 建立名录子体, 建立外部名录子体
-from ..派生.深度 import 委托深度工具
-from ..派生.子体 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy import uuid
+lazy from ....内核.会话 import 会话标识
+lazy from .激活操作 import 激活工具
+lazy from ..派生.描述符播种 import 子智能体消息
+lazy from ..描述符.描述符 import 子智能体描述符工具
+lazy from ..描述符.名录 import 建立名录子体, 建立外部名录子体
+lazy from ..派生.深度 import 委托深度工具
+lazy from ..派生.子体 import (
     子体组合, 子体派生工具,
 )
-from ..异常 import (
+lazy from ..异常 import (
     子智能体能力不足, 子智能体已存在, 子智能体工作目录不可用, 子智能体无权,
 )
-from ..控制面.内部 import 是相邻智能体发消息工具
-from .管理器数据 import (
+lazy from ..控制面.内部 import 是相邻智能体发消息工具
+lazy from .管理器数据 import (
     本地创建, 物化输入, 物化中, 驻留激活,
     门闩工具, 会话头工具,
 )
-from ..类型.类型 import 可续运行创建请求,子智能体激活回执,子智能体激活规格
-from ..描述符.描述符 import 子智能体描述符数据
-from ..派生.子体 import 委托策略覆盖
-from .激活操作 import 激活池
+lazy from ..类型.类型 import 可续运行创建请求,子智能体激活回执,子智能体激活规格
+lazy from ..描述符.描述符 import 子智能体描述符数据
+lazy from ..派生.子体 import 委托策略覆盖
+lazy from .激活操作 import 激活池
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

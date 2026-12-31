@@ -1,7 +1,7 @@
 '临时审阅预览的地址形态。这种地址不进已记录历史'
 from __future__ import annotations
-import re
-from .计划 import 计划地址
+lazy import re
+lazy from .计划 import 计划地址
 
 __all__=['审阅预览地址']
 

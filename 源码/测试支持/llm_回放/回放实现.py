@@ -1,14 +1,14 @@
 '回放适配器与安装：把脚本按会话推进，产出流或抛出既定错误'
 from __future__ import annotations
-import threading,time
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...模型后端.llm import 语言模型适配器,重试政策工具,语言模型错误
-from ...模型后端.llm import 附件引用工具
-from ...模型后端.llm import 标识构造工具
-from ...附件.附件 import 投影尺寸#句柄文案要的宽高是数据类，不是字典
-from .异常 import 回放错误
-from .回放脚本 import 回放脚本工具
+lazy import threading,time
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...模型后端.llm import 语言模型适配器,重试政策工具,语言模型错误
+lazy from ...模型后端.llm import 附件引用工具
+lazy from ...模型后端.llm import 标识构造工具
+lazy from ...附件.附件 import 投影尺寸#句柄文案要的宽高是数据类，不是字典
+lazy from .异常 import 回放错误
+lazy from .回放脚本 import 回放脚本工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...模型后端.llm import 普通重试政策,始终重试政策

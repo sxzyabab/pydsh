@@ -1,22 +1,17 @@
 '额度页。已有额度时继续在前，没有额度时充值在前'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,h1,p,元素
-from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
-from ..ui_基础界面组件 import 组件
-from .上手引导状态 import 引导变了
-from .上手引导插图 import 上手引导插图,图地址
-from .样式_桌面上手引导 import 样式模块,所有样式 as 桌面样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,h1,p,元素
+lazy from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
+lazy from ..ui_基础界面组件 import 组件
+lazy from .上手引导状态 import 引导变了
+lazy from .上手引导插图 import 上手引导插图,插图地址工具
+lazy from .样式_桌面上手引导 import 样式模块,所有样式 as 桌面样式
 
-__all__=['上手引导额度步','额度步规格','读额度步规格','所有样式']
+__all__=['上手引导额度步','额度步规格','额度步规格工具','所有样式']
 
 所有样式=(*桌面样式,*按钮样式)
-
-
-def 图对()->tuple:
-    '充值图用中文配图'
-    return 'onboarding-recharge-zh.webp','onboarding-recharge-zh-dark.webp'
 
 
 @数据类(frozen=True)
@@ -35,18 +30,22 @@ class 额度步规格:
     稍后:可调用|None=None
 
 
-def 读额度步规格(属性:dict)->额度步规格:
-    '外部份额只在这里读一次'
-    if type(属性) is not dict:
-        raise TypeError('上手引导额度步份额必须是 dict')
-    return 额度步规格(
-        已有额度=bool(属性.get('funded')),
-        能充值=bool(属性.get('canRecharge')),
-        是否忙碌=bool(属性.get('busy')),
-        继续=属性.get('onContinue'),
-        去充值=属性.get('onRecharge'),
-        稍后=属性.get('onLater'),
-    )
+class 额度步规格工具:
+    '额度步份额的读取'
+
+    @staticmethod
+    def 读额度步规格(属性:dict)->额度步规格:
+        '外部份额只在这里读一次'
+        if type(属性) is not dict:
+            raise TypeError('上手引导额度步份额必须是 dict')
+        return 额度步规格(
+            已有额度=bool(属性.get('funded')),
+            能充值=bool(属性.get('canRecharge')),
+            是否忙碌=bool(属性.get('busy')),
+            继续=属性.get('onContinue'),
+            去充值=属性.get('onRecharge'),
+            稍后=属性.get('onLater'),
+        )
 
 
 class 上手引导额度步(组件):
@@ -56,11 +55,11 @@ class 上手引导额度步(组件):
 
     def 渲染(自身)->元素:
         '插图、说明和两个按钮'
-        规格=读额度步规格(自身.属性)
-        浅,深=图对()
+        规格=额度步规格工具.读额度步规格(自身.属性)
+        浅,深='onboarding-recharge-zh.webp','onboarding-recharge-zh-dark.webp'
         图=上手引导插图({
-            'src':图地址(浅),
-            'darkSrc':图地址(深),
+            'src':插图地址工具.图地址(浅),
+            'darkSrc':插图地址工具.图地址(深),
             'class':'creditIllustration',
         })
         题=h1({'id':'desktop-onboarding-title','tabIndex':-1},
@@ -79,7 +78,7 @@ class 上手引导额度步(组件):
 
     def 点击_主要按钮(自身,_事件:object=None):
         '已有额度则继续，否则去充值'
-        规格=读额度步规格(自身.属性)
+        规格=额度步规格工具.读额度步规格(自身.属性)
         if 规格.已有额度:
             回调=规格.继续
         else:
@@ -89,7 +88,7 @@ class 上手引导额度步(组件):
 
     def 点击_次要按钮(自身,_事件:object=None):
         '已有额度则去充值，否则稍后再说'
-        规格=读额度步规格(自身.属性)
+        规格=额度步规格工具.读额度步规格(自身.属性)
         if 规格.已有额度:
             回调=规格.去充值
         else:

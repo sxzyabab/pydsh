@@ -1,7 +1,7 @@
 '子智能体委派工具的部署配置：提供方、工具名、子体默认选项与深度策略'
 from __future__ import annotations
-from typing import Literal
-from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from typing import Literal
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
 
 __all__=['子智能体工具配置','子智能体选项','子智能体工具过滤']
 

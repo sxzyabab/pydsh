@@ -1,6 +1,6 @@
 '协议标识到产品名的对照'
 from __future__ import annotations
-from dataclasses import dataclass
+lazy from dataclasses import dataclass
 
 __all__=['协议标注']
 

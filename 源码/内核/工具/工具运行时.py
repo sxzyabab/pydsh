@@ -5,28 +5,28 @@
 因此写进会话的事件次序恒等于调用方交件的次序。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict
-from ...基础设施.通用工具 import 获取内部数据
-from ...工具.值 import 快照json值
-from ...依赖.cordis import 服务
-from ...依赖.工具 import 去掉壳
-from ..作用域 import 作用域层集,作用域载体,上下文作用域标签,作用域父链
-from .异常 import 工具错误,工具未找到错误,工具输出错误,执行器不可用错误
-from .执行 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict
+lazy from ...基础设施.通用工具 import 获取内部数据
+lazy from ...工具.值 import json值工具
+lazy from ...依赖.cordis import 服务
+lazy from ...依赖.工具 import 去掉壳
+lazy from ..作用域 import 作用域层集,作用域载体,上下文作用域标签,作用域父链
+lazy from .异常 import 工具错误,工具未找到错误,工具输出错误,执行器不可用错误
+lazy from .执行 import (
     并发模式,工具执行,工具结果,待派发,已落定,
     预执行决策,预执行允许,预执行取消,预执行拒绝,预执行询问,
     后执行决策,后执行接受,后执行拦截,
 )
-from .结果归整 import 结果归整工具
-from .工具定义 import 工具定义,构造定义,类型检查器
-from .作用域层 import 工具层,工具限制
-from .执行管线 import 调用状态,准备站,派发站,最终化站,收尾站
-from .工具常量 import (
+lazy from .结果归整 import 结果归整工具
+lazy from .工具定义 import 工具定义,工具定义工具,类型检查器
+lazy from .作用域层 import 工具层,工具限制
+lazy from .执行管线 import 调用状态,准备站,派发站,最终化站,收尾站
+lazy from .工具常量 import (
     呈现方式,工具常量工具,守卫层,执行器层,审批请求,
 )
-from .运行代码 import 运行代码名
+lazy from .运行代码 import 运行代码名
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -78,7 +78,7 @@ class 工具运行时(服务):
                     f'tools.登记() 收到的是工具定义 "{真函数.名称}"；'
                     +'已构造好的定义请交给 tools.登记定义()'
                 )
-            return 自身.登记定义(构造定义(名称 or 真函数.__name__,描述 or '',真函数,**钩子))
+            return 自身.登记定义(工具定义工具.构造定义(名称 or 真函数.__name__,描述 or '',真函数,**钩子))
         if 函数 is None:
             return 建
         return 建(函数)
@@ -203,7 +203,7 @@ class 工具运行时(服务):
         参数=定义.参数模式
         if 脱离参数:
             try:
-                参数=快照json值(参数)
+                参数=json值工具.快照json值(参数)
             except ValueError as 错误:
                 raise 工具错误(
                     f'工具 "{定义.名称}" 的参数在投影前必须是无损 JSON：{错误}'
@@ -350,7 +350,7 @@ class 工具运行时(服务):
         # 先快照参数并拒绝直呼，失败就落成错误结果
         执行=自身._铸造执行(执行输入)
         try:
-            执行.参数=快照json值(执行.参数)
+            执行.参数=json值工具.快照json值(执行.参数)
             定义=自身.获取(执行.工具名,执行.智能体)
             执行.定义=定义
             执行器=自身.读取执行器(执行.智能体)

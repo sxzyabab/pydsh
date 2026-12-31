@@ -1,11 +1,11 @@
 '面向模型的插件管理工具。装载动作先过危险完全放开审批，再交给装载服务'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from pydantic import BaseModel,ConfigDict
-from ....基础设施.通用工具 import 紧凑json编码
-from ....沙盒.沙盒 import 批准升级
-from ....沙盒.沙盒策略 import 政策解析请求
-from ....内核.工具 import 工具参数错误,线上键
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from pydantic import BaseModel,ConfigDict
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ....沙盒.沙盒 import 升级工具
+lazy from ....沙盒.沙盒策略 import 政策解析请求
+lazy from ....内核.工具 import 工具参数错误,线上键
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -73,7 +73,7 @@ class 装载工具插件:
                           ('registry',注册表),('offset',偏移),('limit',条数)):
                 if 值 is not None:
                     原始参数[名]=值
-            批准升级({
+            升级工具.批准升级({
                 'requestedMode':'danger-full-access',
                 'effectiveMode':生效,
                 'subject':'plugin management operation',

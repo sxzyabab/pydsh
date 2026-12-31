@@ -1,36 +1,21 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 命令错误
-from ...依赖.cordis import 服务
-from ...基础设施.通用工具 import 获取内部数据
-from ...工具.值 import 带值弱映射
-from ..ui_基础界面组件 import 名次匹配
-from .呈现 import 分区行名,宿主面
-from .解析 import 第一方命令名
-from .目录 import 命令目录
-from .弹出层 import 弹出选定控制器
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 命令错误
+lazy from ...依赖.cordis import 服务
+lazy from ...基础设施.通用工具 import 获取内部数据
+lazy from ...工具.值 import 带值弱映射
+lazy from ..ui_基础界面组件 import 名次匹配
+lazy from .呈现 import 分区行名,宿主面
+lazy from .解析 import 第一方命令录,命令行工具
+lazy from .目录 import 命令目录
+lazy from .弹出层 import 弹出选定控制器
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话存储
     from ...交互.命令 import 命令描述记录,命令执行回执
 
 __all__=['命令界面运行时']
-
-def 空白下标(文本:str)->int:
-    '第一个空白的下标。没有则 -1'
-    序=0
-    while 序<len(文本):
-        if 文本[序].isspace():
-            return 序
-        序+=1
-    return -1
-
-def 会话标识(会话:object)->str:
-    '触发源传来的投影是 dict，会话面是对象'
-    if isinstance(会话,dict):
-        return 会话['sessionId']
-    return 会话.sessionId
 
 class 命令界面运行时(服务):
     '斜杠命令面：按会话的目录、客户端贡献、宿主装饰，以及每场会话的弹出'
@@ -67,7 +52,7 @@ class 命令界面运行时(服务):
             '登记 / 命令源'
             def 预热(会话:object):
                 '会话作用域出现时预热目录'
-                自身.目录.预热(会话标识(会话))
+                自身.目录.预热(命令行工具.会话标识(会话))
             return 触发.registerSource({
                 'trigger':'/',
                 'name':'command',
@@ -182,13 +167,13 @@ class 命令界面运行时(服务):
 
     def 候选(自身,会话:object,请求:dict)->list:
         '宿主目录加上还能用的贡献。空查询按添加、指令分区'
-        表=自身.目录.确保就绪(会话标识(会话),请求['signal'])
+        表=自身.目录.确保就绪(命令行工具.会话标识(会话),请求['signal'])
         行=[]
         已见=set()
         for 项 in 表:
             已见.add(项.名称)
             行项={'name':项.名称}
-            方名=第一方命令名(项)
+            方名=第一方命令录.第一方命令名(项)
             面=None if 方名 is None else 宿主面.get(方名)
             if 面 is None:
                 行项['description']=项.说明
@@ -258,7 +243,7 @@ class 命令界面运行时(服务):
         if 贡献 is not None and 贡献['available'](会话):
             自身.调用(名,贡献['ui'],会话,片段)
             return 'handled'
-        描=自身.目录.解析(会话标识(会话),名)
+        描=自身.目录.解析(命令行工具.会话标识(会话),名)
         if 描 is None:
             return None
         装饰=自身.装饰.get(名)
@@ -266,10 +251,10 @@ class 命令界面运行时(服务):
             自身.调用(名,装饰['ui'],会话,片段)
             return 'handled'
         if 描.get('input') is not None:
-            方名=第一方命令名(描)
+            方名=第一方命令录.第一方命令名(描)
             展示=描.名称 if 方名 is None else 宿主面[方名]['token']
             return {'claim':自身.前缀认领(描,会话,展示)}
-        自身.经片段消费(会话标识(会话),片段)
+        自身.经片段消费(命令行工具.会话标识(会话),片段)
         自身.分离执行(描,会话,'/'+名)
         return 'handled'
 
@@ -282,7 +267,7 @@ class 命令界面运行时(服务):
 
     def 匹配认领(自身,会话:object,令牌:str,信号:object)->dict|None:
         '目录就绪后再回答空格那一列。只解析，不执行'
-        自身.目录.确保就绪(会话标识(会话),信号)
+        自身.目录.确保就绪(命令行工具.会话标识(会话),信号)
         return 自身.认领于(会话,令牌)
 
     def 认领于(自身,会话:object,令牌:str)->dict|None:
@@ -292,7 +277,7 @@ class 命令界面运行时(服务):
         键入=令牌[1:]
         if 键入 in 自身.贡献:
             return None
-        描=自身.目录.解析(会话标识(会话),键入)
+        描=自身.目录.解析(命令行工具.会话标识(会话),键入)
         if 描 is None or 描.输入 is None:
             return None
         return 自身.前缀认领(描,会话,键入)
@@ -302,7 +287,7 @@ class 命令界面运行时(服务):
         修剪=行.strip()
         if 修剪.startswith('/') is False:
             return None
-        空=空白下标(修剪)
+        空=命令行工具.空白下标(修剪)
         令牌=修剪 if 空==-1 else 修剪[:空]
         裸=空==-1
         键入名=令牌[1:]
@@ -320,8 +305,8 @@ class 命令界面运行时(服务):
                 拒附件()
             自身.调用(键入名,贡献['ui'],会话,{'via':'enter','token':令牌})
             return 'handled'
-        自身.目录.确保就绪(会话标识(会话),信号)
-        描=自身.目录.解析(会话标识(会话),键入名)
+        自身.目录.确保就绪(命令行工具.会话标识(会话),信号)
+        描=自身.目录.解析(命令行工具.会话标识(会话),键入名)
         if 描 is None:
             return None
         名=描.名称
@@ -341,17 +326,17 @@ class 命令界面运行时(服务):
             return None
         if 信封['attachments']>0:
             拒附件()
-        自身.经片段消费(会话标识(会话),{'via':'enter','token':令牌})
+        自身.经片段消费(命令行工具.会话标识(会话),{'via':'enter','token':令牌})
         自身.分离执行(描,会话,规范)
         return 'handled'
 
     def 调用(自身,命令名:str,界面:dict,会话:object,片段:dict):
         '动作先消费令牌再跑。弹出则打开这场会话的壳'
         if 界面['kind']=='action':
-            自身.经片段消费(会话标识(会话),片段)
+            自身.经片段消费(命令行工具.会话标识(会话),片段)
             界面['run'](会话)
             return
-        作用=自身.作用域于(会话标识(会话))
+        作用=自身.作用域于(命令行工具.会话标识(会话))
         if 作用 is None:
             return
         自身.popupFor(作用).open(命令名,界面,会话,片段)
@@ -374,13 +359,13 @@ class 命令界面运行时(服务):
 
     def 执行(自身,会话:object,行:str,附件:tuple=())->dict:
         '向这场会话执行一行。拒绝抛出。未匹配或处理失败把草稿留在编写器'
-        标识=会话标识(会话)
+        标识=命令行工具.会话标识(会话)
         智能体=自身.ctx.agents.获取(标识)
         值=自身.ctx.commands.执行(智能体,行,附件,None)
         if 值 is None:
             return {'kind':'error','text':'unknown or malformed command: '+行}
         修剪=行.strip()
-        分隔=空白下标(修剪)
+        分隔=命令行工具.空白下标(修剪)
         段=修剪 if 分隔==-1 else 修剪[:分隔]
         自身.通知已执行(标识,段[1:],值.结果)
         if len(附件)>0 and 值.结果.种类=='error':
@@ -408,14 +393,14 @@ class 命令界面运行时(服务):
         try:
             结局=自身.执行(会话,行)
         except Exception as 错误:
-            自身.提示(会话标识(会话),'error',str(错误))
+            自身.提示(命令行工具.会话标识(会话),'error',str(错误))
             return
         if 结局['kind']=='error':
             if 结局.get('text') is not None:
                 文=结局['text']
             else:
                 文='/'+描.名称+' failed'
-            自身.提示(会话标识(会话),'error',文)
+            自身.提示(命令行工具.会话标识(会话),'error',文)
 
     def 经片段消费(自身,标识:str,片段:dict):
         '让这场会话消费打开时的令牌'

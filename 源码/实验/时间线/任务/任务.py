@@ -1,9 +1,9 @@
 '任务图的一次原子修改、历史和加权进度。输入列表不会被改写'
 from __future__ import annotations
-from dataclasses import replace as 替换
-from ..记录.校验任务 import 任务校验工具,时间线任务
-from ..异常 import 记录无效
-from .进度 import 任务进度工具
+lazy from dataclasses import replace as 替换
+lazy from ..记录.校验任务 import 任务校验工具,时间线任务
+lazy from ..异常 import 记录无效
+lazy from .进度 import 任务进度工具
 
 __all__=['任务图工具']
 

@@ -1,16 +1,16 @@
 'MCP 客户端桥接插件：连接外部 MCP 服务器，并以服务器限定公开名注册其工具到 tools 服务'
 from __future__ import annotations
-import re
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...内核.作用域 import 上下文作用域标签
-from ...工具.超时 import 定时器延迟上限毫秒
-from .连接 import 默认最大指令字节,默认重连策略,解析重连策略,启动连接
-from .工具桥接 import 同步工具
-from .异常 import MCP错误
-from .服务器上下文 import 登记服务器上下文
-from . import (
+lazy import re
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...内核.作用域 import 上下文作用域标签
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from .连接 import 默认最大指令字节,默认重连策略,连接工具
+lazy from .工具桥接 import 同步工具
+lazy from .异常 import MCP错误
+lazy from .服务器上下文 import 登记服务器上下文
+lazy from . import (
     传输,
     连接,
     工具桥接,
@@ -23,7 +23,7 @@ if 仅类型检查:
 
 __all__=[
     'mcp客户端插件','重连配置','标准输入配置','流式http配置','MCP配置',
-    '解析重连策略','启动连接',
+    '连接工具',
 ]
 
 默认工具调用超时毫秒=60000
@@ -92,7 +92,7 @@ class mcp客户端插件:
         拥有者=上下文作用域标签.读取(上下文)
         if 拥有者 is None:
             拥有者=上下文.根
-        重连=解析重连策略(配置值.重连.model_dump(by_alias=True),f'mcp-client（{服务器名}）：reconnect')
+        重连=连接工具.解析重连策略(配置值.重连.model_dump(by_alias=True),f'mcp-client（{服务器名}）：reconnect')
         def 预留名()->可调用:
             '重复的 serverName 在加载时让本实例失败'
             if 拥有者 not in 占用的服务器名:
@@ -107,7 +107,7 @@ class mcp客户端插件:
                     占用的服务器名.pop(拥有者,None)
             return 释放
         上下文.副作用(预留名,'mcp-client.serverName')
-        连接=启动连接(上下文,配置值,重连)
+        连接=连接工具.启动连接(上下文,配置值,重连)
         登记服务器上下文(上下文,服务器名,连接)
         停止中=None
         def 拆除():

@@ -1,17 +1,14 @@
 '经子进程能力做 git 工作树快照、树差异与忽略检查'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import os,re,shutil,tempfile
-from dataclasses import dataclass
-from ..记录.行数统计 import 解析行数统计
-from ..支撑.路径 import 规范路径,是否位于内,转斜杠路径
-from ..异常 import 版本库错误
-from ....子进程.子进程 import 启动规格,三路输入输出,收集模式,标准输入批,进程环境
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os,shutil,tempfile
+lazy from dataclasses import dataclass
+lazy from ..异常 import 版本库错误
+lazy from ....子进程.子进程 import 启动规格,三路输入输出,收集模式,标准输入批,进程环境
 if 仅类型检查:
     from ....子进程.子进程 import 子进程运行时
 __all__=[
-    '版本库运行器','版本库限额','定位版本库工作区','快照树','树团块','团块文本','差异树','链接路径集','忽略路径集',
+    '版本库运行器','版本库限额','版本库工具','版本库运行选项','树团块信息',
 ]
 
 终止宽限毫秒=2000
@@ -54,99 +51,36 @@ class 树团块信息:
     对象号:str
     大小:int
 
-def 是否不存在错误(错误:Exception)->bool:
-    '文件系统错误是否表示路径不存在'
-    if isinstance(错误,FileNotFoundError):
-        return True
-    return isinstance(错误,OSError) and 错误.errno==2
+class 版本库工具:
+    'git 命令结果校验与工作树快照'
 
-def 须成功(结果:版本库运行结果,说明:str)->版本库运行结果:
-    '非零退出则带 stderr 抛错；否则原样返回'
-    if 结果.退出码!=0:
-        raise 版本库错误(f'{说明}失败：{结果.标准错误.strip()}')
-    return 结果
+    @staticmethod
+    def 须成功(结果:版本库运行结果,说明:str)->版本库运行结果:
+        '非零退出则带 stderr 抛错；否则原样返回'
+        if 结果.退出码!=0:
+            raise 版本库错误(f'{说明}失败：{结果.标准错误.strip()}')
+        return 结果
 
-def 定位版本库工作区(git:版本库运行器,工作目录:str,草稿工厂:可调用)->版本库工作区|None:
-    '定位包围工作目录的仓库并准备私有对象目录；不在仓库内返回 None'
-    找到=git.运行(['rev-parse','--show-toplevel','--absolute-git-dir','--git-path','objects'],版本库运行选项(工作目录))
-    if 找到.退出码==128:
-        return None
-    行表=[os.path.normpath(os.path.join(工作目录,行) if not os.path.isabs(行) else 行) for 行 in 须成功(找到,'git rev-parse').标准输出.rstrip('\n').split('\n')]
-    根=行表[0]
-    git目录=行表[1]
-    仓库对象=行表[2]
-    目录=规范路径(草稿工厂())
-    对象目录=os.path.join(目录,'objects')
-    os.makedirs(对象目录,exist_ok=True)
-    排除表=[转斜杠路径(os.path.relpath(目录,根))] if 是否位于内(根,目录) else []
-    环境={'GIT_OBJECT_DIRECTORY':对象目录,'GIT_ALTERNATE_OBJECT_DIRECTORIES':仓库对象}#读写分流
-    return 版本库工作区(根,git目录,目录,环境,排除表)
-
-def 快照树(git:版本库运行器,工作区:版本库工作区)->str:
-    '经私有 index 把工作树（含未跟踪、不含忽略）写成 tree；仓库自身不变'
-    草稿=tempfile.mkdtemp(prefix='index-',dir=工作区.草稿)
-    try:
-        索引=os.path.join(草稿,'index')
+    @staticmethod
+    def 快照树(git:版本库运行器,工作区:版本库工作区)->str:
+        '经私有 index 把工作树（含未跟踪、不含忽略）写成 tree；仓库自身不变'
+        草稿=tempfile.mkdtemp(prefix='index-',dir=工作区.草稿)
         try:
-            shutil.copyfile(os.path.join(工作区.git目录,'index'),索引)
-        except OSError as 错误:#可能尚无index
-            if not 是否不存在错误(错误):
-                raise 错误
-        环境=dict(工作区.环境)
-        环境['GIT_INDEX_FILE']=索引
-        路径规格=[] if len(工作区.排除表)==0 else ['--','.']+[(':(exclude)'+路径) for 路径 in 工作区.排除表]
-        加入结果=git.运行(['add','--all','--ignore-errors']+路径规格,版本库运行选项(工作区.仓库根,环境))
-        if 加入结果.退出码!=1:#非跳过不可读
-            须成功(加入结果,'git add')
-        return 须成功(git.运行(['write-tree'],版本库运行选项(工作区.仓库根,环境)),'git write-tree').标准输出.strip()
-    finally:
-        shutil.rmtree(草稿,ignore_errors=True)
-
-def 树团块(git:版本库运行器,工作区:版本库工作区,树:str,路径:str)->树团块信息|None:
-    '快照树在路径上的 blob；无或非 blob 返回 None'
-    #字面路径规格
-    结果=须成功(git.运行(['ls-tree','-z','-l',树,'--',路径],版本库运行选项(
-        工作区.仓库根,{**工作区.环境,'GIT_LITERAL_PATHSPECS':'1'})),'git ls-tree')
-    条目=结果.标准输出.split('\0')[0]
-    匹配=re.match(r'^\d+ (\S+) ([0-9a-f]+) +(\d+)\t',条目)#mode type oid size
-    if 匹配 is None or 匹配.group(1)!='blob':
-        return None
-    return 树团块信息(匹配.group(2),int(匹配.group(3)))
-
-def 团块文本(git:版本库运行器,工作区:版本库工作区,对象号:str,最大字节:int)->str:
-    '读出已确认未超限的 blob 文本（UTF-8）'
-    结果=须成功(git.运行(['cat-file','blob',对象号],版本库运行选项(工作区.仓库根,工作区.环境,最大字节=最大字节)),'git cat-file')
-    if 结果.已截断:
-        raise 版本库错误(f'blob {对象号} 超过 {最大字节} 字节')
-    return 结果.标准输出
-
-def 差异树(git:版本库运行器,工作区:版本库工作区,之前:str,之后:str)->list:
-    '两棵快照树之间的逐文件行数；同 id 返回空表'
-    if 之前==之后:
-        return []
-    #带重命名
-    结果=须成功(git.运行(['diff-tree','-r','-M','-z','--numstat',之前,之后],版本库运行选项(工作区.仓库根,工作区.环境)),'git diff-tree')
-    if 结果.已截断:
-        raise 版本库错误('git diff-tree 的输出超过了配置上限')
-    return 解析行数统计(结果.标准输出)
-
-def 链接路径集(git:版本库运行器,工作区:版本库工作区)->set:
-    'index 中记为 gitlink 的嵌套仓/submodule 路径集'
-    结果=须成功(git.运行(['ls-files','-z','--stage'],版本库运行选项(工作区.仓库根,工作区.环境)),'git ls-files')
-    链接=set()
-    for 条目 in 结果.标准输出.split('\0'):
-        if 条目.startswith('160000 '):#gitlink模式
-            链接.add(条目[条目.find('\t')+1:])
-    return 链接
-
-def 忽略路径集(git:版本库运行器,工作区:版本库工作区,路径表:list)->set:
-    '路径表中被仓库忽略的成员；已跟踪文件不会报出'
-    if len(路径表)==0:
-        return set()
-    结果=git.运行(['check-ignore','-z','--stdin'],版本库运行选项(工作区.仓库根,工作区.环境,标准输入='\0'.join(路径表)+'\0'))
-    if 结果.退出码==1:#无一忽略
-        return set()
-    return set(路径 for 路径 in 须成功(结果,'git check-ignore').标准输出.split('\0') if 路径!='')
+            索引=os.path.join(草稿,'index')
+            try:
+                shutil.copyfile(os.path.join(工作区.git目录,'index'),索引)
+            except OSError as 错误:#可能尚无index
+                if not (isinstance(错误,FileNotFoundError) or (isinstance(错误,OSError) and 错误.errno==2)):
+                    raise 错误
+            环境=dict(工作区.环境)
+            环境['GIT_INDEX_FILE']=索引
+            路径规格=[] if len(工作区.排除表)==0 else ['--','.']+[(':(exclude)'+路径) for 路径 in 工作区.排除表]
+            加入结果=git.运行(['add','--all','--ignore-errors']+路径规格,版本库运行选项(工作区.仓库根,环境))
+            if 加入结果.退出码!=1:#非跳过不可读
+                版本库工具.须成功(加入结果,'git add')
+            return 版本库工具.须成功(git.运行(['write-tree'],版本库运行选项(工作区.仓库根,环境)),'git write-tree').标准输出.strip()
+        finally:
+            shutil.rmtree(草稿,ignore_errors=True)
 
 class 版本库运行器:
     '对已解析 git 可执行文件跑命令：净化环境、超时、有界输出'

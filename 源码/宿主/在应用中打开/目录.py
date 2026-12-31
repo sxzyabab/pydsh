@@ -1,10 +1,10 @@
 '在应用中打开的应用目录：按平台声明、按顺序尝试的启动器来源'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=[
-    '路径令牌','苹果应用','规格','桌面规格','命令行','文件','应用路径','安装记录',
-    'jetbrains产品','在应用中打开目录','启动器','定位器','平台规格','应用条目',
+    '路径令牌','在应用中打开目录','启动器','定位器','平台规格','应用条目',
+    '平台规格工具','定位器工具','应用条目工具',
 ]
 
 @数据类(frozen=True)
@@ -97,221 +97,235 @@ class 应用条目:
 
 路径令牌='{path}'#工作区路径占位
 
-def 苹果应用(*文件系统名:object)->平台规格:
-    '在 /Applications 和 ~/Applications 里查找这些 bundle'
-    return 平台规格((定位器('app',文件系统名=文件系统名),))#只有应用包定位
+class 平台规格工具:
+    '构造目录里的平台规格'
+    @staticmethod
+    def 苹果应用(*文件系统名:object)->平台规格:
+        '在 /Applications 和 ~/Applications 里查找这些 bundle'
+        return 平台规格((定位器('app',文件系统名=文件系统名),))#只有应用包定位
 
-def 规格(*定位器列:object)->平台规格:
-    '由定位器链构成、不带桌面图标标识的平台规格'
-    return 平台规格(tuple(定位器列))#按书写顺序尝试
+    @staticmethod
+    def 规格(*定位器列:object)->平台规格:
+        '由定位器链构成、不带桌面图标标识的平台规格'
+        return 平台规格(tuple(定位器列))#按书写顺序尝试
 
-def 桌面规格(桌面标识:object,*定位器列:object)->平台规格:
-    '定位器链，加上拥有图标的 Linux desktop 标识'
-    return 平台规格(tuple(定位器列),桌面标识)#图标走 Icon=
+    @staticmethod
+    def 桌面规格(桌面标识:object,*定位器列:object)->平台规格:
+        '定位器链，加上拥有图标的 Linux desktop 标识'
+        return 平台规格(tuple(定位器列),桌面标识)#图标走 Icon=
 
-def 命令行(名称:object,*参数:object)->定位器:
-    '进程内解析 PATH 名，再启动解析到的可执行文件'
-    return 定位器('cli',名称=名称,参数=参数)#裸名，不是 shell 字符串
+class 定位器工具:
+    '构造目录里的定位器'
+    @staticmethod
+    def 命令行(名称:object,*参数:object)->定位器:
+        '进程内解析 PATH 名，再启动解析到的可执行文件'
+        return 定位器('cli',名称=名称,参数=参数)#裸名，不是 shell 字符串
 
-def 文件(候选列表:object,*参数:object)->定位器:
-    '取第一个存在的展开候选文件'
-    return 定位器('file',候选=tuple(候选列表),参数=参数)#模板按书写顺序
+    @staticmethod
+    def 文件(候选列表:object,*参数:object)->定位器:
+        '取第一个存在的展开候选文件'
+        return 定位器('file',候选=tuple(候选列表),参数=参数)#模板按书写顺序
 
-def 应用路径(可执行名:object,*参数:object)->定位器:
-    '读 Windows App Paths 里这个已注册可执行名'
-    return 定位器('app-paths',可执行名=可执行名,参数=参数)#注册表键名
+    @staticmethod
+    def 应用路径(可执行名:object,*参数:object)->定位器:
+        '读 Windows App Paths 里这个已注册可执行名'
+        return 定位器('app-paths',可执行名=可执行名,参数=参数)#注册表键名
 
-def 安装记录(显示名前缀:object,相对启动器:object=None,*参数:object)->定位器:
-    '读 Windows Uninstall 记录，并核验它指向的可执行文件'
-    if 相对启动器 is None:#没写就改看 DisplayIcon
-        return 定位器('install-record',显示名前缀=显示名前缀,参数=参数)
-    return 定位器(
-        'install-record',显示名前缀=显示名前缀,参数=参数,
-        相对启动器=相对启动器,带相对启动器=True,
-    )#InstallLocation 下的相对路径
+    @staticmethod
+    def 安装记录(显示名前缀:object,相对启动器:object=None,*参数:object)->定位器:
+        '读 Windows Uninstall 记录，并核验它指向的可执行文件'
+        if 相对启动器 is None:#没写就改看 DisplayIcon
+            return 定位器('install-record',显示名前缀=显示名前缀,参数=参数)
+        return 定位器(
+            'install-record',显示名前缀=显示名前缀,参数=参数,
+            相对启动器=相对启动器,带相对启动器=True,
+        )#InstallLocation 下的相对路径
 
-def jetbrains产品(标识:str,产品名:str,命令行名:str,窗口可执行:str,苹果名列表:tuple)->应用条目:
-    'JetBrains：macOS 用 bundle 名，Windows 用版本目录或卸载记录，Linux 用 PATH 或 Toolbox 脚本'
-    return 应用条目(标识,{
-        'darwin':苹果应用(*苹果名列表),#直接下载和 Toolbox 的拼写
-        'win32':规格(
-            定位器(
-                'scan',搜索根='${ProgramFiles}/JetBrains',名前缀=产品名,
-                相对启动器='bin/'+窗口可执行,
-            ),
-            安装记录(产品名,'bin/'+窗口可执行),
-        ),#先扫安装目录，再看卸载记录
-        'linux':规格(
-            命令行(命令行名),
-            文件(('~/.local/share/JetBrains/Toolbox/scripts/'+命令行名,)),
-        ),#PATH，然后 Toolbox 脚本
-    })
+class 应用条目工具:
+    '构造目录里的应用条目'
+    @staticmethod
+    def jetbrains产品(标识:str,产品名:str,命令行名:str,窗口可执行:str,苹果名列表:tuple)->应用条目:
+        'JetBrains：macOS 用 bundle 名，Windows 用版本目录或卸载记录，Linux 用 PATH 或 Toolbox 脚本'
+        return 应用条目(标识,{
+            'darwin':平台规格工具.苹果应用(*苹果名列表),#直接下载和 Toolbox 的拼写
+            'win32':平台规格工具.规格(
+                定位器(
+                    'scan',搜索根='${ProgramFiles}/JetBrains',名前缀=产品名,
+                    相对启动器='bin/'+窗口可执行,
+                ),
+                定位器工具.安装记录(产品名,'bin/'+窗口可执行),
+            ),#先扫安装目录，再看卸载记录
+            'linux':平台规格工具.规格(
+                定位器工具.命令行(命令行名),
+                定位器工具.文件(('~/.local/share/JetBrains/Toolbox/scripts/'+命令行名,)),
+            ),#PATH，然后 Toolbox 脚本
+        })
 
 在应用中打开目录=(
     应用条目('finder',{#访达，随系统出货
-        'darwin':规格(定位器(
+        'darwin':平台规格工具.规格(定位器(
             'fixed',图标路径='/System/Library/CoreServices/Finder.app',
             启动=启动器('shell-open'),
         )),
     }),
     应用条目('explorer',{#资源管理器，随系统出货
-        'win32':规格(定位器(
+        'win32':平台规格工具.规格(定位器(
             'fixed',图标路径='${SystemRoot}/explorer.exe',
             启动=启动器('shell-open'),
         )),
     }),
     应用条目('filemanager',{#Linux 默认打开器。只在有桌面会话时提供
-        'linux':规格(定位器('cli',名称='xdg-open',需要桌面=True)),
+        'linux':平台规格工具.规格(定位器('cli',名称='xdg-open',需要桌面=True)),
     }),
     应用条目('cursor',{
-            'darwin':苹果应用('Cursor.app'),
-            'win32':规格(
-                应用路径('Cursor.exe'),
-                安装记录('Cursor'),
-                文件(('${LOCALAPPDATA}/Programs/cursor/Cursor.exe',)),
+            'darwin':平台规格工具.苹果应用('Cursor.app'),
+            'win32':平台规格工具.规格(
+                定位器工具.应用路径('Cursor.exe'),
+                定位器工具.安装记录('Cursor'),
+                定位器工具.文件(('${LOCALAPPDATA}/Programs/cursor/Cursor.exe',)),
             ),
-            'linux':规格(命令行('cursor')),
+            'linux':平台规格工具.规格(定位器工具.命令行('cursor')),
     }),
     应用条目('vscode',{
-            'darwin':苹果应用('Visual Studio Code.app'),
-            'win32':规格(
-                应用路径('Code.exe'),
-                安装记录('Microsoft Visual Studio Code','Code.exe'),
-                文件((
+            'darwin':平台规格工具.苹果应用('Visual Studio Code.app'),
+            'win32':平台规格工具.规格(
+                定位器工具.应用路径('Code.exe'),
+                定位器工具.安装记录('Microsoft Visual Studio Code','Code.exe'),
+                定位器工具.文件((
                     '${LOCALAPPDATA}/Programs/Microsoft VS Code/Code.exe',
                     '${ProgramFiles}/Microsoft VS Code/Code.exe',
                 )),
             ),
-            'linux':桌面规格('code',命令行('code')),
+            'linux':平台规格工具.桌面规格('code',定位器工具.命令行('code')),
     }),
     应用条目('vscodeinsiders',{
-            'darwin':苹果应用('Visual Studio Code - Insiders.app'),
-            'win32':规格(
-                应用路径('Code - Insiders.exe'),
-                安装记录('Microsoft Visual Studio Code Insiders','Code - Insiders.exe'),
-                文件(('${LOCALAPPDATA}/Programs/Microsoft VS Code Insiders/Code - Insiders.exe',)),
+            'darwin':平台规格工具.苹果应用('Visual Studio Code - Insiders.app'),
+            'win32':平台规格工具.规格(
+                定位器工具.应用路径('Code - Insiders.exe'),
+                定位器工具.安装记录('Microsoft Visual Studio Code Insiders','Code - Insiders.exe'),
+                定位器工具.文件(('${LOCALAPPDATA}/Programs/Microsoft VS Code Insiders/Code - Insiders.exe',)),
             ),
-            'linux':桌面规格('code-insiders',命令行('code-insiders')),
+            'linux':平台规格工具.桌面规格('code-insiders',定位器工具.命令行('code-insiders')),
     }),
     应用条目('windsurf',{
-            'darwin':苹果应用('Windsurf.app'),
-            'win32':规格(
-                应用路径('Windsurf.exe'),
-                安装记录('Windsurf'),
-                文件(('${LOCALAPPDATA}/Programs/Windsurf/Windsurf.exe',)),
+            'darwin':平台规格工具.苹果应用('Windsurf.app'),
+            'win32':平台规格工具.规格(
+                定位器工具.应用路径('Windsurf.exe'),
+                定位器工具.安装记录('Windsurf'),
+                定位器工具.文件(('${LOCALAPPDATA}/Programs/Windsurf/Windsurf.exe',)),
             ),
-            'linux':规格(命令行('windsurf')),
+            'linux':平台规格工具.规格(定位器工具.命令行('windsurf')),
     }),
     应用条目('zed',{
-            'darwin':苹果应用('Zed.app','Zed Preview.app'),
-            'linux':桌面规格(
+            'darwin':平台规格工具.苹果应用('Zed.app','Zed Preview.app'),
+            'linux':平台规格工具.桌面规格(
                 'dev.zed.Zed',
-                命令行('zed'),
+                定位器工具.命令行('zed'),
                 定位器('desktop',桌面标识='dev.zed.Zed'),
             ),
     }),
     应用条目('sublimetext',{
-            'darwin':苹果应用('Sublime Text.app'),
-            'win32':规格(
-                应用路径('sublime_text.exe'),
-                安装记录('Sublime Text'),
-                文件(('${ProgramFiles}/Sublime Text/sublime_text.exe',)),
+            'darwin':平台规格工具.苹果应用('Sublime Text.app'),
+            'win32':平台规格工具.规格(
+                定位器工具.应用路径('sublime_text.exe'),
+                定位器工具.安装记录('Sublime Text'),
+                定位器工具.文件(('${ProgramFiles}/Sublime Text/sublime_text.exe',)),
             ),
-            'linux':桌面规格('sublime_text',命令行('subl')),
+            'linux':平台规格工具.桌面规格('sublime_text',定位器工具.命令行('subl')),
     }),
-    应用条目('xcode',{'darwin':规格(定位器('xcode'))}),
+    应用条目('xcode',{'darwin':平台规格工具.规格(定位器('xcode'))}),
     应用条目('androidstudio',{
-            'darwin':苹果应用('Android Studio.app'),
-            'win32':规格(
-                安装记录('Android Studio','bin/studio64.exe'),
-                文件(('${ProgramFiles}/Android/Android Studio/bin/studio64.exe',)),
+            'darwin':平台规格工具.苹果应用('Android Studio.app'),
+            'win32':平台规格工具.规格(
+                定位器工具.安装记录('Android Studio','bin/studio64.exe'),
+                定位器工具.文件(('${ProgramFiles}/Android/Android Studio/bin/studio64.exe',)),
             ),
-            'linux':规格(
-                命令行('studio'),
-                文件((
+            'linux':平台规格工具.规格(
+                定位器工具.命令行('studio'),
+                定位器工具.文件((
                     '~/.local/share/JetBrains/Toolbox/scripts/studio',
                     '/opt/android-studio/bin/studio.sh',
                 )),
             ),
     }),
-    jetbrains产品(
+    应用条目工具.jetbrains产品(
         'intellij','IntelliJ IDEA','idea','idea64.exe',
         ('IntelliJ IDEA.app','IntelliJ IDEA Ultimate.app','IntelliJ IDEA CE.app'),
     ),
-    jetbrains产品(
+    应用条目工具.jetbrains产品(
         'pycharm','PyCharm','pycharm','pycharm64.exe',
         ('PyCharm.app','PyCharm Professional.app','PyCharm CE.app','PyCharm Community.app'),
     ),
-    jetbrains产品('webstorm','WebStorm','webstorm','webstorm64.exe',('WebStorm.app',)),
-    jetbrains产品('phpstorm','PhpStorm','phpstorm','phpstorm64.exe',('PhpStorm.app',)),
-    jetbrains产品('goland','GoLand','goland','goland64.exe',('GoLand.app',)),
-    jetbrains产品('rider','Rider','rider','rider64.exe',('Rider.app','JetBrains Rider.app')),
-    jetbrains产品('rustrover','RustRover','rustrover','rustrover64.exe',('RustRover.app',)),
+    应用条目工具.jetbrains产品('webstorm','WebStorm','webstorm','webstorm64.exe',('WebStorm.app',)),
+    应用条目工具.jetbrains产品('phpstorm','PhpStorm','phpstorm','phpstorm64.exe',('PhpStorm.app',)),
+    应用条目工具.jetbrains产品('goland','GoLand','goland','goland64.exe',('GoLand.app',)),
+    应用条目工具.jetbrains产品('rider','Rider','rider','rider64.exe',('Rider.app','JetBrains Rider.app')),
+    应用条目工具.jetbrains产品('rustrover','RustRover','rustrover','rustrover64.exe',('RustRover.app',)),
     应用条目('fork',{
-        'darwin':苹果应用('Fork.app'),
-        'win32':规格(安装记录('Fork'),文件(('${LOCALAPPDATA}/Fork/Fork.exe',))),
+        'darwin':平台规格工具.苹果应用('Fork.app'),
+        'win32':平台规格工具.规格(定位器工具.安装记录('Fork'),定位器工具.文件(('${LOCALAPPDATA}/Fork/Fork.exe',))),
     }),
-    应用条目('sourcetree',{'darwin':苹果应用('Sourcetree.app')}),
+    应用条目('sourcetree',{'darwin':平台规格工具.苹果应用('Sourcetree.app')}),
     应用条目('github',{
-        'darwin':苹果应用('GitHub Desktop.app'),
-        'win32':规格(定位器('github-desktop',搜索根='${LOCALAPPDATA}/GitHubDesktop')),
+        'darwin':平台规格工具.苹果应用('GitHub Desktop.app'),
+        'win32':平台规格工具.规格(定位器('github-desktop',搜索根='${LOCALAPPDATA}/GitHubDesktop')),
     }),
-    应用条目('tower',{'darwin':苹果应用('Tower.app')}),
-    应用条目('gitkraken',{'darwin':苹果应用('GitKraken.app')}),
-    应用条目('smartgit',{'darwin':苹果应用('SmartGit.app')}),
+    应用条目('tower',{'darwin':平台规格工具.苹果应用('Tower.app')}),
+    应用条目('gitkraken',{'darwin':平台规格工具.苹果应用('GitKraken.app')}),
+    应用条目('smartgit',{'darwin':平台规格工具.苹果应用('SmartGit.app')}),
     应用条目('sublimemerge',{
-            'darwin':苹果应用('Sublime Merge.app'),
-            'win32':规格(
-                应用路径('sublime_merge.exe'),
-                安装记录('Sublime Merge'),
-                文件(('${ProgramFiles}/Sublime Merge/sublime_merge.exe',)),
+            'darwin':平台规格工具.苹果应用('Sublime Merge.app'),
+            'win32':平台规格工具.规格(
+                定位器工具.应用路径('sublime_merge.exe'),
+                定位器工具.安装记录('Sublime Merge'),
+                定位器工具.文件(('${ProgramFiles}/Sublime Merge/sublime_merge.exe',)),
             ),
-            'linux':桌面规格('sublime_merge',命令行('smerge')),
+            'linux':平台规格工具.桌面规格('sublime_merge',定位器工具.命令行('smerge')),
     }),
     应用条目('ghostty',{
-            'darwin':苹果应用('Ghostty.app'),
-            'linux':桌面规格(
+            'darwin':平台规格工具.苹果应用('Ghostty.app'),
+            'linux':平台规格工具.桌面规格(
                 'com.mitchellh.ghostty',
-                命令行('ghostty','--working-directory='+路径令牌),
+                定位器工具.命令行('ghostty','--working-directory='+路径令牌),
                 定位器('desktop',桌面标识='com.mitchellh.ghostty',参数=('--working-directory='+路径令牌,)),
             ),
     }),
-    应用条目('warp',{'darwin':苹果应用('Warp.app')}),
-    应用条目('iterm',{'darwin':苹果应用('iTerm.app')}),
+    应用条目('warp',{'darwin':平台规格工具.苹果应用('Warp.app')}),
+    应用条目('iterm',{'darwin':平台规格工具.苹果应用('iTerm.app')}),
     应用条目('kitty',{
-            'darwin':苹果应用('kitty.app'),
-            'linux':桌面规格(
+            'darwin':平台规格工具.苹果应用('kitty.app'),
+            'linux':平台规格工具.桌面规格(
                 'kitty',
-                命令行('kitty','--directory'),
+                定位器工具.命令行('kitty','--directory'),
                 定位器('desktop',桌面标识='kitty',参数=('--directory',)),
             ),
     }),
     应用条目('terminal',{#终端，随 macOS 出货
-        'darwin':规格(定位器(
+        'darwin':平台规格工具.规格(定位器(
             'fixed',
             图标路径='/System/Applications/Utilities/Terminal.app',
             启动=启动器('argv',命令='open',参数=('-a','Terminal')),
         )),
     }),
-    应用条目('windowsterminal',{'win32':规格(命令行('wt','-d'))}),
+    应用条目('windowsterminal',{'win32':平台规格工具.规格(定位器工具.命令行('wt','-d'))}),
     应用条目('gitbash',{
-            'win32':规格(
+            'win32':平台规格工具.规格(
                 #Git for Windows 登记成 Git version x.y.z。只用 Git 会误中 GitHub Desktop
-                安装记录('Git version','git-bash.exe','--cd='+路径令牌),
-                文件(('${ProgramFiles}/Git/git-bash.exe',),'--cd='+路径令牌),
+                定位器工具.安装记录('Git version','git-bash.exe','--cd='+路径令牌),
+                定位器工具.文件(('${ProgramFiles}/Git/git-bash.exe',),'--cd='+路径令牌),
             ),
     }),
     应用条目('gnometerminal',{
-            'linux':桌面规格(
+            'linux':平台规格工具.桌面规格(
                 'org.gnome.Terminal',
-                命令行('gnome-terminal','--working-directory='+路径令牌),
+                定位器工具.命令行('gnome-terminal','--working-directory='+路径令牌),
                 定位器('desktop',桌面标识='org.gnome.Terminal',参数=('--working-directory='+路径令牌,)),
             ),
     }),
     应用条目('konsole',{
-        'linux':桌面规格(
+        'linux':平台规格工具.桌面规格(
             'org.kde.konsole',
-            命令行('konsole','--workdir'),
+            定位器工具.命令行('konsole','--workdir'),
             定位器('desktop',桌面标识='org.kde.konsole',参数=('--workdir',)),
         ),
     }),

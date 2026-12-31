@@ -1,7 +1,7 @@
 '侧栏终端就是终端注册表里的会话。本机控制器只交回元数据，屏幕读写仍走控制器'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...终端.终端 import 终端错误,终端状态
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...终端.终端 import 终端错误,终端状态
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...终端.终端 import 后端搭建规格,发送请求,读取请求

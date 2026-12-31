@@ -1,15 +1,16 @@
 '侧栏会话行：状态点、标题、时间、置顶标记与省略菜单'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import 菜单
-from ..ui_基础界面组件 import 材料图标
-from ..ui_基础界面组件 import 图标
-from ..ui_基础界面组件 import 组件
-from ..ui_渲染器 import 页面节点工具
-from .行基础 import 展示标题,时间标签,会话状态列,状态点组,行半,滚动标题
-from .样式_行 import 样式模块,所有样式
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span
+lazy from ..ui_基础界面组件 import 菜单
+lazy from ..ui_基础界面组件 import 材料图标
+lazy from ..ui_基础界面组件 import 图标
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_渲染器 import 页面节点工具
+lazy from .行基础 import 行基础工具,状态点组,滚动标题
+lazy from ..ui_基础界面组件 import 文本度量工具
+lazy from .样式_行 import 样式模块,所有样式
 if 仅类型检查:
     from pywebbridge import JavaScript对象
     from pywebbridge.元素 import 元素
@@ -48,51 +49,6 @@ class 会话行规格:
     渲染槽:object
 
 
-def 读拖规格(原文:object)->拖规格|None:
-    '拖动字段只认 dict。active 只有 True 才接经过与放下'
-    if type(原文) is not dict:
-        return None
-    标记=原文.get('marker')
-    return 拖规格(
-        活动=原文.get('active') is True,
-        标记=None if 标记 is None else str(标记),
-        开始拖动=原文.get('start'),
-        结束拖动=原文.get('end'),
-        悬停拖动=原文.get('hover'),
-        放下拖动=原文.get('drop'),
-    )
-
-
-def 读会话行规格(属性:dict)->会话行规格:
-    '只收节点、当前号、现在和三个回调。空白或归档行不可拖'
-    if type(属性) is not dict:
-        raise TypeError('会话行份额必须是 dict')
-    节点=属性['node']
-    if type(节点) is not dict:
-        raise TypeError('会话行的 node 必须是 dict')
-    空白=节点.get('blank') is True
-    归档=节点.get('archived') is True
-    拖=读拖规格(属性.get('drag'))
-    标题原文=节点.get('title') or ''
-    return 会话行规格(
-        会话号=节点['id'],
-        标题原文=str(标题原文),
-        标题=展示标题(节点),
-        空白=空白,
-        归档=归档,
-        置顶=节点.get('pinned') is True,
-        状态列=会话状态列(节点),
-        选中=属性.get('currentId') is not None and 节点['id']==属性['currentId'],
-        可拖=拖 is not None and not 空白 and not 归档,
-        拖动=拖,
-        更新于=节点['updatedAt'],
-        现在=属性['now'],
-        打开会话=属性['onOpen'],
-        改名请求=属性['onRenameRequest'],
-        渲染槽=属性['renderSlot'],
-    )
-
-
 class 会话行(组件):
     '32 像素的会话行。标题是子组件，省略菜单面开着的这一轮才声明'
     __样式表__=所有样式
@@ -107,7 +63,49 @@ class 会话行(组件):
 
     def 规格(自身)->会话行规格:
         '这一轮的规格。子组件与渲染读同一份读法'
-        return 读会话行规格(自身.属性)
+        属性=自身.属性
+        if type(属性) is not dict:
+            raise TypeError('会话行份额必须是 dict')
+        节点=属性['node']
+        if type(节点) is not dict:
+            raise TypeError('会话行的 node 必须是 dict')
+        空白=节点.get('blank') is True
+        归档=节点.get('archived') is True
+        原文=属性.get('drag')
+        if type(原文) is not dict:
+            拖=None
+        else:
+            标记=原文.get('marker')
+            拖=拖规格(
+                活动=原文.get('active') is True,
+                标记=None if 标记 is None else str(标记),
+                开始拖动=原文.get('start'),
+                结束拖动=原文.get('end'),
+                悬停拖动=原文.get('hover'),
+                放下拖动=原文.get('drop'),
+            )
+        标题原文=节点.get('title') or ''
+        if 节点.get('blank') is True:
+            标题='新会话'
+        else:
+            标题=节点.get('title') or '未命名'
+        return 会话行规格(
+            会话号=节点['id'],
+            标题原文=str(标题原文),
+            标题=标题,
+            空白=空白,
+            归档=归档,
+            置顶=节点.get('pinned') is True,
+            状态列=行基础工具.会话状态列(节点),
+            选中=属性.get('currentId') is not None and 节点['id']==属性['currentId'],
+            可拖=拖 is not None and not 空白 and not 归档,
+            拖动=拖,
+            更新于=节点['updatedAt'],
+            现在=属性['now'],
+            打开会话=属性['onOpen'],
+            改名请求=属性['onRenameRequest'],
+            渲染槽=属性['renderSlot'],
+        )
 
     def 子组件(自身):
         '标题与省略菜单。菜单根自带锚钮，收起时由渲染自己画一颗'
@@ -170,8 +168,13 @@ class 会话行(组件):
                     'class':'time','data-dsh-css':样式模块,'aria-hidden':'true',
                 },紧凑))
             else:
-                列.append(span({'class':'time','data-dsh-css':样式模块},
-                    时间标签(规格.更新于,规格.现在)))
+                桶=文本度量工具.相对时间(规格.更新于,规格.现在)
+                if 桶['unit']=='now':
+                    时间文='刚刚'
+                else:
+                    表={'minutes':'分钟','hours':'小时','days':'天','months':'个月','years':'年'}
+                    时间文=f"{桶['n']}{表[桶['unit']]}"
+                列.append(span({'class':'time','data-dsh-css':样式模块},时间文))
             if 规格.置顶 and not 规格.归档:
                 列.append(span({
                     'class':'pinIndicator','data-dsh-css':样式模块,
@@ -281,7 +284,7 @@ class 会话行(组件):
         事件.preventDefault()
         事件.dataTransfer.dropEffect='move'
         if 规格.拖动.悬停拖动 is not None:
-            规格.拖动.悬停拖动(行半(事件))
+            规格.拖动.悬停拖动(行基础工具.行半(事件))
 
     def 放下(自身,事件:JavaScript对象):
         '提交落点'
@@ -290,4 +293,4 @@ class 会话行(组件):
             return
         事件.preventDefault()
         if 规格.拖动.放下拖动 is not None:
-            规格.拖动.放下拖动(行半(事件))
+            规格.拖动.放下拖动(行基础工具.行半(事件))

@@ -1,6 +1,6 @@
 '空白候选和引用候选共用游标、优先级和事实缓存'
 from __future__ import annotations
-import re
+lazy import re
 
 __all__=['合并空白规则','修剪空白规则']
 

@@ -1,11 +1,11 @@
 '定位与交互的共享原语：无轮廓聚焦、输入模态与键盘合成'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from threading import Lock as 锁
-from weakref import WeakKeyDictionary as 弱键字典
-from weakref import WeakKeyDictionary as 弱引用键字典
-from pywebbridge import JavaScript对象
-from ..异常 import 基础界面错误
+lazy from collections.abc import Callable as 可调用
+lazy from threading import Lock as 锁
+lazy from weakref import WeakKeyDictionary as 弱键字典
+lazy from weakref import WeakKeyDictionary as 弱引用键字典
+lazy from pywebbridge import JavaScript对象
+lazy from ..异常 import 基础界面错误
 
 __all__=[
     '焦点轮廓',

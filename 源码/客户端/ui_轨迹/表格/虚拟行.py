@@ -1,8 +1,8 @@
 '虚拟化行：把展平后的账本记录编成固定高度的行'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from urllib.parse import quote
-from ..支撑.轨迹记录 import 账本记录
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.parse import quote
+lazy from ..支撑.轨迹记录 import 账本记录
 
 __all__=['虚拟行','虚拟行编组']
 

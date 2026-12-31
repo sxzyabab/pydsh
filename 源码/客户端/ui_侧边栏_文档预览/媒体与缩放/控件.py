@@ -1,15 +1,15 @@
 '缩放控件：适应宽度、档位与加减。菜单留在自己这棵描述里'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import math
-from pywebbridge.元素 import button,div,span
-from pywebbridge.元素.SVG import svg
-from ...ui_基础界面组件 import path
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 组件
-from ...ui_基础界面组件 import 按钮
-from .类型 import 最大固定缩放,最小固定缩放,缩放步长,缩放选项
-from ..缩放.样式_控件 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy import math
+lazy from pywebbridge.元素 import button,div,span
+lazy from pywebbridge.元素.SVG import svg
+lazy from ...ui_基础界面组件 import path
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_基础界面组件 import 按钮
+lazy from .类型 import 最大固定缩放,最小固定缩放,缩放步长,缩放选项
+lazy from ..缩放.样式_控件 import 样式模块,所有样式
 
 __all__=['缩放控件','步进缩放','缩放菜单','样式模块','所有样式']
 

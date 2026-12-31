@@ -1,6 +1,6 @@
 'im_connector 存储域：每个机器人一条记录。密钥是凭据记录，从不放这里'
-from ...存储.存储域 import 域声明,域表
-from .类型 import 域名称,域版本,机器人记录模式
+lazy from ...存储.存储域 import 域声明,域表
+lazy from .类型 import 域名称,域版本,机器人记录模式
 
 __all__=['连接器域声明']
 

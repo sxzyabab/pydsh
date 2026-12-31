@@ -1,13 +1,13 @@
 '行内物理键录制，并按用户核对过的修订保存'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import 快捷键组
-from ..ui_基础界面组件 import 组件
-from .反馈 import 快捷键失败,快捷键读取失败,套用
-from .样式_参考 import 样式模块,所有样式 as 参考样式表
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,span
+lazy from ..ui_基础界面组件 import 快捷键组
+lazy from ..ui_基础界面组件 import 组件
+lazy from .反馈 import 快捷键失败,快捷键读取失败,套用
+lazy from .样式_参考 import 样式模块,所有样式 as 参考样式表
 
 __all__=['快捷键编辑器','快捷键编辑器规格','读快捷键编辑器规格','样式模块','所有样式']
 

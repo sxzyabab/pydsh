@@ -1,19 +1,19 @@
 '登录页的配对流程：配对文案、状态机、网络与页面写回'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import json,math,re,secrets,ssl,time,uuid
-from queue import Empty as 队列空,Queue as 队列
-from threading import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json,math,re,secrets,ssl,time,uuid
+lazy from queue import Empty as 队列空,Queue as 队列
+lazy from threading import (
     Condition as 条件,
     Event as 门闩,
     Lock as 锁,
     Thread as 线程,
 )
-from urllib.request import Request as 网址请求,urlopen as 打开网址
-from pywebbridge.元素 import text
-from pywebbridge.异常 import 连接断开
-from .编解码 import 编码base64url
+lazy from urllib.request import Request as 网址请求,urlopen as 打开网址
+lazy from pywebbridge.元素 import text
+lazy from pywebbridge.异常 import 连接断开
+lazy from .编解码 import 编码base64url
 if 仅类型检查:
     from ....依赖.cordis import 日志服务
     from .. import 配对配置

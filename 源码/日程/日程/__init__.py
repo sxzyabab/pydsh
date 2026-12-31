@@ -1,17 +1,17 @@
 '''根智能体上的定时任务：宿主范围的持久任务、统一管理与到点投递'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from json import dumps as 编码
-from threading import RLock as 重入锁
-from typing import TYPE_CHECKING as 仅类型检查
-from uuid import uuid4 as 新编号
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from ...基础设施.通用工具 import 当前毫秒
-from ...工具.时间 import 毫秒转Z结尾文本
-from ...子智能体.子智能体 import 委托深度工具
-from . import 异常,领域,更新,存储,投递历史,时间源,运行时
-from .异常 import (
+lazy from collections.abc import Callable as 可调用
+lazy from json import dumps as 编码
+lazy from threading import RLock as 重入锁
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from uuid import uuid4 as 新编号
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...工具.时间 import 时间文本工具
+lazy from ...子智能体.子智能体 import 委托深度工具
+lazy from . import 异常,领域,更新,存储,投递历史,时间源,运行时
+lazy from .异常 import (
     日程错误,
     日程日志错误,
     日程输入错误,
@@ -27,7 +27,7 @@ from .异常 import (
     日程已停止错误,
     日程目标已归档错误,
 )
-from .领域 import (
+lazy from .领域 import (
     最短固定间隔秒,
     标题上限,
     默认列出上限,
@@ -35,8 +35,8 @@ from .领域 import (
     墙钟工具,
     提醒记录,
 )
-from .更新 import 时机输入工具,提醒编辑工具,任务补丁,_未提供
-from .存储 import (
+lazy from .更新 import 时机输入工具,提醒编辑工具,任务补丁,_未提供
+lazy from .存储 import (
     日程任务,
     会话创建规格,
     已有会话目标,
@@ -45,8 +45,8 @@ from .存储 import (
     日程域声明,
     任务存储工具,
 )
-from .投递历史 import 投递历史,投递历史分页请求
-from .运行时 import 日程运行时,运行限额
+lazy from .投递历史 import 投递历史,投递历史分页请求
+lazy from .运行时 import 日程运行时,运行限额
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -184,7 +184,7 @@ class 日程插件(服务):
                 项目['executionActive']=True
             下限=运行时对象.交付下限结束(任务)
             if 下限 is not None:
-                项目['deliveryFloorEndsAt']=毫秒转Z结尾文本(下限)
+                项目['deliveryFloorEndsAt']=时间文本工具.毫秒转Z结尾文本(下限)
         if 任务.最近投递 is not None:
             项目['lastDelivery']=任务.最近投递.转字典()
         return 项目
@@ -331,7 +331,7 @@ class 日程插件(服务):
         def 创建作业()->dict:
             '在串行区内复查目标、整批写入并通知'
             自身._校验目标(目标)
-            创建时刻=毫秒转Z结尾文本(现在)
+            创建时刻=时间文本工具.毫秒转Z结尾文本(现在)
             任务=日程任务(
                 记录=记录,
                 目标=目标,

@@ -1,10 +1,10 @@
 '''规则表单上的时刻草稿、时区起算与宿主失败码。时区与墙钟全部在进程内解释'''
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ....工具.时间 import 解析瞬间,本机时区名,本地时刻,重复规则,时间错误
-from ..异常 import 日程错误
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....工具.时间 import 瞬间工具,时区工具,重复规则,时间错误
+lazy from ..异常 import 日程错误
 if 仅类型检查:
     from ..日程.日程格式 import 日程记录
 
@@ -128,11 +128,11 @@ class 时刻草稿:
             try:
                 时区=重复规则.解析(记录.重复规则).时区
             except 时间错误:
-                时区=本机时区名() or 回退时区
+                时区=时区工具.本机时区名() or 回退时区
             return 时区来源(时区=时区,已存=True)
         已存=记录.时区
         if 已存 is None:
-            区=本机时区名()
+            区=时区工具.本机时区名()
             if 区 is None or 区=='':
                 区=回退时区
             return 时区来源(时区=区,已存=False)
@@ -141,11 +141,11 @@ class 时刻草稿:
     @staticmethod
     def 分区墙钟(瞬间:str,时区:str)->str:
         '瞬间在该时区的 YYYY-MM-DDTHH:MM:SS.mmm。解析不了就空串'
-        毫秒=解析瞬间(瞬间)
+        毫秒=瞬间工具.解析瞬间(瞬间)
         if 毫秒 is None:
             return ''
         try:
-            时刻=本地时刻(毫秒,时区)
+            时刻=时区工具.本地时刻(毫秒,时区)
         except (OverflowError,OSError,ValueError):
             return ''
         return 时刻.strftime('%Y-%m-%dT%H:%M:%S.')+f'{时刻.microsecond//1000:03d}'

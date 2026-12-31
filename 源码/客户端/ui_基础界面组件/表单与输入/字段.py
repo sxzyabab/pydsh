@@ -1,15 +1,15 @@
 '设置里的取值字段与密钥字段。份额在构造时归一成规格，渲染只读规格，值每轮写进描述'
 from __future__ import annotations
-from dataclasses import dataclass
-from collections.abc import Callable as 可调用
-from pywebbridge import JavaScript对象
-from pywebbridge.元素 import button,div,元素,label,p,span
-from ..icons import 描边图标集
-from ..原语控件.按钮 import 只读标签,标签所有样式 as 标签样式表
-from ..组件 import 组件
-from .输入 import 受控输入规格,受控输入
-from .设置表单 import 设置表单变了
-from .样式_字段 import 样式模块,所有样式 as 字段样式表
+lazy from dataclasses import dataclass
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge import JavaScript对象
+lazy from pywebbridge.元素 import button,div,元素,label,p,span
+lazy from ..icons import 描边图标集
+lazy from ..原语控件.按钮 import 只读标签,标签所有样式 as 标签样式表
+lazy from ..组件 import 组件
+lazy from .输入 import 受控输入规格,受控输入
+lazy from .设置表单 import 设置表单变了
+lazy from .样式_字段 import 样式模块,所有样式 as 字段样式表
 
 __all__=['取值字段','密钥字段','取值字段规格','密钥字段规格','所有样式']
 

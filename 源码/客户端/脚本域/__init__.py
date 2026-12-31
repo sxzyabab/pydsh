@@ -1,11 +1,11 @@
 '脚本环境登记表。宿主入口没有行为，这个服务就是插件'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-from ...依赖.cordis import 服务
-from . import 异常
-from .异常 import 脚本域错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy from ...依赖.cordis import 服务
+lazy from . import 异常
+lazy from .异常 import 脚本域错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

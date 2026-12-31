@@ -1,8 +1,8 @@
 '本组合包 publicUrl 配置与命令行启动共用的公开 HTTP(S) 根解析'
 from __future__ import annotations
-import ipaddress,re,urllib.parse
-from dataclasses import dataclass as 数据类
-from .异常 import 网页错误
+lazy import ipaddress,re,urllib.parse
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 网页错误
 
 __all__=['网址']
 

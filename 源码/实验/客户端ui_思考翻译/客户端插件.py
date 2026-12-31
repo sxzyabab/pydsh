@@ -1,10 +1,10 @@
 '可选 Remote 与思考槽的登记'
-from dataclasses import dataclass as 数据类#冻结值对象装饰器
-from ..机器翻译 import 翻译工具#UTF-16 码元长度
-from .偏好 import 翻译偏好#宿主与草稿共用的偏好值对象
-from .偏好表单 import 翻译偏好表单,翻译偏好变了#设置表单与偏好变化事件名
-from .思考正文 import 思考正文#展开思考的正文组件
-from .思考设置 import 思考设置#插件页设置组件
+lazy from dataclasses import dataclass as 数据类#冻结值对象装饰器
+lazy from ..机器翻译 import 翻译工具#UTF-16 码元长度
+lazy from .偏好 import 翻译偏好#宿主与草稿共用的偏好值对象
+lazy from .偏好表单 import 翻译偏好表单,翻译偏好变了#设置表单与偏好变化事件名
+lazy from .思考正文 import 思考正文#展开思考的正文组件
+lazy from .思考设置 import 思考设置#插件页设置组件
 
 __all__=['翻译偏好状态','翻译偏好存储','思考翻译界面插件']
 组合包名='@deepseek-ai/dsh-experimental-cot-translation-bundle'#插件页键

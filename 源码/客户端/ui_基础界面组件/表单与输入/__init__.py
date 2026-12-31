@@ -1,6 +1,6 @@
 #子包根汇出输入、字段和设置表单，跨包只从这里取
-from . import 输入,设置表单,字段,样式_字段,样式_设置表单
-from .输入 import (
+lazy from . import 输入,设置表单,字段,样式_字段,样式_设置表单
+lazy from .输入 import (
     受控输入规格,
     受控输入,
     输入行,
@@ -17,8 +17,8 @@ from .输入 import (
     路径样式表,
     用户文本样式表,
 )
-from .字段 import 取值字段,密钥字段,取值字段规格,密钥字段规格,所有样式 as 字段样式表
-from .设置表单 import (
+lazy from .字段 import 取值字段,密钥字段,取值字段规格,密钥字段规格,所有样式 as 字段样式表
+lazy from .设置表单 import (
     解析结果,
     字段规格,
     密钥规格,

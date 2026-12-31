@@ -1,7 +1,7 @@
 '一次由界面发起的授权，单独持有预开的浏览器标签'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ..ui_入口 import 发起页
+lazy from collections.abc import Callable as 可调用
+lazy from ..ui_入口 import 发起页
 
 __all__=['浏览器登录']
 

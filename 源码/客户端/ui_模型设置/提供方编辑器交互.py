@@ -1,11 +1,11 @@
 '提供方编辑器的事件块：草稿写入、提交与明文切换'
 from __future__ import annotations
-import json
-from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from .模型设置规格 import 提供方编辑器规格
-from .存储 import 密钥引用工具,已写入,写入冲突
-from .模型表行 import 模型草稿
+lazy from .存储 import 密钥引用工具,已写入,写入冲突
+lazy from .模型表行 import 模型草稿
 
 __all__=['提供方编辑器交互']
 

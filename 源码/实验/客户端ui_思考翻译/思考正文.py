@@ -1,15 +1,15 @@
 '一块展开的思考：译文、原文切换和失败重试'
-from pywebbridge.元素 import div,span#元素描述构造器
-from ...客户端.ui_基础界面组件 import (
+lazy from pywebbridge.元素 import div,span#元素描述构造器
+lazy from ...客户端.ui_基础界面组件 import (
     按钮,
     描边图标集,
     组件,
     组件工具,
 )#共享按钮、图标与组件基类
-from .偏好 import 翻译偏好#已解析的提供方与目标语言
-from .翻译 import 思考翻译,翻译展示状态#翻译控制器与展示快照
-from .偏好表单 import 翻译偏好变了#偏好变化事件名
-from .样式_思考翻译 import 样式模块,所有样式 as 思考样式#本块样式
+lazy from .偏好 import 翻译偏好#已解析的提供方与目标语言
+lazy from .翻译 import 思考翻译,翻译展示状态#翻译控制器与展示快照
+lazy from .偏好表单 import 翻译偏好变了#偏好变化事件名
+lazy from .样式_思考翻译 import 样式模块,所有样式 as 思考样式#本块样式
 
 __all__=['思考正文']
 

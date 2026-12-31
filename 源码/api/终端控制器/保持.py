@@ -1,24 +1,27 @@
 '一个终端所有者的窗口保持与保守空闲回收'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from threading import Event as 事件
-import threading
-from time import perf_counter as 性能计数
-from ...工具.超时 import 定时器延迟上限毫秒
-from ...工具.线程调度 import 线程调度器
-from .异常 import 终端不可用
+lazy from collections.abc import Callable as 可调用
+lazy from threading import Event as 事件
+lazy import threading
+lazy from time import perf_counter as 性能计数
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from ...工具.线程调度 import 线程调度器
+lazy from .异常 import 终端不可用
 
-__all__=['终端保持']
-
-
-def 现在毫秒()->float:
-    '单调时钟的毫秒数，对齐 performance.now'
-    return 性能计数()*1000#秒换毫秒
+__all__=['终端保持','终端时钟工具']
 
 
-def 等到结果(结果:object)->object:
-    '调用方已经直接拿到结果'
-    return 结果
+class 终端时钟工具:
+    '单调时钟毫秒与同步结果直通'
+    @staticmethod
+    def 现在毫秒()->float:
+        '单调时钟的毫秒数，对齐 performance.now'
+        return 性能计数()*1000#秒换毫秒
+
+    @staticmethod
+    def 等到结果(结果:object)->object:
+        '调用方已经直接拿到结果'
+        return 结果
 
 
 class 终端保持:
@@ -82,7 +85,7 @@ class 终端保持:
         完成.错误=None#失败写在这一次
         自身._清理=完成
         try:
-            等到结果(自身._终止())
+            终端时钟工具.等到结果(自身._终止())
         except BaseException as 错误:
             完成.错误=错误
             自身._清理=None
@@ -117,7 +120,7 @@ class 终端保持:
             return
         if not 自身._关闭中 and (len(自身._保持者)>0 or 自身._策略['unattendedTimeoutMs']==0):
             return
-        到期=现在毫秒()+延迟
+        到期=终端时钟工具.现在毫秒()+延迟
         等待毫秒=min(延迟,定时器延迟上限毫秒)
         #排期不接受非正延迟，立刻检查改为 1 毫秒
         if 等待毫秒<=0:
@@ -130,7 +133,7 @@ class 终端保持:
                 return
             自身._定时器=None
             自身._取消=None
-            剩余=到期-现在毫秒()
+            剩余=到期-终端时钟工具.现在毫秒()
             if 剩余>0:
                 自身._调度(剩余)
                 return
@@ -167,7 +170,7 @@ class 终端保持:
                     活动={'state':'unknown','revision':0}
                 if 自身._已拆除 or 自身._关闭中 or len(自身._保持者)>0 or 纪元!=自身._纪元:
                     return
-                此刻=现在毫秒()
+                此刻=终端时钟工具.现在毫秒()
                 if 活动['state']!='idle':
                     自身._空闲=None
                     return

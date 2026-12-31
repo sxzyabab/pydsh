@@ -1,14 +1,14 @@
 '''消息反馈的浏览器半边：赞踩、对话框、feedbackUi 和 /feedback'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 槽位
-from . import 控制器
-from . import 对话框
-from . import 表面
-from . import 反馈动作
-from . import 反馈对话框
-from .对话框 import 反馈目标
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 槽位
+lazy from . import 控制器
+lazy from . import 对话框
+lazy from . import 表面
+lazy from . import 反馈动作
+lazy from . import 反馈对话框
+lazy from .对话框 import 反馈目标
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

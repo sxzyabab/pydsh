@@ -1,16 +1,16 @@
 'ACP 线路内容准入与投影，由 ACP 适配器拥有'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from base64 import b64encode as 编码基64,b64decode as 解码基64
-from dataclasses import dataclass as 数据类
-from ...附件.附件 import 图像准入错误
-from ...附件.附件 import 保存图像附件,图像媒体类型
-from ...基础设施.通用工具 import 紧凑json编码
-from .异常 import ACP内容错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from base64 import b64encode as 编码基64,b64decode as 解码基64
+lazy from dataclasses import dataclass as 数据类
+lazy from ...附件.附件 import 图像准入错误
+lazy from ...附件.附件 import 保存图像附件,图像媒体类型
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from .异常 import ACP内容错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['ACP内容错误','支持ACP图片提示','接纳ACP提示','助手块转ACP']
+__all__=['ACP内容错误','支持ACP图片提示','接纳ACP提示','ACP内容工具']
 
 @数据类
 class 文本提示:
@@ -63,33 +63,60 @@ class 核心图像:
     '交给模型前的耐久图像'
     附件:object
 
-def 读取提示块(块:object)->文本提示|资源链接提示|图像提示|音频提示|嵌入资源提示|未知提示:
-    '只在这里读取提示块字典'
-    if not isinstance(块,dict):
-        return 未知提示('')
-    种类=块['type'] if 'type' in 块 else None
-    if 种类=='text':
-        文本=块['text'] if 'text' in 块 else None
-        return 文本提示(文本 if isinstance(文本,str) else '')
-    if 种类=='resource_link':
-        名称=块['name'] if 'name' in 块 else None
-        地址=块['uri'] if 'uri' in 块 else None
-        return 资源链接提示(名称,地址)
-    if 种类=='image':
-        媒体=块['mimeType'] if 'mimeType' in 块 else None
-        数据=块['data'] if 'data' in 块 else None
-        return 图像提示(媒体,数据)
-    if 种类=='audio':
-        return 音频提示()
-    if 种类=='resource':
-        return 嵌入资源提示()
-    return 未知提示(种类 if isinstance(种类,str) else '')
+class ACP内容工具:
+    '读取 ACP 提示块，并把资源链接写成模型文本'
 
-def 资源链接文本(块:资源链接提示)->str:
-    '资源链接在模型文本里只保留这一处写法'
-    名称=紧凑json编码(块.名称)
-    地址=紧凑json编码(块.地址)
-    return '\n[resource_link name='+名称+' uri='+地址+']\n'
+    @staticmethod
+    def 读取提示块(块:object)->文本提示|资源链接提示|图像提示|音频提示|嵌入资源提示|未知提示:
+        '只在这里读取提示块字典'
+        if not isinstance(块,dict):
+            return 未知提示('')
+        种类=块['type'] if 'type' in 块 else None
+        if 种类=='text':
+            文本=块['text'] if 'text' in 块 else None
+            return 文本提示(文本 if isinstance(文本,str) else '')
+        if 种类=='resource_link':
+            名称=块['name'] if 'name' in 块 else None
+            地址=块['uri'] if 'uri' in 块 else None
+            return 资源链接提示(名称,地址)
+        if 种类=='image':
+            媒体=块['mimeType'] if 'mimeType' in 块 else None
+            数据=块['data'] if 'data' in 块 else None
+            return 图像提示(媒体,数据)
+        if 种类=='audio':
+            return 音频提示()
+        if 种类=='resource':
+            return 嵌入资源提示()
+        return 未知提示(种类 if isinstance(种类,str) else '')
+
+    @staticmethod
+    def 资源链接文本(块:资源链接提示)->str:
+        '资源链接在模型文本里只保留这一处写法'
+        名称=紧凑json编码(块.名称)
+        地址=紧凑json编码(块.地址)
+        return '\n[resource_link name='+名称+' uri='+地址+']\n'
+
+    @staticmethod
+    def 助手块转ACP(上下文:上下文,块:object)->出站文本|出站图像|None:
+        '把已提交助手块译成写出前的内容'
+        种类=块['type'] if isinstance(块,dict) and 'type' in 块 else None
+        if 种类=='text':
+            文本=块['text'] if 'text' in 块 else ''
+            if not isinstance(文本,str) or len(文本)==0:
+                return None
+            return 出站文本(文本)
+        if 种类!='image':
+            return None
+        附件=上下文.获取服务('attachments')
+        if 附件 is None:
+            raise ACP内容错误('无法交付助手图片：没有挂载附件存储','internal')
+        try:
+            读出的图像=附件.读取图像(块['attachment'])
+        except Exception as 错误:
+            raise ACP内容错误('无法交付助手图片：附件不可用或已损坏','internal') from 错误
+        数据=编码基64(bytes(读出的图像.数据)).decode('ascii')
+        return 出站图像(数据,读出的图像.引用.媒体类型)
+
 
 def 支持ACP图片提示(上下文:上下文,提供方:object,模型:object)->bool:
     '初始化是否可如实宣称内联图像提示。服务、路由或模态不明就是不能'
@@ -110,7 +137,7 @@ def 支持ACP图片提示(上下文:上下文,提供方:object,模型:object)->b
 def 接纳ACP提示(上下文:上下文,路由:object,提示:list,图像已启用:bool)->list:
     '把 ACP 提示收成有序耐久核心内容'
     #先校验每块并保存图像；不支持的种类直接拒绝
-    读出的块=[读取提示块(块) for 块 in 提示]
+    读出的块=[ACP内容工具.读取提示块(块) for 块 in 提示]
     图像=[]
     for 块 in 读出的块:
         if isinstance(块,文本提示) or isinstance(块,资源链接提示):
@@ -172,7 +199,7 @@ def 接纳ACP提示(上下文:上下文,路由:object,提示:list,图像已启�
         if isinstance(块,文本提示):
             待文本+=块.文本
         elif isinstance(块,资源链接提示):
-            待文本+=资源链接文本(块)
+            待文本+=ACP内容工具.资源链接文本(块)
         elif isinstance(块,图像提示):
             冲文本()
             内容.append(核心图像(引用表[图下标].转字典()))
@@ -195,22 +222,3 @@ def 接纳ACP提示(上下文:上下文,路由:object,提示:list,图像已启�
             结果.append({'type':'image','attachment':块.附件})
     return 结果
 
-def 助手块转ACP(上下文:上下文,块:object)->出站文本|出站图像|None:
-    '把已提交助手块译成写出前的内容'
-    种类=块['type'] if isinstance(块,dict) and 'type' in 块 else None
-    if 种类=='text':
-        文本=块['text'] if 'text' in 块 else ''
-        if not isinstance(文本,str) or len(文本)==0:
-            return None
-        return 出站文本(文本)
-    if 种类!='image':
-        return None
-    附件=上下文.获取服务('attachments')
-    if 附件 is None:
-        raise ACP内容错误('无法交付助手图片：没有挂载附件存储','internal')
-    try:
-        读出的图像=附件.读取图像(块['attachment'])
-    except Exception as 错误:
-        raise ACP内容错误('无法交付助手图片：附件不可用或已损坏','internal') from 错误
-    数据=编码基64(bytes(读出的图像.数据)).decode('ascii')
-    return 出站图像(数据,读出的图像.引用.媒体类型)

@@ -1,5 +1,5 @@
 '内核工具包：工具定义、注解校验、作用域注册表与执行管线'
-from . import (
+lazy from . import (
     工具定义,
     python类型,
     异常,
@@ -13,9 +13,9 @@ from . import (
     工具运行时,
     运行代码,
 )
-from .工具定义 import 工具定义,类型检查器,模型参数投影,线上键,外部声明,构造外部定义
-from .python类型 import python类型渲染器
-from .异常 import (
+lazy from .工具定义 import 工具定义,类型检查器,模型参数投影,线上键,外部声明,工具定义工具
+lazy from .python类型 import python类型渲染器
+lazy from .异常 import (
     工具错误,
     工具未找到错误,
     工具输出错误,
@@ -23,23 +23,23 @@ from .异常 import (
     代码运行失败错误,
     执行器不可用错误,
 )
-from .执行 import (
+lazy from .执行 import (
     并发模式,工具执行,工具结果,待派发,已落定,
 )
-from .派发车道 import 派发车道
-from .作用域层 import 工具层
-from .工具运行时 import 工具运行时
-from .工具常量 import (
+lazy from .派发车道 import 派发车道
+lazy from .作用域层 import 工具层
+lazy from .工具运行时 import 工具运行时
+lazy from .工具常量 import (
     工具常量工具,
     默认最大并行调用,
     仅代码指令,
     sdk渲染器,
 )
-from .运行代码 import 运行代码名,sdk段顺序,子派发执行器,代码sdk语言
+lazy from .运行代码 import 运行代码名,sdk段顺序,子派发执行器,代码sdk语言
 
 __all__=[
     '工具运行时','执行器不可用错误','工具错误','工具层',
-    '工具定义','类型检查器','模型参数投影','线上键','外部声明','构造外部定义','工具参数错误',
+    '工具定义','类型检查器','模型参数投影','线上键','外部声明','工具定义工具','工具参数错误',
     '代码运行失败错误','运行代码名','sdk段顺序','代码sdk语言','子派发执行器',
     'python类型渲染器',
     '工具未找到错误','工具输出错误',

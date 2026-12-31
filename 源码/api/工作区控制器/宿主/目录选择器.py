@@ -1,8 +1,8 @@
 '宿主目录选择的远程拥有者。能力不够的动词直接拒绝，不拿另一种能力去近似'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ....依赖.cordis import 服务
-from ..异常 import 远程错误,浏览失败,可取消失败
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....依赖.cordis import 服务
+lazy from ..异常 import 远程错误,工作区失败工具
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -30,7 +30,7 @@ class 目录选择器控制器(服务):
         try:
             return 能力.选取(None)
         except Exception as 错误:
-            raise 可取消失败(错误,信号,'目录选择已中止','目录选择失败')
+            raise 工作区失败工具.可取消失败(错误,信号,'目录选择已中止','目录选择失败')
 
     def 列出目录(自身,路径:str|None,信号:object)->dict:
         '列一层目录。路径省略时列家目录。信号中止后端扫描'
@@ -38,7 +38,7 @@ class 目录选择器控制器(服务):
         try:
             return 能力.列出(路径,None).转字典()#线路出口一次转回原键名
         except Exception as 错误:
-            raise 可取消失败(错误,信号,'目录列举已中止')
+            raise 工作区失败工具.可取消失败(错误,信号,'目录列举已中止')
 
     def 创建目录(自身,路径:object,名称:object)->str:
         '在已有父目录下创建一个单段、非空白的子目录'
@@ -52,7 +52,7 @@ class 目录选择器控制器(服务):
         try:
             return 能力.创建目录(路径,名称)#新目录绝对路径
         except Exception as 错误:
-            raise 浏览失败(错误)
+            raise 工作区失败工具.浏览失败(错误)
 
     def 要求能力(自身,种类:str,方法名:str)->object:
         '返回这个动词需要的能力。当前后端种类不对则 directory-picker/unavailable'

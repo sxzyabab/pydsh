@@ -1,22 +1,16 @@
 '换行分隔 JSON-RPC 2.0 的客户端侧端点。请求按 id 挂起为 Future，行在唯一读线程里分派，写出串行'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from json import loads as 解码
-from uuid import uuid4 as 生成标识
-from concurrent.futures import Future as 未来,TimeoutError as 未来超时
-from threading import Lock as 互斥锁
-from ...工具.线程调度 import 线程调度器#D2 读输出线程走唯一入口
-from .帧 import 换行帧解码器,编码ndjson行
-from .消息 import 构造jsonrpc请求,构造jsonrpc错误响应,分类jsonrpc消息
-from .异常 import 远程调用传输错误,远程调用响应错误,远程调用请求超时
+lazy from collections.abc import Callable as 可调用
+lazy from json import loads as 解码
+lazy from uuid import uuid4 as 生成标识
+lazy from concurrent.futures import Future as 未来,TimeoutError as 未来超时
+lazy from threading import Lock as 互斥锁
+lazy from ...工具.线程调度 import 线程调度器#D2 读输出线程走唯一入口
+lazy from .帧 import 换行帧解码器,ndjson帧工具
+lazy from .消息 import jsonrpc消息工具
+lazy from .异常 import 远程调用传输错误,远程调用响应错误,远程调用请求超时
 
-__all__=['归一对象参数','换行JSONRPC传输']
-
-def 归一对象参数(参数:object)->dict:
-    'JSON-RPC params 归一成普通对象。数组与标量收成空对象，与上游 objectParams 一致'
-    if isinstance(参数,dict):
-        return 参数
-    return {}
+__all__=['换行JSONRPC传输']
 
 class 换行JSONRPC传输:
     '调用方的按行端点。启动挂读线程；关闭拒绝未完成请求，不销毁流'
@@ -58,7 +52,7 @@ class 换行JSONRPC传输:
         with 自身.锁:
             自身.未决[标识]=完成#响应线程按 id 认领
         try:
-            自身._写出消息(构造jsonrpc请求(标识,方法,参数))
+            自身._写出消息(jsonrpc消息工具.构造jsonrpc请求(标识,方法,参数))
         except (OSError,ValueError) as 错误:
             with 自身.锁:
                 自身.未决.pop(标识,None)#写出失败，响应不会来
@@ -96,17 +90,21 @@ class 换行JSONRPC传输:
             消息=解码(完整行)
         except ValueError:
             return#对端发出畸形行只丢这一行，不断连接
-        种类=分类jsonrpc消息(消息)
+        种类=jsonrpc消息工具.分类jsonrpc消息(消息)
         if 种类=='响应':
             自身._结算响应(消息['id'],消息)
             return
         if 种类=='通知':
             处理=自身.通知处理
             if 处理 is not None:
-                处理(消息['method'],归一对象参数(消息['params'] if 'params' in 消息 else None))
+                原始参数=消息['params'] if 'params' in 消息 else None
+                if isinstance(原始参数,dict):
+                    处理(消息['method'],原始参数)
+                else:
+                    处理(消息['method'],{})
             return
         if 种类=='请求':
-            自身._写出消息(构造jsonrpc错误响应(消息['id'],-32601,'找不到方法：'+str(消息['method'])))
+            自身._写出消息(jsonrpc消息工具.构造jsonrpc错误响应(消息['id'],-32601,'找不到方法：'+str(消息['method'])))
 
     def _结算响应(自身,标识:object,帧:dict):
         '未知 id 忽略。错误对象原样保留 code、message 与 data'
@@ -126,7 +124,7 @@ class 换行JSONRPC传输:
 
     def _写出消息(自身,消息:dict):
         '序列化后加换行写成字节。两端都是子进程的二进制管道'
-        写出行=编码ndjson行(消息).encode('utf-8')
+        写出行=ndjson帧工具.编码ndjson行(消息).encode('utf-8')
         with 自身.写锁:
             自身.输出.write(写出行)
             自身.输出.flush()

@@ -1,26 +1,26 @@
 '''把 ACP 的 initialize、authenticate、newSession、prompt 接到本机智能体。桥创建会话，静止时拆除，同一会话同时只能有一条进行中提示。
 '''
 from __future__ import annotations
-import os,sys,threading,uuid
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...依赖.工具 import 聚合错误
-from pydantic import BaseModel,ConfigDict,Field
-from ...模型后端.llm import 消息工具
-from ...模型后端.llm import 异常工具
-from ...内核.会话 import 会话标识
-from . import (
+lazy import os,sys,threading,uuid
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.工具 import 聚合错误
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...模型后端.llm import 消息工具
+lazy from ...模型后端.llm import 异常工具
+lazy from ...内核.会话 import 会话标识
+lazy from . import (
     内容,
     编解码,
     线路,
     更新,
     异常,
 )
-from .编解码 import ACP提示转文本,提示含不受支持内容,回合结束到停止原因
-from .线路 import 协议版本,NDJSON流,智能体侧连接,一次结果,初始化结果
-from .更新 import 桥接文本更新
-from .异常 import 请求错误
+lazy from .内容 import 文本提示,资源链接提示,ACP内容工具
+lazy from .线路 import 协议版本,NDJSON流,智能体侧连接,一次结果,初始化结果
+lazy from .更新 import 桥接文本更新
+lazy from .异常 import 请求错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -57,27 +57,19 @@ class 已校验会话:
     '校验会话参数读完字典后留下的字段'
     工作目录:str
 
-def 非法参数(细节:str)->请求错误:
-    '把非法参数细节保留在线路错误消息里'
-    return 请求错误.非法参数(None,细节)
+class acp错误工具:
+    '把细节收成 ACP 线路错误'
 
-def 内部错误(细节:str)->请求错误:
-    '把失败回合细节保留为内部错误'
-    return 请求错误.内部错误(None,细节)
+    @staticmethod
+    def 非法参数(细节:str)->请求错误:
+        '把非法参数细节保留在线路错误消息里'
+        return 请求错误.非法参数(None,细节)
 
-def 校验会话参数(参数:dict)->已校验会话:
-    '只在这里读 cwd、mcpServers、additionalDirectories'
-    工作目录=参数['cwd'] if 'cwd' in 参数 else None
-    if not os.path.isabs(工作目录):
-        raise 非法参数('cwd 必须是绝对路径：'+str(工作目录))
-    额外=参数['additionalDirectories'] if 'additionalDirectories' in 参数 else None
-    if 额外 is not None and len(额外)>0:
-        raise 非法参数('不支持 additionalDirectories')
-    if 'mcpServers' in 参数 and 参数['mcpServers'] is not None:
-        服务清单=参数['mcpServers']
-        if not isinstance(服务清单,list) or len(服务清单)>0:
-            raise 非法参数('不支持 mcpServers')
-    return 已校验会话(工作目录)
+    @staticmethod
+    def 内部错误(细节:str)->请求错误:
+        '把失败回合细节保留为内部错误'
+        return 请求错误.内部错误(None,细节)
+
 
 class 自动化桥:
     '带 initialize、authenticate、newSession、prompt 的 ACP 智能体'
@@ -107,7 +99,17 @@ class 自动化桥:
     def newSession(自身,参数:dict)->str:
         '以绝对路径作为主 cwd 创建新 agent，返回会话 id'
         自身.断言开放()
-        会话参数=校验会话参数(参数)
+        工作目录=参数['cwd'] if 'cwd' in 参数 else None
+        if not os.path.isabs(工作目录):
+            raise acp错误工具.非法参数('cwd 必须是绝对路径：'+str(工作目录))
+        额外=参数['additionalDirectories'] if 'additionalDirectories' in 参数 else None
+        if 额外 is not None and len(额外)>0:
+            raise acp错误工具.非法参数('不支持 additionalDirectories')
+        if 'mcpServers' in 参数 and 参数['mcpServers'] is not None:
+            服务清单=参数['mcpServers']
+            if not isinstance(服务清单,list) or len(服务清单)>0:
+                raise acp错误工具.非法参数('不支持 mcpServers')
+        会话参数=已校验会话(工作目录)
         会话号=会话标识(str(uuid.uuid4()))
         选项={}
         if 自身.提供方 is not None:
@@ -121,7 +123,7 @@ class 自动化桥:
         })
         if 自身.已拆除:
             句柄.拆除()
-            raise 内部错误('session/new 期间连接已关闭')
+            raise acp错误工具.内部错误('session/new 期间连接已关闭')
         自身.会话表[会话号]=会话记录(句柄.智能体,句柄)
         return 会话号
 
@@ -131,16 +133,27 @@ class 自动化桥:
         标识=会话标识(会话号)
         记录=自身.会话表[标识] if 标识 in 自身.会话表 else None
         if 记录 is None:
-            raise 非法参数('unknown session: '+str(会话号))
+            raise acp错误工具.非法参数('unknown session: '+str(会话号))
         if 记录.进行中 is not None:
-            raise 非法参数('此会话已有正在进行的提示')
-        if 提示含不受支持内容(提示块):
-            raise 非法参数('只支持 text 和 resource_link 提示内容')
-        文本=ACP提示转文本(提示块)
+            raise acp错误工具.非法参数('此会话已有正在进行的提示')
+        有不受支持=False
+        for 块 in 提示块:
+            if not isinstance(块,文本提示) and not isinstance(块,资源链接提示):
+                有不受支持=True
+                break
+        if 有不受支持:
+            raise acp错误工具.非法参数('只支持 text 和 resource_link 提示内容')
+        片段列表=[]
+        for 块 in 提示块:
+            if isinstance(块,文本提示):
+                片段列表.append(块.文本)
+            elif isinstance(块,资源链接提示):
+                片段列表.append(ACP内容工具.资源链接文本(块))
+        文本=''.join(片段列表)
         if len(文本.strip())==0:
-            raise 非法参数('empty prompt')
+            raise acp错误工具.非法参数('empty prompt')
         if 自身.上下文.agents.获取(记录.智能体.id) is not 记录.智能体:
-            raise 内部错误('提示未能入队：智能体在桥之外已被拆除')
+            raise acp错误工具.内部错误('提示未能入队：智能体在桥之外已被拆除')
         消息=消息工具.创建用户消息({'content':[{'type':'text','text':文本}],'source':{'kind':'user'}})
         飞行=进行中提示(一次结果(),消息.id)
         记录.进行中=飞行
@@ -148,7 +161,7 @@ class 自动化桥:
             记录.智能体.后续(消息)
         except BaseException as 错误:
             记录.进行中=None
-            raise 内部错误('提示未能入队：'+str(错误))
+            raise acp错误工具.内部错误('提示未能入队：'+str(错误))
         def 空闲结算():
             '关联回合记下结束原因后，把停止原因交给等待方'
             try:
@@ -161,14 +174,27 @@ class 自动化桥:
             if not 飞行.已结束:
                 飞行.结果.解决('cancelled')
                 return
-            飞行.结果.解决(回合结束到停止原因(飞行.结束种类))
+            种类=飞行.结束种类
+            if 种类=='completed':
+                停止原因='end_turn'
+            elif 种类=='max-tokens':
+                停止原因='max_tokens'
+            elif 种类=='aborted':
+                停止原因='end_turn'
+            elif 种类=='interrupted':
+                停止原因='cancelled'
+            elif 种类=='blocked' or 种类=='error':
+                停止原因='end_turn'
+            else:
+                停止原因='end_turn'
+            飞行.结果.解决(停止原因)
         threading.Thread(target=空闲结算, daemon=True).start()
         return 飞行.结果.等待()
 
     def 断言开放(自身):
         '已拆除则内部错误'
         if 自身.已拆除:
-            raise 内部错误('ACP 桥已被拆除')
+            raise acp错误工具.内部错误('ACP 桥已被拆除')
 
     def 拥有记录(自身,智能体:object)->会话记录|None:
         '同 id 冒充者一律拒绝'
@@ -236,7 +262,7 @@ class 自动化桥:
                         文案=str(错['message'])
                     else:
                         文案=str(错)
-                    飞行.结果.拒绝(内部错误('turn failed: '+文案))
+                    飞行.结果.拒绝(acp错误工具.内部错误('turn failed: '+文案))
                 else:
                     飞行.已结束=True
                     飞行.结束种类=种类
@@ -259,7 +285,7 @@ class 自动化桥:
             return
         记录.进行中=None
         错误=载荷['error'] if 'error' in 载荷 else None
-        飞行.结果.拒绝(内部错误('turn failed: '+异常工具.错误链(错误)))
+        飞行.结果.拒绝(acp错误工具.内部错误('turn failed: '+异常工具.错误链(错误)))
 
     def 审批请求(自身,派发对象:object,请求:dict,下一步:可调用)->object:
         '只提供一次性选项。阻塞到客户端答复'

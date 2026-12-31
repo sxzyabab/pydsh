@@ -1,7 +1,7 @@
 '助手流记录与时间戳校验：整数、可逆间隙与游程键集'
 from __future__ import annotations
-from ....工具.值 import 快照json值#无损快照
-from ....基础设施.通用工具 import 是否整值数
+lazy from ....基础设施.通用工具 import 是否整值数
+lazy from ....工具.值 import json值工具,字段要求工具
 
 __all__=()
 
@@ -10,16 +10,18 @@ class 助手流校验工具:
     @staticmethod
     def 校验整数时间(值:object)->int:
         '校验助手流时间戳'
-        if not 是否整值数(值):
-            raise TypeError('助手流时间必须是整数，实际为 '+str(值))
-        return int(值)
+        try:
+            return 字段要求工具.是整值数(值)
+        except ValueError:
+            raise TypeError('助手流时间必须是整数，实际为 '+str(值)) from None
 
     @staticmethod
     def 校验非负整数下标(值:object,标签:str)->int:
         '校验非负整数下标'
-        if (not 是否整值数(值)) or 值<0:
-            raise TypeError(标签+' 的 index 必须是非负整数')
-        return int(值)
+        try:
+            return 字段要求工具.是非负整数(值)
+        except ValueError:
+            raise TypeError(标签+' 的 index 必须是非负整数') from None
 
     @staticmethod
     def 快照块(块:object)->dict:
@@ -49,7 +51,7 @@ class 助手流校验工具:
                     if len(块)==3 and type(块类型) is str:
                         return {'type':类型,'index':下标,'blockType':块类型}
         try:
-            return 快照json值(块)
+            return json值工具.快照json值(块)
         except ValueError:
             raise TypeError('助手流分块必须能无损序列化为 JSON') from None
 

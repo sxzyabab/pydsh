@@ -1,11 +1,11 @@
 '会话还在跑的时候按经过时间出报告。停用后不再发新请求，进行中的请求在下一块停下'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ....基础设施.通用工具 import 当前毫秒
-from ..异常 import 时间线持久化不可用
-from ..策略.周期 import 周期工具,报告节奏
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ....基础设施.通用工具 import 当前毫秒
+lazy from ..异常 import 时间线持久化不可用
+lazy from ..策略.周期 import 周期工具,报告节奏
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ..策略.配置 import 实时配置

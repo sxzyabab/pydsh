@@ -3,22 +3,22 @@
 对外只暴露两件事：日志本身（会话）与它的宿主（会话存储）。
 其余符号是给持久化、检索、界面适配层用的小积木，按职责分散在同目录各模块里。
 '''
-from . import 事件,存储,头,日志,异常
-from .异常 import 会话错误,会话分叉错误,表面错误
-from .事件.类型 import 会话标识,会话格式版本,会话头字段,会话事件信封字段,会话词表工具
-from .事件.信封 import 会话事件
-from .事件.表面 import 表面查询工具
-from .事件.表面折叠 import 表面校验工具,表面视图,表面折叠状态
-from .事件.已知事件类型 import 已知会话事件类型
-from .头.会话准备 import 会话准备
-from .日志.插件记录 import 插件记录工具
-from .日志.会话 import 会话,会话事件工具
-from .日志.轮次修复 import 轮次修复工具
-from .头.请求头 import 请求头工具
-from .存储.序号范围 import 序号范围工具
-from .存储.生命周期 import 会话存储内核
-from .存储.界面适配 import 会话存储界面
-from .存储.存储服务 import 会话存储,default
+lazy from . import 事件,存储,头,日志,异常
+lazy from .异常 import 会话错误,会话分叉错误,表面错误
+lazy from .事件.类型 import 会话标识,会话格式版本,会话头字段,会话事件信封字段,会话词表工具
+lazy from .事件.信封 import 会话事件
+lazy from .事件.表面 import 表面查询工具
+lazy from .事件.表面折叠 import 表面校验工具,表面视图,表面折叠状态
+lazy from .事件.已知事件类型 import 已知会话事件类型
+lazy from .头.会话准备 import 会话准备
+lazy from .日志.插件记录 import 插件记录工具
+lazy from .日志.会话 import 会话,会话事件工具
+lazy from .日志.轮次修复 import 轮次修复工具
+lazy from .头.请求头 import 请求头工具
+lazy from .存储.序号范围 import 序号范围工具
+lazy from .存储.生命周期 import 会话存储内核
+lazy from .存储.界面适配 import 会话存储界面
+lazy from .存储.存储服务 import 会话存储,default
 
 __all__=[
     '会话','会话存储','会话准备','会话分叉错误','会话错误','表面错误',

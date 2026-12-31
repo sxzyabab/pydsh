@@ -1,6 +1,6 @@
 '''浏览器安全的投屏身份与活状态。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=[
     '投屏客户端配置','投屏标识','投屏窗口','投屏媒体','投屏覆盖层',

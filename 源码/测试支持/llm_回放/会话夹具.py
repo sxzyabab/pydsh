@@ -1,11 +1,11 @@
 '会话快照夹具的解析与再编码：投影行补序号、按当前格式目录迁移'
 from __future__ import annotations
-import json,re
-from ...内核.会话 import 会话格式版本
-from ...会话.会话格式目录 import 会话格式目录#快照恢复用当前目录
-from ...会话.会话格式 import 会话格式不支持迁移错误
-from ...基础设施.通用工具 import 紧凑json编码
-from .异常 import 回放错误
+lazy import json,re
+lazy from ...内核.会话 import 会话格式版本
+lazy from ...会话.会话格式目录 import 会话格式目录#快照恢复用当前目录
+lazy from ...会话.会话格式 import 会话格式不支持迁移错误
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from .异常 import 回放错误
 
 __all__=[
     '会话令牌模式','会话夹具工具',

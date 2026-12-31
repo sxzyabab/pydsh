@@ -1,12 +1,12 @@
 '提示、复制、创建变更请求、评审引用和恢复'
 from __future__ import annotations
-import os
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..宿主.面板控制器 import 工作树已开始
-from .挂载公共 import 获取会话,包装调用,读取远程失败
-from ..评审.评审 import 格式化评审评论
-from ..差异视图.变更地址 import 读取编号
+lazy import os
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..宿主.面板控制器 import 工作树已开始
+lazy from .挂载公共 import 获取会话,包装调用,读取远程失败
+lazy from ..评审.评审 import 格式化评审评论
+lazy from ..差异视图.变更地址 import 读取编号
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ..会话与工作树.来源 import 提示来源

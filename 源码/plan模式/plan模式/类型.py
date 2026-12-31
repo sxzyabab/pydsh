@@ -1,7 +1,7 @@
 '''计划域的纯类型：plan 投影键声明的唯一归属处。进程内传计划投影对象，线路键只出现在从原始与转字典。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .异常 import 计划模式错误
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 计划模式错误
 
 __all__=['计划投影']
 

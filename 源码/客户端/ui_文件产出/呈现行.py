@@ -1,13 +1,13 @@
 'present 调用的状态行，以及可展开的结果文本'
 from __future__ import annotations
-import json
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,pre,span
-from ..ui_基础界面组件 import 描边图标工具
-from ..ui_基础界面组件 import 披露条,披露行样式表
-from ..ui_基础界面组件 import 组件
-from ...基础设施.通用工具 import 紧凑json编码
-from .样式_呈现行 import 样式模块,所有样式 as 呈现行样式表
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,pre,span
+lazy from ..ui_基础界面组件 import 描边图标工具
+lazy from ..ui_基础界面组件 import 披露条,披露行样式表
+lazy from ..ui_基础界面组件 import 组件
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from .样式_呈现行 import 样式模块,所有样式 as 呈现行样式表
 
 __all__=['呈现行','样式模块','所有样式']
 

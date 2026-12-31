@@ -1,6 +1,6 @@
 '纯文本渲染和文档滚动共用的源行'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['行们','已载页','最后一行']
 

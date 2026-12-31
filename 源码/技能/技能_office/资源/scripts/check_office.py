@@ -3,15 +3,15 @@
 
 from __future__ import annotations
 
-import argparse
-import json
-import posixpath
-import sys
-import zipfile
-import zlib
-from pathlib import Path
-from urllib.parse import unquote, urlsplit
-from xml.etree import ElementTree as ET
+lazy import argparse
+lazy import json
+lazy import posixpath
+lazy import sys
+lazy import zipfile
+lazy import zlib
+lazy from pathlib import Path
+lazy from urllib.parse import unquote, urlsplit
+lazy from xml.etree import ElementTree as ET
 
 W_NAMESPACES = (
     "http://schemas.openxmlformats.org/wordprocessingml/2006/main",

@@ -1,10 +1,10 @@
 '把表面附件的结构启发式换成发给所路由模型的图片和文件表示'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
 
-from ..异常 import 计量错误
-from .计价 import 计价工具
+lazy from ..异常 import 计量错误
+lazy from .计价 import 计价工具
 
 __all__=['公开表面节点','已计价表面']
 

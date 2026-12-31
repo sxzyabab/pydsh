@@ -1,11 +1,11 @@
 '流端点、清理盒与进程记录的数据形态，以及端点的建立与关闭'
 from __future__ import annotations
-import os,socket,secrets,threading
-from dataclasses import dataclass as 数据类
-from .异常 import ssh错误
-from .流安全 import 服务端认证流,套接字流,等待流关闭
+lazy import os,socket,secrets,threading
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import ssh错误
+lazy from .流安全 import 服务端认证流,套接字流,流关闭工具
 
-__all__=['清理盒','流端点','进程记录','通道名','空模式','关闭端点','建立端点']
+__all__=['清理盒','流端点','进程记录','通道名','空模式','端点工具','建立端点']
 
 @数据类
 class 清理盒:
@@ -49,17 +49,21 @@ def 空模式(待验:object)->object:
         raise ssh错误('需要 null')
     return 待验
 
-def 关闭端点(端点:流端点):
-    '先关连接再关监听。调用线程等到每个套接字的 close 已到；删目录前要等它'
-    去重=[]
-    for 套接字项 in ([端点.套接字] if 端点.套接字 is not None else [])+list(端点.待连接):
-        if 套接字项 not in 去重:
-            去重.append(套接字项)
-    等待流关闭(去重,关闭它们=True)
-    try:
-        端点.监听.close()
-    except OSError:#监听可能已经关过，再关没有副作用
-        pass
+class 端点工具:
+    '关闭一条流端点'
+
+    @staticmethod
+    def 关闭端点(端点:流端点):
+        '先关连接再关监听。调用线程等到每个套接字的 close 已到；删目录前要等它'
+        去重=[]
+        for 套接字项 in ([端点.套接字] if 端点.套接字 is not None else [])+list(端点.待连接):
+            if 套接字项 not in 去重:
+                去重.append(套接字项)
+        流关闭工具.等待流关闭(去重,关闭它们=True)
+        try:
+            端点.监听.close()
+        except OSError:#监听可能已经关过，再关没有副作用
+            pass
 
 def 建立端点(路径:str,准备毫秒:int)->流端点:
     '套接字 0600。认下的连接立即做 PSK 握手，身份不符则握手失败'
@@ -115,5 +119,5 @@ def 建立端点(路径:str,准备毫秒:int)->流端点:
         听线程.start()
         return 端点
     except BaseException:
-        关闭端点(端点)
+        端点工具.关闭端点(端点)
         raise

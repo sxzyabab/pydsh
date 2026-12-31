@@ -1,16 +1,16 @@
 '浏览器正文的界面描述：工具栏、地址盒、恢复区、占位、刷新说明与视口坑位'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,form,input,p,section,span,text
-from pywebbridge.元素.SVG import svg
-from ...样式工具 import 拼类
-from ...ui_基础界面组件 import path
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 按钮
-from ...ui_基础界面组件 import 摆位规格
-from ...ui_基础界面组件 import 提示泡样式模块
-from .浏览器呈现形式 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,form,input,p,section,span,text
+lazy from pywebbridge.元素.SVG import svg
+lazy from ...样式工具 import 元素造件工具
+lazy from ...ui_基础界面组件 import path
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 按钮
+lazy from ...ui_基础界面组件 import 摆位规格
+lazy from ...ui_基础界面组件 import 提示泡样式模块
+lazy from .浏览器呈现形式 import 样式模块
 if 仅类型检查:
     from .浏览器规格 import 浏览器规格
 
@@ -179,7 +179,7 @@ class 地址盒(div):
 
     def __init__(自身,规格:浏览器规格,地址值:str,地址输入:可调用):
         地址属性={
-            'class':拼类(
+            'class':元素造件工具.拼类(
                 'address',
                 'addressUnknown' if 规格.未知 else '',
             ),

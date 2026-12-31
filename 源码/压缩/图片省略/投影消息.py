@@ -1,6 +1,6 @@
 '把选中的图片出现投影成不可变已省略块'
 from __future__ import annotations
-from .异常 import 图片省略错误
+lazy from .异常 import 图片省略错误
 
 __all__=['图片省略改写工具']
 

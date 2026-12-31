@@ -1,9 +1,9 @@
 '把 CLI 绝对路径写进系统提示的运行时上下文'
 from __future__ import annotations
-import json,os,sys
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
+lazy import json,os,sys
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

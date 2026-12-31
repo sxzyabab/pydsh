@@ -1,7 +1,7 @@
 'SQLite 会话持久化：事件按段存进一个数据库，读写全部走标准库 sqlite3'
 from __future__ import annotations
 import os
-import sqlite3
+lazy import sqlite3#只在打开库时用
 import threading
 from dataclasses import dataclass as 数据类
 from pydantic import BaseModel,ConfigDict,Field,field_validator

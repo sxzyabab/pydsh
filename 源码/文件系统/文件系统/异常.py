@@ -5,7 +5,7 @@ HTTP 与 SSH 错误帧的身份，由那些边界从这些类型映射产生。
 语义能用内置异常表达的就继承内置异常，调用方既能抓具体类，也能按
 FileNotFoundError、PermissionError、ValueError、OSError 一口兜住'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=[
     '文件系统错误','路径不存在','不是目录','不是普通文件','不是文本','文件过大',

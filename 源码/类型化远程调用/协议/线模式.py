@@ -4,9 +4,9 @@
 模式都在各自的边界上用这里的校验器检查，不回流进内核。
 '''
 from __future__ import annotations
-from ...基础设施.通用工具 import 是否有限数,紧凑json编码
-from ...工具.值 import 是否json值
-from .异常 import 协议消息错误
+lazy from ...基础设施.通用工具 import 是否有限数,紧凑json编码
+lazy from ...工具.值 import json值工具
+lazy from .异常 import 协议消息错误
 
 __all__=('线模式校验',)
 
@@ -87,7 +87,7 @@ class 线模式校验:
             if 键 in 约束关键字:
                 continue
             if 键 in 注解关键字:
-                if not 是否json值(节点[键]):
+                if not json值工具.是否json值(节点[键]):
                     违规.append(f'{路径}.{键} 注解必须是无损 JSON 数据')
                 continue
             违规.append(f'{路径}.{键} 不是受支持的关键字')
@@ -150,7 +150,7 @@ class 线模式校验:
             return (f'"{线模式校验.诊断路径(路径)}" 必须恰好匹配一个 oneOf 分支（匹配了 {命中} 个）',)
         类型值=模式.get('type')
         if 类型值 is None:
-            return () if 是否json值(值) else ('"'+线模式校验.诊断路径(路径)+'" 必须是无损 JSON 值',)
+            return () if json值工具.是否json值(值) else ('"'+线模式校验.诊断路径(路径)+'" 必须是无损 JSON 值',)
         if 类型值=='object':
             return 线模式校验._查对象(模式,值,路径)
         if 类型值=='array':

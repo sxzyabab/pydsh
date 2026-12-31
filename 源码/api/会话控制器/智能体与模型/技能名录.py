@@ -1,10 +1,10 @@
 '会话寻址、冷可读技能名录'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ....依赖.cordis import 服务
-from ....会话检索.会话查询 import 会话不存在
-from ....技能.技能 import 查找选项
-from ..异常 import 错误文案工具,远程错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....依赖.cordis import 服务
+lazy from ....会话检索.会话查询 import 会话不存在
+lazy from ....技能.技能 import 查找选项
+lazy from ..异常 import 错误文案工具,远程错误
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -58,17 +58,18 @@ class 会话技能名录(服务):
         租约=None if 活跃 is not None else 自身._作用域(预设)
         作用域=活跃 if 活跃 is not None else (None if 租约 is None else 租约.作用域键)
         try:
-            #只投影可给用户调用的技能
-            列表=技能注册表.列出(查找选项(工作目录,作用域))
-            技能列表=[技能 for 技能 in 列表 if 技能.可给用户()]
+            #只投影可给用户调用的技能。路径与何时使用在记录上，不在技能上
+            快照=技能注册表.快照(查找选项(工作目录,作用域))
             投影=[]
-            for 技能 in 技能列表:
-                条目={'name':技能.技能名,'description':技能.描述,'modelInvocable':技能.调用.模型可调用}
-                if 技能.路径 is not None:
-                    条目['path']=技能.路径
-                if 技能.何时使用 is not None:
-                    条目['whenToUse']=技能.何时使用
-                投影.append(条目)
+            for 条目 in 快照.记录表:
+                if 条目.技能.可给用户 is False:
+                    continue
+                条目投影={'name':条目.技能.名字,'description':条目.技能.描述,'modelInvocable':条目.技能.调用.模型可调用}
+                if 条目.路径!='':
+                    条目投影['path']=条目.路径
+                if 条目.技能.何时使用 is not None:
+                    条目投影['whenToUse']=条目.技能.何时使用
+                投影.append(条目投影)
             return {'skills':投影}
         except 远程错误:
             raise#原样

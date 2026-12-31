@@ -1,6 +1,6 @@
 '''模块自有的诊断词汇，以及把记录转给宿主日志器的桥。记录不含完整配置、地址与原始错误'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import TYPE_CHECKING as 仅类型检查
 __all__=['桥接日志']
 if 仅类型检查:
     from ...依赖.cordis import 日志器

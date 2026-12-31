@@ -1,15 +1,15 @@
 '计划插件的装配：槽位登记、资源协议、侧栏类型、计划地址与退出命令'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from uuid import uuid4 as 随机标识#审阅窗
-from ..ui_基础界面组件 import 文本抽取器#临时审阅标题
-from .异常 import 计划错误
-from .计划 import 计划地址,已提交计划,待审计划
-from . import 计划定义
-from . import 审阅预览
-from . import 计划卡
-from . import 计划预览
-from . import 计划模式开关
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from uuid import uuid4 as 随机标识#审阅窗
+lazy from ..ui_基础界面组件 import 文本抽取器#临时审阅标题
+lazy from .异常 import 计划错误
+lazy from .计划 import 计划地址,已提交计划,待审计划
+lazy from . import 计划定义
+lazy from . import 审阅预览
+lazy from . import 计划卡
+lazy from . import 计划预览
+lazy from . import 计划模式开关
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

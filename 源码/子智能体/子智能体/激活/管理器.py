@@ -1,13 +1,13 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .管理器数据 import 激活宿主, 空释放
-from .管理器准入 import 管理器准入面
-from .管理器启动 import 管理器启动面
-from .管理器投递 import 管理器投递面
-from .管理器拆除 import 管理器拆除面
-from .激活操作 import 子体锁
-from ..描述符.名录 import 兄弟名预留
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .管理器数据 import 激活宿主, 空释放
+lazy from .管理器准入 import 管理器准入面
+lazy from .管理器启动 import 管理器启动面
+lazy from .管理器投递 import 管理器投递面
+lazy from .管理器拆除 import 管理器拆除面
+lazy from .激活操作 import 子体锁
+lazy from ..描述符.名录 import 兄弟名预留
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

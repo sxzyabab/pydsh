@@ -1,9 +1,9 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..服务.远程过程调用 import 宿主文件,工作区文件作用域
-from .超文本体 import 超文本体,超文本面板,新建超文本面板,所有样式
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..服务.远程过程调用 import 宿主文件,工作区文件作用域
+lazy from .超文本体 import 超文本体,超文本面板,新建超文本面板,所有样式
+lazy from . import (
     基础文档,
     字节,
     引导,

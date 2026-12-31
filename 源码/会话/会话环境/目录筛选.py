@@ -2,18 +2,22 @@
 
 只看执行世界文件系统的观察结果，不持有状态。'''
 from __future__ import annotations
-import os
-from collections.abc import Callable as 可调用
+lazy import os
+lazy from collections.abc import Callable as 可调用
 
-__all__=['在下面','物理目录','可用目录']
+__all__=['目录筛选工具','物理目录','可用目录']
 
 
-def 在下面(根:str,路径:str)->bool:
-    '物理路径是否就是根或在它下面。判断只看路径拼写'
-    剩余=os.path.relpath(路径,根)
-    if 剩余=='.':
-        return True
-    return 剩余!='..' and not 剩余.startswith('..'+os.sep) and not os.path.isabs(剩余)
+class 目录筛选工具:
+    '围绕物理路径是否落在根下的判定'
+
+    @staticmethod
+    def 在下面(根:str,路径:str)->bool:
+        '物理路径是否就是根或在它下面。判断只看路径拼写'
+        剩余=os.path.relpath(路径,根)
+        if 剩余=='.':
+            return True
+        return 剩余!='..' and not 剩余.startswith('..'+os.sep) and not os.path.isabs(剩余)
 
 
 def 物理目录(路径:str)->str|None:
@@ -39,9 +43,9 @@ def 可用目录(检查:可调用,主目录:str|None,候选:tuple)->tuple:
     实际=[检查(项) for 项 in 去重]
     存在=[
         项 for 项,物 in zip(去重,实际)
-        if 物==项 and (主目录 is None or not 在下面(主目录,项))
+        if 物==项 and (主目录 is None or not 目录筛选工具.在下面(主目录,项))
     ]
     return tuple(
         项 for 项 in 存在
-        if not any(另一个!=项 and 在下面(另一个,项) for 另一个 in 存在)
+        if not any(另一个!=项 and 目录筛选工具.在下面(另一个,项) for 另一个 in 存在)
     )

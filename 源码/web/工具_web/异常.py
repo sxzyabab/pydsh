@@ -3,9 +3,9 @@
 领域失败没有码。离开执行函数时从类型映射成 WebError。
 查询和 URL 不合法记 ToolArgsError。加载配置不进工具结果'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ...模型后端.llm import harness错误
-from ..web import 网络错误,取失败码
+lazy from collections.abc import Callable as 可调用
+lazy from ...模型后端.llm import harness错误
+lazy from ..web import 网络错误,取失败码
 
 __all__=['网页工具错误','网页工具失败','收成网页失败','包成工具失败']
 

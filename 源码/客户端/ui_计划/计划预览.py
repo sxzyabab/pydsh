@@ -1,16 +1,16 @@
 '侧栏里的计划正文与侧栏标签上的计划标题。两者读同一份导航与资源'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,p,section,span,text
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 材料图标
-from ..ui_基础界面组件 import 样式_Markdown文本#正文的样式表
-from ..ui_基础界面组件 import 定稿渲染器#整篇一次渲染
-from ..ui_基础界面组件 import 视图描述器#结构树摊成元素描述
-from ..ui_侧边栏_右侧 import 页签变了
-from .计划 import 计划文档
-from .审阅预览 import 审阅预览地址
-from .样式_计划预览 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,p,section,span,text
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 材料图标
+lazy from ..ui_基础界面组件 import 样式_Markdown文本#正文的样式表
+lazy from ..ui_基础界面组件 import 定稿渲染器#整篇一次渲染
+lazy from ..ui_基础界面组件 import 视图描述器#结构树摊成元素描述
+lazy from ..ui_侧边栏_右侧 import 页签变了
+lazy from .计划 import 计划文档
+lazy from .审阅预览 import 审阅预览地址
+lazy from .样式_计划预览 import 样式模块,所有样式
 
 __all__=['计划正文','计划标签标题','样式模块','所有样式']
 

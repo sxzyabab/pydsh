@@ -1,13 +1,13 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from dataclasses import dataclass as 数据类
-from ...依赖.工具 import 聚合错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.工具 import 聚合错误
 
 __all__=['浏览器操作运行时错误','会话资源','会话资源选项','会话资源条目']
 
-from .异常 import 浏览器操作运行时错误
+lazy from .异常 import 浏览器操作运行时错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

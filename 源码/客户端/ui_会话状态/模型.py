@@ -1,8 +1,8 @@
 '界面这边的阅读记录副本。标记的响应不改这份副本，下一帧基线或变更才改'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类,field as 字段
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

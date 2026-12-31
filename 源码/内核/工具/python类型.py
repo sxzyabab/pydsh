@@ -4,11 +4,11 @@
 表达式。渲染过程中生成的辅助类型名归渲染器持有。
 '''
 from __future__ import annotations
-import typing
-import unicodedata
-from dataclasses import dataclass as 数据类
-from dataclasses import replace as 替换
-from .工具定义 import 工具定义,必填键表
+lazy import typing
+lazy import unicodedata
+lazy from dataclasses import dataclass as 数据类
+lazy from dataclasses import replace as 替换
+lazy from .工具定义 import 工具定义,工具定义工具
 
 __all__=('python类型渲染器',)
 
@@ -126,7 +126,7 @@ class python类型渲染器:
         'TypedDict 渲染成类声明，返回类名'
         名称=自身.分配类名(类名 or 类.__name__)
         注解表=typing.get_type_hints(类,include_extras=True)
-        必填键=必填键表(类,注解表)
+        必填键=工具定义工具.必填键表(类,注解表)
         自身.状态.类型符号.add('TypedDict')
         行列表=['class '+名称+'(TypedDict):']
         for 键,注解 in 注解表.items():

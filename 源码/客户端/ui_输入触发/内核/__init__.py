@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     菜单归约,
     触发约定,
 )

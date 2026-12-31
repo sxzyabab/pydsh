@@ -1,15 +1,15 @@
 '已加载的模组、引擎引发的事件，以及模组 $ 调用再引发的事件。不依赖 Cordis'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from ...基础设施.通用工具 import 当前毫秒
-from ...工具.线程调度 import 线程调度器
-from ...基础设施.通用工具 import 重载运算符,是否有限数
-from .链 import 派发,引擎来源,钩子超时错误,最内时钟
-from .接口 import 创建模组接口
-from .值 import 消息,记录
-from .模块 import 钩子注册表,登记模组
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...基础设施.通用工具 import 重载运算符,是否有限数
+lazy from .链 import 派发,引擎来源,钩子超时错误,最内时钟
+lazy from .接口 import 创建模组接口
+lazy from .值 import 值工具
+lazy from .模块 import 钩子注册表,登记模组
 if 仅类型检查:
     from .链 import 预算时钟
 
@@ -22,30 +22,36 @@ class 操作被拒错误(Exception):
         super().__init__(原因)
         自身.原因=原因
 
-def 睡眠除非(毫秒:int|float):
-    '等待毫秒，或在钩子预算到点时失败。同步代码中间插不进超时，只在等待处检查'
-    截止=time.monotonic()+毫秒/1000
-    while True:
-        时钟=最内时钟()
-        if 时钟 is not None and 时钟.到点():
-            raise 钩子超时错误(时钟.毫秒)
-        剩余=截止-time.monotonic()
-        if 剩余<=0:
-            return
-        步=剩余 if 剩余<0.05 else 0.05#最多 50 毫秒看一次
-        if 时钟 is not None and 时钟.忙起 is not None:
-            预算剩=时钟.剩余毫秒()/1000
-            if 预算剩<=0:
-                raise 钩子超时错误(时钟.毫秒)
-            if 预算剩<步:#不要睡过到点
-                步=预算剩
-        time.sleep(步)
+class 引擎工具:
+    '钩子预算下的等待，以及 $.state 的槽名'
 
-def 状态槽(插件:object,键:object)->str:
-    '$.state 的槽：插件名、空字符、键'
-    if not isinstance(插件,str) or not isinstance(键,str):
-        raise TypeError('$.state 需要 { plugin, key } 字符串')
-    return 插件+'\u0000'+键
+    @staticmethod
+    def 睡眠除非(毫秒:int|float):
+        '等待毫秒，或在钩子预算到点时失败。同步代码中间插不进超时，只在等待处检查'
+        截止=time.monotonic()+毫秒/1000
+        while True:
+            时钟=最内时钟()
+            if 时钟 is not None and 时钟.到点():
+                raise 钩子超时错误(时钟.毫秒)
+            剩余=截止-time.monotonic()
+            if 剩余<=0:
+                return
+            步=剩余 if 剩余<0.05 else 0.05#最多 50 毫秒看一次
+            if 时钟 is not None and 时钟.忙起 is not None:
+                预算剩=时钟.剩余毫秒()/1000
+                if 预算剩<=0:
+                    raise 钩子超时错误(时钟.毫秒)
+                if 预算剩<步:#不要睡过到点
+                    步=预算剩
+            time.sleep(步)
+
+    @staticmethod
+    def 状态槽(插件:object,键:object)->str:
+        '$.state 的槽：插件名、空字符、键'
+        if not isinstance(插件,str) or not isinstance(键,str):
+            raise TypeError('$.state 需要 { plugin, key } 字符串')
+        return 插件+'\u0000'+键
+
 
 class 定时器集:
     '一个模组在一次会话里的定时器。关闭后不再接受新的，并等到已在跑的回调结束'
@@ -142,7 +148,7 @@ class 定时器集:
             try:
                 函数()
             except Exception as 错误:
-                自身.报告(自身.属主+'：定时回调失败：'+消息(错误))
+                自身.报告(自身.属主+'：定时回调失败：'+值工具.消息(错误))
             finally:
                 with 自身.锁:
                     if 线程 in 自身.运行:
@@ -281,10 +287,10 @@ class 模组引擎:
         提供=自身.选项['ops'](操作)
         if 提供 is not None:
             return 提供(输入,上下文)
-        字段=记录(输入)
+        字段=值工具.记录(输入)
         #读的时候通知绘制；写入后让订过这块的条带重画
         if 操作=='state.get':
-            槽=状态槽(字段.get('plugin'),字段.get('key'))
+            槽=引擎工具.状态槽(字段.get('plugin'),字段.get('key'))
             键=自身.选项['stateKey'](上下文['binding'])
             读到=自身.选项.get('onStateRead')
             if 读到 is not None:
@@ -293,7 +299,7 @@ class 模组引擎:
             值=None if 表 is None or 槽 not in 表 else 表[槽]
             return {'value':值}#带 value 键，即使值是 None
         if 操作=='state.set':
-            槽=状态槽(字段.get('plugin'),字段.get('key'))
+            槽=引擎工具.状态槽(字段.get('plugin'),字段.get('key'))
             键=自身.选项['stateKey'](上下文['binding'])
             表=自身.状态.get(键)
             if 表 is None:
@@ -310,6 +316,6 @@ class 模组引擎:
             毫秒=字段.get('ms')
             if not 是否有限数(毫秒) or 毫秒<0:#必须是非负有限数
                 raise TypeError('$.clock.sleep 需要非负的毫秒数')
-            睡眠除非(毫秒)
+            引擎工具.睡眠除非(毫秒)
             return None
         raise RuntimeError('没有 '+操作+' 的实现')

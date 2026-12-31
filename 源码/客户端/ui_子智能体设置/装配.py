@@ -1,9 +1,9 @@
 '插件装配：建两份设置存储与合并态，接 Host 失效信号，登记插件页与一次保存'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 限额状态,模型状态
-from .设置页 import 子智能体合并态,合并存储,子智能体设置
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 限额状态,模型状态
+lazy from .设置页 import 子智能体合并态,合并存储,子智能体设置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

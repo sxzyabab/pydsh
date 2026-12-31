@@ -1,22 +1,17 @@
 '欢迎页。必须明确点下开始按钮'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,em,h1,p,元素
-from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
-from ..ui_基础界面组件 import 组件
-from .上手引导状态 import 引导变了
-from .上手引导插图 import 上手引导插图,图地址
-from .样式_桌面上手引导 import 样式模块,所有样式 as 桌面样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,em,h1,p,元素
+lazy from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
+lazy from ..ui_基础界面组件 import 组件
+lazy from .上手引导状态 import 引导变了
+lazy from .上手引导插图 import 上手引导插图,插图地址工具
+lazy from .样式_桌面上手引导 import 样式模块,所有样式 as 桌面样式
 
-__all__=['上手引导欢迎步','欢迎步规格','读欢迎步规格','所有样式']
+__all__=['上手引导欢迎步','欢迎步规格','欢迎步规格工具','所有样式']
 
 所有样式=(*桌面样式,*按钮样式)
-
-
-def 图对()->tuple:
-    '欢迎图用中文配图'
-    return 'onboarding-welcome-zh.webp','onboarding-welcome-zh-dark.webp'
 
 
 @数据类(frozen=True)
@@ -29,14 +24,18 @@ class 欢迎步规格:
     开始:可调用|None=None
 
 
-def 读欢迎步规格(属性:dict)->欢迎步规格:
-    '外部份额只在这里读一次'
-    if type(属性) is not dict:
-        raise TypeError('上手引导欢迎步份额必须是 dict')
-    return 欢迎步规格(
-        是否忙碌=bool(属性.get('busy')),
-        开始=属性.get('onStart'),
-    )
+class 欢迎步规格工具:
+    '欢迎步份额的读取'
+
+    @staticmethod
+    def 读欢迎步规格(属性:dict)->欢迎步规格:
+        '外部份额只在这里读一次'
+        if type(属性) is not dict:
+            raise TypeError('上手引导欢迎步份额必须是 dict')
+        return 欢迎步规格(
+            是否忙碌=bool(属性.get('busy')),
+            开始=属性.get('onStart'),
+        )
 
 
 class 上手引导欢迎步(组件):
@@ -46,7 +45,7 @@ class 上手引导欢迎步(组件):
 
     def 渲染(自身)->元素:
         '欢迎文字、开始按钮和插图'
-        规格=读欢迎步规格(自身.属性)
+        规格=欢迎步规格工具.读欢迎步规格(自身.属性)
         题=h1({'id':'desktop-onboarding-title','tabIndex':-1},
             '欢迎使用 ',
             em({'data-dsh-css':样式模块,'class':'brand'},
@@ -60,10 +59,10 @@ class 上手引导欢迎步(组件):
                 '制作文档表格、编写代码、排查问题等各种任务。'),
             自身.开始按钮(规格),
         )
-        浅,深=图对()
+        浅,深='onboarding-welcome-zh.webp','onboarding-welcome-zh-dark.webp'
         图=上手引导插图({
-            'src':图地址(浅),
-            'darkSrc':图地址(深),
+            'src':插图地址工具.图地址(浅),
+            'darkSrc':插图地址工具.图地址(深),
             'class':'welcomeArtwork',
         })
         图盒=div({'data-dsh-css':样式模块,
@@ -72,7 +71,7 @@ class 上手引导欢迎步(组件):
 
     def 点击_开始按钮(自身,_事件:object=None):
         '交给当前的 onStart'
-        规格=读欢迎步规格(自身.属性)
+        规格=欢迎步规格工具.读欢迎步规格(自身.属性)
         if 规格.开始 is not None:
             规格.开始()
 

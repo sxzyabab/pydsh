@@ -1,8 +1,8 @@
 '注册 `turnOutline` 投影单元'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 投影
-from .投影 import 轮次大纲投影定义
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 投影
+lazy from .投影 import 轮次大纲投影定义
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

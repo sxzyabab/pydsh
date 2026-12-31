@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING as 仅类型检查
 import time
 from collections import deque
-from ....内核.智能体.模型选择 import 选择持有
+from ....内核.智能体 import 模型选择工具
 from ..绘制.视觉 import 色彩
 from ..模型.块 import 显示密度
 from ..模型.对话视图 import 对话视图
@@ -54,6 +54,7 @@ class 应用(应用事件面, 应用会话面, 应用键位面, 应用鼠标面,
         自身.通知文本=''
         自身.通知级别='信息'
         自身.通知到=0.0
+        自身.故障文本=''
         自身.脏=True
         自身.粘贴中=False
         自身.已弹过=set()
@@ -71,7 +72,7 @@ class 应用(应用事件面, 应用会话面, 应用键位面, 应用鼠标面,
         自身._拖选中=False
         自身._工作区挂接告警=False
         自身.视图表[自身._活动号]=对话视图(智能体,自身.会话标题(自身._活动号),自身.密度)
-        选择持有(智能体)
+        模型选择工具.选择持有(智能体)
 
     def 服务(自身,名:str)->object|None:
         '取树上服务；树为空交回 None'
@@ -116,4 +117,10 @@ class 应用(应用事件面, 应用会话面, 应用键位面, 应用鼠标面,
         自身.通知文本=文本
         自身.通知级别=级别
         自身.通知到=float('inf') if 级别=='错误' else time.monotonic()+3.0
+        if 级别=='错误':
+            自身.记故障(文本)
         自身.脏=True
+
+    def 记故障(自身,文本:str):
+        '记下最近一次故障的完整文本，供 Ctrl+X 复制'
+        自身.故障文本=文本

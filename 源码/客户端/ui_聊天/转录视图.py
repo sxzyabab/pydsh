@@ -1,7 +1,7 @@
 '工作步骤展示与收起时机。两份都落在同一份宿主设置上'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .聊天设置 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .聊天设置 import (
     折叠时机字段,
     默认折叠时机,
     默认转录视图模式,

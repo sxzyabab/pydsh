@@ -1,15 +1,15 @@
 '后台任务服务定义（ctx.jobs）'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from .视图 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from .视图 import (
     任务状态,任务通道,终态,任务投影,任务输出摘要,任务输出分块,
     任务读取结果,任务偏移读取,任务事件,任务事件入口,
 )
-from .归档准入 import 任务归档准入
-from .异常 import 任务错误
-from . import (
+lazy from .归档准入 import 任务归档准入
+lazy from .异常 import 任务错误
+lazy from . import (
     异常,
     归档准入,
     类型,

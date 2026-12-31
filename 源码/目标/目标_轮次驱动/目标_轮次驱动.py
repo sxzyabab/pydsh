@@ -1,14 +1,13 @@
 '同会话目标轮次驱动：经智能体、会话和目标服务自动续跑'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from ...依赖.cordis import 纤程状态
-from ...内核.智能体 import 下一步
-from ...模型后端.llm import 消息工具
-from .提示 import 渲染目标轮次提示
-from . import 提示
-from ..目标 import 目标引用,目标阻塞原因
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading,json
+lazy from ...依赖.cordis import 纤程状态
+lazy from ...内核.智能体 import 下一步
+lazy from ...模型后端.llm import 消息工具
+lazy from . import 提示
+lazy from ..目标 import 目标引用,目标阻塞原因
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -38,21 +37,29 @@ class 续跑状态:
         自身.驱动线程=None
         自身.正在停止=False
 
-def 是否目标轮次来源(来源:dict)->bool:
-    '来源是否为自动发出的正数目标轮次'
-    return 来源['kind']=='goal' and 来源['round']>0
+class 目标轮次工具:
+    '判断目标轮次消息来源，并把抛出值收成日志文本'
 
-def 同一轮次(来源:dict,预订:轮次预订)->bool:
-    '消息来源是否就是这份预订'
-    return 来源['goalId']==预订.目标标识 and 来源['revision']==预订.修订 and 来源['round']==预订.轮次
+    @staticmethod
+    def 是否目标轮次来源(来源:dict)->bool:
+        '来源是否为自动发出的正数目标轮次'
+        return 来源['kind']=='goal' and 来源['round']>0
 
-def 同一排队(内容:object,来源:dict,预订:轮次预订)->bool:
-    '排队中的消息是否整份等于预订，避免把后来改过的提示当成自己的'
-    return 是否目标轮次来源(来源) and 同一轮次(来源,预订) and 内容==预订.内容
+    @staticmethod
+    def 同一轮次(来源:dict,预订:轮次预订)->bool:
+        '消息来源是否就是这份预订'
+        return 来源['goalId']==预订.目标标识 and 来源['revision']==预订.修订 and 来源['round']==预订.轮次
 
-def 渲染抛出(抛出值:object)->str:
-    '日志里只留可读文本，不带路径'
-    return str(抛出值)
+    @staticmethod
+    def 同一排队(内容:object,来源:dict,预订:轮次预订)->bool:
+        '排队中的消息是否整份等于预订，避免把后来改过的提示当成自己的'
+        return 目标轮次工具.是否目标轮次来源(来源) and 目标轮次工具.同一轮次(来源,预订) and 内容==预订.内容
+
+    @staticmethod
+    def 渲染抛出(抛出值:object)->str:
+        '日志里只留可读文本，不带路径'
+        return str(抛出值)
+
 
 class 目标_轮次驱动插件:
     '安装自动续跑。每个智能体最多一条串行驱动线程'
@@ -99,7 +106,7 @@ class 目标_轮次驱动插件:
                 if 目标 is not None and 目标.武装.线上值=='armed':
                     上下文.goals.解除武装(状态.智能体)
             except Exception as 错误:
-                上下文.日志.警告(f'goal-round-driver：无法解除智能体 "{状态.智能体.id}" 的武装：{渲染抛出(错误)}')
+                上下文.日志.警告(f'goal-round-driver：无法解除智能体 "{状态.智能体.id}" 的武装：{目标轮次工具.渲染抛出(错误)}')
 
         def 已在收件箱(智能体:object,消息:dict)->bool:
             for 候选 in 智能体.inbox.下一步队列:
@@ -136,7 +143,7 @@ class 目标_轮次驱动插件:
                 try:
                     上下文.sessions.落盘(智能体.session)
                 except Exception as 错误:
-                    上下文.日志.警告(f'goal-round-driver：智能体 "{智能体.id}" 的耐久检查点失败：{渲染抛出(错误)}')
+                    上下文.日志.警告(f'goal-round-driver：智能体 "{智能体.id}" 的耐久检查点失败：{目标轮次工具.渲染抛出(错误)}')
                     解除武装(状态)
                     return
                 if not 检查点后可以(状态):
@@ -160,7 +167,19 @@ class 目标_轮次驱动插件:
                 return
             #排下一轮；排不进且目标还在，就记 queue-failed
             轮次=目标.已接纳轮次+1
-            内容=渲染目标轮次提示(目标,轮次)
+            正文=(
+                '<goal_round>\n'
+                f'目标：{json.dumps(目标.陈述,ensure_ascii=False)}\n'
+                f'轮次：{轮次}/{目标.轮次上限}\n\n'
+                '在同一会话中继续朝该目标工作。把当前工作区、'
+                '工具结果和持久会话状态当作权威；去查看它们，不要假定'
+                '先前的叙述仍然有效。做出具体进展并验证结果。在'
+                '声称完成之前，收集整个目标已经达成的证据，读取当前'
+                '目标，并把它标记为完成。如果仍有工作，把目标保持为活动以进入下一轮。在报告阻塞之前，遵循'
+                '已配置的目标工具策略。\n'
+                '</goal_round>'
+            )
+            内容=[{'type':'text','text':正文}]
             消息=消息工具.创建用户消息({
                 'content':内容,
                 'source':{'kind':'goal','goalId':目标.标识,'revision':目标.修订,'round':轮次},
@@ -171,13 +190,13 @@ class 目标_轮次驱动插件:
                 智能体.后续(消息)
             except Exception as 错误:
                 状态.预订=None
-                上下文.日志.警告(f'goal-round-driver：无法为智能体 "{智能体.id}" 排队第 {轮次} 轮：{渲染抛出(错误)}')
+                上下文.日志.警告(f'goal-round-driver：无法为智能体 "{智能体.id}" 排队第 {轮次} 轮：{目标轮次工具.渲染抛出(错误)}')
                 最新=当前目标(状态)
                 仍是这份=(最新 is not None and 最新.标识==目标.标识 and 最新.修订==目标.修订
                     and 最新.阶段.线上值=='active' and 最新.武装.线上值=='armed')
                 if 仍是这份:
                     上下文.goals.阻塞(智能体,目标引用(最新.标识,最新.修订),目标阻塞原因(
-                        'queue-failed',f'无法排队目标轮次 {轮次}：{渲染抛出(错误)}',
+                        'queue-failed',f'无法排队目标轮次 {轮次}：{目标轮次工具.渲染抛出(错误)}',
                     ))
 
         def 请求驱动(状态:续跑状态):
@@ -196,11 +215,11 @@ class 目标_轮次驱动插件:
                             try:
                                 驱动(状态)
                             except Exception as 错误:
-                                上下文.日志.警告(f'goal-round-driver：智能体 "{状态.智能体.id}" 的驱动失败：{渲染抛出(错误)}')
+                                上下文.日志.警告(f'goal-round-driver：智能体 "{状态.智能体.id}" 的驱动失败：{目标轮次工具.渲染抛出(错误)}')
                                 解除武装(状态)
                     上下文.agents.无发起方(循环)
                 except Exception as 错误:
-                    上下文.日志.警告(f'goal-round-driver：无法启动智能体 "{状态.智能体.id}" 的驱动：{渲染抛出(错误)}')
+                    上下文.日志.警告(f'goal-round-driver：无法启动智能体 "{状态.智能体.id}" 的驱动：{目标轮次工具.渲染抛出(错误)}')
                     解除武装(状态)
                 #退出时清掉线程标记；期间又有请求就再起一条
                 finally:
@@ -251,7 +270,7 @@ class 目标_轮次驱动插件:
                         if 打到本修订:
                             上下文.goals.暂停(智能体,目标引用(目标.标识,目标.修订))
                     except Exception as 错误:
-                        上下文.日志.警告(f'goal-round-driver：无法结算智能体 "{智能体.id}" 已取消的目标轮次：{渲染抛出(错误)}')
+                        上下文.日志.警告(f'goal-round-driver：无法结算智能体 "{智能体.id}" 已取消的目标轮次：{目标轮次工具.渲染抛出(错误)}')
                         解除武装(状态)
                 请求驱动(状态)
             上下文.监听('agent/status',智能体状态)
@@ -278,7 +297,7 @@ class 目标_轮次驱动插件:
                     return
                 状态=状态于(智能体)
                 尝试=状态.预订
-                if 尝试 is not None and 同一排队(消息['content'],消息['source'],尝试):
+                if 尝试 is not None and 目标轮次工具.同一排队(消息['content'],消息['source'],尝试):
                     return
                 状态.有竞争=True
                 if 尝试 is not None and 尝试.阶段=='queued':
@@ -290,7 +309,7 @@ class 目标_轮次驱动插件:
                 状态=状态于(载荷['agent'])
                 消息=载荷['message']
                 尝试=状态.预订
-                if 尝试 is not None and 同一排队(消息['content'],消息['source'],尝试):
+                if 尝试 is not None and 目标轮次工具.同一排队(消息['content'],消息['source'],尝试):
                     尝试.阶段='claimed'
             上下文.监听('agent/inbox/claimed',收件箱领取)
 
@@ -298,7 +317,7 @@ class 目标_轮次驱动插件:
                 状态=状态于(载荷['agent'])
                 消息=载荷['message']
                 尝试=状态.预订
-                if 尝试 is not None and 同一排队(消息['content'],消息['source'],尝试):
+                if 尝试 is not None and 目标轮次工具.同一排队(消息['content'],消息['source'],尝试):
                     尝试.已取消=True
             上下文.监听('agent/inbox/discarded',收件箱丢弃)
 
@@ -328,7 +347,7 @@ class 目标_轮次驱动插件:
                 目标=当前目标(状态)
                 return (上下文.纤程.状态==纤程状态.已激活
                     and not 状态.正在停止 and 尝试 is not None and 尝试.阶段=='claimed'
-                    and not 尝试.已过期 and 同一排队(内容,来源,尝试)
+                    and not 尝试.已过期 and 目标轮次工具.同一排队(内容,来源,尝试)
                     and 目标 is not None and 目标.标识==来源['goalId'] and 目标.修订==来源['revision']
                     and 目标.阶段.线上值=='active' and 目标.武装.线上值=='armed'
                     and 来源['round']==目标.已接纳轮次+1)
@@ -340,7 +359,7 @@ class 目标_轮次驱动插件:
                 #一批里只认第一条目标轮次来源
                 提交=None
                 for 消息 in 消息列表:
-                    if 是否目标轮次来源(消息['source']):
+                    if 目标轮次工具.是否目标轮次来源(消息['source']):
                         提交=消息
                         break
                 if 提交 is None:
@@ -353,11 +372,11 @@ class 目标_轮次驱动插件:
                 try:
                     有效=预订仍有效(状态,内容,来源)
                 except Exception as 错误:
-                    上下文.日志.警告(f'goal-round-driver：智能体 "{智能体.id}" 的预步骤检查失败：{渲染抛出(错误)}')
+                    上下文.日志.警告(f'goal-round-driver：智能体 "{智能体.id}" 的预步骤检查失败：{目标轮次工具.渲染抛出(错误)}')
                     解除武装(状态)
                 if not 有效:
                     尝试=状态.预订
-                    if 尝试 is not None and 同一轮次(来源,尝试):
+                    if 尝试 is not None and 目标轮次工具.同一轮次(来源,尝试):
                         尝试.已过期=True
                         状态.预订=None
                     恢复其它已领取(智能体,消息列表,提交['id'])
@@ -384,7 +403,7 @@ class 目标_轮次驱动插件:
                 try:
                     有效=预订仍有效(状态,内容,来源)
                 except Exception as 错误:
-                    上下文.日志.警告(f'goal-round-driver：智能体 "{智能体.id}" 的决定后检查失败：{渲染抛出(错误)}')
+                    上下文.日志.警告(f'goal-round-driver：智能体 "{智能体.id}" 的决定后检查失败：{目标轮次工具.渲染抛出(错误)}')
                     解除武装(状态)
                     有效=False
                 if not 有效:
@@ -427,6 +446,6 @@ class 目标_轮次驱动插件:
 
         上下文.副作用(安装,'目标轮次驱动的生命周期')
 
-__all__=['目标_轮次驱动插件','渲染目标轮次提示','提示']
+__all__=['目标_轮次驱动插件','提示']
 
 default=目标_轮次驱动插件

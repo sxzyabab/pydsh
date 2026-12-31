@@ -1,19 +1,19 @@
 '当前会话页眉上的提醒入口。一条时直接打开，多条才展开'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,li,span,time,ul,元素
-from ...ui_基础界面组件 import 摆位规格,锚名工具
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import path,svg
-from ...ui_基础界面组件 import 组件
-from ..日程.日程格式 import 日程记录,日程格式工具
-from ....工具.时间 import 解析瞬间
-from ..选择器.相对时钟 import 现在毫秒
-from ....工具.线程调度 import 线程调度器
-from ..选择器.目录源 import 目录变了,目录快照
-from ...ui_侧边栏_右侧 import 页签变了
-from ..样式_日程目录动作 import 样式模块,所有样式 as 日程目录样式表
+lazy from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,li,span,time,ul,元素
+lazy from ...ui_基础界面组件 import 摆位规格,锚名工具
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import path,svg
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..日程.日程格式 import 日程记录,日程格式工具
+lazy from ....工具.时间 import 瞬间工具
+lazy from ..选择器.相对时钟 import 现在毫秒
+lazy from ....工具.线程调度 import 线程调度器
+lazy from ..选择器.目录源 import 目录变了,目录快照
+lazy from ...ui_侧边栏_右侧 import 页签变了
+lazy from ..样式_日程目录动作 import 样式模块,所有样式 as 日程目录样式表
 
 __all__=[
     '日程目录动作','日程行','日程目录规格','读日程目录规格','所有样式',
@@ -44,7 +44,7 @@ class 日程行:
     def 从记录(类,记录:日程记录,现在:int|float,删除中:tuple)->日程行:
         '一条目录记录按这一轮的时刻排成一行'
         两段=日程格式工具.下次运行两段(记录.计划于,现在)
-        计划毫秒=解析瞬间(记录.计划于)
+        计划毫秒=瞬间工具.解析瞬间(记录.计划于)
         return 类(
             标识=记录.标识,
             标题=记录.标题,

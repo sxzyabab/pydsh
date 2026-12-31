@@ -1,13 +1,13 @@
 '插件页的整张设置表单。两个字段节与保存底栏由渲染器按标识安放，设置页只摆位置'
 from __future__ import annotations
-from dataclasses import dataclass
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,p
-from ..ui_基础界面组件 import 组件,设置表单样式模块 as 样式模块,设置表单样式表 as 所有样式
-from .限额状态 import 限额宿主变了
-from .模型状态 import 模型宿主变了
-from .限额节 import 限额设置节
-from .模型节 import 模型选择节
+lazy from dataclasses import dataclass
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,p
+lazy from ..ui_基础界面组件 import 组件,设置表单样式模块 as 样式模块,设置表单样式表 as 所有样式
+lazy from .限额状态 import 限额宿主变了
+lazy from .模型状态 import 模型宿主变了
+lazy from .限额节 import 限额设置节
+lazy from .模型节 import 模型选择节
 if 仅类型检查:
     from pywebbridge import JavaScript对象
     from pywebbridge.元素 import 元素

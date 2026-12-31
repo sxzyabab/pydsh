@@ -1,7 +1,7 @@
 '所有者分享管理的服务面。方法都交给同一份操作'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .....依赖.cordis import 服务
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .....依赖.cordis import 服务
 if 仅类型检查:
     from .....依赖.cordis import 上下文
 __all__=['分享远程']

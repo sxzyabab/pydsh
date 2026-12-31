@@ -1,8 +1,8 @@
 '流式工具参数的惰性视图。按需扫描顶层字段，读过的答案在刷新时比对变化'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-import math
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy import math
 
 __all__=['部分参数','空']
 
@@ -11,7 +11,7 @@ __all__=['部分参数','空']
 }
 十六进制字符=frozenset('0123456789abcdefABCDEF')
 空白字符=frozenset(' \n\r\t')
-_未解析=object()#字段的解析缓存还没建过
+_未解析=sentinel('_未解析')#字段的解析缓存还没建过
 
 
 class 参数文本工具:

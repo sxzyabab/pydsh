@@ -1,9 +1,9 @@
 '纯读展示：把提供方已解码文本变成有界、带行号的窗口和面向模型的信封'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...工具.值 import 解析数据类,字段
-from ..文件系统 import 路径不存在
-from ...基础设施.通用工具 import utf8字节数,截断utf8字节
+lazy from dataclasses import dataclass as 数据类
+lazy from ...工具.值 import 解析数据类,字段
+lazy from ..文件系统 import 路径不存在
+lazy from ...基础设施.通用工具 import utf8字节数,截断utf8字节
 
 @解析数据类(错误=ValueError)
 class 文本行:

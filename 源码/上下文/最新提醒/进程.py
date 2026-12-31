@@ -1,9 +1,9 @@
 '宿主进程事实：进程语言的提醒语言、进程时区名。两者都只在插件加载时各取一次'
 from __future__ import annotations
-import locale
-from datetime import datetime as 日期时间,timezone as 时区类
-from .异常 import 最新提醒错误
-from .提醒 import 由区域标签得语言
+lazy import locale
+lazy from datetime import datetime as 日期时间,timezone as 时区类
+lazy from .异常 import 最新提醒错误
+lazy from .提醒 import 由区域标签得语言
 
 def 进程语言()->str:
     '进程语言的提醒语言。进程区域缺席或不在八种条目里时，按上游规则落到英文'

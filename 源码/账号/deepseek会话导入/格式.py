@@ -1,9 +1,9 @@
 '校验 DeepSeek 导出 JSON。只查导入会读的字段，不认识的片段类型放行'
 from __future__ import annotations
-import json,re
-from dataclasses import dataclass as 数据类
-from datetime import datetime,timezone
-from .异常 import 导出来源错误,导出对话错误
+lazy import json,re
+lazy from dataclasses import dataclass as 数据类
+lazy from datetime import datetime,timezone
+lazy from .异常 import 导出来源错误,导出对话错误
 __all__=[
     '导出格式工具','支持的导出格式版本','索引不可读','片段类型表',
     '检索结果','链接结果','导出文件','请求片段','回复片段','模板片段',

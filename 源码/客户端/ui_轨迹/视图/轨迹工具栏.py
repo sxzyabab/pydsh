@@ -1,10 +1,10 @@
 '轨迹工具栏：时长开关、折叠轮次和调用、搜索'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,input,span,text
-from ...ui_基础界面组件 import 描边图标工具
-from ...ui_基础界面组件 import circle,path,svg
-from .样式_轨迹工具栏 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,input,span,text
+lazy from ...ui_基础界面组件 import 描边图标工具
+lazy from ...ui_基础界面组件 import circle,path,svg
+lazy from .样式_轨迹工具栏 import 样式模块
 
 __all__=['轨迹工具栏','样式模块']
 

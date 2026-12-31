@@ -1,8 +1,8 @@
 '帧上的拖柄与抽屉遮罩。只交出描述，按下之后的指针跟随由帧在文档上接住'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div
-from .样式_应用帧 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div
+lazy from .样式_应用帧 import 样式模块
 
 __all__=['抽屉遮罩','拖柄']
 

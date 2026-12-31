@@ -1,23 +1,27 @@
 '已配置插件索引的市场服务：获取、缓存、搜索、详情与详情文件路由'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-import os,re,threading
-from dataclasses import dataclass as 数据类,replace as 换字段
-import urllib.request,urllib.error,urllib.parse
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...配置.配置 import 易变
-from ...依赖.cordis import 服务
-from ...基础设施.通用工具 import 当前毫秒
-from ...工具.超时 import 定时器延迟上限毫秒
-from ...工具.插件详情 import 详情失败,详情失败码,语言链,npm文件来源,npm文件来源顺序,npm文件
-from ..app启动 import 获取dsh运行时版本#与安装时相同的运行时版本
-from .市场条目 import 条目于,注册表主机
-from .异常 import 插件市场错误
-from .索引.网址 import 规范化索引网址,序列化网址
-from .索引.解析 import 在线程解析索引
-from .索引.搜索 import 市场搜索
-from .详情 import 仓库缓存,详情读取器,仓库于,仓库文件,等到结果,详情位置,仓库读取选项,克隆选项,详情限度
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy import os,re,threading,json
+lazy from ...工具.插件市场索引 import 索引解析,市场索引错误,安装目标工具
+lazy from dataclasses import dataclass as 数据类,replace as 换字段
+lazy import urllib.request,urllib.error,urllib.parse
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...配置.配置 import 易变
+lazy from ...依赖.cordis import 服务
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from ...工具.插件详情 import 详情失败,详情失败工具,语言链,npm文件来源,npm文件工具
+lazy from ..app启动 import 获取dsh运行时版本,评估插件兼容#与安装时相同的运行时版本
+lazy from .市场条目 import 版本工具
+lazy from .异常 import 插件市场错误
+lazy from .索引.网址 import 索引网址工具
+lazy from .索引.解析 import 解析结算
+lazy from .索引.搜索 import 市场搜索
+lazy from .详情.仓库缓存 import 仓库缓存,克隆选项
+lazy from .详情.读取器 import 详情读取器,详情限度
+lazy from .详情.仓库地址 import 仓库地址工具,详情位置,仓库读取选项
+lazy from .详情.仓库文件 import 仓库文件工具,期约结果工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -66,59 +70,47 @@ class 拒绝重定向(urllib.request.HTTPRedirectHandler):
         '不跟随'
         raise RuntimeError('重定向模式设为报错')#交给获取失败
 
-def 错误消息(错误:object)->str:
-    '确切诊断，含不是异常的失败'
-    if isinstance(错误,BaseException):
-        消息=getattr(错误,'message',None)#本包错误把说明放在 args 里
-        if isinstance(消息,str) and 消息!='':
-            return 消息
-        if len(错误.args)>0:
-            return str(错误.args[0])
-    return str(错误)
+class 错误诊断工具:
+    '市场失败的诊断文本'
+    @staticmethod
+    def 错误消息(错误:object)->str:
+        '确切诊断，含不是异常的失败'
+        if isinstance(错误,BaseException):
+            消息=getattr(错误,'message',None)#本包错误把说明放在 args 里
+            if isinstance(消息,str) and 消息!='':
+                return 消息
+            if len(错误.args)>0:
+                return str(错误.args[0])
+        return str(错误)
 
-def 原因链(错误:object,深度:int=0)->str:
-    '带上 cause。再深或成环就停'
-    原因=错误.__cause__ if isinstance(错误,BaseException) else None
-    if 原因 is not None and 深度<最大原因:
-        return 错误消息(错误)+': '+原因链(原因,深度+1)
-    return 错误消息(错误)
-
-def 解析缓存目录(配置档:object,配置目录:object)->str:
-    '有配置档时相对其目录。没有配置档则必须已经是绝对路径'
-    if 配置档 is None:
-        if not isinstance(配置目录,str) or not os.path.isabs(配置目录):
-            raise RuntimeError('plugin-market: 服务在没有 dsh 配置档下运行时，detailCacheDir 必须是绝对路径')#比对用原文
-        return 配置目录
-    相对=配置目录 if isinstance(配置目录,str) and 配置目录!='' else os.path.join('.plugin-market','repositories')
-    if os.path.isabs(相对):
-        return 相对
-    return os.path.abspath(os.path.join(配置档['dir'],相对))
-
-def 详情文件响应(结局:object,缓存控制:str)->dict:
-    '连接路由要的状态、头和正文。图片私有缓存，失败不缓存'
-    安全={#SVG 不能在已认证源上跑脚本
-        'X-Content-Type-Options':'nosniff',
-        'Content-Security-Policy':"sandbox; default-src 'none'; style-src 'unsafe-inline'",
-    }
-    if isinstance(结局,dict):
-        状态=200
-        正文=bytes(结局['bytes'])
-        类型=结局['mediaType']
-        缓存=缓存控制
-    elif 结局 is None:
-        状态=404
-        正文='not found'#比对用正文
-        类型='text/plain; charset=utf-8'
-        缓存='no-store'
-    else:
-        失败状态={'too-large':413,'network':502,'denied':403,'git-unavailable':503,'invalid':400}
-        状态=失败状态[结局]
-        正文=结局
-        类型='text/plain; charset=utf-8'
-        缓存='no-store'
-    头={'Content-Type':类型,'Cache-Control':缓存}
-    头.update(安全)
-    return {'status':状态,'headers':头,'body':正文}
+class 详情响应工具:
+    '详情文件路由的响应'
+    @staticmethod
+    def 详情文件响应(结局:object,缓存控制:str)->dict:
+        '连接路由要的状态、头和正文。图片私有缓存，失败不缓存'
+        安全={#SVG 不能在已认证源上跑脚本
+            'X-Content-Type-Options':'nosniff',
+            'Content-Security-Policy':"sandbox; default-src 'none'; style-src 'unsafe-inline'",
+        }
+        if isinstance(结局,dict):
+            状态=200
+            正文=bytes(结局['bytes'])
+            类型=结局['mediaType']
+            缓存=缓存控制
+        elif 结局 is None:
+            状态=404
+            正文='not found'#比对用正文
+            类型='text/plain; charset=utf-8'
+            缓存='no-store'
+        else:
+            失败状态={'too-large':413,'network':502,'denied':403,'git-unavailable':503,'invalid':400}
+            状态=失败状态[结局]
+            正文=结局
+            类型='text/plain; charset=utf-8'
+            缓存='no-store'
+        头={'Content-Type':类型,'Cache-Control':缓存}
+        头.update(安全)
+        return {'status':状态,'headers':头,'body':正文}
 
 @数据类(frozen=True)
 class 进行槽:
@@ -145,7 +137,17 @@ class 插件市场(服务):
         自身.错误={}
         自身.表锁=threading.Lock()
         配置档=上下文.get('profileContext')
-        缓存目录=解析缓存目录(配置档,配置值.详情缓存目录)
+        配置目录=配置值.详情缓存目录
+        if 配置档 is None:
+            if not isinstance(配置目录,str) or not os.path.isabs(配置目录):
+                raise RuntimeError('plugin-market: 服务在没有 dsh 配置档下运行时，detailCacheDir 必须是绝对路径')#比对用原文
+            缓存目录=配置目录
+        else:
+            相对=配置目录 if isinstance(配置目录,str) and 配置目录!='' else os.path.join('.plugin-market','repositories')
+            if os.path.isabs(相对):
+                缓存目录=相对
+            else:
+                缓存目录=os.path.abspath(os.path.join(配置档['dir'],相对))
         #按配置建部分克隆和详情读取
         自身.仓库=仓库缓存(克隆选项(
             缓存目录,
@@ -228,12 +230,12 @@ class 插件市场(服务):
             if 网址 in 已配置:
                 规范表.append(网址)
             else:
-                规范表.append(规范化索引网址(网址))
+                规范表.append(索引网址工具.规范化索引网址(网址))
         键表=[]
         for 网址 in 规范表:
             解析=urllib.parse.urlparse(网址)
             if 解析.scheme in ('http','https') and 解析.netloc!='':
-                键表.append(序列化网址(解析))
+                键表.append(索引网址工具.序列化网址(解析))
             else:
                 键表.append(网址)
         for 位置,网址 in enumerate(规范表):
@@ -242,7 +244,7 @@ class 插件市场(服务):
         设置=自身.ctx.get('settings')
         if 设置 is None or 自身.条目标识 is None:
             raise 插件市场错误('索引来源需要设置服务和配置档条目 (plugin-market/settings-unavailable)')
-        等到结果(设置.更新(自身.条目标识,{'indexes':规范表}))
+        期约结果工具.等到结果(设置.更新(自身.条目标识,{'indexes':规范表}))
 
     def 搜索(自身,网址:str,查询:dict)->dict:
         '返回一页匹配插件。同一网址的并发获取共用一次'
@@ -303,7 +305,7 @@ class 插件市场(服务):
         if 插件 is None or 列出 is None:
             raise 插件市场错误(网址+' lists no '+名称+'@'+版本+' (plugin-market/unknown-plugin)')
         声明=插件.get('repository')
-        找到=None if not isinstance(声明,dict) else 仓库于(声明.get('url') or '')
+        找到=None if not isinstance(声明,dict) else 仓库地址工具.仓库于(声明.get('url') or '')
         仓库=None
         if 找到 is not None:
             目录=声明.get('directory') if isinstance(声明.get('directory'),str) else ''
@@ -311,15 +313,15 @@ class 插件市场(服务):
         #git 按提交取文件；仓库若就是来源目录就不再重复读
         来源=列出['source']
         if 来源['type']=='git':
-            引用=仓库于(来源['url'])
+            引用=仓库地址工具.仓库于(来源['url'])
             if 引用 is None:#索引不会给出这种网址
                 return {'status':'none'}
             目录=来源.get('path') or ''
             if 仓库 is not None and 仓库.网址==引用.网址 and 仓库.目录==目录:
                 仓库=None
-            位置=详情位置(目录,仓库,仓库文件(引用,来源.get('commit'),自身.详情仓库选项()))
+            位置=详情位置(目录,仓库,仓库文件工具.仓库文件(引用,来源.get('commit'),自身.详情仓库选项()))
         #公共 npm 走 CDN；其它注册表没有可取的包文件，只读条目仓库
-        elif 来源.get('registry') is None or 注册表主机(来源.get('registry')) in 公共注册表:
+        elif 来源.get('registry') is None or ('' if not isinstance(来源.get('registry'),str) else ('' if urllib.parse.urlparse(来源.get('registry')).hostname is None else urllib.parse.urlparse(来源.get('registry')).hostname.lower())) in 公共注册表:
             仓库或清单=仓库 if 仓库 is not None else 'manifest'
             优先=选项.get('npmFileSources') or []
             位置=自身.npm位置(名称,版本,仓库或清单,优先)
@@ -332,7 +334,7 @@ class 插件市场(服务):
         try:
             return 语言链(语言)
         except Exception as 错误:
-            raise 插件市场错误(错误消息(错误)+' (plugin-market/invalid-query: language format)')
+            raise 插件市场错误(错误诊断工具.错误消息(错误)+' (plugin-market/invalid-query: language format)')
 
     def 详情仓库选项(自身)->仓库读取选项:
         '单文件接口和克隆回退'
@@ -345,8 +347,8 @@ class 插件市场(服务):
 
     def npm位置(自身,名称:str,版本:str,仓库:object,优先:list)->详情位置:
         '公共 npm 版本。优先列出的 CDN 排前面，没配置的不请求'
-        来源=npm文件来源顺序(自身.配置.详情npm文件来源,优先)
-        文件源=npm文件(名称,版本,来源,{'timeoutMs':自身.配置.抓取超时毫秒,'lifetime':自身.寿命})
+        来源=npm文件工具.npm文件来源顺序(自身.配置.详情npm文件来源,优先)
+        文件源=npm文件工具.npm文件(名称,版本,来源,{'timeoutMs':自身.配置.抓取超时毫秒,'lifetime':自身.寿命})
         return 详情位置('',仓库,文件源)
 
     def 读详情(自身,位置:详情位置,语言们:list,刷新:bool)->dict:
@@ -354,7 +356,7 @@ class 插件市场(服务):
         try:
             return 自身.详情.读取(位置,语言们,刷新)
         except 详情失败 as 错误:
-            raise 插件市场错误(错误消息(错误)+' (plugin-market/detail-unavailable: '+详情失败码(错误)+')')
+            raise 插件市场错误(错误诊断工具.错误消息(错误)+' (plugin-market/detail-unavailable: '+详情失败工具.详情失败码(错误)+')')
 
     def 提供详情文件(自身,请求:object)->dict:
         'GET 详情文档旁的一张图片'
@@ -366,11 +368,11 @@ class 插件市场(服务):
         路径=路径表[0] if len(路径表)>0 else None
         缓存=f'private, max-age={int(自身.配置.缓存存活毫秒//1000)}'
         if 文档 is None or 路径 is None:
-            return 详情文件响应('invalid',缓存)
+            return 详情响应工具.详情文件响应('invalid',缓存)
         try:
-            return 详情文件响应(自身.详情.图片(文档,路径),缓存)
+            return 详情响应工具.详情文件响应(自身.详情.图片(文档,路径),缓存)
         except 详情失败 as 错误:
-            return 详情文件响应(详情失败码(错误),缓存)
+            return 详情响应工具.详情文件响应(详情失败工具.详情失败码(错误),缓存)
 
     def 取文档(自身,网址:str,刷新:bool,获取时刻:object=None)->dict:
         '可用缓存，或共用一次获取。带上先前的 fetchedAt 时，过期文档仍可回答后续页'
@@ -399,7 +401,107 @@ class 插件市场(服务):
 
         def 标注(插件:dict)->dict:
             '一个插件'
-            return 条目于(插件,组合包表,豁免,运行时版本)
+            版本表=[]
+            for 版本 in 插件['versions']:
+                一项=dict(版本)
+                一项['install']=安装目标工具.市场安装目标(插件['name'],版本)
+                清单={'name':插件['name'],'version':版本['version']}
+                要求=版本.get('requires') or []
+                if isinstance(要求,list):
+                    清单['requires']=[项 for 项 in 要求 if isinstance(项,str)]
+                问题=评估插件兼容(清单,豁免,运行时版本)
+                if 问题 is None:
+                    一项['compatibility']={'compatible':True}
+                else:
+                    一项['compatibility']={'compatible':False,'runtimeVersion':问题['runtimeVersion'],'requirements':问题['requirements'],'exempted':问题['exempted']}
+                版本表.append(一项)
+            兼容版本=[版本 for 版本 in 版本表 if 版本['compatibility']['compatible']]
+            有正式版=any(not 版本工具.有先行(版本['version']) for 版本 in 插件['versions'])
+            默认版本=None
+            for 版本 in 兼容版本:
+                if not 有正式版 or not 版本工具.有先行(版本['version']):
+                    默认版本=版本['version']
+                    break
+            度量=默认版本
+            if 度量 is None and len(版本表)>0:
+                度量=版本表[0]['version']
+            if 度量 is None:
+                度量=''
+            条目=dict(插件)
+            条目['versions']=版本表
+            if 默认版本 is not None:
+                条目['defaultVersion']=默认版本
+            组合=None
+            for 候选 in 组合包表:
+                if 候选.get('name')==插件['name']:
+                    组合=候选
+                    break
+            if 组合 is None or (not 组合.get('installed') and 组合.get('availability')!='installation'):
+                条目['installation']={'status':'not-installed'}
+            elif not 组合.get('installed'):
+                结果={'status':'provided'}
+                if 组合.get('version') is not None:
+                    结果['installedVersion']=组合['version']
+                条目['installation']=结果
+            elif 组合.get('version') is None:
+                条目['installation']={'status':'different-version'}
+            else:
+                已装版本=组合['version']
+                if 已装版本==度量:
+                    条目['installation']={'status':'installed','installedVersion':已装版本}
+                else:
+                    左拆=版本工具.拆版本(度量)
+                    右拆=版本工具.拆版本(已装版本)
+                    if 左拆 is None or 右拆 is None:
+                        更大=False
+                    elif 左拆[:3]!=右拆[:3]:
+                        更大=左拆[:3]>右拆[:3]
+                    else:
+                        左段=左拆[3]
+                        右段=右拆[3]
+                        if 左段 is None and 右段 is None:
+                            先行差=0
+                        elif 左段 is None:
+                            先行差=1
+                        elif 右段 is None:
+                            先行差=-1
+                        else:
+                            左标识表=左段.split('.')
+                            右标识表=右段.split('.')
+                            长度=max(len(左标识表),len(右标识表))
+                            先行差=0
+                            for 下标 in range(长度):
+                                if 下标>=len(左标识表):
+                                    先行差=-1
+                                    break
+                                if 下标>=len(右标识表):
+                                    先行差=1
+                                    break
+                                左标识=左标识表[下标]
+                                右标识=右标识表[下标]
+                                左是数=左标识.isdigit()
+                                右是数=右标识.isdigit()
+                                if 左是数 and 右是数:
+                                    左值=int(左标识)
+                                    右值=int(右标识)
+                                    标识差=(左值>右值)-(左值<右值)#-1、0、1
+                                elif 左是数:#数字标识小于非数字
+                                    标识差=-1
+                                elif 右是数:
+                                    标识差=1
+                                elif 左标识>右标识:
+                                    标识差=1
+                                elif 左标识<右标识:
+                                    标识差=-1
+                                else:
+                                    标识差=0
+                                if 标识差!=0:
+                                    先行差=标识差
+                                    break
+                        更大=先行差>0
+                    更新=版本工具.拆版本(已装版本) is not None and 更大
+                    条目['installation']={'status':'update-available' if 更新 else 'different-version','installedVersion':已装版本}
+            return 条目
 
         return 标注
 
@@ -412,9 +514,9 @@ class 插件市场(服务):
                 continue
             见过.add(网址)
             try:
-                规范=规范化索引网址(网址)
+                规范=索引网址工具.规范化索引网址(网址)
             except Exception as 错误:
-                结果.append({'url':网址,'error':错误消息(错误)})
+                结果.append({'url':网址,'error':错误诊断工具.错误消息(错误)})
                 continue
             if 规范==网址:
                 结果.append({'url':网址})
@@ -460,7 +562,7 @@ class 插件市场(服务):
         except Exception as 错误:
             #失败同样只在仍配置时记下，再交给等待者
             if 自身.已配置(网址):
-                自身.错误[网址]=错误消息(错误)#给 listIndexes
+                自身.错误[网址]=错误诊断工具.错误消息(错误)#给 listIndexes
             进行.盒子['错误']=错误
             raise
         finally:
@@ -482,7 +584,21 @@ class 插件市场(服务):
         except urllib.error.HTTPError as 错误:
             raise 失败(f'HTTP {错误.code}')
         except Exception as 错误:
-            raise 失败(原因链(错误))
+            链文本=''
+            当前错误=错误
+            深度=0
+            while True:
+                一段=错误诊断工具.错误消息(当前错误)
+                if 链文本=='':
+                    链文本=一段
+                else:
+                    链文本=链文本+': '+一段
+                原因=当前错误.__cause__ if isinstance(当前错误,BaseException) else None
+                if 原因 is None or 深度>=最大原因:
+                    break
+                当前错误=原因
+                深度=深度+1
+            raise 失败(链文本)
         try:
             if not (200<=响应.status<=299):
                 raise 失败(f'HTTP {响应.status}')
@@ -490,9 +606,41 @@ class 插件市场(服务):
         finally:
             响应.close()
         try:
-            结果=在线程解析索引(字节,网址)
+            if not isinstance(字节,(bytes,bytearray)) or not isinstance(网址,str):#调用约定
+                raise RuntimeError('索引解析请求格式错误')
+            结算=解析结算()
+            完成=threading.Event()
+
+            def 跑():
+                '线程体'
+                try:
+                    try:
+                        文本=bytes(字节).decode('utf-8')#非法字节抛 UnicodeDecodeError
+                    except UnicodeDecodeError:
+                        结算.结果={'ok':False,'path':'$','reason':'must be UTF-8','message':'must be UTF-8'}#比对用原文
+                    else:
+                        try:
+                            文档值=json.loads(文本)
+                        except json.JSONDecodeError as 解析错误:
+                            理由='must be JSON: '+解析错误.msg#诊断原样
+                            结算.结果={'ok':False,'path':'$','reason':理由,'message':理由}
+                        else:
+                            try:
+                                结算.结果={'ok':True,'index':索引解析.解析市场索引(文档值,网址)}
+                            except 市场索引错误 as 索引错误:
+                                结算.结果={'ok':False,'path':索引错误.path,'reason':索引错误.reason,'message':索引错误.message}
+                except Exception as 线程错误:
+                    结算.错误=线程错误
+                finally:
+                    完成.set()
+
+            threading.Thread(target=跑,daemon=True).start()
+            完成.wait()
+            if 结算.错误 is not None:
+                raise 结算.错误
+            结果=结算.结果
         except Exception as 错误:
-            raise 失败(错误消息(错误))
+            raise 失败(错误诊断工具.错误消息(错误))
         if 结果['ok']:
             return 结果['index']
         raise 插件市场错误(网址+': '+结果['message']+' (plugin-market/invalid-index: '+结果['reason']+')')
@@ -518,7 +666,7 @@ class 插件市场(服务):
         except 插件市场错误:#已经是获取失败，不再包一层
             raise
         except Exception as 错误:
-            raise 失败(错误消息(错误))
+            raise 失败(错误诊断工具.错误消息(错误))
         return b''.join(块表)
 
 default=插件市场#Cordis 默认导出

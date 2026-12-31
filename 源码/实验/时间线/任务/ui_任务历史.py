@@ -1,9 +1,9 @@
 '任务更改记录。完整详情仍在任务上，这里只显示修订预览'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,li,ul
-from ..策略.周期 import 周期工具
-from ..样式_时间线 import 样式模块
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,li,ul
+lazy from ..策略.周期 import 周期工具
+lazy from ..样式_时间线 import 样式模块
 if 仅类型检查:
     from ..记录.校验任务 import 时间线任务
 

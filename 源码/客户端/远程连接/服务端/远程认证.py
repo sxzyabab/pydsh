@@ -1,21 +1,21 @@
 '持久的远程浏览器会话凭据，与 Token 登录和运行时对端无关'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import hashlib
-import hmac
-import json
-import secrets
-import time
-from urllib.parse import urlsplit
-from ....凭据.凭据 import 凭证键,授权记录
-from .编解码 import 编码base64url,解码base64url
-from ..异常 import 远程认证错误,远程凭据损坏,远程凭据不可用,远程认证寿命非法
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import hashlib
+lazy import hmac
+lazy import json
+lazy import secrets
+lazy import time
+lazy from urllib.parse import urlsplit
+lazy from ....凭据.凭据 import 凭证工具,授权记录
+lazy from .编解码 import 编码base64url,解码base64url
+lazy from ..异常 import 远程认证错误,远程凭据损坏,远程凭据不可用,远程认证寿命非法
 if 仅类型检查:
     from ....凭据.凭据 import 凭证提供方
 
 __all__=['远程浏览器认证']
 
-记录键=凭证键('client-remote-connection','browser-session')
+记录键=凭证工具.凭证键('client-remote-connection','browser-session')
 版本=1
 密钥字节数=32
 日毫秒=86400000

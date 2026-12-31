@@ -1,13 +1,13 @@
 '系统提示里的计划说明，以及在时间线接管时蒙上待办工具'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-from ....内核.作用域 import 作用域父链
-from ..协作.委派 import 委派工具
-from ..策略.策略 import 策略工具
-from ..任务.进度 import 任务进度工具
-from ..任务.优先级 import 任务优先级工具
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy from ....内核.作用域 import 作用域父链
+lazy from ..协作.委派 import 委派工具
+lazy from ..策略.策略 import 策略工具
+lazy from ..任务.进度 import 任务进度工具
+lazy from ..任务.优先级 import 任务优先级工具
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.工具 import 工具执行

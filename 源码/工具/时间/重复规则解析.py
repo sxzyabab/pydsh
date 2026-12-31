@@ -1,15 +1,15 @@
 '''重复规则的语法、组合、代价和准备。枚举在重复规则.py。'''
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类,replace as 替换
+lazy import re
+lazy from dataclasses import dataclass as 数据类,replace as 替换
 
-from .异常 import (
+lazy from .异常 import (
     时区非法错误,
     规则密度错误,
     规则时区错误,
     规则语法错误,
 )
-from .瞬间 import (
+lazy from .瞬间 import (
     四位年上界毫秒,
     瞬间工具,
     时区工具,

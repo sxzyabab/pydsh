@@ -1,10 +1,10 @@
 '''日程内部的分段定时器和合并后的到时回调。定时器交给 D3 定时堆，回调用 D4 线程串行执行'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from threading import Lock as 锁类
-from ...工具.超时 import 定时器延迟上限毫秒
-from ...工具.线程调度 import 线程调度器
-from ...基础设施.通用工具 import 当前毫秒,重载运算符
+lazy from collections.abc import Callable as 可调用
+lazy from threading import Lock as 锁类
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...基础设施.通用工具 import 当前毫秒,重载运算符
 
 
 class 时间源:

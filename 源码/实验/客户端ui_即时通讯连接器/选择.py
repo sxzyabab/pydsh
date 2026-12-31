@@ -2,9 +2,9 @@
 名单读得到就交给下拉，读不到就交 None，让对话框退回文字框；这是上游写明的行为
 '''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from .异常 import 即时通讯绑定界面错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 即时通讯绑定界面错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

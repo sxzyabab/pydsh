@@ -1,8 +1,8 @@
 '用户气泡上方的分享来源。只选 source 带合法 share-viewer 的用户行'
 from __future__ import annotations
-from pywebbridge.元素 import span,text
-from ....客户端.ui_基础界面组件 import 组件
-from ..样式_用户来源 import 样式模块,所有样式
+lazy from pywebbridge.元素 import span,text
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..样式_用户来源 import 样式模块,所有样式
 
 __all__=['分享查看者作者','共享会话来源']
 

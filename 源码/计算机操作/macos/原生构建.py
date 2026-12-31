@@ -1,9 +1,9 @@
 '源码检出时准备原生可执行文件，已安装包则直接使用现成文件'
 from __future__ import annotations
-import hashlib,json,os,threading
-from ...工具.线程调度 import 线程调度器
-from ...工具.原子写入 import 写锁工具
-from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
+lazy import hashlib,json,os,threading
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...工具.原子写入 import 写锁工具,原子发布工具,耐久档_完整
+lazy from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
 __all__=['原生架构','本机原生架构','原生可执行路径','是否源码包','构建原生可执行文件','准备原生可执行文件']
 
 原生架构=str#arm64 或 x64
@@ -40,31 +40,7 @@ def 是否源码包(包根:str)->bool:
 
 def 原子写字节(文件名:str,内容:bytes,权限:int):
     '用独占临时文件替换目标。内容是字节'
-    父目录=os.path.dirname(文件名) or '.'
-    os.makedirs(父目录,exist_ok=True)
-    临时=文件名+'.'+os.urandom(6).hex()+'.tmp'#同目录临时文件
-    已建=False
-    try:
-        标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY
-        if os.name=='nt':#Windows 二进制
-            标志|=os.O_BINARY
-        描述符=os.open(临时,标志,权限)#权限打在新文件上
-        已建=True
-        try:
-            视图=内容
-            while len(视图)>0:
-                写出=os.write(描述符,视图)
-                视图=视图[写出:]
-        finally:
-            os.close(描述符)
-        os.replace(临时,文件名)
-        已建=False#已经搬走
-    finally:
-        if 已建:
-            try:
-                os.unlink(临时)
-            except OSError:#可能已经没了
-                pass
+    原子发布工具.发布(文件名,内容,耐久档_完整,权限模式=权限)
 
 def 读取现存字节(路径:str)->bytes|None:
     '没有文件时返回空。其他错误原样抛出'

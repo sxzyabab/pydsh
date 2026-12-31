@@ -1,23 +1,23 @@
 '智能体循环服务：配置启动、构造、发表、恢复与拆除'
 from __future__ import annotations
-import uuid,threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from ...依赖.工具 import 获取内部数据,聚合错误#获取内部数据读的是事件总线内部成员
-from pydantic import BaseModel,ConfigDict,Field
-from ...模型后端.llm import 异常工具
-from ...模型后端.llm import 调用配置工具
-from ...配置.配置 import 设置命名空间,安装设置段,设置段钩子
-from ..会话 import 会话标识,会话准备,轮次修复工具,会话事件
-from ...会话.会话持久化 import 会话持久化未找到错误
-from .驱动器 import 循环智能体
-from .收件箱 import 收件箱投影
-from .异常 import 循环错误
-from .轮次边界 import 轮次边界投影
-from .配置校验 import 配置校验工具
-from .默认值 import 默认最大并行工具调用
-from .工厂 import 工厂所有权,已解析配置,已发表句柄,已准备智能体
+lazy import uuid,threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from ...依赖.工具 import 获取内部数据,聚合错误#获取内部数据读的是事件总线内部成员
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...模型后端.llm import 异常工具
+lazy from ...模型后端.llm import 调用配置工具
+lazy from ...配置.配置 import 设置命名空间工具,设置段工具,设置段钩子
+lazy from ..会话 import 会话标识,会话准备,轮次修复工具,会话事件
+lazy from ...会话.会话持久化 import 会话持久化未找到错误
+lazy from .驱动器 import 循环智能体
+lazy from .收件箱 import 收件箱投影
+lazy from .异常 import 循环错误
+lazy from .轮次边界 import 轮次边界投影
+lazy from .配置校验 import 配置校验工具
+lazy from .默认值 import 默认最大并行工具调用
+lazy from .工厂 import 工厂所有权,已解析配置,已发表句柄,已准备智能体
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..会话 import 会话,会话准备
@@ -27,7 +27,7 @@ __all__=['智能体循环','智能体循环设置命名空间','智能体循环�
 
 生成UUID=uuid.uuid4
 配置智能体身份键='configuredAgentIdentities'#启动器身份表键
-智能体循环设置命名空间=设置命名空间('agent-loop')
+智能体循环设置命名空间=设置命名空间工具.设置命名空间('agent-loop')
 class 智能体循环设置(BaseModel):
     '智能体循环设置段：并行上限可以运行中改'
     model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
@@ -85,7 +85,7 @@ class 智能体循环(服务):
             [条目.model_dump(by_alias=True,exclude_none=True) for 条目 in 配置.智能体列表],
             上下文.获取服务(配置智能体身份键))
         自身.配置=已解析配置(条目列表,读取上限)
-        安装设置段(上下文,智能体循环设置命名空间,智能体循环设置,入口,设置段钩子(设源,变更,校验))
+        设置段工具.安装设置段(上下文,智能体循环设置命名空间,智能体循环设置,入口,设置段钩子(设源,变更,校验))
 
         # 身份冲突在启动前拒绝，两份投影随工厂登记
         配置校验工具.校验配置智能体(自身.配置.智能体列表)

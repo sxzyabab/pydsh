@@ -1,10 +1,10 @@
 '侧栏里的一份检查器。展示形式只在这里切换，不另注册对话视图'
 from __future__ import annotations
-from pywebbridge.元素 import button,option,select,span
-from ....客户端.ui_基础界面组件 import circle,path,svg
-from ....客户端.ui_基础界面组件 import 组件
-from ..样式_检查器 import 样式模块,所有样式
-from .ui_检查器表格 import 检查器表格
+lazy from pywebbridge.元素 import button,option,select,span
+lazy from ....客户端.ui_基础界面组件 import circle,path,svg
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..样式_检查器 import 样式模块,所有样式
+lazy from .ui_检查器表格 import 检查器表格
 
 __all__=['会话检查器视图']
 

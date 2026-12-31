@@ -1,10 +1,10 @@
 '账本值对象：时长标签、源块、用量、助手块、格、记录、组、轮次、请求与请求行'
 from __future__ import annotations
-import json
-from dataclasses import dataclass as 数据类,replace as 替换字段
-from datetime import datetime
-from ....基础设施.通用工具 import 是否有限数
-from ....工具.值 import 解析数据类,字段,任意json
+lazy import json
+lazy from dataclasses import dataclass as 数据类,replace as 替换字段
+lazy from datetime import datetime
+lazy from ....基础设施.通用工具 import 是否有限数
+lazy from ....工具.值 import 解析数据类,字段,任意json
 
 __all__=[
     '运行态','轨迹键工具','轨迹时长工具','时长格式','源块','轨迹用量','助手指标',

@@ -1,11 +1,11 @@
 '账号功能共用的一个原生平台页请求'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['创建平台页','平台页变了']
+__all__=['平台页通道','平台页变了']
 
 平台页变了='ui-account/platform-page-changed'#平台页请求换了，本模块 换了 广播
 
@@ -67,8 +67,3 @@ class 平台页通道:
         if 自身.当前 is None:
             return
         自身.换了(None)
-
-
-def 创建平台页(上下文:上下文)->平台页通道:
-    '设置页、额度通知和桌面充值都向这一条通道要页面'
-    return 平台页通道(上下文)

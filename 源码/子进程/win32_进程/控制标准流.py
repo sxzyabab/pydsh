@@ -1,6 +1,6 @@
 '带一条继承控制管的 Windows CRT 启动描述符'
 from __future__ import annotations
-from .异常 import Win32错误
+lazy from .异常 import Win32错误
 
 __all__=('继承控制标准流',)
 

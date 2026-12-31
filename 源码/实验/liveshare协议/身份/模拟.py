@@ -1,7 +1,7 @@
 '测试和回环演示用的固定本地身份。不是认证边界'
 from __future__ import annotations
-from urllib.parse import parse_qsl,urlsplit,urlencode,urlunsplit
-from .密钥 import 规范化身份
+lazy from urllib.parse import parse_qsl,urlsplit,urlencode,urlunsplit
+lazy from .密钥 import 身份工具
 
 __all__=['模拟身份提供方']
 
@@ -42,7 +42,7 @@ class 模拟身份提供方:
         行动者={'providerId':自身.id,'subjectId':人设['id'],'tenantId':租户,'displayName':显示名}
         if 人设.get('avatarUrl') is not None:
             行动者['avatarUrl']=人设['avatarUrl']
-        规范=规范化身份(行动者,'mock')
+        规范=身份工具.规范化身份(行动者,'mock')
         if 规范 is None:
             raise ValueError('mock identity persona id must not be empty')
         return 规范

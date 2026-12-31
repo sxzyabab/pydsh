@@ -4,7 +4,7 @@ from dataclasses import dataclass as 数据类
 from typing import TYPE_CHECKING as 仅类型检查,Literal
 from urllib.parse import urlparse as 解析网址
 from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
-from ...凭据.凭据 import 凭证引用
+from ...凭据.凭据 import 凭证工具
 from ...工具.超时 import 定时器延迟上限毫秒
 from ..llm import 重试政策工具,重试政策配置
 from .异常 import 深求开放线路错误
@@ -149,7 +149,7 @@ class 连接事实解析器:
         '把已校验配置收成连接事实'
         密钥环境=配置值.密钥环境 if 配置值.密钥环境 is not None else 默认接口密钥环境
         return 开放连接(
-            凭证引用(密钥环境),
+            凭证工具.凭证引用(密钥环境),
             类.基址(配置值,环境),
             思考设置(配置值.思考,配置值.推理力度),
             配置值.最大令牌,

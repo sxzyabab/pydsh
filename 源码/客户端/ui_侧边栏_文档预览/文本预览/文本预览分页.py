@@ -1,7 +1,7 @@
 '文本标签的分页、内容编组和导航应答'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ..状态.存储 import 文档签状态
+lazy from collections.abc import Callable as 可调用
+lazy from ..状态.存储 import 文档签状态
 
 __all__=['文本预览分页']
 

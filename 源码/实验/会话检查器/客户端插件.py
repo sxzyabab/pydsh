@@ -1,11 +1,10 @@
 '会话检查器的浏览器半边：右栏标签与按会话复用的日志、对话来源'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import weakref#模型按会话实例回收
-from .视图.会话日志.聊天目标 import 会话日志聊天目标
-from .视图.会话日志.模型 import 会话日志模型
-from .视图.聊天节点.模型 import 聊天节点模型
-from .视图.ui_视图 import 会话检查器视图
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import weakref#模型按会话实例回收
+lazy from .视图.会话日志.模型 import 会话日志模型
+lazy from .视图.聊天节点.模型 import 聊天节点模型
+lazy from .视图.ui_视图 import 会话检查器视图
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -81,7 +80,56 @@ class 会话检查器插件:
                     日志锚=日志模型.聊天锚(行键)
                     if 日志锚 is None:
                         return None
-                    return 会话日志聊天目标(日志锚)
+                    事件=日志锚['event']
+                    增量块=日志锚.get('chunk')#助手子行才有增量
+                    数据=事件.get('data') if isinstance(事件.get('data'),dict) else {}
+                    回合=数据.get('turn') if isinstance(数据.get('turn'),(int,float)) and not isinstance(数据.get('turn'),bool) else None
+                    步骤号=数据.get('step') if isinstance(数据.get('step'),(int,float)) and not isinstance(数据.get('step'),bool) else None
+                    类型=事件.get('type')
+                    调用=None
+                    if 类型=='tool/call':
+                        调用=事件.get('data',{}).get('callId')
+                    elif 类型=='tool/result':
+                        消息=事件.get('data',{}).get('message') if isinstance(事件.get('data'),dict) else None
+                        来源=消息.get('source') if isinstance(消息,dict) else None
+                        调用=来源.get('callId') if isinstance(来源,dict) else None
+                    elif isinstance(数据.get('subCallId'),str):
+                        调用=数据.get('subCallId')
+                    elif isinstance(增量块,dict) and 增量块.get('type')=='tool-call-delta':
+                        调用=增量块.get('id')
+                    elif isinstance(增量块,dict) and 增量块.get('type')=='block-end' and isinstance(增量块.get('block'),dict) and 增量块['block'].get('type')=='tool-call':
+                        调用=增量块['block'].get('id')
+                    根调用=数据.get('rootCallId') if isinstance(数据.get('rootCallId'),str) else 调用
+                    部位=None
+                    if isinstance(增量块,dict):
+                        if 增量块.get('type')=='reasoning-delta':
+                            部位='reasoning'
+                        elif 增量块.get('type')=='text-delta':
+                            部位='response'
+                        else:
+                            块类型=None
+                            if 增量块.get('type')=='block-start':
+                                块类型=增量块.get('blockType')
+                            elif 增量块.get('type')=='block-end' and isinstance(增量块.get('block'),dict):
+                                块类型=增量块['block'].get('type')
+                            if 块类型=='reasoning':
+                                部位='reasoning'
+                            elif 块类型=='text':
+                                部位='response'
+                    目标={'anchorSeq':事件.get('seq')}
+                    if 类型 in ('assistant/message','assistant/attempt','assistant/live-chunk'):
+                        目标['nodeKind']='assistant-step'#对话里的助手步骤
+                    if 回合 is not None:
+                        目标['turn']=回合
+                    if 步骤号 is not None:
+                        目标['step']=步骤号
+                    if 调用 is not None:
+                        目标['callId']=调用
+                    if 根调用 is not None and 根调用!=调用:
+                        目标['rootCallId']=根调用
+                    if 部位 is not None:
+                        目标['groupPart']=部位
+                    return 目标
 
                 def 选取行(目标:dict,模式:str,聊天模型:聊天节点模型=聊天,日志模型:会话日志模型=日志,对话绑定:object=对话)->str|None:
                     '对话分组直接匹配。日志再补上锚点和回合步骤'

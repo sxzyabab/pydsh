@@ -1,9 +1,9 @@
 'JSONL 会话持久化提供方：每会话一个不可变代文件，写入经协调器记唯一游标'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import os
-import shutil
-from ....会话.会话持久化 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy import shutil
+lazy from ....会话.会话持久化 import (
     会话持久化未找到错误,
     会话已存在错误,
     会话格式不支持错误,
@@ -11,16 +11,16 @@ from ....会话.会话持久化 import (
     会话快照,
     持久化协调器,
     存储契约工具,
-    会话持久化修订,
+    修订工具,
 )
-from ....内核.会话 import 会话格式版本,会话事件
-from ..格式.格式 import 产物路径工具, 物理头工具
-from ..存储与代次.租约 import 会话写租约
-from ..存储与代次.存储 import jsonl会话句柄, jsonl写者登记, 句柄状态
-from ..存储与代次.代次.身份 import 代次文件工具
-from .jsonl持久化配置 import jsonl持久化配置
-from .代次查找 import 代次查找面
-from .日志编解码 import 日志编解码面
+lazy from ....内核.会话 import 会话格式版本,会话事件
+lazy from ..格式.格式 import 产物路径工具, 物理头工具
+lazy from ..存储与代次.租约 import 会话写租约
+lazy from ..存储与代次.存储 import jsonl会话句柄, jsonl写者登记, 句柄状态
+lazy from ..存储与代次.代次.身份 import 代次文件工具
+lazy from .jsonl持久化配置 import jsonl持久化配置
+lazy from .代次查找 import 代次查找面
+lazy from .日志编解码 import 日志编解码面
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ..存储与代次.租约 import 会话写租约
@@ -107,7 +107,7 @@ class jsonl会话持久化(代次查找面, 日志编解码面, 会话持久化)
                 选中=持有.查找日志(标识,信号)
                 if 选中 is None:
                     return None
-                return 会话持久化修订(代次文件工具.从状态(os.stat(选中.源路径)).成串())
+                return 修订工具.会话持久化修订(代次文件工具.从状态(os.stat(选中.源路径)).成串())
 
             def appendBatch(自身,会话头:dict,批次:list,已物化:bool,继承事件数:int,信号:object=None):
                 '追加一批；会话头、物化标记与继承条数都由调用方给，后端不认识协调器'
@@ -200,9 +200,9 @@ class jsonl会话持久化(代次查找面, 日志编解码面, 会话持久化)
             return None
         try:
             身份=代次文件工具.从状态(os.stat(选中.源路径))
-            修订=会话持久化修订(身份.成串())
+            修订=修订工具.会话持久化修订(身份.成串())
             if 选中.源版本<会话格式版本:
-                修订=会话持久化修订(身份.成串()+':'+自身.历史语料修订(信号))
+                修订=修订工具.会话持久化修订(身份.成串()+':'+自身.历史语料修订(信号))
             return 会话快照(会话头行.会话头,修订,会话头行.格式状态,身份.大小,True,True).转字典()
         except FileNotFoundError:
             return None
@@ -223,9 +223,9 @@ class jsonl会话持久化(代次查找面, 日志编解码面, 会话持久化)
             try:
                 身份=代次文件工具.从状态(os.stat(产物.路径))
                 见过标识.add(产物.会话头['id'])
-                修订=会话持久化修订(身份.成串())
+                修订=修订工具.会话持久化修订(身份.成串())
                 if 产物.源版本<会话格式版本 and 语料修订 is not None:
-                    修订=会话持久化修订(身份.成串()+':'+语料修订)
+                    修订=修订工具.会话持久化修订(身份.成串()+':'+语料修订)
                 快照列表.append(会话快照(产物.会话头,修订,产物.格式状态,身份.大小,True,True).转字典())
             except FileNotFoundError:
                 continue
@@ -345,7 +345,7 @@ class jsonl会话持久化(代次查找面, 日志编解码面, 会话持久化)
             )
         稳定=代次文件工具.读取稳定文件(选中.源路径,信号)
         解码=自身.解码日志字节(稳定.字节,信号)
-        解码['revision']=会话持久化修订(稳定.身份.成串())
+        解码['revision']=修订工具.会话持久化修订(稳定.身份.成串())
         解码['status']='current'
         return 解码
 

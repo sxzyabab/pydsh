@@ -1,5 +1,5 @@
 '投影：token 用量、压力与分解的持久折叠，以及表面计价'
-from . import (
+lazy from . import (
     用量投影,
     分解投影,
     表面投影,

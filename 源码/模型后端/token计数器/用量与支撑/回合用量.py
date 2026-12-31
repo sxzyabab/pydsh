@@ -1,8 +1,8 @@
 '把一个完整 Turn 的耐久尝试生命周期折叠为精确 token 计量'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类, replace as 替换
+lazy from dataclasses import dataclass as 数据类, replace as 替换
 
-from ...llm import 助手流工具
+lazy from ...llm import 助手流工具
 
 __all__=['回合折叠器']
 

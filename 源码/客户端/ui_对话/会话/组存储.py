@@ -1,7 +1,7 @@
 '带键分组与渲染位置增量校验'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ..异常 import 对话错误
+lazy from collections.abc import Callable as 可调用
+lazy from ..异常 import 对话错误
 
 __all__=['会话组存储']
 

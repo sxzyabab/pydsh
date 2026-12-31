@@ -2,7 +2,7 @@
 
 失败按调用方处置分开。码由工具边界从类型映射'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 创建请求字段=('name','from')
 创建结果字段=('path','branch','baseCommit','repositoryRoot')
@@ -58,13 +58,16 @@ class 工作树输出过大(工作树错误):
 class 工作树已拆除(工作树错误,RuntimeError):
     '服务已经拆除，不要再创建'
 
-def 是相对路径(路径文本:object)->bool:
-    '拒绝空串、反斜杠、冒号、空段、当前段与父段'
-    if not isinstance(路径文本,str) or len(路径文本)==0:
-        return False
-    if '\\' in 路径文本 or ':' in 路径文本:
-        return False
-    for 段 in 路径文本.split('/'):
-        if len(段)==0 or 段=='.' or 段=='..':
+class 工作树路径工具:
+    '工作树名称与检出池路径的相对路径判定'
+    @staticmethod
+    def 是相对路径(路径文本:object)->bool:
+        '拒绝空串、反斜杠、冒号、空段、当前段与父段'
+        if not isinstance(路径文本,str) or len(路径文本)==0:
             return False
-    return True
+        if '\\' in 路径文本 or ':' in 路径文本:
+            return False
+        for 段 in 路径文本.split('/'):
+            if len(段)==0 or 段=='.' or 段=='..':
+                return False
+        return True

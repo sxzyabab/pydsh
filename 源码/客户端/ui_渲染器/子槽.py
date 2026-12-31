@@ -4,14 +4,14 @@
 与「按 single / keyed / list / chain 逐个安放」两件事。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ..ui_槽位 import 过期授权错误,槽位所有权错误#过期与所有权
-from .异常 import 槽组装错误#装配失败
-from .出口 import 槽位包裹#子槽包裹的基类
-from .页面节点 import 故障面,页面节点工具
-from .组件呈现 import 组件呈现工具#登记变坑
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..ui_槽位 import 过期授权错误,槽位所有权错误#过期与所有权
+lazy from .异常 import 槽组装错误#装配失败
+lazy from .出口 import 槽位包裹#子槽包裹的基类
+lazy from .页面节点 import 故障面,页面节点工具
+lazy from .组件呈现 import 组件呈现工具#登记变坑
 if 仅类型检查:
     from .渲染会话 import 渲染会话
     from .登记表 import 槽位只读面

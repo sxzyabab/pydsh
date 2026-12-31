@@ -1,11 +1,11 @@
 '''冻结一次待审调用的五段快照'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-from dataclasses import dataclass as 数据类#冻结值对象
-from ...基础设施.通用工具 import 紧凑json编码#协议值比较与边界文本
-from ...工具.值 import 解析数据类,字段
-from .异常 import 审查错误#快照协议错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy from dataclasses import dataclass as 数据类#冻结值对象
+lazy from ...基础设施.通用工具 import 紧凑json编码#协议值比较与边界文本
+lazy from ...工具.值 import 解析数据类,字段
+lazy from .异常 import 审查错误#快照协议错误
 if 仅类型检查:
     from ...内核.会话 import 会话事件
     from ...内核.工具 import 工具执行

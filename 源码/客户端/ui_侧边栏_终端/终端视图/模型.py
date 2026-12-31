@@ -1,21 +1,21 @@
 '界面上的终端状态。直接调用本树终端调用的对象与生成器，不经远程调用'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from threading import Event as 事件#画面确认与刷新汇合
-from threading import RLock as 可重入锁#输入记账
-from threading import current_thread as 当前线程#重入与拆除
-from collections import deque#尚未发出的输入
-from threading import Thread as 线程#后台刷新
-from ....基础设施.通用工具 import utf8字节数
-from ....api.终端控制器 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from threading import Event as 事件#画面确认与刷新汇合
+lazy from threading import RLock as 可重入锁#输入记账
+lazy from threading import current_thread as 当前线程#重入与拆除
+lazy from collections import deque#尚未发出的输入
+lazy from threading import Thread as 线程#后台刷新
+lazy from ....基础设施.通用工具 import utf8字节数
+lazy from ....api.终端控制器 import (
     终端视图错误,
     终端输出非法,
     终端上限错误,
     终端不可用,
-    取终端控制器错误,
+    终端控制器错误工具,
 )
-from .命令解释器偏好 import 首选命令解释器,记住命令解释器
+lazy from .命令解释器偏好 import 偏好工具
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -24,11 +24,15 @@ __all__=['终端视图','终端状态变了']
 终端状态变了='sidebar-terminal/changed'#终端视图模型广播
 
 
-def 新建结算()->事件:
-    '一次可等待的结算。失败写在结算上'
-    结算=事件()
-    结算.错误=None
-    return 结算
+class 结算工具:
+    '造一次可等待的结算'
+
+    @staticmethod
+    def 新建结算()->事件:
+        '一次可等待的结算。失败写在结算上'
+        结算=事件()
+        结算.错误=None
+        return 结算
 
 
 class 终端视图:
@@ -95,7 +99,7 @@ class 终端视图:
             else:
                 等待=None
                 要跑=True
-                自身._加载中=新建结算()
+                自身._加载中=结算工具.新建结算()
                 自身._跑线程=当前线程()
         if not 要跑:#已有同一次，等它结束
             if 等待 is not None:
@@ -119,7 +123,7 @@ class 终端视图:
                 路径=自身._命令解释器路径
                 if 路径 is None:#没指定就用记住的或第一个
                     解释器列表=自身._终端调用.列出命令解释器(自身._会话标识,None)
-                    上次=首选命令解释器()
+                    上次=偏好工具.首选命令解释器()
                     for 候选解释器 in 解释器列表:
                         if 候选解释器['path']==上次:
                             路径=候选解释器['path']
@@ -129,7 +133,7 @@ class 终端视图:
                 if 自身._已停():#查壳期间停了
                     return
                 if 路径 is not None:
-                    记住命令解释器(路径)
+                    偏好工具.记住命令解释器(路径)
                 自身._创建(环境,路径)
             else:#列出的终端不见了
                 raise 终端视图错误('missingTerminal')#不能悄悄换一个
@@ -150,7 +154,7 @@ class 终端视图:
     def _创建(自身,环境:dict,命令解释器路径:str|None=None):
         '用环境限额夹住初始尺寸。失败写进状态'
         自身._补丁({'phase':'creating','error':None,'issue':None})
-        结算=新建结算()
+        结算=结算工具.新建结算()
         with 自身._锁:
             自身._创建中=结算#关闭会等这一次
         try:
@@ -309,7 +313,7 @@ class 终端视图:
             return
         自身._补丁({'phase':'closing','writable':False,'error':None,'issue':None})
         自身._拆除附着()
-        结算=新建结算()
+        结算=结算工具.新建结算()
         with 自身._锁:
             if 自身._关闭中 is not None:#刚才有人开始了
                 别人的关闭=自身._关闭中
@@ -450,7 +454,7 @@ class 终端视图:
 
     def _失败(自身,错误:object):
         '失败标成产品键。控制器错误带终端域的码与产品键'
-        拒绝=取终端控制器错误(错误)
+        拒绝=终端控制器错误工具.取终端控制器错误(错误)
         问题=None
         if isinstance(拒绝,终端视图错误):#视图失败沿用原来的产品键
             问题=拒绝.问题

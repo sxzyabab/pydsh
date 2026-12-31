@@ -1,8 +1,8 @@
 '按退出方式与输出尾部分类一次失败的 pip 运行'
 from __future__ import annotations
-import re
+lazy import re
 
-__all__=['分类安装失败']
+__all__=['安装失败工具']
 
 #日志模式按判定顺序：具体码先于泛网络族
 日志种类表=[
@@ -15,15 +15,18 @@ __all__=['分类安装失败']
     ('network',re.compile(r'Temporary failure in name resolution|Connection refused|Connection reset|Read timed out|timed out|SSLError|NewConnectionError|Max retries exceeded|Failed to establish a new connection',re.ASCII)),
 ]
 
-def 分类安装失败(事实:dict)->str:
-    '分类一次失败运行；事实是 dict，含 log 与可选 cause、timedOut'
-    if 事实.get('timedOut') is True:
-        return 'timeout'
-    原因=事实.get('cause')
-    if isinstance(原因,FileNotFoundError) or getattr(原因,'errno',None)==2 or getattr(原因,'winerror',None)==2:
-        return 'pip-missing'
-    日志=事实['log'] if 'log' in 事实 else ''
-    for 种类,模式 in 日志种类表:
-        if 模式.search(日志) is not None:
-            return 种类
-    return 'unknown'
+class 安装失败工具:
+    '一次失败 pip 运行的分类'
+    @staticmethod
+    def 分类安装失败(事实:dict)->str:
+        '分类一次失败运行；事实是 dict，含 log 与可选 cause、timedOut'
+        if 事实.get('timedOut') is True:
+            return 'timeout'
+        原因=事实.get('cause')
+        if isinstance(原因,FileNotFoundError) or getattr(原因,'errno',None)==2 or getattr(原因,'winerror',None)==2:
+            return 'pip-missing'
+        日志=事实['log'] if 'log' in 事实 else ''
+        for 种类,模式 in 日志种类表:
+            if 模式.search(日志) is not None:
+                return 种类
+        return 'unknown'

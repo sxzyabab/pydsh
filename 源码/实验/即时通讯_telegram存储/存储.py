@@ -1,16 +1,16 @@
 'Telegram 重启后要留下授权密钥和可重建的状态。授权按账号一条凭据记录，游标、对端缓存与长回调放在 im_telegram 域'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Literal
-import re
-from pydantic import BaseModel,ConfigDict,Field,RootModel,ValidationError
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Literal
+lazy import re
+lazy from pydantic import BaseModel,ConfigDict,Field,RootModel,ValidationError
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-from ...存储.存储域 import 域声明,域表
-from ...凭据.凭据 import 凭证键,授权记录
-from .异常 import 即时通讯telegram存储错误
+lazy from ...存储.存储域 import 域声明,域表
+lazy from ...凭据.凭据 import 凭证工具,授权记录
+lazy from .异常 import 即时通讯telegram存储错误
 
-__all__=['授权键','telegram域声明','telegram存储','表名表','域名称']
+__all__=['授权键工具','telegram域声明','telegram存储','表名表','域名称']
 
 插件名='im-telegram-store'
 域名称='im_telegram'
@@ -68,13 +68,17 @@ telegram域声明=域声明(
     坏记录策略='backup-and-skip',#每条记录平台都能重建，读不回来的那条挪出可读集而不是让整个域打不开
 )
 
-def 授权键(账号:str)->str:
-    '账号的授权凭据键。account 是适配器的机器人标识 telegram:<id> 或 telegram:user:<id>'
-    匹配=账号形态.fullmatch(账号)
-    if 匹配 is None:
-        raise 即时通讯telegram存储错误(f'无法为账号 {账号!r} 定位授权记录：它不是 telegram:<id> 或 telegram:user:<id>')
-    类别='user' if 匹配.group(1) is not None else 'bot'
-    return 凭证键(插件名,类别+'-'+匹配.group(2))
+class 授权键工具:
+    'Telegram 账号到授权凭据键'
+    @staticmethod
+    def 授权键(账号:str)->str:
+        '账号的授权凭据键。account 是适配器的机器人标识 telegram:<id> 或 telegram:user:<id>'
+        匹配=账号形态.fullmatch(账号)
+        if 匹配 is None:
+            raise 即时通讯telegram存储错误(f'无法为账号 {账号!r} 定位授权记录：它不是 telegram:<id> 或 telegram:user:<id>')
+        类别='user' if 匹配.group(1) is not None else 'bot'
+        return 凭证工具.凭证键(插件名,类别+'-'+匹配.group(2))
+
 
 class telegram存储:
     'telegram-store 服务：授权走凭据面，状态走已打开的 im_telegram 域'
@@ -85,7 +89,7 @@ class telegram存储:
 
     def 读取授权(自身,账号:str)->dict|None:
         '读回账号授权。没有记录，或记录不是本适配器写的，都当没有'
-        记录=自身.上下文.credentials.读取记录(授权键(账号))
+        记录=自身.上下文.credentials.读取记录(授权键工具.授权键(账号))
         if 记录 is None or 记录.种类!=授权记录种类:
             return None
         try:
@@ -97,7 +101,7 @@ class telegram存储:
 
     def 写入授权(自身,账号:str,授权:dict|None):
         '写入账号授权；授权是 None 时删掉这条记录'
-        键=授权键(账号)
+        键=授权键工具.授权键(账号)
         if 授权 is None:
             自身.上下文.credentials.删除记录(键)
             return

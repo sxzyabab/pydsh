@@ -1,15 +1,16 @@
 'qq 平台登记：把 qq 交给连接器，附上扫码绑定、凭据检查与用户头像'
 from __future__ import annotations
-import json
-from urllib.error import HTTPError,URLError
-from urllib.parse import quote
-from urllib.request import Request,urlopen
-from .异常 import 即时通讯连接器qq错误
-from .绑定 import 绑定机器人,系统等待,提交者
-from .选项 import 解析选项
-from .就绪 import 检查应用,就绪请求
+lazy import json
+lazy from urllib.error import HTTPError,URLError
+lazy from urllib.parse import quote
+lazy from urllib.request import Request,urlopen
+lazy from pydantic import ValidationError
+lazy from .异常 import 即时通讯连接器qq错误
+lazy from .绑定 import 系统等待,提交者
+lazy from .选项 import 机器人选项
+lazy from .就绪 import 就绪请求,令牌地址
 
-__all__=['平台标识','适配器服务名','http提交者','等待者','qq平台登记','用户头像地址','默认请求超时毫秒']
+__all__=['平台标识','适配器服务名','http提交者','等待者','默认请求超时毫秒']
 
 平台标识='qq'
 适配器服务名='imAdapterQq'
@@ -53,65 +54,12 @@ class 等待者(系统等待):
         threading.Event().wait(毫秒/1000.0)
 
 
-def 用户头像地址(应用标识:str,用户标识:str)->str:
-    '一个 QQ 用户在该机器人应用眼里的头像：平台按应用 id 与该应用下的 openid 提供，100 像素'
-    return ('https://thirdqq.qlogo.cn/qqapp/'+quote(应用标识,safe='')+'/'
-        +quote(用户标识,safe='')+'/100')
-
-
 class 选项模式:
     'QQ 机器人选项'
 
     def 校验数据(自身,数据:object=None)->dict:
         '补默认值并校验'
-        return 解析选项(数据)
-
-
-def 撒托里标识(应用标识:str)->str:
-    '一个 QQ 应用在 satori 里的机器人标识'
-    return 'qq:'+应用标识
-
-
-def qq平台登记(提交:object,适配器:object,等待:object=None,超时毫秒:int|float=默认请求超时毫秒)->dict:
-    'QQ 平台交给连接器的登记。适配器是平台适配器插件对象，一个机器人跑它的一个实例'
-    时钟=等待者() if 等待 is None else 等待
-
-    def 适配器配置(机器人:dict,选项:dict,密钥:str)->dict:
-        '一个机器人对应的适配器配置；其余项保留适配器默认值'
-        return {
-            'appId':机器人['appId'],
-            'secret':密钥,
-            'sandbox':选项['sandbox'],
-            'markdown':选项['markdown'],
-            'keyboard':选项['keyboard'],
-            'stream':选项['stream'],
-        }
-
-    def 开通(会话:dict)->dict:
-        '让人类扫码绑定一个机器人，再把凭据交回'
-
-        def 通告页(地址:str):
-            '绑定页的提示：地址就是页面本身'
-            会话['notify']({'message':'用手机 QQ 扫这个二维码，或者在手机上打开链接，绑定机器人。','url':地址})
-
-        已绑=绑定机器人(提交,时钟,通告页,超时毫秒)
-        return {'appId':已绑['appId'],'secret':已绑['secret'],'owner':已绑.get('openId')}
-
-    def 检查(机器人:dict,选项:dict,密钥:str)->dict:
-        '查看平台是否认这份凭据'
-        return 检查应用(就绪请求(机器人['appId'],密钥,提交,超时毫秒))
-
-    def 头像(机器人:dict,用户标识:str)->str:
-        '机器人的应用看这个用户时的头像'
-        return 用户头像地址(机器人['appId'],用户标识)
-
-    return {
-        'id':平台标识,
-        'options':选项模式(),
-        'adapter':适配器,
-        'satoriId':撒托里标识,
-        'adapterConfig':适配器配置,
-        'provision':开通,
-        'check':检查,
-        'userAvatar':头像,
-    }
+        try:
+            return 机器人选项.model_validate({} if 数据 is None else 数据).model_dump(by_alias=True)
+        except ValidationError as 错误:
+            raise 即时通讯连接器qq错误(f'QQ 机器人选项不合法：{错误}') from None

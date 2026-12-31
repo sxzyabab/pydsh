@@ -1,15 +1,15 @@
 '代次查找与头读取：在不读事件行的前提下选出权威代'
 from __future__ import annotations
-import hashlib,json,os
-from ....基础设施.通用工具 import 紧凑json编码
-from ....内核.会话 import 会话格式版本
-from ...会话格式目录 import 会话格式目录
-from ...会话持久化 import 持久化错误, 会话格式不支持错误, 会话持久化损坏错误
-from ..格式.格式 import 产物路径工具, 物理头工具
-from ..格式.zstd编解码 import 帧工具
-from ..异常 import 会话文件错误
-from ..存储与代次.代次.身份 import 代次文件工具
-from .代次数据 import 代次文件, 代次选中, 代次头, 代次产物
+lazy import hashlib,json,os
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ....内核.会话 import 会话格式版本
+lazy from ...会话格式目录 import 会话格式目录
+lazy from ...会话持久化 import 持久化错误, 会话格式不支持错误, 会话持久化损坏错误
+lazy from ..格式.格式 import 产物路径工具, 物理头工具
+lazy from ..格式.zstd编解码 import 帧工具
+lazy from ..异常 import 会话文件错误
+lazy from ..存储与代次.代次.身份 import 代次文件工具
+lazy from .代次数据 import 代次文件, 代次选中, 代次头, 代次产物
 
 __all__=['代次查找面']
 

@@ -1,18 +1,13 @@
 '可选的 iframe 脚本环境提供方。有页面文档时登记；没有页面则空转'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .iframe import 创建iframe工厂
-from . import 异常
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .iframe import iframe脚本域,iframe元素,脚本域错误
+lazy from . import 异常
 
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['脚本域iframe插件','注册iframe提供方']
-
-
-def 注册iframe提供方(上下文:上下文,页面文档:object):
-    '用这个提供方所在的页面文档登记 iframe 实现'
-    上下文.scriptRealms.登记('iframe',创建iframe工厂({'document':页面文档}))
+__all__=['脚本域iframe插件']
 
 
 class 脚本域iframe插件:
@@ -29,6 +24,32 @@ class 脚本域iframe插件:
         页面文档=配置值['document'] if 配置值 is not None and 'document' in 配置值 else None
         if 页面文档 is None:
             return#没有页面，无法建 iframe
-        注册iframe提供方(上下文,页面文档)
+        def 创建(创建选项:dict)->iframe脚本域:
+            '建一个隐藏同源 iframe，并返回它的脚本域'
+            帧=None
+            try:
+                帧名=f"realm-iframe-{创建选项['id']}"
+                帧=iframe元素({
+                    'hidden':True,'tabIndex':-1,'aria-hidden':'true',
+                    'name':帧名,'title':帧名,'data-realm':创建选项['id'],
+                })
+                页面文档.body.追加子节点(帧)
+                窗口=帧.contentWindow
+                文档=帧.contentDocument
+                if 窗口 is None or 文档 is None:
+                    raise 脚本域错误('create',创建选项['id'],'初始 iframe 文档不可用')
+                文档.title=帧名
+                return iframe脚本域(帧,窗口,文档,页面文档,创建选项)
+            except 脚本域错误:
+                if 帧 is not None:
+                    帧.remove()
+                raise
+            except BaseException as 原因:
+                if 帧 is not None:
+                    帧.remove()
+                raise 脚本域错误(
+                    'create',创建选项['id'],f'无法创建 iframe {创建选项["id"]!r}',原因=原因,
+                ) from 原因
+        上下文.scriptRealms.登记('iframe',{'create':创建})
 
 default=脚本域iframe插件

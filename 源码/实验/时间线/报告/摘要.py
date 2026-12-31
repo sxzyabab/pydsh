@@ -1,17 +1,17 @@
 '一次不带工具的报告。请求先记进会话，再发给模型'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-from ....模型后端.llm import 块组装器
-from ....模型后端.llm import 语言模型错误
-from ....模型后端.llm import 错误结束,中止结束,正常停止
-from ....基础设施.通用工具 import 当前毫秒
-from ....工具.时间 import 毫秒转Z结尾文本
-from ..异常 import 时间线错误,记录无效
-from ..策略.策略 import 策略工具
-from ....模型后端.辅助模型.偏好 import 路由 as 路由对象
-from .提示 import 报告文风,摘要解析工具
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy from ....模型后端.llm import 块组装器
+lazy from ....模型后端.llm import 语言模型错误
+lazy from ....模型后端.llm import 错误结束,中止结束,正常停止
+lazy from ....基础设施.通用工具 import 当前毫秒
+lazy from ....工具.时间 import 时间文本工具
+lazy from ..异常 import 时间线错误,记录无效
+lazy from ..策略.策略 import 策略工具
+lazy from ....模型后端.辅助模型.偏好 import 路由 as 路由对象
+lazy from .提示 import 报告文风,摘要解析工具
 if 仅类型检查:
     from ....模型后端.llm import 语言模型运行时
     from .窗口 import 报告设置
@@ -98,8 +98,8 @@ class 报告摘要工具:
     @staticmethod
     def 问题(草稿:dict,子报告:list,设置:报告设置,额外:str,文风:str,先前:dict|None)->str:
         '问模型这一段发生了什么。汇总层只看子报告'
-        起=毫秒转Z结尾文本(草稿['start'])
-        止=毫秒转Z结尾文本(草稿['end'])
+        起=时间文本工具.毫秒转Z结尾文本(草稿['start'])
+        止=时间文本工具.毫秒转Z结尾文本(草稿['end'])
         文本='为 '+起+' 到 '+止+' 写一份时间线报告。\n'
         if len(子报告)==0:
             文本+='报告这段时间里现有记录能够支持的变化。更早的工作只作背景。\n\n'
@@ -117,8 +117,8 @@ class 报告摘要工具:
             子项=[]
             for 项 in 子报告:
                 子项.append({
-                    'start':毫秒转Z结尾文本(项.起点),
-                    'end':毫秒转Z结尾文本(项.终点),
+                    'start':时间文本工具.毫秒转Z结尾文本(项.起点),
+                    'end':时间文本工具.毫秒转Z结尾文本(项.终点),
                     'summary':项.摘要.转字典(),
                 })
             文本+='合并这些已完成的子报告：\n'+编码(子项,ensure_ascii=False)

@@ -1,14 +1,14 @@
 from __future__ import annotations
-import time as 时间模块
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import code,details,div,span,summary,text
-from .....工具.线程调度 import 线程调度器#倒计时走进程内定时堆
-from ....ui_基础界面组件 import 状态点标记,状态点所有样式 as 状态点样式
-from ....ui_基础界面组件 import 闪烁文字
-from ....ui_基础界面组件 import 组件
-from ....ui_基础界面组件 import 文字闪烁所有样式 as 闪烁样式
-from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
-from ..样式_消息项 import 样式模块,所有样式 as 消息样式
+lazy import time as 时间模块
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import code,details,div,span,summary,text
+lazy from .....工具.线程调度 import 线程调度器#倒计时走进程内定时堆
+lazy from ....ui_基础界面组件 import 状态点标记,状态点所有样式 as 状态点样式
+lazy from ....ui_基础界面组件 import 闪烁文字
+lazy from ....ui_基础界面组件 import 组件
+lazy from ....ui_基础界面组件 import 文字闪烁所有样式 as 闪烁样式
+lazy from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
+lazy from ..样式_消息项 import 样式模块,所有样式 as 消息样式
 
 __all__=[
     '重试节点视图','回合错误节点视图','回合满令牌节点视图','所有样式',

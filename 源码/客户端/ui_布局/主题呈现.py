@@ -1,8 +1,8 @@
 '把主题快照写到这一页的文档上。只收回自己写过的属性和那一个 theme-color'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import meta
-from .异常 import 布局错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import meta
+lazy from .异常 import 布局错误
 if 仅类型检查:
     from ..样式工具 import 页面会话
 

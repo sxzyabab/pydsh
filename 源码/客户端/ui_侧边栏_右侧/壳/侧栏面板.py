@@ -1,19 +1,19 @@
 '面板盒子和里面的停靠面'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div
-from ...ui_停靠套件 import 可分割
-from ...ui_停靠套件 import 停靠窗格标识列表
-from ...ui_停靠套件 import 查找窗格内容标签
-from ...ui_停靠套件 import 停靠面
-from ...ui_基础界面组件 import 组件
-from ..约定.种子 import 向导种类,页面地址
-from ..约定.槽位 import 席名右侧签正文,席名右侧签标题,席名右侧签菜单项
-from ..状态.存储 import 右栏表面
-from .标签槽 import 标签槽
-from .样式_右侧侧栏 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div
+lazy from ...ui_停靠套件 import 可分割
+lazy from ...ui_停靠套件 import 停靠窗格标识列表
+lazy from ...ui_停靠套件 import 查找窗格内容标签
+lazy from ...ui_停靠套件 import 停靠面
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..约定.种子 import 向导种类,页面地址
+lazy from ..约定.槽位 import 席名右侧签正文,席名右侧签标题,席名右侧签菜单项
+lazy from ..状态.存储 import 右栏表面
+lazy from .标签槽 import 标签槽
+lazy from .样式_右侧侧栏 import 样式模块,所有样式
 if 仅类型检查:
     from ..状态.存储 import 右侧侧栏存储,右栏状态
 

@@ -1,9 +1,9 @@
 '任务图的一次原子修改、历史和加权进度。输入列表不会被改写'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类,replace as 替换
-from ..记录.校验任务 import 任务修订
-from .进度 import 任务进度工具
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from ..记录.校验任务 import 任务修订
+lazy from .进度 import 任务进度工具
 if 仅类型检查:
     from ..记录.校验任务 import 时间线任务
     from .进度 import 进度度量

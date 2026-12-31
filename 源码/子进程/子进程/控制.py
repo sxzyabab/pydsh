@@ -1,6 +1,6 @@
 '启动子进程与子进程共用的继承字节通道协议'
 from __future__ import annotations
-import os
+lazy import os
 
 __all__=('子进程控制描述符','子进程控制环境','打开继承控制通道')
 

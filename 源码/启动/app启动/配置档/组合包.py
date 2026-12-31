@@ -1,13 +1,13 @@
 '组合包层：补丁文件、包目录解析、层组合与跳过报告。组合包按导入名识别，与上游一致'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import os,copy,sys
-import importlib.metadata as 元数据
-from ....依赖.include import 应用插件补丁 as 应用条目补丁
-from ....基础设施.通用工具 import 紧凑json编码
-from ..异常 import 启动错误
-from .模块回退 import 模块所属发行版,解析优先序
-from .插件声明 import 组合包入口点组
+lazy from collections.abc import Callable as 可调用
+lazy import os,copy,sys
+lazy import importlib.metadata as 元数据
+lazy from ....依赖.include import 应用插件补丁 as 应用条目补丁
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ..异常 import 启动错误
+lazy from .模块回退 import 模块所属发行版,解析优先序
+lazy from .插件声明 import 组合包入口点组
 
 __all__=['组合包补丁路径','解析组合包目录','组合条目','报告跳过组合包','读取组合包补丁声明']
 

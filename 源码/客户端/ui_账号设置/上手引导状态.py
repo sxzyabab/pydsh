@@ -1,22 +1,26 @@
 '桌面上手引导的进度，以及完成时写回的显示偏好'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .上手引导设置 import 新进度
-from .上手引导余额 import 有上手引导额度
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .上手引导设置 import 上手引导进度工具
+lazy from .上手引导余额 import 上手引导余额工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['桌面上手引导控制器']
+__all__=['桌面上手引导控制器','上手引导状态工具']
 
 引导变了='account/onboarding-changed'#引导快照变了，本模块 发布 广播
 
-def 视图状态(快照:object)->object:
-    '账号视图上的 status。还没有视图时是 None'
-    视图=快照.get('view') if isinstance(快照,dict) else None
-    if isinstance(视图,dict):
-        return 视图.get('status')
-    return None
+class 上手引导状态工具:
+    '账号快照上的登录状态'
+
+    @staticmethod
+    def 视图状态(快照:object)->object:
+        '账号视图上的 status。还没有视图时是 None'
+        视图=快照.get('view') if isinstance(快照,dict) else None
+        if isinstance(视图,dict):
+            return 视图.get('status')
+        return None
 
 class 桌面上手引导控制器:
     '宿主设置上的可恢复进度。完成时先写偏好，再写 done'
@@ -31,7 +35,7 @@ class 桌面上手引导控制器:
         自身.快照={
             'status':'loading',
             'visible':False,
-            'progress':新进度(),
+            'progress':上手引导进度工具.新进度(),
             'error':None,
             'creditFunded':False,
         }
@@ -83,7 +87,7 @@ class 桌面上手引导控制器:
     def 更新(自身,变更:dict)->bool:
         '先把选择记进草稿，再写到宿主。调用方在同一条线程上等它写完'
         快照=自身.读账号()
-        if 自身.完成中 or (自身.保存中 and 自身.草稿 is None) or 自身.已拆除 or 视图状态(快照)!='credential-stored':
+        if 自身.完成中 or (自身.保存中 and 自身.草稿 is None) or 自身.已拆除 or 上手引导状态工具.视图状态(快照)!='credential-stored':
             return False
         当前=自身.草稿 if 自身.草稿 is not None else 自身.读进度()
         if 当前 is None or 当前.get('step')=='done':
@@ -93,7 +97,7 @@ class 桌面上手引导控制器:
         自身.草稿=下一
         自身.错误=None
         自身.推导()
-        if 自身.已拆除 or 视图状态(自身.读账号())!='credential-stored':
+        if 自身.已拆除 or 上手引导状态工具.视图状态(自身.读账号())!='credential-stored':
             if 自身.草稿 is 下一:
                 自身.草稿=None
             自身.推导()
@@ -106,7 +110,7 @@ class 桌面上手引导控制器:
 
     def 完成(自身,原因:str)->bool:
         '写上选择的显示和开发者工具，再标完这一次安装'
-        if 自身.完成中 or 自身.已拆除 or 视图状态(自身.读账号())!='credential-stored':
+        if 自身.完成中 or 自身.已拆除 or 上手引导状态工具.视图状态(自身.读账号())!='credential-stored':
             return False
         自身.完成中=True
         自身.推导()
@@ -118,7 +122,7 @@ class 桌面上手引导控制器:
 
     def 收尾完成(自身,原因:str)->bool:
         '办公完成用紧凑过程。跳过用标准过程。开发必须已经选了过程'
-        if 自身.保存中 or 自身.已拆除 or 视图状态(自身.读账号())!='credential-stored':
+        if 自身.保存中 or 自身.已拆除 or 上手引导状态工具.视图状态(自身.读账号())!='credential-stored':
             return False
         当前=自身.读进度()
         if 当前 is None or 当前.get('step') in ('done','welcome'):
@@ -140,7 +144,7 @@ class 桌面上手引导控制器:
 
     def 重试(自身)->bool:
         '重试上一次没写上的选择'
-        if 自身.保存中 or 自身.完成中 or 自身.草稿 is not None or 自身.已拆除 or 视图状态(自身.读账号())!='credential-stored':
+        if 自身.保存中 or 自身.完成中 or 自身.草稿 is not None or 自身.已拆除 or 上手引导状态工具.视图状态(自身.读账号())!='credential-stored':
             return False
         待写=自身.失败写入
         if 待写 is None:
@@ -170,7 +174,7 @@ class 桌面上手引导控制器:
 
     def 保存(自身,下一:dict,应用偏好:bool)->bool:
         '先写聊天偏好和开发者工具，再写引导进度。失败记下来供重试'
-        账号状态=视图状态(自身.读账号())
+        账号状态=上手引导状态工具.视图状态(自身.读账号())
         自身.保存中=True
         自身.错误=None
         自身.推导()
@@ -194,7 +198,7 @@ class 桌面上手引导控制器:
             return False
         def 账号已变()->bool:
             '和开始写的时候不是同一种登录状态'
-            return 自身.已拆除 or 视图状态(自身.读账号())!=账号状态
+            return 自身.已拆除 or 上手引导状态工具.视图状态(自身.读账号())!=账号状态
         try:
             if 应用偏好:
                 if 账号已变():
@@ -245,16 +249,16 @@ class 桌面上手引导控制器:
             return
         宿主=自身.进度.读描述()
         快照=自身.读账号()
-        已登录=视图状态(快照)=='credential-stored'
+        已登录=上手引导状态工具.视图状态(快照)=='credential-stored'
         进度=自身.草稿 if 自身.草稿 is not None else 自身.读进度()
         if 进度 is None:
-            进度=新进度()
+            进度=上手引导进度工具.新进度()
         if not 已登录:
             自身.已有额度=None
         elif 自身.已有额度 is None and 宿主.get('status')=='ready' and 进度.get('step')=='credit':
             细节=快照.get('details') if isinstance(快照,dict) else None
             余额=细节.get('balance') if isinstance(细节,dict) else None
-            自身.已有额度=有上手引导额度(余额)
+            自身.已有额度=上手引导余额工具.有上手引导额度(余额)
         if 已登录 and isinstance(自身.失败写入,dict) and 自身.失败写入['next'].get('completion')=='api-key':
             自身.失败写入=None
             自身.错误=None
@@ -281,7 +285,7 @@ class 桌面上手引导控制器:
         if 先前!=下一:
             自身.发布(下一)
         #已登出且聊天设置就绪时，查到密钥就把引导收成 api-key 完成
-        if 已完成 or 自身.保存中 or 自身.完成中 or 自身.草稿 is not None or 不可用 or 宿主.get('status')!='ready' or 自身.聊天.读描述().get('status')!='ready' or 视图状态(快照)!='signed-out':
+        if 已完成 or 自身.保存中 or 自身.完成中 or 自身.草稿 is not None or 不可用 or 宿主.get('status')!='ready' or 自身.聊天.读描述().get('status')!='ready' or 上手引导状态工具.视图状态(快照)!='signed-out':
             return
         if 自身.有密钥 and 自身.错误 is None:
             密钥完成=dict(进度)

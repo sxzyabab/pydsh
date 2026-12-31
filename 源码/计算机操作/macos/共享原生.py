@@ -1,11 +1,11 @@
 '每个智能体一条到每用户原生截图进程的字节连接'
 from __future__ import annotations
-import hashlib,json,os,select,socket,stat,threading,time
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...工具.线程调度 import 线程调度器
-from ..cua import 字节流
-from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
+lazy import hashlib,json,os,select,socket,stat,threading,time
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ..cua import 字节流
+lazy from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..cua import 原生运行配置

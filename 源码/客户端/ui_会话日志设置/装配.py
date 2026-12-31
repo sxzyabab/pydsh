@@ -1,8 +1,8 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 上传偏好
-from . import 上传行
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 上传偏好
+lazy from . import 上传行
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

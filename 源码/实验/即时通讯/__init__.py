@@ -1,5 +1,5 @@
 '与平台无关的即时通讯宿主：接收、消息存储、消息瀑布、托管会话、发送漏斗与输出呈现。平台输出从不在这里渲染'
-from . import (
+lazy from . import (
     异常,
     协议,
     状态,
@@ -23,8 +23,8 @@ from . import (
     工具,
     即时通讯,
 )
-from .异常 import 即时通讯错误
-from .即时通讯 import 即时通讯服务
+lazy from .异常 import 即时通讯错误
+lazy from .即时通讯 import 即时通讯服务
 __all__=[
     '即时通讯服务',
     '即时通讯错误',

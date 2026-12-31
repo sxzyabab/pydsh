@@ -2,13 +2,13 @@
 已记下的评分再点一次就撤回，其余打开反馈对话框。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,span
-from ..ui_基础界面组件 import 描边图标工具
-from ..ui_基础界面组件 import 组件
-from .控制器 import 反馈变了
-from .样式_反馈动作 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,span
+lazy from ..ui_基础界面组件 import 描边图标工具
+lazy from ..ui_基础界面组件 import 组件
+lazy from .控制器 import 反馈变了
+lazy from .样式_反馈动作 import 样式模块,所有样式
 
 __all__=['消息反馈动作','反馈动作规格','读反馈动作规格','所有样式']
 

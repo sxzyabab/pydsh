@@ -1,15 +1,15 @@
 from __future__ import annotations
-import threading
-from threading import Thread as 线程
-from ..配置 import 表格上限
-from ..异常 import (
+lazy import threading
+lazy from threading import Thread as 线程
+lazy from ..配置 import 表格上限
+lazy from ..异常 import (
     表格过大,
     表格超时,
     表格打不开,
     表格预览错误,
 )
-from .工作者 import 工作者入口
-from .模型 import 不支持特性表
+lazy from .工作者 import 工作者入口
+lazy from .模型 import 不支持特性表
 __all__=['解析excel']
 
 def 解析excel(字节:bytes,格式:str,上限:表格上限,信号:object)->dict:

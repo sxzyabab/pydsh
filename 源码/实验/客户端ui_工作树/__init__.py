@@ -4,12 +4,12 @@
 并在插件页增加工作树设置。宿主端的 worktreeUi 远程服务把每个被跟随会话的
 工作树状态推给客户端，并把用户的选择转给工作树服务。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from ...依赖.cordis import 服务
-from .类型 import 工作树界面状态, 工作树界面错误, 工作树基线, 命名规则
-from .观察 import 会话观察, 观察表
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from ...依赖.cordis import 服务
+lazy from .类型 import 工作树界面状态, 工作树界面错误, 工作树基线, 命名规则
+lazy from .观察 import 会话观察, 观察表
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

@@ -4,12 +4,12 @@
 音频元素放在按钮旁边，由它自己播、自己报到点。
 '''
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ...客户端.ui_基础界面组件 import 组件
-from .音 import 朗读音
-from .状态 import 朗读变了,可读状态
-from .控件 import 描述控件,空壳
-from .样式_朗读 import 所有样式
+lazy from pywebbridge.元素 import span
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from .音 import 朗读音
+lazy from .状态 import 朗读变了,可读状态
+lazy from .控件 import 控件工具
+lazy from .样式_朗读 import 所有样式
 
 __all__=['朗读动作']
 
@@ -40,14 +40,14 @@ class 朗读动作(组件):
         可用=自身.属性['朗读状态'].读()['state']==可读状态
         子=[]
         if 阶段 is not None or 可用:
-            子.append(描述控件(阶段,'朗读','停止朗读',自身.切换))
+            子.append(控件工具.描述控件(阶段,'朗读','停止朗读',自身.切换))
         音频=自身.读本消息的音频()
         if 音频 is not None:
             坑=自身.取坑('音频'+str(音频['序号']))
             if 坑 is not None:
                 子.append(坑)
         if len(子)==0:
-            return 空壳()
+            return span({'style':'display:contents'})
         return span({'style':'display:contents'},*子)
 
     def 切换(自身,事件:object=None):

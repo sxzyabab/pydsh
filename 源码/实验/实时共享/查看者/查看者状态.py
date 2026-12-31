@@ -1,12 +1,12 @@
 '查看页的唯一状态主人：上下文事实、状态事实、推出来的状态与授予档'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-from dataclasses import dataclass as 数据类,field as 字段
-from ..查看者能力 import 查看者能力,读查看者能力
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from ..查看者能力 import 查看者能力,读查看者能力
 __all__=['查看者页面状态','查看者页面存储','读查看者状态','查看者变了']
 查看者变了='liveshare/viewer-changed'#查看者页面存储一次写入广播一次
 

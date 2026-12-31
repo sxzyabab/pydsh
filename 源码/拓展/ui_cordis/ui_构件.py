@@ -1,8 +1,8 @@
 'Cordis 工具行共用的图标与行内结构'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ...客户端.ui_基础界面组件 import 描边图标工具,常规描边,描边图标集
-from ...客户端.ui_基础界面组件 import 描边画稿集
+lazy from pywebbridge.元素 import span
+lazy from ...客户端.ui_基础界面组件 import 描边图标工具,常规描边,描边图标集
+lazy from ...客户端.ui_基础界面组件 import 描边画稿集
 
 __all__=[
     '代码图标','上箭头图标','检视图标','垃圾桶图标','停止图标',

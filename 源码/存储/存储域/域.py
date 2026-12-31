@@ -1,20 +1,20 @@
 '已打开的域：权威内存、一把写锁、耐久之后才发 domain/changed'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import threading
-from collections.abc import MutableMapping
-from ...基础设施.通用工具 import 重载运算符
-from ..存储 import 存储错误,状态未知错误
-from .异常 import 域介质不支持错误,域缺键错误,域已关闭错误
-from .事件 import 域变更
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import threading
+lazy from collections.abc import MutableMapping
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from ..存储 import 存储错误,状态未知错误
+lazy from .异常 import 域介质不支持错误,域缺键错误,域已关闭错误
+lazy from .事件 import 域变更
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..存储 import 键值单元
     from .规范 import 域声明
 __all__=['域实现','键值表','域全局']
 
-未给缺省=object()#区分 pop 没给缺省与给了 None
+未给缺省=sentinel('未给缺省')#区分 pop 没给缺省与给了 None
 
 
 class 键值表(MutableMapping):

@@ -1,21 +1,21 @@
 '日志驱动会话标题服务、确定性回退与提供方契约。待定是等请求头再交给提供方的一次；在途是已经交给提供方的一次；回退标题从首条人类消息按词数截出'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import threading#推迟的提供方调用
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 服务
-from ...依赖.cordis import 纤程状态
-from ...模型后端.llm import 调用配置工具
-from pydantic import BaseModel,ConfigDict,Field,model_validator
-from ...工具.值 import 解析数据类,字段
-from ..会话投影 import 投影定义
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading#推迟的提供方调用
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 服务
+lazy from ...依赖.cordis import 纤程状态
+lazy from ...模型后端.llm import 调用配置工具
+lazy from pydantic import BaseModel,ConfigDict,Field,model_validator
+lazy from ...工具.值 import 解析数据类,字段
+lazy from ..会话投影 import 投影定义
+lazy from . import (
     异常,
     归一,
 )
-from .异常 import 会话标题错误,会话标题无效错误
-from .归一 import 归一化会话标题,回退会话标题,标题文本工具
+lazy from .异常 import 会话标题错误,会话标题无效错误
+lazy from .归一 import 标题文本工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -23,7 +23,7 @@ if 仅类型检查:
 包名='@deepseek-ai/dsh-session-title'
 __all__=[
     '包名','会话标题插件','会话标题错误','会话标题无效错误','折叠会话标题',
-    '归一化会话标题','标题投影定义','标题路由','会话标题配置',
+    '标题文本工具','标题投影定义','标题路由','会话标题配置',
 ]
 
 ################################ 标题消息 ################################
@@ -333,7 +333,7 @@ class 标题接受:
             raise 会话标题错误('session-title 提供方返回了非法结果')
         if not isinstance(结果.get('title'),str):
             raise 会话标题错误('session-title 提供方给出的标题必须是字符串')
-        标题=归一化会话标题(结果['title'],最大标题字节)
+        标题=标题文本工具.归一化会话标题(结果['title'],最大标题字节)
         if len(标题)==0:
             raise 会话标题错误('session-title 提供方返回了空标题')
         序号列表=结果.get('messageSeqs')
@@ -506,7 +506,7 @@ class 会话标题插件(服务):
         自身._断言服务活动()
         if 自身.ctx.sessions.获取(会话.id) is not 会话:
             raise 会话标题错误(f'会话 {会话.id!r} 不在本存储中在线')
-        归一=归一化会话标题(标题,自身._配置.最大标题字节)
+        归一=标题文本工具.归一化会话标题(标题,自身._配置.最大标题字节)
         if len(归一)==0:
             raise 会话标题无效错误('会话标题必须含可见字符')
         自身._工作.获取(会话).前进修订()
@@ -717,7 +717,7 @@ class 会话标题插件(服务):
 
     def _追加回退(自身,会话:会话,首条:标题消息):
         '用确定性回退覆盖当前标题'
-        标题=回退会话标题(首条.文本,自身._配置.回退最大词数,自身._配置.回退最大字节)
+        标题=标题文本工具.回退会话标题(首条.文本,自身._配置.回退最大词数,自身._配置.回退最大字节)
         if len(标题)==0:
             return
         会话.append('session/title',{'title':标题,'messageSeqs':[首条.序号],'source':回退标题来源().转字典()})
@@ -732,7 +732,7 @@ class 会话标题插件(服务):
         首条=自身._读取标题输入(会话).首条
         if 首条 is None:
             return None
-        标题=回退会话标题(首条.文本,自身._配置.回退最大词数,自身._配置.回退最大字节)
+        标题=标题文本工具.回退会话标题(首条.文本,自身._配置.回退最大词数,自身._配置.回退最大字节)
         if len(标题)==0:
             return None
 

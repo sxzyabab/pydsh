@@ -1,13 +1,13 @@
 '会话页眉上的更多菜单：下载日志，反馈插件在时再多一项'
 from __future__ import annotations
-from pywebbridge.元素 import a,div
-from ...客户端.ui_基础界面组件 import 按钮
-from ...客户端.ui_基础界面组件 import 菜单
-from ...客户端.ui_基础界面组件 import 组件
-from ...客户端.ui_基础界面组件 import 描边图标工具,常规描边
-from .ui_会话日志下载对话框 import 会话日志下载对话框
-from .控制器 import 下载状态变了,准备中条目
-from .样式_会话日志下载页眉 import 样式模块,所有样式
+lazy from pywebbridge.元素 import a,div
+lazy from ...客户端.ui_基础界面组件 import 按钮
+lazy from ...客户端.ui_基础界面组件 import 菜单
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from ...客户端.ui_基础界面组件 import 描边图标工具,常规描边
+lazy from .ui_会话日志下载对话框 import 会话日志下载对话框
+lazy from .控制器 import 下载状态变了,准备中条目
+lazy from .样式_会话日志下载页眉 import 样式模块,所有样式
 
 __all__=['下载链接工具','会话日志下载页眉动作']
 

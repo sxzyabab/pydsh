@@ -1,9 +1,9 @@
 '测试用的模组套件：加载模组、在引擎底下登记桩、经钩子引发事件、挂上表面看它画什么。不需要会话、智能体或宿主服务'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import os
-from .元素 import 查找全部,渲染文本,树问题
-from .引擎 import 模组引擎,操作被拒错误
+lazy from collections.abc import Callable as 可调用
+lazy import os
+lazy from .元素 import 元素工具
+lazy from .引擎 import 模组引擎,操作被拒错误
 
 __all__=['模拟','创建模组测试套件']
 
@@ -172,7 +172,7 @@ def 创建模组测试套件(选项:dict|None=None)->模组测试套件面:
         if 参数.get('requestId') is not None:#窗格才有
             入['requestId']=参数['requestId']
         树=引发('ui.render',入)
-        问题=树问题(树)
+        问题=元素工具.树问题(树)
         if 问题 is not None:
             raise RuntimeError('ui.render 返回的树没通过校验：'+问题)
         return 树
@@ -185,7 +185,7 @@ def 创建模组测试套件(选项:dict|None=None)->模组测试套件面:
                 raise RuntimeError('按下需要带 onPress 的 Button，不是 '+str(元素.get('type')))
             回调()
             重画()
-        return {'element':元素,'type':元素['type'],'text':渲染文本(元素),'press':按下}
+        return {'element':元素,'type':元素['type'],'text':元素工具.渲染文本(元素),'press':按下}
     def 挂载(参数:dict)->dict:
         '挂上一块表面。每次读取都重新经 ui.render 画'
         键=参数['requestId'] if 参数.get('requestId') is not None else 参数['component']
@@ -198,16 +198,16 @@ def 创建模组测试套件(选项:dict|None=None)->模组测试套件面:
         重画()#挂上时先画一次
         def 文本()->str:
             '顶层一行一块'
-            return 渲染文本(重画())
+            return 元素工具.渲染文本(重画())
         def 查找(图案:dict)->dict|None:
             '第一个符合图案的元素。没有则 None'
-            找到=查找全部(重画(),图案)
+            找到=元素工具.查找全部(重画(),图案)
             if len(找到)==0:
                 return None
             return 挂上元素(找到[0],重画)
         def 查找们(图案:dict)->list:
             '全部符合图案的元素，按绘制顺序'
-            return [挂上元素(元素,重画) for 元素 in 查找全部(重画(),图案)]
+            return [挂上元素(元素,重画) for 元素 in 元素工具.查找全部(重画(),图案)]
         def 卸下():
             '卸掉这块表面'
             挂过的表面.discard(键)

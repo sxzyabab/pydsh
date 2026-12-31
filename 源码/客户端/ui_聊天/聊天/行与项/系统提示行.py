@@ -1,14 +1,14 @@
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,span,text
-from ....ui_基础界面组件 import 具名图标
-from ....ui_基础界面组件 import 组件
-from ....ui_基础界面组件 import 披露前导
-from ....ui_基础界面组件 import 披露行样式模块 as 披露模块,披露行样式表 as 披露样式
-from ....ui_基础界面组件 import 文字闪烁样式模块 as 闪烁模块,文字闪烁所有样式 as 闪烁样式
-from ..视图与流程.上下文体 import 正文画法,所有样式 as 上下文体样式
-from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
-from ..样式_上下文注入行 import 样式模块,所有样式 as 注入样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,span,text
+lazy from ....ui_基础界面组件 import 具名图标
+lazy from ....ui_基础界面组件 import 组件
+lazy from ....ui_基础界面组件 import 披露前导
+lazy from ....ui_基础界面组件 import 披露行样式模块 as 披露模块,披露行样式表 as 披露样式
+lazy from ....ui_基础界面组件 import 文字闪烁样式模块 as 闪烁模块,文字闪烁所有样式 as 闪烁样式
+lazy from ..视图与流程.上下文体 import 正文画法,所有样式 as 上下文体样式
+lazy from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
+lazy from ..样式_上下文注入行 import 样式模块,所有样式 as 注入样式
 
 __all__=['系统提示行','系统提示节点视图','所有样式']
 

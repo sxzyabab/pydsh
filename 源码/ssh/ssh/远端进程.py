@@ -1,17 +1,17 @@
 '远端进程表：从启动预留到进程范围静止，拥有 TLS-PSK 端点与清理'
 from __future__ import annotations
-import os,threading,uuid
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.工具 import 聚合错误
-from .异常 import ssh错误
-from .模式 import 启动模式
-from .远端端点 import 清理盒,进程记录,关闭端点,建立端点
-from .远端启动 import 启动一次
+lazy import os,threading,uuid
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.工具 import 聚合错误
+lazy from .异常 import ssh错误
+lazy from .模式 import 启动模式
+lazy from .远端端点 import 清理盒,进程记录,端点工具,建立端点
+lazy from .远端启动 import 启动一次
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['关闭端点','收集输出转发','远端进程']
+__all__=['端点工具','收集输出转发','远端进程']
 
 class 远端进程:
     '从预留到范围静止的远端进程表'
@@ -247,7 +247,7 @@ class 远端进程:
             if 终端.退出错误 is not None:
                 raise 终端.退出错误
         for 端点 in 记录.端点表.values():
-            关闭端点(端点)
+            端点工具.关闭端点(端点)
         if 标识 in 自身.记录:
             del 自身.记录[标识]
         shutil.rmtree(记录.目录,ignore_errors=True)
@@ -285,7 +285,7 @@ class 远端进程:
         '关端点，再删目录'
         import shutil
         for 端点 in 记录.端点表.values():
-            关闭端点(端点)
+            端点工具.关闭端点(端点)
         shutil.rmtree(记录.目录,ignore_errors=True)
 
     def _跟踪清理(自身,工作:可调用,*位置参数:object)->object:

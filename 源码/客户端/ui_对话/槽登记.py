@@ -1,17 +1,17 @@
 '槽登记：根、体、会话、页眉、栏，以及主槽的挂载顺序'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ...上下文.文件引用 import 格式化文件提及,文件引用候选
-from ...工具.工作区路径 import 工作区标题自,相对化到工作目录
-from ..ui_基础界面组件 import 具名图标
-from .异常 import 不支持图片媒体类型, 对话错误
-from .骨架.会话根 import 会话根
-from .骨架.会话体 import 会话体
-from .骨架.会话面板 import 会话面板
-from .骨架.会话报头 import 会话报头
-from .骨架.会话 import 会话, 会话页眉
-from .撰写器.输入栏 import 输入栏
-from .服务 import 会话控制器
+lazy from collections.abc import Callable as 可调用
+lazy from ...上下文.文件引用 import 文件提及工具,文件引用候选
+lazy from ...工具.工作区路径 import 工作区路径工具
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from .异常 import 不支持图片媒体类型, 对话错误
+lazy from .骨架.会话根 import 会话根
+lazy from .骨架.会话体 import 会话体
+lazy from .骨架.会话面板 import 会话面板
+lazy from .骨架.会话报头 import 会话报头
+lazy from .骨架.会话 import 会话, 会话页眉
+lazy from .撰写器.输入栏 import 输入栏
+lazy from .服务 import 会话控制器
 
 __all__=['槽登记面']
 
@@ -243,11 +243,11 @@ class 槽登记面:
                 if 路径=='' or ((not 是目录) and 会话控制器.是图片媒体类型(文件.type)):
                     上传.append(文件)
                     continue
-                相对=相对化到工作目录(路径,工作目录)
-                提及=格式化文件提及(文件引用候选(相对+'/' if 是目录 else 相对,'file'),False)
+                相对=工作区路径工具.相对化到工作目录(路径,工作目录)
+                提及=文件提及工具.格式化文件提及(文件引用候选(相对+'/' if 是目录 else 相对,'file'),False)
                 if 提及 is None:
                     return '路径含有无法引用的字符，请改名后再试'
-                标签=工作区标题自(路径) or 文件.name
+                标签=工作区路径工具.工作区标题自(路径) or 文件.name
                 引用.append({
                     'source':'reference',
                     'ref':提及,

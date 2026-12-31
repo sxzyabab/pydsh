@@ -1,10 +1,10 @@
 '源会话上的约束层。查看者发起的轮次才受它限制'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
 if 仅类型检查:
     from ....依赖.cordis import 上下文
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 __all__=['创建源访问','激活会话']
 
 @数据类(frozen=True)

@@ -3,7 +3,7 @@
 让 Web 组合的 frame-forwarding 行在自动电脑操作关闭时也能提供帧转发，
 并加载 Office 预览插件。桌面提供共享纹理，Office 预览与窗口投屏共用一个接收器。'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

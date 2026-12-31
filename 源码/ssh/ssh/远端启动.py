@@ -1,13 +1,13 @@
 '一次 SSH 远端进程的启动：PTY 终端分支与管道普通分支'
 from __future__ import annotations
-import base64,threading,time
-from typing import TYPE_CHECKING as 仅类型检查
-from ...子进程.本地子进程 import 输出收集器,准备受管进程绑定
-from .异常 import ssh错误
-from .模式 import 线收集模式
-from .远端转发 import 收集输出转发
-from ...文件系统.文件系统 import 解析选项
-from ...子进程.子进程 import 终端启动规格,进程环境,启动规格,三路输入输出
+lazy import base64,threading,time
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...子进程.本地子进程 import 输出收集器,受管进程绑定工具
+lazy from .异常 import ssh错误
+lazy from .模式 import 线收集模式
+lazy from .远端转发 import 收集输出转发
+lazy from ...文件系统.文件系统 import 解析选项
+lazy from ...子进程.子进程 import 终端启动规格,进程环境,启动规格,三路输入输出
 if 仅类型检查:
     from .远端进程 import 远端进程
     from .远端端点 import 进程记录
@@ -132,7 +132,7 @@ def _启动普通(进程表:远端进程,标识:str,记录:进程记录,请求:�
 def _接一路输出(流名:str,输出管道:object,模式:object,套接字对象:认证流,收集器表:dict,停捕获:list,转发器表:list,流转发:list):
     '收集模式接一个转发器，管道模式直接复制'
     if isinstance(模式,线收集模式):
-        溢出根=准备受管进程绑定().get('spillDir','')
+        溢出根=受管进程绑定工具.准备受管进程绑定().溢出目录
         收集器=输出收集器(模式.最大字节,模式.溢出最大字节,流名,溢出根)
         收集器表[流名]=收集器
         转发器=收集输出转发(套接字对象,收集器,模式.最大字节)

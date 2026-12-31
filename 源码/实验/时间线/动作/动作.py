@@ -1,9 +1,9 @@
 '用户编辑直接调用宿主存储。不再走已删除的 connection 通道'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ....模型后端.llm import 消息工具
-from ..记录.记录 import 记录工具
-from ..异常 import 时间线错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....模型后端.llm import 消息工具
+lazy from ..记录.记录 import 记录工具
+lazy from ..异常 import 时间线错误
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ..存储.存储 import 时间线存储

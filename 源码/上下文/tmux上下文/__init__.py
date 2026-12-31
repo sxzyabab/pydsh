@@ -1,15 +1,15 @@
 '可选加入的请求准备 tmux 位置上下文。读数是写入会话的位置文本，稳定状态是去掉回合前导后用来比较是否变化的部分'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 当前毫秒
-from ...基础设施.通用工具 import 紧凑json编码
-from pydantic import BaseModel,ConfigDict,Field
-from ...模型后端.llm import 消息工具
-from ...会话.会话投影 import 投影定义
-from ...命令.命令 import 命令请求
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...模型后端.llm import 消息工具
+lazy from ...会话.会话投影 import 投影定义
+lazy from ...命令.命令 import 命令请求
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话事件
@@ -98,17 +98,21 @@ def 查询窗格位置(外壳:object,日志器:object,进程号:int,信号:objec
         return None
     return 窗格位置(会话名,窗口序号,窗口名,窗格序号,窗格标识,窗口活动,窗格活动,窗口布局)
 
-def 渲染状态(位置:窗格位置)->str:
-    '渲染稳定的 tmux 状态块：读数里用来做变化抑制比较的那部分。排除回合前导，因此再注入只看 tmux 状态变没变'
-    return ('会话 '+位置.会话名+'，'
-        +'窗口 '+位置.窗口序号+' '+编码诊断值(位置.窗口名)+'，'#窗口名用 JSON 引号
-        +'窗格 '+位置.窗格序号+' '+位置.窗格标识+'\n'
-        +'窗口活动='+位置.窗口活动+'，窗格活动='+位置.窗格活动+'，'
-        +'布局 '+位置.窗口布局)
+class tmux状态工具:
+    '围绕 tmux 窗格状态块渲染的操作'
+
+    @staticmethod
+    def 渲染状态(位置:窗格位置)->str:
+        '渲染稳定的 tmux 状态块：读数里用来做变化抑制比较的那部分。排除回合前导，因此再注入只看 tmux 状态变没变'
+        return ('会话 '+位置.会话名+'，'
+            +'窗口 '+位置.窗口序号+' '+编码诊断值(位置.窗口名)+'，'#窗口名用 JSON 引号
+            +'窗格 '+位置.窗格序号+' '+位置.窗格标识+'\n'
+            +'窗口活动='+位置.窗口活动+'，窗格活动='+位置.窗格活动+'，'
+            +'布局 '+位置.窗口布局)
 
 def 渲染读数(位置:窗格位置,回合:object)->str:
     '渲染完整持久读数，含易变的回合前导'
-    return 读数前缀+str(回合)+'）：\n'+渲染状态(位置)
+    return 读数前缀+str(回合)+'）：\n'+tmux状态工具.渲染状态(位置)
 
 class tmux上下文插件:
     '在 ctx 生命周期内登记一条前置的 pre-step 监听器。刷新间隔非法时抛出'
@@ -164,7 +168,7 @@ class tmux上下文插件:
             位置=查询窗格位置(外壳,上下文.日志,os.getpid(),载荷['signal'] if 'signal' in 载荷 else None)
             if 位置 is None:
                 return 决策
-            状态=渲染状态(位置)
+            状态=tmux状态工具.渲染状态(位置)
             if 先前 is not None and 先前.状态==状态:
                 return 决策
             文本=渲染读数(位置,载荷['turn'])

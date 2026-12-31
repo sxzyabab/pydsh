@@ -1,7 +1,7 @@
 '模型设置插件入口：登记模型页、预览说明和官方 DeepSeek 引导'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import (
     DeepSeek模型编辑器,
     上手引导配置,
     密钥判定,
@@ -33,11 +33,11 @@ from . import (
     样式_官方引导,
     样式_模型分区,
 )
-from ..ui_渲染器 import 挂载工具
-from .异常 import 模型设置错误
-from ...配置.配置 import 设置冲突错误
-from .上手引导配置 import 引导选项
-from .存储 import (
+lazy from ..ui_渲染器 import 挂载工具
+lazy from .异常 import 模型设置错误
+lazy from ...配置.配置 import 设置冲突错误
+lazy from .上手引导配置 import 引导选项
+lazy from .存储 import (
     模型设置存储,设置模式,操作集,空闲阶段,
     已写入,写入冲突,写入被拒,探询找到,探询被拒,
     写设置结果,探询结果,
@@ -45,7 +45,7 @@ from .存储 import (
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..ui_入口 import 页面
-from .欢迎存储 import 欢迎通知设置命名空间,欢迎通知存储
+lazy from .欢迎存储 import 欢迎通知设置命名空间,欢迎通知存储
 
 #旧模块名继续指向拆分后的组件模块
 模型分区=模型分区页面

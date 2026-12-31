@@ -1,51 +1,55 @@
 '准备界面的画面部件：度量、进度、失败说明、披露行与步骤行'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import dd,div,dt,li,p,progress,small,span
-from pywebbridge.元素.SVG import svg
-from ...客户端.ui_基础界面组件 import 按钮所有样式
-from ...客户端.ui_基础界面组件 import 状态点标记,状态点所有样式
-from ...客户端.ui_基础界面组件 import path
-from .样式_语音输入 import 样式模块,所有样式 as 语音输入所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import dd,div,dt,li,p,progress,small,span
+lazy from pywebbridge.元素.SVG import svg
+lazy from ...客户端.ui_基础界面组件 import 按钮所有样式
+lazy from ...客户端.ui_基础界面组件 import 状态点标记,状态点所有样式
+lazy from ...客户端.ui_基础界面组件 import path
+lazy from .样式_语音输入 import 样式模块,所有样式 as 语音输入所有样式
 
 __all__=[
-    '所有样式','读取字段','套入','步骤句',
+    '所有样式','准备文本工具',
     '度量小字','度量读数','识别错误段','估算行','下载进度','准备失败','准备披露','步骤行',
 ]
 
 所有样式=(*语音输入所有样式,*按钮所有样式,*状态点所有样式)#本包加两颗原语的样式
 
 
-def 读取字段(对象:object,字段名:str,默认:object=None)->object:
-    '字典用键，对象用同名属性'
-    if 对象 is None:
-        return 默认
-    if isinstance(对象,dict):
-        return 对象[字段名] if 字段名 in 对象 else 默认
-    return getattr(对象,字段名,默认)
+class 准备文本工具:
+    '准备界面读字段、套占位与步骤名'
 
+    @staticmethod
+    def 读取字段(对象:object,字段名:str,默认:object=None)->object:
+        '字典用键，对象用同名属性'
+        if 对象 is None:
+            return 默认
+        if isinstance(对象,dict):
+            return 对象[字段名] if 字段名 in 对象 else 默认
+        return getattr(对象,字段名,默认)
 
-def 套入(模板:str,占位表:dict)->str:
-    '把花括号占位换成具体文字'
-    句=模板
-    for 占位名 in 占位表:
-        句=句.replace('{'+占位名+'}',str(占位表[占位名]))
-    return 句
+    @staticmethod
+    def 套入(模板:str,占位表:dict)->str:
+        '把花括号占位换成具体文字'
+        句=模板
+        for 占位名 in 占位表:
+            句=句.replace('{'+占位名+'}',str(占位表[占位名]))
+        return 句
 
-
-def 步骤句(种类:object,名称:object)->str:
-    '准备步骤的中文名'
-    if 种类=='check':
-        return '检查本地资源'
-    if 种类=='model':
-        return '准备语音识别模型'
-    if 种类=='vad':
-        return '准备语音检测模型'
-    if 种类=='verify':
-        return '校验模型文件'
-    if 种类=='load':
-        return 套入('加载 {name}',{'name':'' if 名称 is None else 名称})
-    return '' if 种类 is None else str(种类)
+    @staticmethod
+    def 步骤句(种类:object,名称:object)->str:
+        '准备步骤的中文名'
+        if 种类=='check':
+            return '检查本地资源'
+        if 种类=='model':
+            return '准备语音识别模型'
+        if 种类=='vad':
+            return '准备语音检测模型'
+        if 种类=='verify':
+            return '校验模型文件'
+        if 种类=='load':
+            return 准备文本工具.套入('加载 {name}',{'name':'' if 名称 is None else 名称})
+        return '' if 种类 is None else str(种类)
 
 
 class 度量小字(small):
@@ -70,7 +74,7 @@ class 识别错误段(p):
     '一行语音识别失败。保存失败与传输失败共用'
     def __init__(自身,消息:str):
         '句子骨架在元素里，只有消息不同'
-        super().__init__({'role':'alert'},套入(
+        super().__init__({'role':'alert'},准备文本工具.套入(
             '语音识别失败：{message}',{'message':消息}))
 
 
@@ -109,7 +113,7 @@ class 准备失败(div):
                 'class':'preparationError',
                 'data-dsh-css':样式模块,
                 'role':'alert',
-            },套入('准备失败：{message}',{
+            },准备文本工具.套入('准备失败：{message}',{
                 'message':准备状态.消息 or '',
             }))
             return
@@ -125,13 +129,13 @@ class 准备失败(div):
                 失败.状态码,
             )),
             p({},自身.建议句(原因)),
-            度量小字(套入('下载来源：{source}',{
+            度量小字(准备文本工具.套入('下载来源：{source}',{
                 'source':失败.来源 or '',
             })),
         ]
         错误码=失败.错误码
         if 错误码:
-            子节点.append(度量小字(套入('错误码：{code}',{'code':错误码})))
+            子节点.append(度量小字(准备文本工具.套入('错误码：{code}',{'code':错误码})))
         super().__init__({
             'class':'downloadFailure',
             'data-dsh-css':样式模块,
@@ -145,23 +149,23 @@ class 准备失败(div):
             'status':'' if 状态码 is None else 状态码,
         }
         if 原因=='network':
-            return 套入('无法下载 {resource}：连接下载服务失败。',失败占位)
+            return 准备文本工具.套入('无法下载 {resource}：连接下载服务失败。',失败占位)
         if 原因=='dns':
-            return 套入('无法下载 {resource}：无法解析下载地址。',失败占位)
+            return 准备文本工具.套入('无法下载 {resource}：无法解析下载地址。',失败占位)
         if 原因=='timeout':
-            return 套入('下载 {resource} 超时。',失败占位)
+            return 准备文本工具.套入('下载 {resource} 超时。',失败占位)
         if 原因=='certificate':
-            return 套入(
+            return 准备文本工具.套入(
                 '无法下载 {resource}：安全连接的证书校验失败。',失败占位)
         if 原因=='http':
-            return 套入(
+            return 准备文本工具.套入(
                 '无法下载 {resource}：下载服务返回 HTTP {status}。',失败占位)
         if 原因=='integrity':
-            return 套入('{resource} 下载不完整或文件校验失败。',失败占位)
+            return 准备文本工具.套入('{resource} 下载不完整或文件校验失败。',失败占位)
         if 原因=='storage':
-            return 套入(
+            return 准备文本工具.套入(
                 '无法保存 {resource}：磁盘空间不足或没有写入权限。',失败占位)
-        return 套入('准备 {resource} 失败。',失败占位)
+        return 准备文本工具.套入('准备 {resource} 失败。',失败占位)
 
     def 建议句(自身,原因:object)->str:
         '按失败原因取中文表里的建议'
@@ -262,7 +266,7 @@ class 准备披露(div):
 
     def 按键(自身,事件:object):
         '回车或空格也切换'
-        按键名=读取字段(事件,'key')
+        按键名=准备文本工具.读取字段(事件,'key')
         if 按键名!='Enter' and 按键名!=' ':
             return
         if hasattr(事件,'preventDefault'):
@@ -276,7 +280,7 @@ class 步骤行(li):
         '按状态给点色与中文状态名'
         状态=步骤项.状态
         步种类=str(步骤项.种类)
-        步名=步骤句(步骤项.种类,名称)
+        步名=准备文本工具.步骤句(步骤项.种类,名称)
         if 状态=='complete':
             点态='done'
             状态名='已完成'

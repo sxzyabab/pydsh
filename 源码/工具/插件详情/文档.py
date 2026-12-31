@@ -1,14 +1,14 @@
 '插件详情文档的选择：显示语言里 locale 的 meta.detail 指向的 Markdown，否则是包的 README；以及文档旁边的图片'
 from __future__ import annotations
-import json
-import posixpath#图片路径按 POSIX 折叠，不随宿主分隔符变化
-import re#模块层编译一次
-from urllib.parse import unquote_to_bytes
-from typing import Literal,TypedDict
-from .文件 import 详情无效,拼接路径,详情文件
+lazy import json
+lazy import posixpath#图片路径按 POSIX 折叠，不随宿主分隔符变化
+lazy import re#模块层编译一次
+lazy from urllib.parse import unquote_to_bytes
+lazy from typing import Literal,TypedDict
+lazy from .文件 import 详情无效,详情路径工具,详情文件
 
 __all__=[
-    '语言链','取markdown','包文档','读包文档','详情图片',
+    '语言链','包文档工具','包文档','读包文档','详情图片',
 ]
 
 语言标识=re.compile(r'^[a-z]{2,8}(?:-[a-z0-9]{1,8})*\Z',re.ASCII)
@@ -49,38 +49,39 @@ def 语言链(语言:str)->list:
             结果.append(项)
     return 结果
 
-def 详情路径(值:object,标签:str)->str|None:
-    '校验 locale 的 meta.detail：相对包内、以 / 分隔、以 Markdown 结尾的路径。缺席时没有返回'
-    if 值 is 未提供:
-        return None
-    #不合法时的原因串保持规则原文，调用方按这句比对
-    if not isinstance(值,str) or 值.strip()=='':
-        raise 详情无效(标签+' must be a non-empty string')
-    if '\\' in 值 or 方案.match(值) is not None:
-        raise 详情无效(标签+' must be a relative path inside the package')
-    for 段 in 值.split('/'):
-        if 段=='' or 段=='.' or 段=='..':
-            raise 详情无效(标签+' must be a relative path inside the package')
-    if markdown后缀.search(值) is None:
-        raise 详情无效(标签+' must name a Markdown file')
-    return 值
+class 包文档工具:
+    '把 Markdown 字节解成文本，去掉字节顺序标记和开头的 YAML front matter'
 
-def 地区大写(语言:str)->str:
-    '两字母地区改成大写；对不上的名字原样返回'
-    匹配=地区名.fullmatch(语言)
-    if 匹配 is None:
-        return 语言
-    return 匹配.group(1)+'-'+匹配.group(2).upper()
+    @staticmethod
+    def 取markdown(字节:bytes)->str:
+        '把 Markdown 解成 UTF-8 文本，去掉字节顺序标记和开头的 YAML front matter'
+        文本=字节.decode('utf-8',errors='replace')
+        if 文本.startswith('\ufeff'):
+            文本=文本[1:]
+        return 前导物料.sub('',文本,count=1)
 
-def 地区详情(文件:详情文件,目录:str,语言表:list,最大字节:int,信号:object)->str|None:
-    '沿语言链读 locale/<语言>.json，返回第一个声明的 meta.detail'
+class 包文档(TypedDict):
+    '一份包的详情文档'
+    origin:Literal['locale','readme']#locale 是 meta.detail 指向的文件，readme 是包的 README
+    path:str#文档在文件来源里的 / 分隔路径
+    markdown:str#取markdown 解码后的文本
+
+def 读包文档(文件:详情文件,目录:str,语言表:list,最大字节:int,信号:object)->包文档|None:
+    '读包的详情文档：语言链上第一个 meta.detail 指向的 Markdown，否则 README。两者都没有时没有返回'
+    详情=None
     for 语言 in 语言表:
         名称集=[]
-        for 名 in (语言,地区大写(语言)):
+        匹配=地区名.fullmatch(语言)
+        if 匹配 is None:
+            地区=语言
+        else:
+            地区=匹配.group(1)+'-'+匹配.group(2).upper()
+        for 名 in (语言,地区):
             if 名 not in 名称集:
                 名称集.append(名)
+        找到=None
         for 名 in 名称集:
-            路径=拼接路径(目录,'locale/'+名+'.json')
+            路径=详情路径工具.拼接路径(目录,'locale/'+名+'.json')
             字节=文件.读取(路径,最大字节,信号)
             if 字节 is None:
                 continue
@@ -96,53 +97,49 @@ def 地区详情(文件:详情文件,目录:str,语言表:list,最大字节:int,
                 详情值=元['detail']
             else:
                 详情值=未提供
-            详情=详情路径(详情值,路径+': meta.detail')
-            if 详情 is not None:
-                return 详情
+            if 详情值 is 未提供:
+                路径详情=None
+            else:
+                #不合法时的原因串保持规则原文，调用方按这句比对
+                if not isinstance(详情值,str) or 详情值.strip()=='':
+                    raise 详情无效(路径+': meta.detail'+' must be a non-empty string')
+                if '\\' in 详情值 or 方案.match(详情值) is not None:
+                    raise 详情无效(路径+': meta.detail'+' must be a relative path inside the package')
+                for 段 in 详情值.split('/'):
+                    if 段=='' or 段=='.' or 段=='..':
+                        raise 详情无效(路径+': meta.detail'+' must be a relative path inside the package')
+                if markdown后缀.search(详情值) is None:
+                    raise 详情无效(路径+': meta.detail'+' must name a Markdown file')
+                路径详情=详情值
+            if 路径详情 is not None:
+                找到=路径详情
+                break
             #这份 locale 在，但没有详情：不再试同一语言的另一种大小写
             break
-    return None
-
-def 取markdown(字节:bytes)->str:
-    '把 Markdown 解成 UTF-8 文本，去掉字节顺序标记和开头的 YAML front matter'
-    文本=字节.decode('utf-8',errors='replace')
-    if 文本.startswith('\ufeff'):
-        文本=文本[1:]
-    return 前导物料.sub('',文本,count=1)
-
-class 包文档(TypedDict):
-    '一份包的详情文档'
-    origin:Literal['locale','readme']#locale 是 meta.detail 指向的文件，readme 是包的 README
-    path:str#文档在文件来源里的 / 分隔路径
-    markdown:str#取markdown 解码后的文本
-
-def 读包文档(文件:详情文件,目录:str,语言表:list,最大字节:int,信号:object)->包文档|None:
-    '读包的详情文档：语言链上第一个 meta.detail 指向的 Markdown，否则 README。两者都没有时没有返回'
-    详情=地区详情(文件,目录,语言表,最大字节,信号)
+        if 找到 is not None:
+            详情=找到
+            break
     if 详情 is not None:
-        路径=拼接路径(目录,详情)
+        路径=详情路径工具.拼接路径(目录,详情)
         字节=文件.读取(路径,最大字节,信号)
         if 字节 is None:
             raise 详情无效(f'{路径}，由 meta.detail 指定，不存在')
-        return {'origin':'locale','path':路径,'markdown':取markdown(字节)}
+        return {'origin':'locale','path':路径,'markdown':包文档工具.取markdown(字节)}
     自述=文件.读自述(目录,最大字节,信号)
     if 自述 is None:
         return None
-    return {'origin':'readme','path':自述['path'],'markdown':取markdown(自述['bytes'])}
-
-def 解码组件(文本:str)->str:
-    '按百分号解码。损坏的转义或非法 UTF-8 抛出'
-    if 百分号坏.search(文本) is not None:
-        raise ValueError('百分号转义损坏')
-    try:
-        return unquote_to_bytes(文本).decode('utf-8')
-    except UnicodeDecodeError as 错误:
-        raise ValueError('百分号转义损坏') from 错误
+    return {'origin':'readme','path':自述['path'],'markdown':包文档工具.取markdown(自述['bytes'])}
 
 def 详情图片(文档:str,写成:str)->dict|None:
     '解析文档写出的图片目标。相对该文档；以 / 开头则相对文件根。查询和片段忽略。坏目标、跑出根或其他类型没有返回'
     try:
-        解码=解码组件(查询片段.sub('',写成))
+        文本=查询片段.sub('',写成)
+        if 百分号坏.search(文本) is not None:
+            raise ValueError('百分号转义损坏')
+        try:
+            解码=unquote_to_bytes(文本).decode('utf-8')
+        except UnicodeDecodeError as 错误:
+            raise ValueError('百分号转义损坏') from 错误
     except ValueError:
         return None
     if '\\' in 解码 or '\0' in 解码:

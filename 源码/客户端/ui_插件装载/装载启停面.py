@@ -1,6 +1,6 @@
 '组合包与行的启停、更新、卸载与确认'
 from __future__ import annotations
-from .装载存储 import 服务结果工具,动作主体,装载快照
+lazy from .装载存储 import 服务结果工具,动作主体,装载快照
 
 __all__=['装载启停面']
 

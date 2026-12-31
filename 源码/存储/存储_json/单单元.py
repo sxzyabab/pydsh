@@ -1,12 +1,12 @@
 'single 布局：一个单元是 `<根>/<名>.json`。内存是权威，每次写入整文件原子发布一次'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import os
-from ..存储 import 介质格式错误
-from ..存储 import 键值单元
-from .格式 import 单元状态,序列化,解析
-from .原子 import 原子写
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import os
+lazy from ..存储 import 介质格式错误
+lazy from ..存储 import 键值单元
+lazy from .格式 import 单元状态,序列化,解析
+lazy from ...工具.原子写入 import 原子发布工具,耐久档_同步目录
 if 仅类型检查:
     from ..存储 import 键值单元描述符,单元快照
 __all__=['打开单单元','单单元']
@@ -76,7 +76,7 @@ class 单单元(键值单元):
 
     def _发布(自身):
         '把当前内存整份写盘。打开时已把内存版本改成描述符的当前版本，所以这次发布会盖上新戳'
-        原子写(自身._路径,序列化(自身.描述符.名称,自身._状态))
+        原子发布工具.发布(自身._路径,序列化(自身.描述符.名称,自身._状态),耐久档_同步目录)
 
 def 打开单单元(描述符:键值单元描述符,根目录:str,关闭回调:可调用)->单单元:
     '读取已有文件，或在第一次写入前保持空单元。打开本身不改文件'

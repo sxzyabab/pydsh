@@ -1,11 +1,11 @@
 '锚定的类型筛选。候选同步算完，Enter、确认或点候选才生效'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,input as 输入元素,span
-from ....客户端.ui_基础界面组件 import 描边图标工具
-from ....客户端.ui_基础界面组件 import 摆位规格,锚名工具
-from ....客户端.ui_基础界面组件 import 组件
-from ..样式_检查器 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,input as 输入元素,span
+lazy from ....客户端.ui_基础界面组件 import 描边图标工具
+lazy from ....客户端.ui_基础界面组件 import 摆位规格,锚名工具
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..样式_检查器 import 样式模块,所有样式
 
 __all__=['类型筛选器']
 

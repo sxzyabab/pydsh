@@ -1,7 +1,7 @@
 '声明面入口。分享宿主等中继之前，插件就要能登记端点'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .宿主.查看者.查看者声明 import 查看者声明
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .宿主.查看者.查看者声明 import 查看者声明
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 __all__=['查看者声明入口插件']

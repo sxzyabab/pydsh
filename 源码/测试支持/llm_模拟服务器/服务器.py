@@ -4,11 +4,11 @@
 实现住在包根时，包根导入它们会撞上「包根还没定义完」的真回边。
 '''
 from __future__ import annotations
-import json,os,threading,time
-from collections.abc import Callable as 可调用
-from http.server import BaseHTTPRequestHandler as 基处理器,ThreadingHTTPServer as 线程HTTP服务器
-from ...基础设施.通用工具 import 紧凑json编码
-from .异常 import 模拟服务器错误
+lazy import json,os,threading,time
+lazy from collections.abc import Callable as 可调用
+lazy from http.server import BaseHTTPRequestHandler as 基处理器,ThreadingHTTPServer as 线程HTTP服务器
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from .异常 import 模拟服务器错误
 
 __all__=[
     '模拟LLM行为名表','默认模拟LLM随机权重','模拟LLM定时器延迟上限毫秒',

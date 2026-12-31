@@ -1,23 +1,23 @@
 '一轮改动的审阅页：选一个文件，看单栏或左右对比'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import (
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,span
+lazy from ..ui_基础界面组件 import (
     描边图标工具,描边图标集,具名图标,
 )
-from ..ui_基础界面组件 import 摆位规格,锚名工具
-from ..ui_基础界面组件 import 路径显示
-from ..ui_基础界面组件 import 描边图标集
-from ..ui_基础界面组件 import 组件
-from ...工具.工作区路径 import 文件地址为
-from .改动 import 已改文件网址
-from .产出文件 import 产出状态,产出文件
-from .文件动作 import 槽名审阅文件动作
-from .审阅存储 import 变化事件,审阅变化事件
-from ..ui_侧边栏_右侧 import 页签变了
-from .样式_审阅标签 import 样式模块,所有样式 as 审阅标签样式表
-from .样式_产出文件 import 所有样式 as 对比样式表
-from .审阅标签读取 import 审阅标签读取,审阅视图,计算审阅计数,分组
+lazy from ..ui_基础界面组件 import 摆位规格,锚名工具
+lazy from ..ui_基础界面组件 import 路径显示
+lazy from ..ui_基础界面组件 import 描边图标集
+lazy from ..ui_基础界面组件 import 组件
+lazy from ...工具.工作区路径 import 工作区路径工具
+lazy from .改动 import 已改文件网址
+lazy from .产出文件 import 产出状态,产出文件
+lazy from .文件动作 import 槽名审阅文件动作
+lazy from .审阅存储 import 变化事件,审阅变化事件
+lazy from ..ui_侧边栏_右侧 import 页签变了
+lazy from .样式_审阅标签 import 样式模块,所有样式 as 审阅标签样式表
+lazy from .样式_产出文件 import 所有样式 as 对比样式表
+lazy from .审阅标签读取 import 审阅标签读取,审阅视图,计算审阅计数,分组
 
 __all__=['审阅标签','样式模块','所有样式']
 
@@ -236,7 +236,7 @@ class 审阅标签(审阅标签读取, 组件):
             return
         打开=动作['openResource']
         if callable(打开):
-            打开(文件地址为(视图.会话标识,视图.目录,视图.文件.路径))
+            打开(工作区路径工具.文件地址为(视图.会话标识,视图.目录,视图.文件.路径))
 
     def 重试(自身):
         '再读这一份对比'

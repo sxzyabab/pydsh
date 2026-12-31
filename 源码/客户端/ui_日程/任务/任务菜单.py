@@ -1,11 +1,11 @@
 '任务页自己的下拉菜单。锚与列表同在根里，位置由 CSS 锚点算'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span
-from ...ui_基础界面组件 import 描边图标集
-from ...ui_基础界面组件 import 摆位规格,锚名工具
-from ..样式_任务菜单 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span
+lazy from ...ui_基础界面组件 import 描边图标集
+lazy from ...ui_基础界面组件 import 摆位规格,锚名工具
+lazy from ..样式_任务菜单 import 样式模块,所有样式
 
 __all__=['任务菜单','菜单项','菜单分隔','菜单标题','样式模块','所有样式']
 

@@ -1,6 +1,6 @@
 '代码托管面板的宿主侧服务。按会话检查检出、登录、变更请求和工作树'
-from . import 骨架,页面,差异视图,评审,会话与工作树,宿主,客户端插件
-from . import (
+lazy from . import 骨架,页面,差异视图,评审,会话与工作树,宿主,客户端插件
+lazy from . import (
     样式_代码托管页,
     样式_变更页,
     样式_变更文件,
@@ -14,10 +14,10 @@ from . import (
     样式_提交评审,
     样式_评审编写,
 )
-from .宿主.面板控制器 import (
+lazy from .宿主.面板控制器 import (
     代码托管面板插件,
     default,
 )
-from .宿主.配置 import 面板配置
+lazy from .宿主.配置 import 面板配置
 
 __all__=['代码托管面板插件','面板配置']

@@ -1,17 +1,17 @@
 '检索配置、游标载荷、命中与页的数据形态，以及配置解析与错误构造'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pydantic import BaseModel,ConfigDict,Field,model_validator
-from ..会话查询 import (
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field,model_validator
+lazy from ..会话查询 import (
     会话查询错误,会话查询索引失败,会话查询游标非法,会话查询读取窗口上限,会话查询默认持久检查并发,
 )
-from .模式 import 日志模式
-from .查询 import SQLITE最大页限制
-from .常量 import 会话查询sqlite默认页限制,会话查询sqlite最大页限制,会话查询sqlite摘要码点
+lazy from .模式 import 日志模式
+lazy from .查询 import SQLITE最大页限制
+lazy from .常量 import 会话查询sqlite默认页限制,会话查询sqlite最大页限制,会话查询sqlite摘要码点
 
 __all__=[
     '检索配置','游标载荷','事件命中','会话命中','检索页',
-    '错误详情','配置非法','索引已关闭','非法游标',
+    '检索数据工具','配置非法',
 ]
 
 
@@ -109,18 +109,24 @@ class 检索页:
             结果['session']=自身.会话头
         return 结果
 
-def 错误详情(错误:object)->str:
-    '错误消息'
-    return 错误 if isinstance(错误,str) else (错误.args[0] if isinstance(错误,BaseException) and len(错误.args)>0 else '未知错误')
+class 检索数据工具:
+    '围绕检索错误消息与失败构造的操作'
+
+    @staticmethod
+    def 错误详情(错误:object)->str:
+        '错误消息'
+        return 错误 if isinstance(错误,str) else (错误.args[0] if isinstance(错误,BaseException) and len(错误.args)>0 else '未知错误')
+
+    @staticmethod
+    def 索引已关闭()->会话查询索引失败:
+        '索引已关闭'
+        return 会话查询索引失败('session-search SQLite 索引已关闭')
+
+    @staticmethod
+    def 非法游标(原因:object)->会话查询游标非法:
+        '非法游标'
+        return 会话查询游标非法('session-search 游标非法',原因=原因)
 
 def 配置非法(细节:str)->会话查询错误:
     '非法配置'
     return 会话查询错误(f'session-search SQLite 配置：{细节}')
-
-def 索引已关闭()->会话查询索引失败:
-    '索引已关闭'
-    return 会话查询索引失败('session-search SQLite 索引已关闭')
-
-def 非法游标(原因:object)->会话查询游标非法:
-    '非法游标'
-    return 会话查询游标非法('session-search 游标非法',原因=原因)

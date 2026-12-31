@@ -1,13 +1,13 @@
 '向 web 注册 DeepSeek 搜索提供方；复用 DEEPSEEK_API_KEY 但不复用 DEEPSEEK_BASE_URL'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...凭据.凭据 import 凭证引用
-from ...配置.配置 import 安装设置段,设置命名空间,设置段钩子
-from ...工具.启动环境 import 取启动环境
-from . import 提供方
-from .提供方 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...凭据.凭据 import 凭证工具
+lazy from ...配置.配置 import 设置段工具,设置命名空间工具,设置段钩子
+lazy from ...工具.启动环境 import 启动环境工具
+lazy from . import 提供方
+lazy from .提供方 import (
     深度求索官方搜索提供方,
     默认接口版本,
     默认基址,
@@ -21,7 +21,7 @@ __all__=['包名','web搜索_deepseek插件','深求搜索配置']
 
 默认密钥环境='DEEPSEEK_API_KEY'
 搜索基址环境='DEEPSEEK_SEARCH_BASE_URL'#有意区别于 chat-completions 的 DEEPSEEK_BASE_URL
-网页搜索深度求索设置命名空间=设置命名空间('web-search-deepseek')
+网页搜索深度求索设置命名空间=设置命名空间工具.设置命名空间('web-search-deepseek')
 
 包名='@deepseek-ai/dsh-web-search-deepseek'
 
@@ -40,7 +40,7 @@ class 深求搜索配置(BaseModel):
 def 解析选项(上下文:上下文,配置:深求搜索配置)->dict:
     '环境回退留在这里而不是提供方里：它读到的每个值都已经完全套上默认'
     #密钥引用和字面量在投影时定下来，空串不当密钥
-    密钥引用=凭证引用(配置.密钥环境)
+    密钥引用=凭证工具.凭证引用(配置.密钥环境)
     字面量=配置.接口密钥
     字面量密钥=字面量 if (字面量 is not None and len(字面量)>0) else None
     def 解析密钥()->str|None:
@@ -51,7 +51,7 @@ def 解析选项(上下文:上下文,配置:深求搜索配置)->dict:
             if 命中 is not None:
                 return 命中.解析值
             return None
-        环境项=取启动环境(上下文)[密钥引用]
+        环境项=启动环境工具.取启动环境(上下文)[密钥引用]
         if 环境项 is not None:
             环境值=环境项['value']
             if 环境值 is not None and len(环境值)>0:
@@ -69,7 +69,7 @@ def 解析选项(上下文:上下文,配置:深求搜索配置)->dict:
     #基址、模型和上限：配置优先，其次环境，最后常量
     基址=配置.基址
     if 基址 is None:
-        环境项=取启动环境(上下文)[搜索基址环境]
+        环境项=启动环境工具.取启动环境(上下文)[搜索基址环境]
         基址=环境项['value'] if 环境项 is not None else None
     if 基址 is None:
         基址=默认基址
@@ -111,7 +111,7 @@ class web搜索_deepseek插件:
         def 变更时():
             '文档变化时没有从源派生、需要重建的东西'
             return
-        安装设置段(上下文,网页搜索深度求索设置命名空间,深求搜索配置,配置,设置段钩子(设置读取源,变更时))
+        设置段工具.安装设置段(上下文,网页搜索深度求索设置命名空间,深求搜索配置,配置,设置段钩子(设置读取源,变更时))
         def 选项thunk()->dict:
             '按当前权威段投影提供方选项'
             return 解析选项(上下文,当前())

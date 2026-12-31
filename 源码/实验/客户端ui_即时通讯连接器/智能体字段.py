@@ -1,10 +1,10 @@
 '回复智能体的字段：预设、服务商、模型、工作目录。全空表示这个机器人暂时没有智能体'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,p
-from .部件 import 部件工具
-from .样式_对话框 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,p
+lazy from .部件 import 部件工具
+lazy from .样式_对话框 import 样式模块
 if 仅类型检查:
     from .数据 import 派发草稿
     from .选择 import 候选名单

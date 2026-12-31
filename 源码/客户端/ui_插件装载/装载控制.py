@@ -1,12 +1,12 @@
 '经 pluginManager 读写 profile 里的插件，并记下安装对话框'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .装载存储 import 装载快照,安装状态
-from .装载控制规格 import 装载控制查询
-from .装载刷新面 import 装载刷新面
-from .装载对话框面 import 装载对话框面
-from .装载结算面 import 装载结算面
-from .装载启停面 import 装载启停面
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .装载存储 import 装载快照,安装状态
+lazy from .装载控制规格 import 装载控制查询
+lazy from .装载刷新面 import 装载刷新面
+lazy from .装载对话框面 import 装载对话框面
+lazy from .装载结算面 import 装载结算面
+lazy from .装载启停面 import 装载启停面
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

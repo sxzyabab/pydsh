@@ -1,5 +1,5 @@
-from . import 交互
-from .交互 import (
+lazy from . import 交互
+lazy from .交互 import (
     焦点轮廓,
     指针输入值,
     键盘输入值,

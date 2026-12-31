@@ -1,11 +1,11 @@
 '右对齐的 /goal 输入气泡。开头的命令画成引用框，后面的陈述保持原文'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div
-from ..ui_基础界面组件 import 组件
-from ..ui_渲染器 import 页面节点工具
-from .命令输入 import 目标命令
-from .样式_命令输入视图 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_渲染器 import 页面节点工具
+lazy from .命令输入 import 目标命令
+lazy from .样式_命令输入视图 import 样式模块,所有样式
 
 __all__=['命令输入视图','命令输入规格','所有样式']
 

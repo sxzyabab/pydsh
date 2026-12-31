@@ -1,8 +1,8 @@
 '代码托管面板的宿主配置：Git 命令、各处时限与差异上限'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ....工具.超时 import 定时器延迟上限毫秒
-from .类型 import 判断分支前缀合法,默认配置
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ....工具.超时 import 定时器延迟上限毫秒
+lazy from .类型 import 判断分支前缀合法,默认配置
 
 __all__=['面板配置']
 

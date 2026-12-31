@@ -1,11 +1,11 @@
 '常驻会话页眉：全局前导槽，以及有会话时的标题行'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,header
-from ...ui_基础界面组件 import 组件
-from ...ui_渲染器 import 页面节点工具
-from ..约定.快照 import 会话阶段工具
-from .样式_会话根 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,header
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_渲染器 import 页面节点工具
+lazy from ..约定.快照 import 会话阶段工具
+lazy from .样式_会话根 import 样式模块,所有样式
 
 __all__=['会话报头','报头规格','报头规格工具','所有样式']
 

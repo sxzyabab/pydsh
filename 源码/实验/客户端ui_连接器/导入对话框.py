@@ -2,12 +2,12 @@
 
 扫描与写入都由数据层完成；对话框只摊快照、收勾选，并在本地命令上先问一句风险。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,h3,input,label,li,p,span,ul
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,h3,input,label,li,p,span,ul
 
-from ...客户端.ui_基础界面组件 import 组件
-from .控制 import 连接器变了
-from .样式_连接器 import 样式模块,所有样式
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from .控制 import 连接器变了
+lazy from .样式_连接器 import 样式模块,所有样式
 
 __all__=['导入对话框']
 
@@ -18,26 +18,6 @@ __all__=['导入对话框']
     'directory':'所属项目目录已不存在',
 })
 结果文案=frozendict({'已导入':'已导入','跳过':'未导入'})
-
-
-def _阻断句(阻断:object)->str:
-    '一条阻断原因的中文'
-    if 阻断 is None:
-        return ''
-    种类=阻断.get('kind')
-    if 种类 in 阻断文案:
-        return 阻断文案[种类]
-    if 种类=='transport':
-        return '不支持 '+str(阻断.get('detail'))+' 连接方式'
-    if 种类=='environment':
-        return '在 Codex 环境 '+str(阻断.get('detail'))+' 中运行，不在这台电脑上'
-    if 种类=='entry':
-        return '配置项 '+str(阻断.get('detail'))+' 缺失或无法使用'
-    if 种类=='name-taken':
-        return '名称与已有的服务器冲突'
-    if 种类=='draft':
-        return '这台服务器所需的配置表单存不下'
-    return '无法导入'
 
 
 class 导入对话框(组件):
@@ -147,7 +127,25 @@ class 导入对话框(组件):
         框属性['已变更时']=自身.点勾选(预览,项,勾选)
         标签=[]
         if 阻断 is not None:
-            标签.append(span({'class':'标签','data-dsh-css':样式模块},'无法导入：'+_阻断句(阻断)))
+            if 阻断 is None:
+                阻断句=''
+            else:
+                种类=阻断.get('kind')
+                if 种类 in 阻断文案:
+                    阻断句=阻断文案[种类]
+                elif 种类=='transport':
+                    阻断句='不支持 '+str(阻断.get('detail'))+' 连接方式'
+                elif 种类=='environment':
+                    阻断句='在 Codex 环境 '+str(阻断.get('detail'))+' 中运行，不在这台电脑上'
+                elif 种类=='entry':
+                    阻断句='配置项 '+str(阻断.get('detail'))+' 缺失或无法使用'
+                elif 种类=='name-taken':
+                    阻断句='名称与已有的服务器冲突'
+                elif 种类=='draft':
+                    阻断句='这台服务器所需的配置表单存不下'
+                else:
+                    阻断句='无法导入'
+            标签.append(span({'class':'标签','data-dsh-css':样式模块},'无法导入：'+阻断句))
         elif 项['停用']:
             标签.append(span({'class':'标签','data-dsh-css':样式模块},'已停用，导入后会启用'))
         if 项['项目'] is not None:

@@ -4,11 +4,11 @@
 tools/pre-execute 与 tools/post-execute 两条瀑布上以字典出现，收进来就成对象。
 '''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类,field as 字段默认
-from enum import Enum
-from ...工具.值 import 快照json值,解析数据类,字段,任意json,解析联合
-from ...基础设施.通用工具 import 重载运算符
-from .异常 import 工具错误
+lazy from dataclasses import dataclass as 数据类,field as 字段默认
+lazy from enum import Enum
+lazy from ...工具.值 import json值工具,解析数据类,字段,任意json,字段要求工具
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from .异常 import 工具错误
 
 __all__=[
     '并发模式','工具执行','工具结果','待派发','已落定',
@@ -94,10 +94,10 @@ class 工具结果:
         if len(自身.附加上下文)>0:
             呈现['additionalContexts']=自身.附加上下文
         if 自身.是否错误:
-            return 快照json值(呈现)
+            return json值工具.快照json值(呈现)
         if 自身.结束本轮:
             呈现['concludesTurn']=True
-        脱离=快照json值(呈现)
+        脱离=json值工具.快照json值(呈现)
         脱离['value']=自身.函数体值
         return 脱离
 
@@ -145,7 +145,7 @@ class 预执行决策:
     @classmethod
     def 解析(类,候选:object)->预执行允许|预执行取消|预执行拒绝|预执行询问:
         '把 tools/pre-execute 交回的决定字典收成对象；种类不认识就抛错'
-        return 解析联合(预执行允许|预执行取消|预执行拒绝|预执行询问,候选,工具错误,'tools/pre-execute 决策')
+        return 字段要求工具.解析联合(预执行允许|预执行取消|预执行拒绝|预执行询问,候选,工具错误,'tools/pre-execute 决策')
 
 @解析数据类(错误=工具错误)
 class 预执行允许(预执行决策):

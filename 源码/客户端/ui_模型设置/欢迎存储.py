@@ -1,8 +1,8 @@
 '欢迎设置域的确认存储'
 from __future__ import annotations
-from dataclasses import dataclass
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 模型设置错误
+lazy from dataclasses import dataclass
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 模型设置错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..ui_设置 import 配置表单

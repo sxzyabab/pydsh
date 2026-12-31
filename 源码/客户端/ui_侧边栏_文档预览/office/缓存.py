@@ -1,6 +1,6 @@
 '会话授权、版本校验的 Office 字节，供并发预览读取共享'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
 __all__=['Office预览缓存','读Office文档','读Office字节']
 

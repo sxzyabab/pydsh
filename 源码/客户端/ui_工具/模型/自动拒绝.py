@@ -1,7 +1,7 @@
 '自动拒绝的文案归一。审查拒绝是一次结果，不是异常路径'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
+lazy import re
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['拒绝文案','自动拒绝工具']
 

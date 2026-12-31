@@ -1,6 +1,6 @@
 'fork 子智能体的部署配置：只决定登记到 subagents 的提供方名'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field
+lazy from pydantic import BaseModel,ConfigDict,Field
 
 __all__=['分叉配置']
 

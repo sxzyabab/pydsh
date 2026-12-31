@@ -1,12 +1,12 @@
 '智能体团队界面插件：登记命令回执、共享任务分区、模式开关与关闭确认'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 关闭确认
-from . import 命令回执
-from . import 任务板
-from . import 模式开关
-from . import 槽位
-from . import 状态
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 关闭确认
+lazy from . import 命令回执
+lazy from . import 任务板
+lazy from . import 模式开关
+lazy from . import 槽位
+lazy from . import 状态
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

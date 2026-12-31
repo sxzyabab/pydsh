@@ -1,12 +1,12 @@
 '账本里的两列：事件栏与内容栏，以及一行的身份与标记'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,span,td,tr,元素
-from ..支撑.轨迹记录 import 运行态,账本种类名,账本种类类,账本格,账本记录
-from .虚拟行 import 虚拟行编组#行身份
-from .轨迹表工具 import 记录说明,工具部件
-from .轨迹表详情 import 账本态
-from .样式_轨迹表 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,span,td,tr,元素
+lazy from ..支撑.轨迹记录 import 运行态,账本种类名,账本种类类,账本格,账本记录
+lazy from .虚拟行 import 虚拟行编组#行身份
+lazy from .轨迹表工具 import 记录说明,工具部件
+lazy from .轨迹表详情 import 账本态
+lazy from .样式_轨迹表 import 样式模块
 
 __all__=['事件栏','请求边界按钮','收起摘要','内容正文','账本行','账本行构造']
 

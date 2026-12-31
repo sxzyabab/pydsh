@@ -1,5 +1,5 @@
 '拖放覆盖的样式。选择器写成成品，自带 data-dsh-css 前缀，不再经过编译'
-from pywebbridge.样式 import 样式,css变量 as 变量,像素,毫秒
+lazy from pywebbridge.样式 import 样式,css变量 as 变量,像素,毫秒
 
 __all__=['样式模块','样式文本','所有样式']
 

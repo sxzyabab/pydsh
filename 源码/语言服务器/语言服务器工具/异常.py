@@ -1,6 +1,6 @@
 '语言服务器工具在工具结果上的失败'
 from __future__ import annotations
-from ...模型后端.llm import harness错误
+lazy from ...模型后端.llm import harness错误
 
 __all__=['语言服务器工具错误','语言服务器工具失败']
 

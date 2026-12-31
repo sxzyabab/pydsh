@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .帧 import 空浏览器帧
-from .导航 import 浏览器导航
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .帧 import 帧工具
+lazy from .导航 import 浏览器导航
 if 仅类型检查:
     from ..视图.内嵌帧呈现形式 import 内嵌帧呈现形式
 
@@ -21,7 +21,7 @@ class 内嵌帧实现:
         自身.已沙箱=True
         自身.错误=None
         自身.已拆除=False
-        自身.快照={**空浏览器帧(),'sandboxEnabled':自身.已沙箱}
+        自身.快照={**帧工具.空浏览器帧(),'sandboxEnabled':自身.已沙箱}
 
         def 设启用(启用:bool):
             '交给这一帧的沙箱开关'

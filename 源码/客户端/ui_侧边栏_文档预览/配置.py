@@ -1,9 +1,9 @@
 'Host 配置与浏览器文档预览共用的缓存上限'
 from __future__ import annotations
-from typing import Annotated
-from pydantic import BaseModel,ConfigDict,Field
-from ...工具.超时 import 定时器延迟上限毫秒
-from ...配置.配置 import 易变
+lazy from typing import Annotated
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from ...配置.配置 import 易变
 
 __all__=['办公上限','表格上限','预览配置']
 

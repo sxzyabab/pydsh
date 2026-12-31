@@ -1,5 +1,5 @@
 '支撑：工作区变更的插件装配、路径归类与摘要字段'
-from . import (
+lazy from . import (
     路径,
     类型,
     服务,

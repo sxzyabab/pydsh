@@ -1,11 +1,11 @@
 '待发送文件卡：类型图标、名字、大小或上传状态、移除和重试'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import 描边图标工具
-from ..ui_基础界面组件 import 文本度量工具
-from ..ui_基础界面组件 import 文件类型分类,文件类型字形
-from .样式_文件卡 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span
+lazy from ..ui_基础界面组件 import 描边图标工具
+lazy from ..ui_基础界面组件 import 文本度量工具
+lazy from ..ui_基础界面组件 import 文件类型分类,文件类型字形
+lazy from .样式_文件卡 import 样式模块,所有样式
 
 __all__=[
     '附件规格','上传规格','文件卡标签','文件卡规格',

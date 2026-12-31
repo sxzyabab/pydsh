@@ -1,12 +1,12 @@
 '一条 skill 工具调用为强调摘要和说明披露'
 from __future__ import annotations
-import json
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,pre,section,span
-from ..ui_基础界面组件 import 描边图标工具,描边图标集#技能字形与下箭头
-from ..ui_基础界面组件 import 闪烁文字,文字闪烁所有样式 as 文字闪烁样式表#行内高光
-from ..ui_基础界面组件 import 组件
-from .样式_技能行 import 样式模块,所有样式 as 技能行样式表
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,pre,section,span
+lazy from ..ui_基础界面组件 import 描边图标工具,描边图标集#技能字形与下箭头
+lazy from ..ui_基础界面组件 import 闪烁文字,文字闪烁所有样式 as 文字闪烁样式表#行内高光
+lazy from ..ui_基础界面组件 import 组件
+lazy from .样式_技能行 import 样式模块,所有样式 as 技能行样式表
 
 __all__=['技能行','样式模块','所有样式']
 

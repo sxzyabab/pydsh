@@ -1,18 +1,18 @@
 '新会话默认权限行与撰写器上的权限切换按钮。两者共用选择面，差别只在档从哪来、当前值从哪来、选中后做什么。'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 描边图标集
-from ..ui_基础界面组件 import 权限画稿
-from ..ui_基础界面组件 import 菜单
-from ..ui_基础界面组件 import 风险确认
-from .呈现 import 完全权限预设,自动审查预设,展示档位标签
-from .目录 import 目录变了,目录失效了
-from .默认权限设置 import 权限设置变了
-from .样式_默认权限行 import 样式模块 as 行样式模块,所有样式 as 默认权限行样式表
-from .样式_权限切换按钮 import 样式模块 as 按钮样式模块,所有样式 as 权限切换按钮样式表
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,span
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 描边图标集
+lazy from ..ui_基础界面组件 import 权限画稿
+lazy from ..ui_基础界面组件 import 菜单
+lazy from ..ui_基础界面组件 import 风险确认
+lazy from .呈现 import 完全权限预设,自动审查预设,呈现工具
+lazy from .目录 import 目录变了,目录失效了
+lazy from .默认权限设置 import 权限设置变了
+lazy from .样式_默认权限行 import 样式模块 as 行样式模块,所有样式 as 默认权限行样式表
+lazy from .样式_权限切换按钮 import 样式模块 as 按钮样式模块,所有样式 as 权限切换按钮样式表
 if 仅类型检查:
     from .目录 import 权限预设条目
 
@@ -25,9 +25,9 @@ class 菜单方位:
 
 
 __all__=[
-    '预设选择面','默认权限行','默认权限行份额','读默认权限行份额',
-    '权限切换按钮','权限切换按钮份额','读权限切换按钮份额',
-    '读会话权限当前值','新建档位图标','读悬浮说明','会话投影变了',
+    '预设选择面','默认权限行','默认权限行份额',
+    '权限切换按钮','权限切换按钮份额',
+    '预设选择面工具','会话投影变了',
     '默认权限触发按钮','权限切换触发按钮',
 ]
 
@@ -41,22 +41,50 @@ __all__=[
 })
 
 
-def 新建档位图标(标识:str|None)->object:
-    '该档的图标。设计集外的宿主预设没有图标'
-    工厂=档位图标表.get(标识)
-    return None if 工厂 is None else 工厂({})
+class 预设选择面工具:
+    '选择面共用的档位图标、会话当前值与份额读取'
 
+    @staticmethod
+    def 新建档位图标(标识:str|None)->object:
+        '该档的图标。设计集外的宿主预设没有图标'
+        工厂=档位图标表.get(标识)
+        return None if 工厂 is None else 工厂({})
 
-def 读会话权限当前值(会话面:object,会话标识:object)->str|None:
-    '这场会话的权限投影当前值。会话没物化、没有这份投影或值不是非空字符串时返回 None'
-    绑定=会话面.binding(会话标识)
-    if 绑定 is None:
-        return None
-    快照=绑定.session.projections.面('permissions').取快照()
-    if 快照 is None:
-        return None
-    当前值=快照['currentValue']
-    return None if type(当前值) is not str or 当前值=='' else 当前值
+    @staticmethod
+    def 读会话权限当前值(会话面:object,会话标识:object)->str|None:
+        '这场会话的权限投影当前值。会话没物化、没有这份投影或值不是非空字符串时返回 None'
+        绑定=会话面.binding(会话标识)
+        if 绑定 is None:
+            return None
+        快照=绑定.session.projections.面('permissions').取快照()
+        if 快照 is None:
+            return None
+        当前值=快照['currentValue']
+        return None if type(当前值) is not str or 当前值=='' else 当前值
+
+    @staticmethod
+    def 读默认权限行份额(属性:object)->默认权限行份额:
+        '份额只在这里读一次。控制器缺席时抛 KeyError'
+        if type(属性) is not dict:
+            raise TypeError('默认权限行份额必须是 dict')
+        return 默认权限行份额(
+            控制器=属性['控制器'],
+            加载=属性.get('加载'),
+            选定=属性.get('选定'),
+        )
+
+    @staticmethod
+    def 读权限切换按钮份额(属性:object)->权限切换按钮份额:
+        '份额只在这里读一次。目录、会话面与会话标识缺席时抛 KeyError'
+        if type(属性) is not dict:
+            raise TypeError('权限切换按钮份额必须是 dict')
+        return 权限切换按钮份额(
+            目录=属性['目录'],
+            会话面=属性['会话面'],
+            会话标识=属性['会话标识'],
+            选择=属性.get('select'),
+            锁定=属性.get('locked') is True,
+        )
 
 
 class 预设选择面(组件):
@@ -266,17 +294,6 @@ class 默认权限行份额:
     选定:object|None=None
 
 
-def 读默认权限行份额(属性:object)->默认权限行份额:
-    '份额只在这里读一次。控制器缺席时抛 KeyError'
-    if type(属性) is not dict:
-        raise TypeError('默认权限行份额必须是 dict')
-    return 默认权限行份额(
-        控制器=属性['控制器'],
-        加载=属性.get('加载'),
-        选定=属性.get('选定'),
-    )
-
-
 class 默认权限触发按钮(button):
     '新会话默认权限那一行的触发钮：当前标签与下折箭头'
     def __init__(自身,页面:默认权限行):
@@ -310,7 +327,7 @@ class 默认权限行(预设选择面):
         合并=dict(属性 if 属性 is not None else {})
         合并.update(关键字参数)
         super().__init__(合并)
-        自身.份额=读默认权限行份额(合并)
+        自身.份额=预设选择面工具.读默认权限行份额(合并)
         自身.本轮状态=None
         加载=自身.份额.加载
         if 加载 is not None:
@@ -318,7 +335,7 @@ class 默认权限行(预设选择面):
 
     def 重读状态(自身):
         '读一次控制器快照，并把不再成立的开合与确认收掉'
-        自身.份额=读默认权限行份额(自身.属性)
+        自身.份额=预设选择面工具.读默认权限行份额(自身.属性)
         状态=自身.份额.控制器.读快照()
         自身.本轮状态=状态
         if 状态.可用() is not True or 状态.可写 is not True:
@@ -417,26 +434,6 @@ class 权限切换按钮份额:
     锁定:bool=False
 
 
-def 读权限切换按钮份额(属性:object)->权限切换按钮份额:
-    '份额只在这里读一次。目录、会话面与会话标识缺席时抛 KeyError'
-    if type(属性) is not dict:
-        raise TypeError('权限切换按钮份额必须是 dict')
-    return 权限切换按钮份额(
-        目录=属性['目录'],
-        会话面=属性['会话面'],
-        会话标识=属性['会话标识'],
-        选择=属性.get('select'),
-        锁定=属性.get('locked') is True,
-    )
-
-
-def 读悬浮说明(条目:权限预设条目|None,当前值:str|None)->str|None:
-    '按钮的悬浮说明。自动审查用固定说明，其余取目录里的说明'
-    if 当前值==自动审查预设:
-        return '无沙箱运行；每次原生工具调用和 PTC 内层调用前由同一模型进行实验性审查。'
-    return None if 条目 is None else 条目.说明
-
-
 class 权限切换触发按钮(button):
     '撰写器上的权限触发钮：图标、当前档标签与下折箭头'
     def __init__(自身,页面:权限切换按钮):
@@ -445,7 +442,7 @@ class 权限切换触发按钮(button):
         if 页面.本轮目录 is not None:
             条目=页面.本轮目录.查找(当前值)
         标签=页面.读当前标签()
-        图标=新建档位图标(当前值)
+        图标=预设选择面工具.新建档位图标(当前值)
         属性={
             'type':'button',
             'class':'trigger',
@@ -457,7 +454,10 @@ class 权限切换触发按钮(button):
         }
         if 页面.处于忙碌() is True or 页面.处于禁用() is True:
             属性['disabled']=True
-        说明=读悬浮说明(条目,当前值)
+        if 当前值==自动审查预设:
+            说明='无沙箱运行；每次原生工具调用和 PTC 内层调用前由同一模型进行实验性审查。'
+        else:
+            说明=None if 条目 is None else 条目.说明
         if 说明 is not None:
             属性['title']=说明
         图标格子=[] if 图标 is None else [图标]
@@ -480,15 +480,15 @@ class 权限切换按钮(预设选择面):
     def __init__(自身,属性:dict|None=None,**关键字参数:object):
         '多记本轮目录与投影'
         super().__init__(属性,**关键字参数)
-        自身.份额=读权限切换按钮份额(自身.属性)
+        自身.份额=预设选择面工具.读权限切换按钮份额(自身.属性)
         自身.本轮目录=None
         自身.本轮当前值=None
 
     def 重读状态(自身):
         '读一次目录与投影，把不再成立的开合与确认收掉'
-        自身.份额=读权限切换按钮份额(自身.属性)
+        自身.份额=预设选择面工具.读权限切换按钮份额(自身.属性)
         自身.本轮目录=自身.份额.目录.读快照()
-        自身.本轮当前值=读会话权限当前值(自身.份额.会话面,自身.份额.会话标识)
+        自身.本轮当前值=预设选择面工具.读会话权限当前值(自身.份额.会话面,自身.份额.会话标识)
         if 自身.本轮目录 is None or 自身.本轮当前值 is None:
             自身.打开=False
             自身.已认=False
@@ -510,11 +510,11 @@ class 权限切换按钮(预设选择面):
         '目录里的每一档。自动审查在标签后缀实验徽标，行前缀是各自的图标'
         条目表=[]
         for 项 in 自身.本轮目录.选项:
-            标签=展示档位标签(项.标识,项.名称)
+            标签=呈现工具.展示档位标签(项.标识,项.名称)
             if 项.标识==自动审查预设:
                 标签=标签+' EXP'
             条目={'id':项.标识,'label':标签}
-            图标=新建档位图标(项.标识)
+            图标=预设选择面工具.新建档位图标(项.标识)
             if 图标 is not None:
                 条目['icon']=图标
             条目表.append(条目)
@@ -550,7 +550,7 @@ class 权限切换按钮(预设选择面):
         '当前档的产品标签'
         当前值=自身.读显示值()
         条目=自身.本轮目录.查找(当前值) if 自身.本轮目录 is not None else None
-        return 展示档位标签(当前值,当前值 if 条目 is None else 条目.名称)
+        return 呈现工具.展示档位标签(当前值,当前值 if 条目 is None else 条目.名称)
 
     def 新建触发钮(自身)->object:
         '触发钮：图标、当前档标签与下折箭头'

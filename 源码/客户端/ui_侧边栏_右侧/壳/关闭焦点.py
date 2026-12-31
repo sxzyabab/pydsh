@@ -1,7 +1,7 @@
 '关或开之后，等页面更新完再把焦点放回还在的窗'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ..视图.焦点 import 可见侧栏窗格
+lazy from collections.abc import Callable as 可调用
+lazy from ..视图.焦点 import 可见侧栏窗格
 
 __all__=['打开并聚焦窗格','关闭并聚焦窗格']
 

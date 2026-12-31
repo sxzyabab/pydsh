@@ -1,16 +1,16 @@
 'pi-ai 适配器：把一条已解析路由绑到同一代模型集合与派爱流'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from .. import llm
-from ..llm import 语言模型错误,无适配器
-from ...附件.附件 import 请求图像尺寸,图像请求目标
-from ...工具.超时 import 空闲看门狗句柄,取超时
-from .上下文 import 上下文工具,图片转换上下文,请求图预算
-from .配置 import 路由表
-from .流 import 流工具
-from .模型 import 模型工具
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .. import llm
+lazy from ..llm import 语言模型错误,无适配器
+lazy from ...附件.附件 import 请求投影工具,图像请求目标
+lazy from ...工具.超时 import 空闲看门狗句柄,超时取值工具
+lazy from .上下文 import 上下文工具,图片转换上下文,请求图预算
+lazy from .配置 import 路由表
+lazy from .流 import 流工具
+lazy from .模型 import 模型工具
 if 仅类型检查:
     from ..llm import 普通重试政策,始终重试政策,适配器准备
     from .配置 import 已解析路由
@@ -182,7 +182,7 @@ class 派爱适配器(llm.语言模型适配器):
     def 图像请求目标(自身,提供方:str,模型:str,图像:dict)->object:
         '一条 pi 路由对一张源图的请求目标；pi 没有单独软目标，两者都等于字节上限'
         配置项=自身.配置于(自身.当前(),提供方)
-        几何=请求图像尺寸(图像['width'],图像['height'],配置项.请求图像素预算)
+        几何=请求投影工具.请求图像尺寸(图像['width'],图像['height'],配置项.请求图像素预算)
         return 图像请求目标(几何.宽度,几何.高度,配置项.请求图最大字节,配置项.请求图最大字节)
 
     def 图片请求定价(自身,提供方:str,模型:str)->dict|None:
@@ -215,7 +215,7 @@ class 派爱适配器(llm.语言模型适配器):
             return 图片价格(0,llm.附件引用工具.仅文本图片文案(引用))
         if 图像项.get('offloaded') is True:
             return 图片价格(0,llm.附件引用工具.卸载图片文案(引用,访问(引用)))
-        几何=请求图像尺寸(引用['width'],引用['height'],配置项.请求图像素预算)
+        几何=请求投影工具.请求图像尺寸(引用['width'],引用['height'],配置项.请求图像素预算)
         目标=图像请求目标(几何.宽度,几何.高度,配置项.请求图最大字节,配置项.请求图最大字节)
         return 图片价格(每张图视觉令牌,llm.附件引用工具.请求图片句柄文案(引用,目标,访问(引用)))
 
@@ -250,6 +250,13 @@ class 派爱适配器(llm.语言模型适配器):
             'inputModalities':list(已解析模型.input),
             'context':{'contextWindow':已解析模型.contextWindow},
         }
+        #档位由目录条目给出；pi-ai 模型对象本身不带这两项
+        智力=配置项.档位于(模型,'intelligence')
+        if 智力 is not None:
+            信息['intelligence']=智力
+        价位=配置项.档位于(模型,'priceTier')
+        if 价位 is not None:
+            信息['priceTier']=价位
         if 配置上限 is not None:#配置显式写了按次上限才带 defaultMaxTokens
             信息['defaultMaxTokens']=配置上限
         信息.update(适配器工具.推理信息(已解析模型,默认档位))
@@ -352,7 +359,7 @@ class 派爱适配器(llm.语言模型适配器):
                     except Exception:#关闭生成器可能抛 GeneratorExit
                         pass
         except Exception as 错误:#打开或消费流契约未收窄抛出类型
-            if 取超时(错误,流空闲超时码) is not None or 取超时(看门狗,流空闲超时码) is not None:#空闲超时优先于其它失败
+            if 超时取值工具.取超时原因(错误,流空闲超时码) is not None or 超时取值工具.取超时原因(看门狗,流空闲超时码) is not None:#空闲超时优先于其它失败
                 raise 语言模型错误(f'派爱流空闲超过 {空闲超时毫秒} 毫秒','TIMEOUT',{'cause':错误})
             raise 错误
         finally:

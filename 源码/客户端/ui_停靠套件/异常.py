@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json
+lazy import json
 
 class 停靠错误(Exception):
     '布局引擎拒绝这次操作。消息保持上游英文'

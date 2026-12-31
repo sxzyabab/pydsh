@@ -1,6 +1,6 @@
 'changes-review 右侧边栏标签种：一轮改动文件的逐文件对比'
 from __future__ import annotations
-from .改动 import 解析改动审阅地址
+lazy from .改动 import 解析改动审阅地址
 
 __all__=['改动审阅种','改动审阅标识','登记改动审阅页签']
 

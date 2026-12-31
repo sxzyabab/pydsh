@@ -1,8 +1,8 @@
 '兼容 AGENTS.md 的工作区指令加载器'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import (
     异常,
     摘要,
     文件,
@@ -10,16 +10,16 @@ from . import (
     渲染,
     配置,
 )
-from .配置 import 智能体命令配置,运行时配置记录
-from .异常 import 智能体命令错误
-from .状态 import (
+lazy from .配置 import 智能体命令配置,运行时配置记录
+lazy from .异常 import 智能体命令错误
+lazy from .状态 import (
     基线组装器,
     文件触及,
     步骤触及暂存,
     收件箱同步工具,
     指令消息工具,
 )
-from .渲染 import 渲染工作区上下文
+lazy from .渲染 import 渲染工作区上下文
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件

@@ -1,8 +1,8 @@
 '候选拉取、引用编解码与点选落定。控制器靠混入块拿走这一组方法'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 输入触发错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 输入触发错误
 if 仅类型检查:
     from .内核.触发约定 import 触发源记录
 

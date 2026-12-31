@@ -1,8 +1,8 @@
 '压缩事务的状态，以及它在表上的合成行'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .用量 import 上下文词数,输出词数,缓存命中率,缓存写词数,缓存读词数,是数
-from .合计 import 统计度量
+lazy from dataclasses import dataclass as 数据类
+lazy from .用量 import 上下文词数,输出词数,缓存命中率,缓存写词数,缓存读词数,是数
+lazy from .合计 import 统计度量
 
 __all__=['压缩事件标识','新压缩状态','折叠压缩','压缩指标','统计压缩']
 

@@ -1,5 +1,5 @@
 '预设浮层的几何。与 模态 同一套规则，但作用域键是本包的模块名，才能和帮助、查看器的变体规则对齐'
-from pywebbridge.样式 import 样式,css变量 as 变量,像素
+lazy from pywebbridge.样式 import 样式,css变量 as 变量,像素
 
 __all__=['样式模块','所有样式']
 

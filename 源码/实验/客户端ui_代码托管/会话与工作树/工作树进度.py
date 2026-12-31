@@ -1,10 +1,10 @@
 '输入框上方的工作树创建卡片，以及工作树被删掉之后的卡片'
 from __future__ import annotations
-from pywebbridge.元素 import div,li,ol,p,section,span
-from ....客户端.ui_基础界面组件 import 按钮
-from ....客户端.ui_基础界面组件 import 组件
-from ..会话与工作树.来源 import 面板变了
-from ..样式_工作树进度 import 所有样式,样式模块
+lazy from pywebbridge.元素 import div,li,ol,p,section,span
+lazy from ....客户端.ui_基础界面组件 import 按钮
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..会话与工作树.来源 import 面板变了
+lazy from ..样式_工作树进度 import 所有样式,样式模块
 
 __all__=['工作树进度']
 

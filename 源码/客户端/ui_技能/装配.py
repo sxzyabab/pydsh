@@ -1,16 +1,16 @@
 '登记 / 技能源、词表，以及按 skill 键的工具行和引用方框'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from .异常 import 技能错误
-from ...工具.工作区路径 import 文件地址为#技能文件地址
-from ..ui_基础界面组件 import 名次匹配#与命令菜单同一套排序
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 技能错误
+lazy from ...工具.工作区路径 import 工作区路径工具#技能文件地址
+lazy from ..ui_基础界面组件 import 名次匹配#与命令菜单同一套排序
+lazy from . import (
     技能行,
     技能引用,
 )
-from .用户文本规则 import 技能引用规则#原文技能规则
+lazy from .用户文本规则 import 技能引用规则#原文技能规则
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -152,7 +152,7 @@ class 技能界面插件:
                         break
                 if 路径 is None:
                     return False
-                上下文.sidebarRight.打开资源(文件地址为(会话标识,工作目录,路径))
+                上下文.sidebarRight.打开资源(工作区路径工具.文件地址为(会话标识,工作目录,路径))
                 return True
             已有=拉取表.get(会话标识)
             if 已有 is not None and 已有.技能列表 is not None:

@@ -1,14 +1,14 @@
 '撰写区里的一次审批：理由、可选详情、拒绝和允许一次'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,text
-from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式#拒绝与允许
-from ..ui_基础界面组件 import 状态点标记,状态点所有样式 as 状态点样式#等待或进行中
-from ..ui_基础界面组件 import 组件
-from ...交互.用户审批 import 审批结果#封闭词表由审批服务拥有，本包不另造一份
-from .异常 import 审批错误
-from .样式_审批面板 import 样式模块,所有样式 as 审批样式
-from .约定 import 待决审批
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,text
+lazy from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式#拒绝与允许
+lazy from ..ui_基础界面组件 import 状态点标记,状态点所有样式 as 状态点样式#等待或进行中
+lazy from ..ui_基础界面组件 import 组件
+lazy from ...交互.用户审批 import 审批结果#封闭词表由审批服务拥有，本包不另造一份
+lazy from .异常 import 审批错误
+lazy from .样式_审批面板 import 样式模块,所有样式 as 审批样式
+lazy from .约定 import 待决审批
 
 __all__=['审批面板','详情槽','样式模块','所有样式']
 

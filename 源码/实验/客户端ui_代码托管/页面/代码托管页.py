@@ -1,16 +1,16 @@
 '右侧栏里的变更请求标签页'
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ....客户端.ui_基础界面组件 import 组件
-from ..会话与工作树.状态 import 判断需要处理,查找当前变更请求,选取默认展开
-from ..会话与工作树.来源 import 面板变了
-from ..会话与工作树.刷新标记 import 刷新标记
-from ..会话与工作树.本地变更卡片 import 本地变更卡片
-from .代码托管页公共 import 所有样式,样式模块,空标题段
-from .检出 import 生成检出标签
-from .代码托管页主体 import 代码托管页主体
-from .代码托管页检出 import 代码托管页检出
-from .代码托管页列表 import 代码托管页列表
+lazy from pywebbridge.元素 import div
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..会话与工作树.状态 import 判断需要处理,查找当前变更请求,选取默认展开
+lazy from ..会话与工作树.来源 import 面板变了
+lazy from ..会话与工作树.刷新标记 import 刷新标记
+lazy from ..会话与工作树.本地变更卡片 import 本地变更卡片
+lazy from .代码托管页公共 import 所有样式,样式模块,空标题段
+lazy from .检出 import 生成检出标签
+lazy from .代码托管页主体 import 代码托管页主体
+lazy from .代码托管页检出 import 代码托管页检出
+lazy from .代码托管页列表 import 代码托管页列表
 
 __all__=['代码托管页']
 

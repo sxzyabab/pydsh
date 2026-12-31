@@ -1,10 +1,10 @@
 '桌面壳的私有凭据校验器。凭据只走父进程与宿主之间，从不进浏览器 cookie'
 from __future__ import annotations
-import hmac
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from .异常 import 认证错误
+lazy import hmac
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 认证错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

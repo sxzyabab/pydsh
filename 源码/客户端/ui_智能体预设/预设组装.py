@@ -1,13 +1,13 @@
 '只读展示一份预设的组装'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,pre,span
-from ..ui_基础界面组件 import 描边图标集
-from ..ui_基础界面组件 import 组件
-from .浮层 import 浮层,浮层样式表,查看器面板类
-from . import 预设名册
-from .样式_预设分区 import 样式模块,所有样式 as 查看器样式表
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,pre,span
+lazy from ..ui_基础界面组件 import 描边图标集
+lazy from ..ui_基础界面组件 import 组件
+lazy from .浮层 import 浮层,浮层样式表,查看器面板类
+lazy from . import 预设名册
+lazy from .样式_预设分区 import 样式模块,所有样式 as 查看器样式表
 if 仅类型检查:
     from .分区状态 import 分区快照
 
@@ -46,9 +46,9 @@ class 预设查看器(组件):
         if 标识=='':
             return span({'style':'display:contents'})
         名册快照=自身.属性['名册存储'].读快照()
-        预设条目=预设名册.取预设条目(名册快照,标识)
+        预设条目=预设名册.预设名册工具.取预设条目(名册快照,标识)
         if 预设条目 is not None:
-            标题=预设名册.取预设展示(预设条目).名称
+            标题=预设名册.预设名册工具.取预设展示(预设条目).名称
         elif 分区快照.查看标题!='':
             标题=分区快照.查看标题
         else:

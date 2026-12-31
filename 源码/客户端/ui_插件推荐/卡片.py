@@ -1,11 +1,10 @@
 'enable_official_plugin 的正文：目录文本、详情、选择和结果'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,footer,header,p,span,strong
-from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式表
-from ..ui_基础界面组件 import 组件
-from .解析 import 解析数据,解析详情
-from .样式_卡片 import 样式模块,所有样式 as 卡片样式表
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,footer,header,p,span,strong
+lazy from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式表
+lazy from ..ui_基础界面组件 import 组件
+lazy from .样式_卡片 import 样式模块,所有样式 as 卡片样式表
 
 __all__=['插件卡片正文','样式模块','所有样式','目录变了']
 所有样式=(*卡片样式表,*按钮样式表)
@@ -18,12 +17,6 @@ class 状态句(p):
     '卡片里的一句状态。失败与查询错误用 alert'
     def __init__(自身,文本:str,角色:str):
         super().__init__({'class':'status','data-dsh-css':样式模块,'role':角色},文本)
-
-
-def 下一编号()->str:
-    '描述节点的标识'
-    编号['n']=编号['n']+1
-    return 'plugin-card-desc-'+str(编号['n'])
 
 
 class 插件卡片正文(组件):
@@ -43,7 +36,8 @@ class 插件卡片正文(组件):
         自身.查询标记=None
         自身.待定=None
         自身.错误=None
-        自身.描述标识=下一编号()
+        编号['n']=编号['n']+1
+        自身.描述标识='plugin-card-desc-'+str(编号['n'])
         自身.确保查询()
 
     def 插件名(自身)->str|None:
@@ -51,10 +45,10 @@ class 插件卡片正文(组件):
         提案=自身.属性.get('proposal')
         if not isinstance(提案,dict):
             return None
-        详情=解析详情(提案.get('details'))
-        if 详情 is None:
+        详情值=提案.get('details')
+        if not isinstance(详情值,dict) or not isinstance(详情值.get('name'),str):
             return None
-        return 详情['name']
+        return 详情值['name']
 
     def 确保查询(自身):
         '同一插件、会话、调用、阶段和尝试只查一次'
@@ -163,7 +157,15 @@ class 插件卡片正文(组件):
         当前,加载中=自身.取当前(插件包名)
         可用=当前 if isinstance(当前,dict) and 当前.get('status')=='available' else None
         决定=属性.get('decision') if isinstance(属性.get('decision'),dict) else None
-        数据=解析数据({} if 决定 is None else 决定.get('data'))
+        结果值={} if 决定 is None else 决定.get('data')
+        if not isinstance(结果值,dict):
+            数据={}
+        elif 'application' in 结果值 and 结果值['application'] is not None and 结果值['application']!='restart-required':
+            数据={}
+        elif 'errorCode' in 结果值 and 结果值['errorCode'] is not None and not isinstance(结果值['errorCode'],str):
+            数据={}
+        else:
+            数据=结果值
         阶段=None if 决定 is None else 决定.get('phase')
         已结算=阶段 is not None and 阶段 not in 开放阶段
         已开启=isinstance(可用,dict) and 可用.get('enabled') is True

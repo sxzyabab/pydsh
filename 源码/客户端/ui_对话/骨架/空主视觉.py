@@ -1,15 +1,15 @@
 '英雄壳的纯描述：鱼、标题与工作区选择按钮'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,span
-from pywebbridge.元素.SVG import svg
-from ...ui_基础界面组件 import path
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 鱼路径
-from ...ui_基础界面组件 import 组件
-from ....工具.工作区路径 import 工作区标题自
-from .样式_英雄壳 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,span
+lazy from pywebbridge.元素.SVG import svg
+lazy from ...ui_基础界面组件 import path
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 鱼路径
+lazy from ...ui_基础界面组件 import 组件
+lazy from ....工具.工作区路径 import 工作区路径工具
+lazy from .样式_英雄壳 import 样式模块,所有样式
 if 仅类型检查:
     from ....工作区.工作区 import 工作区注册表
 
@@ -110,7 +110,7 @@ class 工作区工具:
             if 阶段=='ready' or 工作目录 is None or 工作目录=='':
                 存下=None
             else:
-                存下=工作区标题自(工作目录) or 工作目录#只有分隔符时保留原始路径
+                存下=工作区路径工具.工作区标题自(工作目录) or 工作目录#只有分隔符时保留原始路径
         if 存下 is None:
             return None
         if 存下==默认工作区目录:

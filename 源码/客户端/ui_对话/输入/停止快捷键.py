@@ -1,7 +1,7 @@
 '把固定的 Escape 送进当前会话回合的取消'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .停止序列 import 停止序列
+lazy from collections.abc import Callable as 可调用
+lazy from .停止序列 import 停止序列
 
 __all__=['停止快捷键装配']
 

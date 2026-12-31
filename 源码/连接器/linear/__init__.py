@@ -1,7 +1,7 @@
 '登记 Linear 托管 MCP，并在插件页显示账号'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Literal
-from pydantic import BaseModel,ConfigDict,Field
+lazy from typing import TYPE_CHECKING as 仅类型检查,Literal
+lazy from pydantic import BaseModel,ConfigDict,Field
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

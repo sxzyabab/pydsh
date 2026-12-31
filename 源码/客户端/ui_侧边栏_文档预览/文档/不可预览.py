@@ -1,6 +1,6 @@
 '没有渲染器认领时，这些二进制后缀不走纯文本回落'
 from __future__ import annotations
-from .后缀 import 文档文件名,匹配后缀长度
+lazy from .后缀 import 文档文件名,匹配后缀长度
 
 __all__=['不可预览二进制路径']
 

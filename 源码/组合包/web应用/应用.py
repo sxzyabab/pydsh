@@ -1,15 +1,15 @@
 'web-app 插件：公告网址服务、网址行与浏览器交接'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import json,sys
-from ...宿主.web服务器 import 绑定网址主机,是回环主机
-from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...启动.app启动 import 审计启动条目
-from ...工具.启动环境 import 取启动环境,经ssh拉起
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from .异常 import 网页错误
-from .公开网址 import 网址
-from .浏览器 import 浏览器工具
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json,sys
+lazy from ...宿主.web服务器 import 绑定地址工具
+lazy from ...基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from ...启动.app启动 import 审计启动条目
+lazy from ...工具.启动环境 import 启动环境工具
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from .异常 import 网页错误
+lazy from .公开网址 import 网址
+lazy from .浏览器 import 浏览器工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -67,14 +67,14 @@ class 网页应用插件:
         上下文=自身.上下文
         设置=自身.设置
         绑定主机=上下文.webServer.主机
-        if 设置.公开网址 is None and 绑定网址主机(绑定主机) is None:#区号写不进网址
+        if 设置.公开网址 is None and 绑定地址工具.绑定网址主机(绑定主机) is None:#区号写不进网址
             消息='web-app: 绑定地址 '+json.dumps(绑定主机)+' 带有接口区号，网址写不进去；请传入 --public-url，填浏览器实际访问到的根'
             raise 网页错误(消息)
         #非回环明文 HTTP 只警告，绑定继续
-        if 上下文.webServer.协议=='http:' and not 是回环主机(绑定主机):
+        if 上下文.webServer.协议=='http:' and not 绑定地址工具.是回环主机(绑定主机):
             sys.stderr.write('dsh web: 正在 '+绑定主机+' 上以明文 HTTP 监听；请把该端口限制在受信任的代理或网络\n')
         #绑定网址属于这台主机。SSH 下操作者走本地转发，本进程推不出来
-        自身.交出浏览器=设置.打开浏览器 and not 经ssh拉起(取启动环境(上下文))
+        自身.交出浏览器=设置.打开浏览器 and not 启动环境工具.经ssh拉起(启动环境工具.取启动环境(上下文))
         上下文.提供服务('webApp',网页应用(自身))
         #surfaceContext 为真时，等 shellEnv 写入 DSH_WEB_URL
         if 设置.登记界面网址:

@@ -1,20 +1,20 @@
 '出站发布（ctx.im.send 与 ctx.im.stream）：写授权核验、按 operationId 的耐久回执、自有消息归属'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Literal
-import threading
-from pydantic import BaseModel,ConfigDict,Field
+lazy from typing import TYPE_CHECKING as 仅类型检查,Literal
+lazy import threading
+lazy from pydantic import BaseModel,ConfigDict,Field
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .协议 import 即时通讯配置
     from .会话 import 会话宿主
-from concurrent.futures import Future
-from ...基础设施.通用工具 import 当前毫秒
-from ...存储.存储域 import 域声明,域表
-from .异常 import 即时通讯错误,即时通讯冲突,即时通讯准入错误,即时通讯容量,即时通讯不可用
-from .协议 import 消息键,拆分键,摘要十六进制,键链
-from .接收 import 准入聊天
+lazy from concurrent.futures import Future
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...存储.存储域 import 域声明,域表
+lazy from .异常 import 即时通讯错误,即时通讯冲突,即时通讯准入错误,即时通讯容量,即时通讯不可用
+lazy from .协议 import 键工具,字节工具,键链
+lazy from .接收 import 准入工具
 
-__all__=['发送器','回执域声明','加引用','授予链','在允许线程里']
+__all__=['发送器','回执域声明','引用工具','授予链工具','线程工具']
 
 class 回执记录(BaseModel):
     '一条出站派发的耐久回执'
@@ -107,7 +107,7 @@ class 发送器:
         with 自身.锁:
             自身.在途.add(完成)
         try:
-            return 自身.派发(自身.机器人(聊天),目标,加引用(草稿['content'],引用),选项)
+            return 自身.派发(自身.机器人(聊天),目标,引用工具.加引用(草稿['content'],引用),选项)
         finally:
             with 自身.锁:
                 自身.在途.discard(完成)
@@ -131,7 +131,7 @@ class 发送器:
 
     def 带回执发布(自身,标识:str,聊天:str,目标:dict,内容:dict,引用:str|None,选项:dict)->dict:
         '先记 pending，再派发，最后记结局；同一个 id 重放只返回记录下来的结局'
-        指纹=摘要十六进制({'content':加引用(内容,引用),'quote':选项.get('quote'),'thread':选项.get('thread')})
+        指纹=字节工具.摘要十六进制({'content':引用工具.加引用(内容,引用),'quote':选项.get('quote'),'thread':选项.get('thread')})
         with 自身.锁:
             先前=自身.回执表.get(标识)
         if 先前 is not None:
@@ -147,7 +147,7 @@ class 发送器:
         if 草稿.get('drop') is not None:
             结果={'status':'failed','dropped':True,'error':丢弃前缀+草稿['drop']}
         else:
-            结果=自身.派发(机器人,目标,加引用(草稿['content'],引用),选项)
+            结果=自身.派发(机器人,目标,引用工具.加引用(草稿['content'],引用),选项)
         try:
             自身.结算(标识,待定,结果)
         except 即时通讯错误 as 错误:
@@ -166,7 +166,7 @@ class 发送器:
         try:
             结果=机器人['send'](目标,内容,发送选项)
         except Exception as 错误:
-            return 失败结果(错误)
+            return 发布结果工具.失败结果(错误)
         自身.归属(结果['handle'],选项.get('session'))
         return 自身.发布结果(结果)
 
@@ -175,7 +175,7 @@ class 发送器:
         部件=结果['handle'].get('parts') or []
         键=None
         if len(部件)>0:
-            键=消息键(结果['handle']['bot'],部件[0]['id'])
+            键=键工具.消息键(结果['handle']['bot'],部件[0]['id'])
         消息=None
         if 键 is not None:
             消息=自身.依赖['store'].获取(键)
@@ -202,22 +202,22 @@ class 发送器:
         标识=选项.get('operationId')
         if 标识 is None:
             流=机器人['stream'](目标,选项)
-            return 包上引用(流,引用)
+            return 引用工具.包上引用(流,引用)
         with 自身.锁:
             先前=自身.回执表.get(标识)
         if 先前 is not None:
             raise 即时通讯冲突(f'即时通讯操作 {标识} 已经打开过一条流（{先前["status"]}）')
-        待定={'chat':聊天,'digest':摘要十六进制({'stream':True}),'status':'pending','createdAt':当前毫秒()}
+        待定={'chat':聊天,'digest':字节工具.摘要十六进制({'stream':True}),'status':'pending','createdAt':当前毫秒()}
         if 选项.get('session') is not None:
             待定['session']=选项['session']
         自身.留位(标识,待定)
         try:
             流=机器人['stream'](目标,选项)
         except Exception as 错误:
-            结果=失败结果(错误)
+            结果=发布结果工具.失败结果(错误)
             自身.结算(标识,待定,结果)
             raise
-        return 包上引用(流,引用)
+        return 引用工具.包上引用(流,引用)
 
     def 授权(自身,聊天:str,会话:object,选项:dict)->str|None:
         '会话（或托管祖先）必须在这个聊天上有可写绑定；全部可写绑定都被线程限定时，发布只能落在那些线程里'
@@ -225,7 +225,7 @@ class 发送器:
         if 会话 is None:
             return None
         可写=[]
-        for 记录 in 授予链(自身.依赖['sessions'],会话):
+        for 记录 in 授予链工具.授予链(自身.依赖['sessions'],会话):
             for 绑定 in 记录['bindings']:
                 if 绑定['chat']==聊天 and 绑定['writable']:
                     可写.append(绑定)
@@ -253,19 +253,19 @@ class 发送器:
             return 被回答['thread']['id']
         if 显式 is not None:
             if 显式 not in 允许线程:
-                raise 线程越界错误(聊天,会话,允许线程)
+                raise 线程工具.线程越界错误(聊天,会话,允许线程)
             return None
         if 同聊天 is not None:
-            if not 在允许线程里(同聊天,允许线程):
-                raise 线程越界错误(聊天,会话,允许线程)
+            if not 线程工具.在允许线程里(同聊天,允许线程):
+                raise 线程工具.线程越界错误(聊天,会话,允许线程)
             if 同聊天.get('thread') is not None:
                 return None
-            return 拆分键(同聊天['key'])['id']
-        if 被回答 is None or not 在允许线程里(被回答,允许线程):
-            raise 线程越界错误(聊天,会话,允许线程)
+            return 键工具.拆分键(同聊天['key'])['id']
+        if 被回答 is None or not 线程工具.在允许线程里(被回答,允许线程):
+            raise 线程工具.线程越界错误(聊天,会话,允许线程)
         if 被回答.get('thread') is not None:
             return 被回答['thread']['id']
-        return 拆分键(被回答['key'])['id']
+        return 键工具.拆分键(被回答['key'])['id']
 
     def 已答消息(自身,聊天:str,会话:object)->dict|None:
         '这次会话最后回答的那条消息，且它属于这个聊天'
@@ -280,7 +280,7 @@ class 发送器:
         if 已知 is None:
             raise 即时通讯准入错误(f'聊天 {聊天} 没有被即时通讯准入')
         来源=自身.依赖['source'](已知['source'])
-        if 来源 is None or not 准入聊天(来源,已知['bot'],已知['ref']):
+        if 来源 is None or not 准入工具.准入聊天(来源,已知['bot'],已知['ref']):
             raise 即时通讯准入错误(f'聊天 {聊天} 已经不再被即时通讯准入')
         要求线程=选项.get('thread') if 线程 is None else 线程
         目标={'chat':dict(已知['ref'])}
@@ -324,7 +324,7 @@ class 发送器:
         '被引用消息在平台上的 id：有别名（如 QQ msg_idx）就用它；跨机器人、跨聊天、未存的引用一律拒绝'
         if 引用键 is None:
             return None
-        if 拆分键(引用键)['bot']!=拆分键(聊天)['bot']:
+        if 键工具.拆分键(引用键)['bot']!=键工具.拆分键(聊天)['bot']:
             raise 即时通讯准入错误(f'被引用消息 {引用键} 属于另一个机器人，不能在 {聊天} 里引用')
         存下的=自身.依赖['store'].获取(引用键)
         if 存下的 is None or 存下的['chat']['key']!=聊天:
@@ -332,7 +332,7 @@ class 发送器:
         别名=存下的.get('aliases')
         if 别名 is not None and len(别名)>0:
             return 别名[0]
-        return 拆分键(引用键)['id']
+        return 键工具.拆分键(引用键)['id']
 
     def 会话之(自身,消息键值:str)->object:
         '这条自有消息是哪个会话发的（按钮归属）'
@@ -345,7 +345,7 @@ class 发送器:
         if len(部件)==0 or 会话 is None:
             return
         with 自身.锁:
-            自身.归属表[消息键(句柄['bot'],部件[0]['id'])]=会话
+            自身.归属表[键工具.消息键(句柄['bot'],部件[0]['id'])]=会话
 
     def 结算(自身,标识:str,待定:dict,结果:dict):
         '记下一次操作实际观察到的结局'
@@ -353,7 +353,7 @@ class 发送器:
         下一=dict(待定)
         下一['status']=结果['status']
         if 句柄 is not None and len(句柄.get('parts') or [])>0:
-            下一['message']=消息键(句柄['bot'],句柄['parts'][0]['id'])
+            下一['message']=键工具.消息键(句柄['bot'],句柄['parts'][0]['id'])
         if 结果.get('error') is not None:
             下一['error']=结果['error']
         自身.写回执(标识,下一)
@@ -407,7 +407,7 @@ class 发送器:
 
     def 机器人(自身,聊天:str)->dict:
         '聊天对应的已挂载机器人'
-        标识=拆分键(聊天)['bot']
+        标识=键工具.拆分键(聊天)['bot']
         for 候选 in 自身.上下文.bots:
             if 候选['id']==标识:
                 return 候选
@@ -416,92 +416,104 @@ class 发送器:
 
 ################################ 结果 ################################
 
-def 失败结果(错误:object)->dict:
-    '一次抛出的发布该落成什么回执状态：按平台错误分类，绝不说成已确认'
-    种类=getattr(错误,'kind',None)
-    已发布=getattr(错误,'published',None)
-    句柄=getattr(错误,'handle',None)
-    if 种类=='partial' or 句柄 is not None:
-        结果={'status':'partial'}
-        if 句柄 is not None:
-            结果['handle']=句柄
-        if getattr(错误,'report',None) is not None:
-            结果['report']=错误.report
-        结果['error']=str(错误)
-        return 结果
-    if 种类=='render':
-        结果={'status':'failed','error':str(错误)}
-        if getattr(错误,'report',None) is not None:
-            结果['report']=错误.report
-        return 结果
-    if 已发布=='no':
-        return {'status':'failed','error':被拒前缀+str(错误)}
-    return {'status':'uncertain','error':str(错误)}
+class 发布结果工具:
+    '一次抛出的发布该落成什么回执状态'
+    @staticmethod
+    def 失败结果(错误:object)->dict:
+        '按平台错误分类，绝不说成已确认'
+        种类=getattr(错误,'kind',None)
+        已发布=getattr(错误,'published',None)
+        句柄=getattr(错误,'handle',None)
+        if 种类=='partial' or 句柄 is not None:
+            结果={'status':'partial'}
+            if 句柄 is not None:
+                结果['handle']=句柄
+            if getattr(错误,'report',None) is not None:
+                结果['report']=错误.report
+            结果['error']=str(错误)
+            return 结果
+        if 种类=='render':
+            结果={'status':'failed','error':str(错误)}
+            if getattr(错误,'report',None) is not None:
+                结果['report']=错误.report
+            return 结果
+        if 已发布=='no':
+            return {'status':'failed','error':被拒前缀+str(错误)}
+        return {'status':'uncertain','error':str(错误)}
 
 
-def 加引用(内容:dict,引用标识:str|None)->dict:
-    '把回复的 <quote> 元素放在一条发布内容的最前面；内容本身已是 <message> 根时就插成第一个子节点'
-    if 引用标识 is None:
-        return 内容
-    引用节点={'type':'quote','attrs':{'id':引用标识},'children':[]}
-    if 内容.get('type')=='message':
-        拷贝=dict(内容)
-        拷贝['children']=[引用节点]+list(内容.get('children') or [])
-        return 拷贝
-    return {'type':'message','children':[引用节点,内容]}
+class 引用工具:
+    '回复引用在发布内容与流上的套用'
+    @staticmethod
+    def 加引用(内容:dict,引用标识:str|None)->dict:
+        '把回复的 <quote> 元素放在一条发布内容的最前面；内容本身已是 <message> 根时就插成第一个子节点'
+        if 引用标识 is None:
+            return 内容
+        引用节点={'type':'quote','attrs':{'id':引用标识},'children':[]}
+        if 内容.get('type')=='message':
+            拷贝=dict(内容)
+            拷贝['children']=[引用节点]+list(内容.get('children') or [])
+            return 拷贝
+        return {'type':'message','children':[引用节点,内容]}
+
+    @staticmethod
+    def 包上引用(流:dict,引用标识:str|None)->dict:
+        '给流式发布的每个状态套上回复引用'
+        if 引用标识 is None:
+            return 流
+
+        def 更新(内容:dict)->object:
+            '带引用的更新'
+            return 流['update'](引用工具.加引用(内容,引用标识))
+
+        def 关闭(终稿:dict|None=None)->object:
+            '带引用的收尾'
+            if 终稿 is None:
+                return 流['close']()
+            return 流['close'](引用工具.加引用(终稿,引用标识))
+
+        包装={'update':更新,'close':关闭}
+        for 键 in ('abort','state','handle','strategy','done'):
+            if 键 in 流:
+                包装[键]=流[键]
+        return 包装
 
 
-def 包上引用(流:dict,引用标识:str|None)->dict:
-    '给流式发布的每个状态套上回复引用'
-    if 引用标识 is None:
-        return 流
-
-    def 更新(内容:dict)->object:
-        '带引用的更新'
-        return 流['update'](加引用(内容,引用标识))
-
-    def 关闭(终稿:dict|None=None)->object:
-        '带引用的收尾'
-        if 终稿 is None:
-            return 流['close']()
-        return 流['close'](加引用(终稿,引用标识))
-
-    包装={'update':更新,'close':关闭}
-    for 键 in ('abort','state','handle','strategy','done'):
-        if 键 in 流:
-            包装[键]=流[键]
-    return 包装
+class 授予链工具:
+    '一个会话与它托管祖先的记录'
+    @staticmethod
+    def 授予链(会话宿主:会话宿主,会话标识:str)->list:
+        '最近的在前'
+        链=[]
+        记录=会话宿主.属于(会话标识)
+        while 记录 is not None:
+            链.append(记录)
+            父=记录.get('parent')
+            if 父 is None:
+                break
+            上级=会话宿主.获取(父)
+            if 上级 is None or any(项['sessionId']==上级['sessionId'] for 项 in 链):
+                break
+            记录=上级
+        return 链
 
 
-def 授予链(会话宿主:会话宿主,会话标识:str)->list:
-    '一个会话与它托管祖先的记录，最近的在前'
-    链=[]
-    记录=会话宿主.属于(会话标识)
-    while 记录 is not None:
-        链.append(记录)
-        父=记录.get('parent')
-        if 父 is None:
-            break
-        上级=会话宿主.获取(父)
-        if 上级 is None or any(项['sessionId']==上级['sessionId'] for 项 in 链):
-            break
-        记录=上级
-    return 链
+class 线程工具:
+    '获准线程上的消息判定与越界错误'
+    @staticmethod
+    def 在允许线程里(消息:dict,允许线程:set)->bool:
+        '消息是否落在获准的某个线程里（按线程 id、根 id 或根消息 id）'
+        线程=消息.get('thread')
+        标识=键工具.拆分键(消息['key'])['id']
+        if 线程 is not None:
+            if 线程.get('id') in 允许线程:
+                return True
+            if 线程.get('root') is not None and 线程['root'] in 允许线程:
+                return True
+        return 标识 in 允许线程
 
-
-def 在允许线程里(消息:dict,允许线程:set)->bool:
-    '消息是否落在获准的某个线程里（按线程 id、根 id 或根消息 id）'
-    线程=消息.get('thread')
-    标识=拆分键(消息['key'])['id']
-    if 线程 is not None:
-        if 线程.get('id') in 允许线程:
-            return True
-        if 线程.get('root') is not None and 线程['root'] in 允许线程:
-            return True
-    return 标识 in 允许线程
-
-
-def 线程越界错误(聊天:str,会话:object,允许线程:set)->object:
-    '一次越界线程发布'
-    return 即时通讯准入错误(
-        f'聊天 {聊天} 对会话 {会话} 只允许线程 {", ".join(sorted(允许线程))}；请指定其中一个线程')
+    @staticmethod
+    def 线程越界错误(聊天:str,会话:object,允许线程:set)->object:
+        '一次越界线程发布'
+        return 即时通讯准入错误(
+            f'聊天 {聊天} 对会话 {会话} 只允许线程 {", ".join(sorted(允许线程))}；请指定其中一个线程')

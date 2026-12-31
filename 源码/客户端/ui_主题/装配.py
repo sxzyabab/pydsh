@@ -1,14 +1,14 @@
 from __future__ import annotations
-import json
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类,replace as 替换
-from typing import TYPE_CHECKING as 仅类型检查
-from .主题设置 import (
+lazy import json
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .主题设置 import (
     主题设置命名空间,主题设置配置,主题偏好表,默认偏好,默认字号表,默认字体族,字体角色,字号规格,字体族字段,主题偏好字段,
-    字体族变量,是否字号,规范化字体族,
+    主题设置工具,
 )
-from .异常 import 主题错误
-from . import 外观行,字号行,字体族行,字体设置组
+lazy from .异常 import 主题错误
+lazy from . import 外观行,字号行,字体族行,字体设置组
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -41,17 +41,21 @@ __all__=[
     {'name':'--dsw-specific-sidebar-fill','description':'侧栏列与标题行背景。','valueType':'CSS color','requiresLightAndDark':True,'cssVariable':'--dsw-specific-sidebar-fill'},
 )
 
-def 动态令牌(名:str)->dict:
-    '当前组合里多出来的令牌'
-    项={
-        'name':名,
-        'description':'当前客户端组合登记的主题令牌。',
-        'valueType':'CSS value',
-        'requiresLightAndDark':True,
-    }
-    if 名.startswith('--'):
-        项['cssVariable']=名
-    return 项
+class 主题装配工具:
+    '当前组合里多出来的令牌描述'
+
+    @staticmethod
+    def 动态令牌(名:str)->dict:
+        '当前组合里多出来的令牌'
+        项={
+            'name':名,
+            'description':'当前客户端组合登记的主题令牌。',
+            'valueType':'CSS value',
+            'requiresLightAndDark':True,
+        }
+        if 名.startswith('--'):
+            项['cssVariable']=名
+        return 项
 
 class 主题运行时:
     'light/dark 内置。读取走取主题，偏好写入走设主题，连续变化走 theme/change'
@@ -79,7 +83,7 @@ class 主题运行时:
                 数字=None
                 if 缓冲 not in ('','-'):
                     数字=int(缓冲)
-                if 数字 is None or not 是否字号(角色,数字):
+                if 数字 is None or not 主题设置工具.是否字号(角色,数字):
                     return 字号规格[角色].默认
                 return 数字
             自身.字号表={
@@ -89,9 +93,9 @@ class 主题运行时:
             }
             体样式=文档.body.style
             自身.字体族表={
-                'text':规范化字体族(体样式.getPropertyValue(字体族变量('text'))),
-                'code':规范化字体族(体样式.getPropertyValue(字体族变量('code'))),
-                'terminal':规范化字体族(体样式.getPropertyValue(字体族变量('terminal'))),
+                'text':主题设置工具.规范化字体族(体样式.getPropertyValue(主题设置工具.字体族变量('text'))),
+                'code':主题设置工具.规范化字体族(体样式.getPropertyValue(主题设置工具.字体族变量('code'))),
+                'terminal':主题设置工具.规范化字体族(体样式.getPropertyValue(主题设置工具.字体族变量('terminal'))),
             }
             自身.媒体=窗口.matchMedia('(prefers-color-scheme: dark)')
         else:
@@ -197,11 +201,11 @@ class 主题运行时:
         for 主题 in 自身.主题列表:
             for 名 in 主题['tokens']:
                 if 名 not in 令牌表:
-                    令牌表[名]=动态令牌(名)
+                    令牌表[名]=主题装配工具.动态令牌(名)
         for 层 in 自身.覆盖层.values():
             for 名 in 层['tokens']:
                 if 名 not in 令牌表:
-                    令牌表[名]=动态令牌(名)
+                    令牌表[名]=主题装配工具.动态令牌(名)
         结果=[dict(项) for 项 in 令牌表.values()]
         def 按名(项:dict)->str:
             '按令牌名排序'
@@ -231,7 +235,7 @@ class 主题运行时:
     def 设字号(自身,角色:str,像素:int):
         '改一个角色的字号。越界抛错。没变则不写'
         规格=字号规格[角色]
-        if not 是否字号(角色,像素):
+        if not 主题设置工具.是否字号(角色,像素):
             raise 主题错误(角色+' font size '+str(像素)+' is outside '+str(规格.最小)+'..'+str(规格.最大))
         if 自身.字号表[角色]==像素:
             return
@@ -267,7 +271,7 @@ class 主题运行时:
 
     def 设字体族(自身,角色:str,值:str):
         '规范化后写入。规范化结果没变则不写'
-        列表=规范化字体族(值)
+        列表=主题设置工具.规范化字体族(值)
         if 自身.字体族表[角色]==列表:
             return
         下一=dict(自身.字体族表)
@@ -301,9 +305,9 @@ class 主题运行时:
             'terminal':分区['terminalFontSize'],
         }
         字体族表={
-            'text':规范化字体族(分区['textFontFamily']),
-            'code':规范化字体族(分区['codeFontFamily']),
-            'terminal':规范化字体族(分区['terminalFontFamily']),
+            'text':主题设置工具.规范化字体族(分区['textFontFamily']),
+            'code':主题设置工具.规范化字体族(分区['codeFontFamily']),
+            'terminal':主题设置工具.规范化字体族(分区['terminalFontFamily']),
         }
         相同=自身.偏好==分区['preference']
         if 相同:

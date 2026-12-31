@@ -1,14 +1,14 @@
 '共享的语音合成注册表：先解析再合成。撤下在调用方线程同步完成，并等别的线程还没取完的那一次取块'
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Any
-from dataclasses import dataclass as 数据类
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from .异常 import 服务不可用
-from .类型 import (
-    码元数,可用性状态,合成提供方视图,合成快照,合成输入,合成规格,合成请求,选择补丁,
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Any
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 服务不可用
+lazy from .类型 import (
+    可用性状态,合成提供方视图,合成快照,合成输入,合成规格,合成请求,选择补丁,
 )
 if 仅类型检查:
     from ...依赖.cordis import 上下文
@@ -161,7 +161,7 @@ class 文本转语音(服务):
         '套上配置的提供方与保存的语音，钉死提供方实例'
         提供方=自身.选定提供方()
         上限=提供方.信息.最大码元
-        码元长度=码元数(请求.文本)#上限按 UTF-16 码元声明
+        码元长度=len(请求.文本.encode('utf-16-le'))//2#上限按 UTF-16 码元声明
         if 码元长度>上限:
             raise ValueError(
                 f'语音合成提供方 {提供方.信息.标识} 最多接受 {上限} 个 UTF-16 码元，收到 {码元长度}')

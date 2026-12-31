@@ -1,22 +1,22 @@
 '可选的请求时钟上下文。读数是写入会话的采样时间文本，投影记下上次消息时刻与上次注入时刻'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类,replace as 替换
-from zoneinfo import ZoneInfoNotFoundError as 时区未找到
-from pydantic import BaseModel,ConfigDict,Field
-from ...基础设施.通用工具 import 当前毫秒
-from ...基础设施.通用工具 import 紧凑json编码
-from ...模型后端.llm import 消息工具
-from ...会话.会话投影 import 投影定义
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from zoneinfo import ZoneInfoNotFoundError as 时区未找到
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...模型后端.llm import 消息工具
+lazy from ...会话.会话投影 import 投影定义
+lazy from . import (
     异常,
     时间戳,
     请求时区,
 )
-from .异常 import 时间戳错误,时间上下文错误
-from .时间戳 import 时间戳格式化器
-from .请求时区 import 浏览器时区策略工具,唯一浏览器时区
+lazy from .异常 import 时间戳错误,时间上下文错误
+lazy from .时间戳 import 时间戳格式化器
+lazy from .请求时区 import 浏览器时区策略工具,唯一浏览器时区
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话事件

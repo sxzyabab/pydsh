@@ -1,10 +1,10 @@
 '外观偏好：标题和浅色、深色、跟随系统三个方块'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div
-from ..ui_基础界面组件 import 具名图标
-from ..ui_基础界面组件 import 组件
-from .样式_外观行 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from ..ui_基础界面组件 import 组件
+lazy from .样式_外观行 import 样式模块,所有样式
 
 __all__=['外观行','所有样式','外观偏好变了']
 

@@ -3,8 +3,8 @@
 动作只改本地状态并请求刷新；描述由组件本体每轮重造。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .目录列举 import 目录条目,失败说明
+lazy from collections.abc import Callable as 可调用
+lazy from .目录列举 import 目录条目,失败工具
 
 __all__=['目录交互']
 
@@ -31,7 +31,7 @@ class 目录交互:
             if 世代!=自身.打开世代:
                 return
             自身.创建中=False
-            自身.创建错误=失败说明(原因)
+            自身.创建错误=失败工具.失败说明(原因)
             自身.刷新()
             return
         if 世代!=自身.打开世代:

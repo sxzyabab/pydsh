@@ -1,15 +1,15 @@
 '输出渲染器登记表：按会话 spec.output 指定的渲染器驱动每一轮 im/activity；把已准入聊天里的按钮、下拉与勾选重新发成 im/button、im/select 与 im/check'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .发送 import 发送器
-from ...工具.线程调度 import 线程调度器,线程调度错误
-from .异常 import 即时通讯配置错误
-from .协议 import 消息键
-from .接收 import 准入聊天,允许发送者
+lazy from ...工具.线程调度 import 线程调度器,线程调度错误
+lazy from .异常 import 即时通讯配置错误
+lazy from .协议 import 键工具
+lazy from .接收 import 准入工具
 
 __all__=['输出登记表','输入面','无输出','最大反应事件数']
 
@@ -222,7 +222,7 @@ class 输出登记表:
                         break
                 自身.见过的反应.add(去重键)
         #从存储找回消息，聊天、来源或发送者不过就不发
-        消息=自身.输入.历史.获取(消息键(会话['bot']['id'],反应['message']['id']))
+        消息=自身.输入.历史.获取(键工具.消息键(会话['bot']['id'],反应['message']['id']))
         if 消息 is None:
             return
         如果=反应['message'].get('chat')
@@ -234,9 +234,9 @@ class 输出登记表:
         来源=自身.输入.来源(聊天['source'])
         if 来源 is None:
             return
-        if not 准入聊天(来源,会话['bot']['id'],聊天['ref']):
+        if not 准入工具.准入聊天(来源,会话['bot']['id'],聊天['ref']):
             return
-        if not 允许发送者(来源.用户,用户['id']):
+        if not 准入工具.允许发送者(来源.用户,用户['id']):
             return
         #拼好再广播 im/reaction，找得到发布会话就带上
         事件={
@@ -267,13 +267,13 @@ class 输出登记表:
             return None
         #规则也可能还在、只是列表里已经没有这个聊天了，运营方就是这样收窄一条来源的。
         #下一帧入站会按当前规则重新准入，控件也得一样
-        if not 准入聊天(来源,交互['bot']['id'],交互['chat']):
+        if not 准入工具.准入聊天(来源,交互['bot']['id'],交互['chat']):
             return None
-        if not 允许发送者(来源.用户,交互['user']['id']):
+        if not 准入工具.允许发送者(来源.用户,交互['user']['id']):
             return None
         候选=None
         if 交互.get('message') is not None:
-            候选=自身.输入.历史.获取(消息键(交互['bot']['id'],交互['message']['id']))
+            候选=自身.输入.历史.获取(键工具.消息键(交互['bot']['id'],交互['message']['id']))
         消息=None if 候选 is None or 候选['chat']['key']!=聊天['key'] else 候选
         结果={'chat':聊天}
         if 消息 is not None:
@@ -346,7 +346,21 @@ class 输出登记表:
         if 渲染器 is None:
             自身.上下文.日志.警告(f'即时通讯会话 {记录["sessionId"]} 点名了未知的输出渲染器 {标识}')
             return None
-        目标=目标绑定(活动)
+        绑定=活动['session']['bindings']
+        触发器=活动.get('trigger')
+        聊天=None if 触发器 is None else 触发器['chat']['key']
+        目标=None
+        #触发器的聊天决定这一轮往哪渲染：退回家绑定会把一个聊天的活发到另一个聊天，那个聊天的读者既没要也认不出来
+        if 聊天 is not None:
+            for 项 in 绑定:
+                if 项['chat']==聊天 and 项['writable']:
+                    目标=项
+                    break
+        else:
+            for 项 in 绑定:
+                if 项.get('home') is True and 项['writable']:
+                    目标=项
+                    break
         if 目标 is None:
             return None
         try:
@@ -417,18 +431,3 @@ class 输出登记表:
             自身.关闭(条目)
 
 
-def 目标绑定(活动:dict)->dict|None:
-    '一轮渲染到哪条绑定：触发器所在的聊天（会话在那里有可写绑定时），否则是可写的家绑定'
-    绑定=活动['session']['bindings']
-    触发器=活动.get('trigger')
-    聊天=None if 触发器 is None else 触发器['chat']['key']
-    #触发器的聊天决定这一轮往哪渲染：退回家绑定会把一个聊天的活发到另一个聊天，那个聊天的读者既没要也认不出来
-    if 聊天 is not None:
-        for 项 in 绑定:
-            if 项['chat']==聊天 and 项['writable']:
-                return 项
-        return None
-    for 项 in 绑定:
-        if 项.get('home') is True and 项['writable']:
-            return 项
-    return None

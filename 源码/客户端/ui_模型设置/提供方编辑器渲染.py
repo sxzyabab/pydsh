@@ -1,17 +1,17 @@
 '提供方编辑器的渲染块：标题、密钥区、自定义区与页脚'
 from __future__ import annotations
-from dataclasses import dataclass
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from .模型设置规格 import 提供方编辑器规格
     from .密钥判定 import 密钥问题
     from .存储 import 凭据检查表,凭据状态
-from pywebbridge.元素 import details,div,input,option,p,select,span,summary
-from .协议标注 import 协议标注
-from .密钥判定 import 密钥判定工具,密钥缺失,密钥空白
-from .密钥输入 import 密钥输入
-from .存储 import 设置模式选项
-from .编辑器页脚 import 编辑器页脚,样式模块
+lazy from pywebbridge.元素 import details,div,input,option,p,select,span,summary
+lazy from .协议标注 import 协议标注
+lazy from .密钥判定 import 密钥判定工具,密钥缺失,密钥空白
+lazy from .密钥输入 import 密钥输入
+lazy from .存储 import 设置模式选项
+lazy from .编辑器页脚 import 编辑器页脚,样式模块
 
 __all__=['提供方编辑器渲染','认证事实','编辑卡','密钥区','自定义区']
 

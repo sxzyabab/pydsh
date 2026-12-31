@@ -1,8 +1,8 @@
 '''消息上的时间与速度文字。纯函数，不碰页面'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from datetime import datetime as 日期时间
-import time as 时间模块
+lazy from dataclasses import dataclass as 数据类
+lazy from datetime import datetime as 日期时间
+lazy import time as 时间模块
 
 __all__=[
     '消息时钟','实况时钟间隔毫秒',

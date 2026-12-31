@@ -1,14 +1,14 @@
 '一个会话的有效目录与耐久变更。有效目录是已提交记录，没有记录时用部署回退目录；原项目是会话头里的 cwd。给模型的当前目录上下文由 上下文.工作目录上下文 提供'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import os,threading#路径判定、同会话串行
-from collections.abc import Callable as 可调用
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...基础设施.通用工具 import 紧凑json编码#模型可见路径的 JSON 引用
-from ...依赖.cordis import 服务
-from ...模型后端.llm import 消息工具#目录变更通知
-from ..会话投影 import 投影定义
-from ...文件系统.文件系统 import 解析选项
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os,threading#路径判定、同会话串行
+lazy from collections.abc import Callable as 可调用
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...基础设施.通用工具 import 紧凑json编码#模型可见路径的 JSON 引用
+lazy from ...依赖.cordis import 服务
+lazy from ...模型后端.llm import 消息工具#目录变更通知
+lazy from ..会话投影 import 投影定义
+lazy from ...文件系统.文件系统 import 解析选项
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -39,13 +39,17 @@ class 工作目录配置(BaseModel):
         return 待验
 
 
-def 校验绝对目录(状态:str|None)->str|None:
-    '投影只接受空值或非空绝对路径，拒绝值不写进消息'
-    if 状态 is None:#尚未记录
-        return None
-    if isinstance(状态,str) and len(状态)>0 and os.path.isabs(状态):
-        return 状态
-    raise ValueError('工作目录投影必须是非空绝对路径或空值')
+class 工作目录工具:
+    '围绕工作目录投影状态校验的操作'
+
+    @staticmethod
+    def 校验绝对目录(状态:str|None)->str|None:
+        '投影只接受空值或非空绝对路径，拒绝值不写进消息'
+        if 状态 is None:#尚未记录
+            return None
+        if isinstance(状态,str) and len(状态)>0 and os.path.isabs(状态):
+            return 状态
+        raise ValueError('工作目录投影必须是非空绝对路径或空值')
 
 class 工作目录插件(服务):
     '一个会话的有效目录。变更写入会话日志，并通知下一步'
@@ -80,7 +84,7 @@ class 工作目录插件(服务):
             return 状态
 
         自身.ctx.sessionProjections.登记(投影定义(
-            'workingDirectory',1,校验绝对目录,生成初始目录,折叠目录,生成视图目录,校验绝对目录,
+            'workingDirectory',1,工作目录工具.校验绝对目录,生成初始目录,折叠目录,生成视图目录,工作目录工具.校验绝对目录,
         ))
 
         def 初态宿主(会话头:object,继承事件数:object)->dict|None:

@@ -1,9 +1,9 @@
 '用共享插件表单暂存翻译偏好'
-from dataclasses import replace as 替换字段#字段规格替换
-from ...客户端.ui_基础界面组件 import (
+lazy from dataclasses import replace as 替换字段#字段规格替换
+lazy from ...客户端.ui_基础界面组件 import (
     设置表单模型,字段规格,解析结果,
 )#共享设置表单模型与动作
-from .偏好 import 翻译偏好#与宿主同一套偏好校验
+lazy from .偏好 import 翻译偏好#与宿主同一套偏好校验
 
 __all__=['翻译偏好表单','翻译偏好变了','设置表单变了']
 翻译偏好变了='cot-translation/changed'#客户端插件.翻译偏好存储.收下 广播

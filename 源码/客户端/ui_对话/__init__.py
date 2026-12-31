@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     异常,
     应用,
     服务,
@@ -13,15 +13,15 @@ from . import (
     约定,
     撰写器,
 )
-from .会话 import 存储
-from .输入 import 停止序列,停止快捷键
-from .骨架 import 视图选中项
-from .撰写器 import 上下文占用,图像标签
-from .应用 import 对话界面插件
-from .应用 import 配置
-from .服务 import 会话控制器
-from .会话.装配 import 界面会话
-from .提交设置 import (
+lazy from .会话 import 存储
+lazy from .输入 import 停止序列,停止快捷键
+lazy from .骨架 import 视图选中项
+lazy from .撰写器 import 上下文占用,图像标签
+lazy from .应用 import 对话界面插件
+lazy from .应用 import 配置
+lazy from .服务 import 会话控制器
+lazy from .会话.装配 import 界面会话
+lazy from .提交设置 import (
     会话设置命名空间,
     忙碌回车字段,
     忙碌回车行为表,

@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     地址,
     导航,
     帧,

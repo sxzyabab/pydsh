@@ -1,10 +1,10 @@
 '新会话默认权限这一行：从设置描述与权限目录推出答案，并把默认预设写回去'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 权限预设错误
-from .目录 import 目录变了 as 权限目录变了
-from .呈现 import 展示档位标签
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 权限预设错误
+lazy from .目录 import 目录变了 as 权限目录变了
+lazy from .呈现 import 呈现工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .目录 import 权限预设目录
@@ -151,7 +151,7 @@ class 权限预设设置控制器:
             声明=值体.get('defaultPreset')
         当前值=目录值.默认预设 if 声明 is None else str(声明)
         选项=tuple(
-            权限默认选项(项.标识,展示档位标签(项.标识,项.名称))
+            权限默认选项(项.标识,呈现工具.展示档位标签(项.标识,项.名称))
             for 项 in 目录值.默认选项)
         已公布=False
         for 项 in 选项:

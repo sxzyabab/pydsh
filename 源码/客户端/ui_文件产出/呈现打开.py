@@ -1,20 +1,20 @@
 '提供改动摘要与对比，并打开经会话文件系统校验的已声明或已改动工作区文件'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import re
-import threading
-from dataclasses import dataclass as 数据类,field as 字段
-from urllib.parse import urlparse,parse_qs
-from ...基础设施.通用工具 import 紧凑json编码
-from ...会话检索.会话查询 import 会话不存在,会话事件不存在
-from .异常 import 文件产出错误
-from .审阅存储 import 变化事件
-from .已呈现 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import re
+lazy import threading
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from urllib.parse import urlparse,parse_qs
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...会话检索.会话查询 import 会话不存在,会话事件不存在
+lazy from .异常 import 文件产出错误
+lazy from .审阅存储 import 变化事件
+lazy from .已呈现 import (
     呈现打开路径,呈现宿主路径,已呈现文件网址,
     读已呈现数据,读已呈现文件,
 )
-from .改动 import (
+lazy from .改动 import (
     已改文件网址,已改文件路径,改动对比路径,改动打开路径,
 )
 if 仅类型检查:

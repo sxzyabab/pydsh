@@ -1,15 +1,15 @@
 '菜单材质、菜单条目的外部协议与披露行'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge import JavaScript对象
-from pywebbridge.元素 import div,span,元素
-from ..icons import 具名图标,描边图标集
-from ..品牌与图标.图标与画稿 import 材料图标
-from ..组件 import 组件
-from .浮层 import 锚名工具,摆位规格
-from ..样式_菜单表面 import 样式模块,所有样式 as 菜单表面样式表
-from ..样式_披露行 import 样式模块 as 披露模块,所有样式 as 披露模块样式表
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge import JavaScript对象
+lazy from pywebbridge.元素 import div,span,元素
+lazy from ..icons import 具名图标,描边图标集
+lazy from ..品牌与图标.图标与画稿 import 材料图标
+lazy from ..组件 import 组件
+lazy from .浮层 import 锚名工具,摆位规格
+lazy from ..样式_菜单表面 import 样式模块,所有样式 as 菜单表面样式表
+lazy from ..样式_披露行 import 样式模块 as 披露模块,所有样式 as 披露模块样式表
 
 __all__=[
     '菜单表面','所有样式','样式模块',

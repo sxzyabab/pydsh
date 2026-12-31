@@ -5,23 +5,23 @@
 排序与插值都在值对象上做。拼好的提示文本是模型请求边界，一个字符都不改。
 '''
 from __future__ import annotations
-import re
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 是否有限数,紧凑json编码
-from ...工具.值 import 解析数据类,字段
-from ...模型后端.llm import 调用配置工具
-from ...依赖.cordis import 服务
-from pydantic import BaseModel,ConfigDict,Field
-from ..作用域 import (
+lazy import re
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 是否有限数,紧凑json编码
+lazy from ...工具.值 import 解析数据类,字段
+lazy from ...模型后端.llm import 调用配置工具
+lazy from ...依赖.cordis import 服务
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ..作用域 import (
     具名条目,
     匿名条目,
     作用域层集,
     作用域载体,
 )
-from . import (异常,)
-from .异常 import 系统提示词错误
+lazy from . import (异常,)
+lazy from .异常 import 系统提示词错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 #导出这两个名字，是为了让预设替换同一段落，而不是再写一条人设
@@ -50,10 +50,18 @@ class 放置顺序表:
         raise KeyError(放置名)
 
 #两张中央表：其他包只按放置名查序号，不自己记数字
+故障上报指引=(
+    '系统功能出故障时按普通程序的方式处理，分两种情形。'
+    '故障落在当前工作必须走的路径上，就报告用户并停下，等用户处置，'
+    '不许绕过它、不许换别的做法硬撑下去，也不许把它当成功交出去。'
+    '故障只在周边体系、不影响当前这项工作，就一边报告故障一边继续做完，'
+    '报告里说清坏了什么、为什么这件事还能继续。'
+)
 段落顺序表=放置顺序表.建表((
     ('HARNESS_IDENTITY',-1000),
     ('DEPLOYMENT_PERSONA_PREFIX',0),
     ('BEHAVIOR_PROGRESS_UPDATES',100),
+    ('BEHAVIOR_REPORT_MALFUNCTIONS',110),
     ('PLAN_POLICY',500),
     ('TEAM_POLICY',600),
     ('PTC_ONLY',800),
@@ -388,6 +396,9 @@ class 系统提示词(服务):
                 '你是由 DeepSeek Harness 驱动的 AI 智能体。')
         自身.段落(人设前缀段落名,自身.获取段落顺序('DEPLOYMENT_PERSONA_PREFIX'),配置.人设前缀)
         自身.段落(人设后缀段落名,自身.获取段落顺序('DEPLOYMENT_PERSONA_SUFFIX'),配置.人设后缀)
+        #故障上报是行为约束，不随身份开关消失，所以单独无条件登记
+        自身.段落('behavior:report-malfunctions',
+            自身.获取段落顺序('BEHAVIOR_REPORT_MALFUNCTIONS'),故障上报指引)
 
         # 配置关掉运行时上下文时，在这一层挂一条抑制
         if not 配置.含运行时上下文:

@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     参数,
     槽位,
     种子,

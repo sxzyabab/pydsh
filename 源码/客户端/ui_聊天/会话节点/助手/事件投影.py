@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json
+lazy import json
 
 __all__=['来源读取','助手块工具']
 

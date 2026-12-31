@@ -1,10 +1,10 @@
 '把标签上的文件地址译成会话和路径，并绑定分页读取'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import base64
-from ....工具.工作区路径 import 解析文件地址
-from ...资源 import 资源地址存储
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import base64
+lazy from ....工具.工作区路径 import 文件地址工具
+lazy from ...资源 import 资源地址存储
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -14,7 +14,7 @@ __all__=['宿主文件','创建分页读','文档文件字节','工作区文件�
 
 def 宿主文件(地址:str)->dict:
     '一个 dsh-resource://file/… 地址所命名的会话与路径。不是会话地址就抛错'
-    解析=解析文件地址(地址)
+    解析=文件地址工具.解析文件地址(地址)
     if not isinstance(解析,dict) or 解析.get('scope')!='session':
         raise ValueError('ui-sidebar-documentpreview: not a session file address "'+str(地址)+'"')
     return {'sessionId':解析['sessionId'],'path':解析['path']}

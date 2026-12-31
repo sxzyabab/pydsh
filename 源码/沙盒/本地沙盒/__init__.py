@@ -1,28 +1,29 @@
 '本地沙箱后端'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass
-from ...基础设施.通用工具 import 紧凑json编码
-import re
-import shutil
-import subprocess
-import sys
-import tempfile
-from pydantic import BaseModel,ConfigDict,Field,model_validator
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy import re
+lazy import shutil
+lazy import subprocess
+lazy import sys
+lazy import tempfile
+lazy from pydantic import BaseModel,ConfigDict,Field,model_validator
 
-from . import 异常,配置,landlock入口
-from ..沙盒 import 沙箱提供方,规范路径,隔离结果,运行器失败规则
-from ..沙盒策略 import 沙箱政策
-from ..沙盒 import 沙箱不可用错误,沙箱不支持政策错误
-from .配置 import bwrap配置参数,landlock配置参数,seatbelt配置参数
-from .landlock入口 import (
+lazy from . import 异常,配置,landlock入口
+lazy from ..沙盒 import 沙箱提供方,沙盒根工具,隔离结果,运行器失败规则
+lazy from ..沙盒策略 import 沙箱政策
+lazy from ..沙盒 import 沙箱不可用错误,沙箱不支持政策错误
+lazy from .配置 import 本地沙盒配置工具
+lazy from .landlock入口 import (
     启动器二进制名,
     启动器失败退出,
-    启动器路径 as landlock启动器路径,
-    探测 as 默认探测Landlock,
+    Landlock入口工具,
+    文件系统授权 as landlock文件系统授权,
+    部分强制报告,
 )
-from .异常 import 本地沙箱错误
+lazy from .异常 import 本地沙箱错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -87,35 +88,40 @@ class 临时能力:
     写入身份:str
     授权:object
 
-def 探测进程(参数表:list,超时毫秒:int)->bool:
-    '在超时内跑一条探测命令。缺失、超时或非零退出都是这档不可用'
-    try:
-        探测=subprocess.run(
-            参数表,
-            timeout=(超时毫秒/1000.0),
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+class 本地沙盒探测工具:
+    '本地沙箱后端的探测、平台归一与访问控制装载'
+
+    @staticmethod
+    def 探测进程(参数表:list,超时毫秒:int)->bool:
+        '在超时内跑一条探测命令。缺失、超时或非零退出都是这档不可用'
+        try:
+            探测=subprocess.run(
+                参数表,
+                timeout=(超时毫秒/1000.0),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except (FileNotFoundError,PermissionError,subprocess.TimeoutExpired,OSError):
+            return False
+        return 探测.returncode==0
+
+    @staticmethod
+    def 规范平台(平台:str)->str:
+        '把宿主平台名收到平台链的键。linux 族收成 linux，其余原样'
+        if 平台.startswith('linux'):
+            return 'linux'
+        return 平台
+
+    @staticmethod
+    def 载入访问控制()->tuple:
+        '只有 windows-acl 档才装载访问控制。其它平台的隔离不碰 Win32'
+        from ..沙盒_windows访问控制 import (
+            ACL写入授权,
+            路径边界工具,
+            写入SID工具,
+            聚合错误,
         )
-    except (FileNotFoundError,PermissionError,subprocess.TimeoutExpired,OSError):
-        return False
-    return 探测.returncode==0
-
-def 规范平台(平台:str)->str:
-    '把宿主平台名收到平台链的键。linux 族收成 linux，其余原样'
-    if 平台.startswith('linux'):
-        return 'linux'
-    return 平台
-
-def 载入访问控制()->tuple:
-    '只有 windows-acl 档才装载访问控制。其它平台的隔离不碰 Win32'
-    from ..沙盒_windows访问控制 import (
-        ACL写入授权,
-        断言临时根在工作区外,
-        临时写入SID,
-        工作区写入SID,
-        聚合错误,
-    )
-    return ACL写入授权,断言临时根在工作区外,临时写入SID,工作区写入SID,聚合错误
+        return ACL写入授权,路径边界工具,写入SID工具,聚合错误
 
 class 本地沙箱提供方(沙箱提供方):
     '链裁决与 windows-acl 授权在生命周期内各算一次'
@@ -141,10 +147,10 @@ class 本地沙箱提供方(沙箱提供方):
 
     def 隔离(自身,参数表:list,政策:沙箱政策,信号:object=None)->隔离结果:
         '按政策把 argv 包进所选运行器。已配置 runnerCommand 时用它，不再探测'
-        政策=沙箱政策(政策.模式,规范路径(政策.工作区根),政策.附加可写根,政策.会话号)
+        政策=沙箱政策(政策.模式,沙盒根工具.规范路径(政策.工作区根),政策.附加可写根,政策.会话号)
         if 自身.运行器命令 is not None:
             return 隔离结果(
-                tuple([*自身.运行器命令,*bwrap配置参数(政策),'--',*参数表]),
+                tuple([*自身.运行器命令,*本地沙盒配置工具.bwrap配置参数(政策),'--',*参数表]),
                 'full',
                 tuple(拒绝签名['runnerCommand']),
                 (运行器失败规则(自身.运行器失败签名),),
@@ -166,11 +172,22 @@ class 本地沙箱提供方(沙箱提供方):
     def 运行器参数表(自身,运行器:str,政策:沙箱政策)->list:
         '所选档的运行器调用，对应一份政策'
         if 运行器=='bwrap':
-            return ['bwrap',*bwrap配置参数(政策)]
+            return ['bwrap',*本地沙盒配置工具.bwrap配置参数(政策)]
         if 运行器=='landlock':
-            return [自身.landlock启动器(),*landlock配置参数(政策)]
+            读写=['/dev/null']
+            if 政策.模式=='workspace-write':
+                读写.extend(['/tmp',*沙盒根工具.工作区可写根(政策)])
+            授权=landlock文件系统授权(['/'],读写)
+            参数=[]
+            只读路径列表=[] if 授权.只读 is None else 授权.只读
+            读写路径列表=[] if 授权.读写 is None else 授权.读写
+            for 根 in 只读路径列表:
+                参数.extend(['--ro',根])
+            for 根 in 读写路径列表:
+                参数.extend(['--rw',根])
+            return [自身.landlock启动器(),*参数]
         if 运行器=='seatbelt':
-            return [自身.seatbelt可执行(),*seatbelt配置参数(政策)]
+            return [自身.seatbelt可执行(),*本地沙盒配置工具.seatbelt配置参数(政策)]
         if 运行器=='windows-acl':
             return 自身.访问控制运行器参数表(政策)
         raise ValueError('未知的运行器：'+repr(运行器))
@@ -188,14 +205,14 @@ class 本地沙箱提供方(沙箱提供方):
                 '--temp',tempfile.gettempdir(),
                 '--mode',政策.模式,
             ]
-        _,_,_,工作区写入SID,_=载入访问控制()
+        _,_,写入SID工具,_=本地沙盒探测工具.载入访问控制()
         临时=自身.物化ACL授权(会话号,政策.工作区根)
         return [
             *自身.访问控制运行器调用(),
             '--workspace',政策.工作区根,
             '--temp',临时.目录,
             '--mode',政策.模式,
-            '--write-sid',工作区写入SID(政策.工作区根),
+            '--write-sid',写入SID工具.工作区写入SID(政策.工作区根),
             '--temp-write-sid',临时.写入身份,
         ]
 
@@ -204,9 +221,9 @@ class 本地沙箱提供方(沙箱提供方):
         半物化的临时授权在错误传播之前撤销
         """
         #工作区 ACE 还没有就创建，半成品失败先拆掉
-        ACL写入授权,断言临时根在工作区外,临时写入SID,工作区写入SID,聚合错误=载入访问控制()
-        断言临时根在工作区外(工作区根,tempfile.gettempdir())
-        写入SID=工作区写入SID(工作区根)
+        ACL写入授权,路径边界工具,写入SID工具,聚合错误=本地沙盒探测工具.载入访问控制()
+        路径边界工具.断言临时根在工作区外(工作区根,tempfile.gettempdir())
+        写入SID=写入SID工具.工作区写入SID(工作区根)
         if 工作区根 not in 自身.工作区授权表:
             授权=ACL写入授权.创建(写入SID)
             try:
@@ -225,7 +242,7 @@ class 本地沙箱提供方(沙箱提供方):
             return 现有能力
         #建私有临时目录并授权，失败则撤掉半成品
         临时目录=tempfile.mkdtemp(prefix='dsh-',dir=tempfile.gettempdir())
-        临时SID=临时写入SID(临时目录)
+        临时SID=写入SID工具.临时写入SID(临时目录)
         授权=None
         try:
             授权=ACL写入授权.创建(临时SID)
@@ -296,9 +313,9 @@ class 本地沙箱提供方(沙箱提供方):
         else:
             平台=自身.内部钩子['platform'] if 'platform' in 自身.内部钩子 else None
             if 平台 is None:
-                平台=规范平台(sys.platform)
+                平台=本地沙盒探测工具.规范平台(sys.platform)
             else:
-                平台=规范平台(平台)
+                平台=本地沙盒探测工具.规范平台(平台)
             链=list(平台链[平台] if 平台 in 平台链 else ())
         if len(链)==0:
             return None
@@ -316,17 +333,34 @@ class 本地沙箱提供方(沙箱提供方):
         if 运行器=='bwrap':
             if 'probeBwrap' in 自身.内部钩子:
                 return 'full' if 自身.内部钩子['probeBwrap']() else 'unusable'
-            参数表=['bwrap',*bwrap配置参数(沙箱政策('read-only','/')),'--','true']
-            return 'full' if 探测进程(参数表,自身.探测超时毫秒) else 'unusable'
+            参数表=['bwrap',*本地沙盒配置工具.bwrap配置参数(沙箱政策('read-only','/')),'--','true']
+            return 'full' if 本地沙盒探测工具.探测进程(参数表,自身.探测超时毫秒) else 'unusable'
         if 运行器=='landlock':
             if 'probeLandlock' in 自身.内部钩子:
                 return 自身.内部钩子['probeLandlock'](自身.landlock启动器())
-            return 默认探测Landlock(自身.landlock启动器(),自身.探测超时毫秒)
+            启动器=自身.landlock启动器()
+            超时毫秒=自身.探测超时毫秒
+            try:
+                结果=subprocess.run(
+                    [启动器,'--probe'],
+                    timeout=(超时毫秒/1000.0) if 超时毫秒 else None,
+                    capture_output=True,
+                    text=True,
+                    stdin=subprocess.DEVNULL,
+                )
+            except (FileNotFoundError,PermissionError,subprocess.TimeoutExpired,OSError):
+                return 'unusable'
+            if 结果.returncode!=0:
+                return 'unusable'
+            输出=结果.stdout if 结果.stdout is not None else ''
+            if 部分强制报告.search(输出):
+                return 'partial'
+            return 'full'
         if 运行器=='seatbelt':
             if 'probeSeatbelt' in 自身.内部钩子:
                 return 'full' if 自身.内部钩子['probeSeatbelt'](自身.seatbelt可执行()) else 'unusable'
-            参数表=[自身.seatbelt可执行(),*seatbelt配置参数(沙箱政策('read-only','/')),'--','true']
-            return 'full' if 探测进程(参数表,自身.探测超时毫秒) else 'unusable'
+            参数表=[自身.seatbelt可执行(),*本地沙盒配置工具.seatbelt配置参数(沙箱政策('read-only','/')),'--','true']
+            return 'full' if 本地沙盒探测工具.探测进程(参数表,自身.探测超时毫秒) else 'unusable'
         if 运行器=='windows-acl':
             if 'probeWindowsAcl' in 自身.内部钩子:
                 return 'partial' if 自身.内部钩子['probeWindowsAcl']() else 'unusable'
@@ -334,14 +368,14 @@ class 本地沙箱提供方(沙箱提供方):
             if len(运行器调用)==0:
                 return 'unusable'
             参数表=[*运行器调用,'--workspace',tempfile.gettempdir(),'--temp',tempfile.gettempdir(),'--mode','read-only','--','cmd','/c','exit','0']
-            return 'partial' if 探测进程(参数表,自身.探测超时毫秒) else 'unusable'
+            return 'partial' if 本地沙盒探测工具.探测进程(参数表,自身.探测超时毫秒) else 'unusable'
         raise ValueError('未知的运行器：'+repr(运行器))
 
     def landlock启动器(自身)->str:
         '要探测并 exec 的 Landlock 启动器。测试钩子盖过已解析的路径'
         if 'landlockLauncher' in 自身.内部钩子:
             return 自身.内部钩子['landlockLauncher']
-        return landlock启动器路径()
+        return Landlock入口工具.启动器路径()
 
     def seatbelt可执行(自身)->str:
         '要探测并 exec 的 sandbox-exec。测试钩子盖过系统名'

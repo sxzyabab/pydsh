@@ -1,10 +1,10 @@
 '一个角色的字号：标题、说明、步进和 px'
 from __future__ import annotations
-from pywebbridge.元素 import button,div,span,text
-from ..ui_基础界面组件 import 具名图标
-from ..ui_基础界面组件 import 组件
-from .主题设置 import 字号规格
-from .样式_字号行 import 样式模块,所有样式
+lazy from pywebbridge.元素 import button,div,span,text
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from ..ui_基础界面组件 import 组件
+lazy from .主题设置 import 字号规格
+lazy from .样式_字号行 import 样式模块,所有样式
 
 __all__=['字号行','所有样式','字体设置变了']
 

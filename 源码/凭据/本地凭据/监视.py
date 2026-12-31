@@ -1,8 +1,8 @@
 '凭证文档的文件系统监视，对齐 chokidar 的忽略初扫与写入稳定窗口'
 from __future__ import annotations
-import os,threading,time
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
+lazy import os,threading,time
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
 
 @数据类(frozen=True)
 class 监视选项:

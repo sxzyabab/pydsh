@@ -1,20 +1,26 @@
 '配置档装载的变更事务：启停、安装、取消与移除'
 from __future__ import annotations
-import threading
-from ...app启动 import 读取配置清单,解析组合包目录,加载覆盖补丁
-from ..安装流程.安装规格 import 安装规格
-from ..注册表与操作.注册表 import 注册表计划,归因失败
-from ..注册表与操作.操作 import 组合包清单,注册表参数
-from ..异常 import 装载失败,非法安装规格错误,注册表错误
+lazy import threading
+lazy from ...app启动 import 读取配置清单,解析组合包目录,加载覆盖补丁
+lazy from ..安装流程.安装规格 import 安装规格
+lazy from ..注册表与操作.注册表 import 注册表计划工具,归因失败工具
+lazy from ..注册表与操作.操作 import 组合包清单工具,注册表参数工具
+lazy from ..异常 import 装载失败,非法安装规格错误,注册表错误
+lazy from ....依赖.include import 读取配置,写出配置
+lazy from ....工具.原子写入 import 原子替换工具
+lazy from ...app启动 import 加载可选补丁
 
-__all__=['准备注册表规格']
+__all__=['注册表规格工具']
 
-def 准备注册表规格(规格:str)->安装规格:
-    '解析失败的规格按注册表名交给归因'
-    try:
-        return 规格 >> 安装规格
-    except 非法安装规格错误:
-        return 安装规格('registry',规格,名称=规格,带名称=True)
+class 注册表规格工具:
+    '注册表询问用的安装规格'
+    @staticmethod
+    def 准备注册表规格(规格:str)->安装规格:
+        '解析失败的规格按注册表名交给归因'
+        try:
+            return 规格 >> 安装规格
+        except 非法安装规格错误:
+            return 安装规格('registry',规格,名称=规格,带名称=True)
 
 class _变更事务:
     '装载服务的配置档变更事务：启停、安装、取消与移除'
@@ -34,7 +40,48 @@ class _变更事务:
                     raise 装载失败('unknown-plugin')
                 if 'readOnlyReason' in 插件行 and 插件行['readOnlyReason'] is not None:
                     raise 装载失败(插件行['readOnlyReason'])
-                写入插件启用(自身.配置档['patchPath'],插件行['patchId'],插件行['moduleName'],启用)
+                文件名=自身.配置档['patchPath']
+                编号=插件行['patchId']
+                模块名=插件行['moduleName']
+                try:
+                    文件=open(文件名,'r',encoding='utf-8')
+                    try:
+                        文本=文件.read()
+                    finally:
+                        文件.close()
+                except OSError as 错误:
+                    if getattr(错误,'errno',None)!=2:
+                        raise
+                    文本='[]\n'
+                文档=读取配置(文本,文件名)
+                if not isinstance(文档,list):
+                    raise 注册表错误('配置档补丁必须是序列')
+                加载可选补丁('pydsh',文件名)
+                目标下标=None
+                for 下标 in range(len(文档)-1,-1,-1):
+                    补丁项=文档[下标]
+                    if not isinstance(补丁项,dict):
+                        continue
+                    if 补丁项.get('id')!=编号:
+                        continue
+                    if 'insert' in 补丁项:
+                        continue
+                    期望名=补丁项.get('name')
+                    if 期望名 and 期望名!=模块名:
+                        continue
+                    目标下标=下标
+                    break
+                if 目标下标 is not None:
+                    if 文档[目标下标].get('disabled')==(not 启用):
+                        pass
+                    else:
+                        文档[目标下标]['disabled']=not 启用
+                        写出=写出配置(文档,文件名)
+                        原子替换工具.原子写文件(文件名,写出 if 写出.endswith('\n') else 写出+'\n')
+                else:
+                    文档.append({'id':编号,'disabled':not 启用})
+                    写出=写出配置(文档,文件名)
+                    原子替换工具.原子写文件(文件名,写出 if 写出.endswith('\n') else 写出+'\n')
                 结果['warnings']=自身.重载配置档([插件行['patchId']] if 启用 else [])
                 当前=None
                 for 插件项 in 自身.列出插件():
@@ -89,7 +136,7 @@ class _变更事务:
             try:
                 #按计划逐个 pip install；第二次起先恢复快照。包自己拒绝、被本服务终止，或落点不是注册表时停
                 结果['registries']=[]
-                计划=注册表计划(选项.get('registry'),自身.列出注册表())
+                计划=注册表计划工具.注册表计划(选项.get('registry'),自身.列出注册表())
                 运行=None
                 for 序号,注册表 in enumerate(计划):
                     if 序号>0:
@@ -97,7 +144,7 @@ class _变更事务:
                     结果['registries'].append(注册表)
                     通告('installing',{'registry':注册表,'index':序号+1,'total':len(计划)})
                     参数=['install',规格]
-                    参数.extend(注册表参数(注册表))
+                    参数.extend(注册表参数工具.注册表参数(注册表))
                     运行=自身.运行包管理(参数,None,请求标识)
                     结果['packageResult']=运行
                     if 运行.get('exitCode')==0 and 运行.get('timedOut') is not True:
@@ -107,7 +154,7 @@ class _变更事务:
                     结果.pop('failedAt',None)
                     if 运行.get('timedOut') is True:
                         break
-                    失败点=归因失败(运行['kind'],运行.get('output') or '',准备注册表规格(规格))
+                    失败点=归因失败工具.归因失败(运行['kind'],运行.get('output') or '',注册表规格工具.准备注册表规格(规格))
                     if 失败点!='other':
                         结果['failedAt']=失败点
                     if 失败点!='registry' or 序号==len(计划)-1:
@@ -123,7 +170,7 @@ class _变更事务:
                 之后=读取配置清单('pydsh',自身.配置档['dir']).依赖
                 变化包名=[包名 for 包名 in 之后.keys() if 之前.get(包名)!=之后[包名]]
                 if len(变化包名)==0:
-                    解析=准备注册表规格(规格)
+                    解析=注册表规格工具.准备注册表规格(规格)
                     本地名=None
                     if 解析.种类=='path':
                         本地名=自身.读本地包名(解析.路径)
@@ -133,7 +180,7 @@ class _变更事务:
                 #恰好一个变化名时确认它是组合包，并加载补丁
                 名称=变化包名[0]
                 目录=解析组合包目录('pydsh',名称,自身.配置档['installAnchor'],自身.配置档['dir'])
-                清单=组合包清单(名称,自身.配置档['dir'],自身.配置档['installAnchor'])
+                清单=组合包清单工具.组合包清单(名称,自身.配置档['dir'],自身.配置档['installAnchor'])
                 if not isinstance(清单,dict) or not isinstance(清单.get('patch'),str):
                     raise 装载失败('not-bundle')
                 加载覆盖补丁('pydsh',os.path.join(目录,清单['patch']))

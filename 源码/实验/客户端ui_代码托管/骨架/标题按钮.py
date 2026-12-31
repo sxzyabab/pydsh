@@ -1,11 +1,11 @@
 '会话标题栏里显示或隐藏变更请求标签页，需要处理时带红点'
 from __future__ import annotations
-from pywebbridge.元素 import button,span
-from ....客户端.ui_基础界面组件 import 组件
-from ..会话与工作树.状态 import 判断需要处理
-from ..会话与工作树.来源 import 面板变了,可见变了
-from .字形 import 变更请求字形
-from ..样式_标题按钮 import 所有样式,样式模块
+lazy from pywebbridge.元素 import button,span
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..会话与工作树.状态 import 判断需要处理
+lazy from ..会话与工作树.来源 import 面板变了,可见变了
+lazy from .字形 import 变更请求字形
+lazy from ..样式_标题按钮 import 所有样式,样式模块
 
 __all__=['标题按钮']
 

@@ -1,8 +1,8 @@
 '匿名一次性凭据兑换。应用 RPC 仍走已认证路径'
 from __future__ import annotations
-import json,re
-from urllib.parse import urlsplit,parse_qs
-from ....宿主.web服务器 import 桥接响应
+lazy import json,re
+lazy from urllib.parse import urlsplit,parse_qs
+lazy from ....宿主.web服务器 import 桥接响应
 
 __all__=['是二维码登录','处理登录']
 

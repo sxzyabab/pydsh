@@ -1,17 +1,17 @@
 '按地址登记资源提供方，并保住每条地址的活快照'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from json import dumps as 转json
-from dataclasses import dataclass as 数据类
-from types import SimpleNamespace as 简单命名空间
-from urllib.parse import urlparse as 解析网址
-from threading import RLock as 重入锁,Thread as 线程#状态决策要串行，消费流不挡住登记
-from .异常 import 资源错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from json import dumps as 转json
+lazy from dataclasses import dataclass as 数据类
+lazy from types import SimpleNamespace as 简单命名空间
+lazy from urllib.parse import urlparse as 解析网址
+lazy from threading import RLock as 重入锁,Thread as 线程#状态决策要串行，消费流不挡住登记
+lazy from .异常 import 资源错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['资源方案','取协议','计算空闲快照','资源状态','资源地址存储','资源注册表']
+__all__=['资源方案','资源工具','资源状态','资源地址存储','资源注册表']
 
 资源方案='dsh-resource'#资源地址的方案，不带冒号
 
@@ -53,23 +53,27 @@ class 资源地址存储:
         自身.变了()
 
 
-def 取协议(地址:str)->str|None:
-    'dsh-resource 地址的 host，小写。解析失败或其它方案都没有协议'
-    try:#地址解析器拒绝的字符串不是资源地址
-        解析=解析网址(地址)
-    except ValueError:#没有方案或括号不配
-        return None
-    if 解析.scheme!=资源方案:
-        return None#导航地址或普通文件地址
-    主机=解析.hostname#空主机是 None
-    if 主机 is None or 主机=='':
-        return None
-    return 主机.lower()
+class 资源工具:
+    '资源地址协议与空闲快照'
 
+    @staticmethod
+    def 取协议(地址:str)->str|None:
+        'dsh-resource 地址的 host，小写。解析失败或其它方案都没有协议'
+        try:#地址解析器拒绝的字符串不是资源地址
+            解析=解析网址(地址)
+        except ValueError:#没有方案或括号不配
+            return None
+        if 解析.scheme!=资源方案:
+            return None#导航地址或普通文件地址
+        主机=解析.hostname#空主机是 None
+        if 主机 is None or 主机=='':
+            return None
+        return 主机.lower()
 
-def 计算空闲快照(状态:str)->dict:
-    '没有值和失败的快照'
-    return {'status':状态,'value':None,'failure':None}#三个字段都在
+    @staticmethod
+    def 计算空闲快照(状态:str)->dict:
+        '没有值和失败的快照'
+        return {'status':状态,'value':None,'failure':None}#三个字段都在
 
 
 ################################ 资源注册表 ################################
@@ -156,12 +160,12 @@ class 资源注册表:
 
     def 创建(自身,地址:str)->object:
         '建一条新记录，初态按当前有没有提供方定。唯一性由 取记录 保证'
-        协议=取协议(地址)
+        协议=资源工具.取协议(地址)
         if 自身.取提供方(协议) is None:
             初态='none'
         else:
             初态='loading'
-        存储=资源地址存储(自身.上下文,地址,计算空闲快照(初态))
+        存储=资源地址存储(自身.上下文,地址,资源工具.计算空闲快照(初态))
         记录=简单命名空间(
             地址=地址,
             协议=协议,
@@ -230,9 +234,9 @@ class 资源注册表:
                 return
             记录.代号=None#作废当前线程，它下一帧退出
             if 自身.取提供方(记录.协议) is None:
-                待排空=自身._记下状态(记录,计算空闲快照('none'))
+                待排空=自身._记下状态(记录,资源工具.计算空闲快照('none'))
             else:
-                待排空=自身._记下状态(记录,计算空闲快照('loading'))
+                待排空=自身._记下状态(记录,资源工具.计算空闲快照('loading'))
         if 待排空:
             自身._排空状态(记录)
 
@@ -241,7 +245,7 @@ class 资源注册表:
         with 自身._锁:
             有持有者=记录.持有者数>0
             if 有持有者 is False and 记录.代号 is None:
-                待排空=自身._记下状态(记录,计算空闲快照('loading'))
+                待排空=自身._记下状态(记录,资源工具.计算空闲快照('loading'))
             else:
                 待排空=False
         if 待排空:
@@ -253,7 +257,7 @@ class 资源注册表:
         '提供方走了。停掉这一条流，再报无'
         with 自身._锁:
             记录.代号=None
-            待排空=自身._记下状态(记录,计算空闲快照('none'))
+            待排空=自身._记下状态(记录,资源工具.计算空闲快照('none'))
         if 待排空:
             自身._排空状态(记录)
 
@@ -270,7 +274,7 @@ class 资源注册表:
             代号=object()
             记录.代号=代号
             try:#写状态与起线程都可能失败，失败要收回代号
-                待排空=自身._记下状态(记录,计算空闲快照('loading'))
+                待排空=自身._记下状态(记录,资源工具.计算空闲快照('loading'))
                 工作线程=线程(target=自身.消费,args=(记录,提供方,代号),daemon=True)#不等待整条流
                 工作线程.start()
             except Exception:

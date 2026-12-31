@@ -1,5 +1,5 @@
 '代次文件、选中、头与产物的只读数据形态'
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['代次文件','代次选中','代次头','代次产物']
 

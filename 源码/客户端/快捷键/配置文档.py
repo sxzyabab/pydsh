@@ -1,9 +1,9 @@
 '已校验偏好文档与确定性冲突解析；无浏览器依赖'
 from __future__ import annotations
-import json,re
+lazy import json,re
 
-from .绑定 import 规范化绑定,绑定键,Web绑定是否准入
-from .异常 import (
+lazy from .绑定 import 规范化绑定,绑定键,Web绑定是否准入
+lazy from .异常 import (
     快捷键错误,
     抛出非法快捷键绑定,
     抛出非法快捷键编辑,

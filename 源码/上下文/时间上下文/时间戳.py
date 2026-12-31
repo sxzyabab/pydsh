@@ -1,10 +1,10 @@
 '生产与回放校验共用的、形如 ISO 的时钟上下文时间戳格式化。格式化器只持规范时区名'
 from __future__ import annotations
-import os
-from dataclasses import dataclass as 数据类
-from datetime import datetime as 日期时间,timezone as 时区类,timedelta as 时间差
-from zoneinfo import ZoneInfo as 区时
-from .异常 import 时间戳错误
+lazy import os
+lazy from dataclasses import dataclass as 数据类
+lazy from datetime import datetime as 日期时间,timezone as 时区类,timedelta as 时间差
+lazy from zoneinfo import ZoneInfo as 区时
+lazy from .异常 import 时间戳错误
 
 
 @数据类(frozen=True)

@@ -1,20 +1,20 @@
 '语言模型运行时服务：适配器注册表与可拦截的流式调用入口'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from functools import partial as 偏函数
-from typing import TYPE_CHECKING as 仅类型检查
-from ....依赖.cordis import 服务
-from ....依赖.工具 import 获取内部数据#读事件总线内部成员
-from ....工具.值 import 解析数据类,字段
-from ..异常 import 语言模型错误,无适配器,不变量错误
-from ..契约.调用配置 import 调用配置工具,请求来源键
-from ..契约.内容 import 内容投影工具,附件引用工具
-from ..契约.消息 import 消息工具
-from ..契约.类型 import 已解析模型信息,模型信息
-from .适配器 import 适配器注册句柄,目录注册句柄
-from .适配器失败 import 适配器失败工具
-from .重试政策 import 重试政策工具
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from functools import partial as 偏函数
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....依赖.cordis import 服务
+lazy from ....依赖.工具 import 获取内部数据#读事件总线内部成员
+lazy from ....工具.值 import 解析数据类,字段
+lazy from ..异常 import 语言模型错误,无适配器,不变量错误
+lazy from ..契约.调用配置 import 调用配置工具,请求来源键
+lazy from ..契约.内容 import 内容投影工具,附件引用工具
+lazy from ..契约.消息 import 消息工具
+lazy from ..契约.类型 import 已解析模型信息,模型信息
+lazy from .适配器 import 适配器注册句柄,目录注册句柄
+lazy from .适配器失败 import 适配器失败工具
+lazy from .重试政策 import 重试政策工具
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....附件.附件 import 附件插件

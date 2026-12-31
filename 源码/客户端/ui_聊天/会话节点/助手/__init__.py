@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     助手,
     事件投影,
     回退,

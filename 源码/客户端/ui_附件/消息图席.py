@@ -1,14 +1,14 @@
 '各处图片槽都画同一套图库。调用方没给标签时用这里的中文'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,img,span
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 描边图标集
-from ..ui_基础界面组件 import 灯箱样式模块
-from .异常 import 附件错误
-from .消息图 import 图库,图像规格,读图库规格,载入状态
-from .标注列表 import 灯箱标签
-from .样式_消息图 import 所有样式 as 图库样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,img,span
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 描边图标集
+lazy from ..ui_基础界面组件 import 灯箱样式模块
+lazy from .异常 import 附件错误
+lazy from .消息图 import 图库,图像规格,读图库规格,载入状态
+lazy from .标注列表 import 灯箱标签
+lazy from .样式_消息图 import 所有样式 as 图库样式
 
 __all__=['消息图内容','消息图席','原图灯箱','默认标签']
 

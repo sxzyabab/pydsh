@@ -1,19 +1,19 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...模型后端.llm import 语言模型运行时
-from ...内核.会话 import 会话存储
-from ...会话.会话投影 import 会话投影注册表
-from ...内核.系统提示词 import 系统提示词
-from ...内核.工具 import 工具运行时
-from ...内核 import 工具注册表_原生 as 原生执行器
-from ...内核 import 工具注册表_ptc as 代码执行器
-from ...文件系统.本地文件系统 import 本地文件系统#目录测试要用的文件系统
-from ...会话.工作目录 import 工作目录插件 as 工作目录服务#真实目录所有者
-from ...内核.智能体 import 智能体注册表
-from ...内核.智能体循环 import 智能体循环
-from .收件箱 import 收件箱桩,占位收件箱
-from .模型 import 模型桩
-from .工作目录夹具 import 目录桩
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...模型后端.llm import 语言模型运行时
+lazy from ...内核.会话 import 会话存储
+lazy from ...会话.会话投影 import 会话投影注册表
+lazy from ...内核.系统提示词 import 系统提示词
+lazy from ...内核.工具 import 工具运行时
+lazy from ...内核 import 工具注册表_原生 as 原生执行器
+lazy from ...内核 import 工具注册表_ptc as 代码执行器
+lazy from ...文件系统.本地文件系统 import 本地文件系统#目录测试要用的文件系统
+lazy from ...会话.工作目录 import 工作目录插件 as 工作目录服务#真实目录所有者
+lazy from ...内核.智能体 import 智能体注册表
+lazy from ...内核.智能体循环 import 智能体循环
+lazy from .收件箱 import 收件箱桩,占位收件箱
+lazy from .模型 import 模型桩
+lazy from .工作目录夹具 import 目录桩
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

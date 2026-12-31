@@ -1,18 +1,24 @@
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 远程模拟错误
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 远程模拟错误
 if 仅类型检查:
     from .调用日志 import 流记录
 
-流结束哨兵=object()
+流结束哨兵=sentinel('流结束哨兵')
 
-def 转错误(原因:object)->BaseException:
-    '抛出值所代表的错误：本身已是异常则原样，否则用其字符串形式新建'
-    if isinstance(原因,BaseException):
-        return 原因
-    return 远程模拟错误(str(原因))
+class 远程模拟错误工具:
+    '把抛出值收成可再抛的异常'
+
+    @staticmethod
+    def 转错误(原因:object)->BaseException:
+        '抛出值所代表的错误：本身已是异常则原样，否则用其字符串形式新建'
+        if isinstance(原因,BaseException):
+            return 原因
+        return 远程模拟错误(str(原因))
+
+转错误=远程模拟错误工具.转错误
 
 def 帧脚本(项表:object)->可调用:
     '吐完给定项后结束的脚本'
@@ -77,7 +83,7 @@ class 模拟流:
         try:
             脚本(参数,自身)
         except BaseException as 错误:
-            自身.失败(转错误(错误))
+            自身.失败(远程模拟错误工具.转错误(错误))
 
     def _排空闩(自身)->object:
         '已排空则给出已置位的闩，否则登记未置位的闩'

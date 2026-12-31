@@ -1,20 +1,20 @@
 '终端块与差异块：等宽输出卡片，渲染只算一棵描述'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from collections.abc import Callable as 可调用
-from ....基础设施.通用工具 import 路径转正斜杠
-from ..组件 import 组件
-from ..品牌与图标.图标与画稿 import 材料图标
-from .ansi import 文本度量工具,ansi解析器,封顶度量
-from ...样式工具 import 写剪贴板
-from ....工具.线程调度 import 线程调度器#复制反馈的定时走进程内定时堆
-from ..原语控件.按钮 import 命令文字,命令文本所有样式 as 命令文本样式表
-from ..原语控件.状态与动效 import 状态点标记
-from ..原语控件.按钮 import 胶囊标记,胶囊所有样式 as 胶囊样式表
-from ..样式_终端块 import 样式模块,所有样式 as 终端块样式表
-from ..样式_差异块 import 样式模块 as 差异块样式模块,所有样式 as 差异块样式表
-from pywebbridge import JavaScript对象
-from pywebbridge.元素 import button,div,span,元素
+lazy from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from ....基础设施.通用工具 import 路径转正斜杠
+lazy from ..组件 import 组件
+lazy from ..品牌与图标.图标与画稿 import 材料图标
+lazy from .ansi import 文本度量工具,ansi解析器,封顶度量
+lazy from ...样式工具 import 剪贴板工具
+lazy from ....工具.线程调度 import 线程调度器#复制反馈的定时走进程内定时堆
+lazy from ..原语控件.按钮 import 命令文字,命令文本所有样式 as 命令文本样式表
+lazy from ..原语控件.状态与动效 import 状态点标记
+lazy from ..原语控件.按钮 import 胶囊标记,胶囊所有样式 as 胶囊样式表
+lazy from ..样式_终端块 import 样式模块,所有样式 as 终端块样式表
+lazy from ..样式_差异块 import 样式模块 as 差异块样式模块,所有样式 as 差异块样式表
+lazy from pywebbridge import JavaScript对象
+lazy from pywebbridge.元素 import button,div,span,元素
 
 __all__=[
     '终端块','差异块','差异行',
@@ -423,7 +423,7 @@ class 终端块(组件):
     def 点击_复制按钮(自身,_事件:JavaScript对象|None=None):
         '写入剪贴板，成功后才起一秒的已复制反馈'
         视图=终端视图.从份额(自身.属性)
-        if not 视图.可复制 or not 写剪贴板(视图.复制原文):
+        if not 视图.可复制 or not 剪贴板工具.写剪贴板(视图.复制原文):
             return
         自身.已复制=True
         if 自身.取消复制反馈 is not None:
@@ -563,7 +563,7 @@ class 差异块(组件):
         '带 -/+ 前缀的整段差异写进剪贴板'
         规格=差异规格.从份额(自身.属性)
         行列表,_,_,_=自身.排列差异行(规格)
-        写剪贴板(自身.计算复制文本(行列表))
+        剪贴板工具.写剪贴板(自身.计算复制文本(行列表))
 
     def 拆分内容行(自身,文本:str)->list:
         '空串零行，尾换行是终止符不是空行'

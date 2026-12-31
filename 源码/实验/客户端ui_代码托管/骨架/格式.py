@@ -1,6 +1,6 @@
 '卡片上的耗时和文本度量工具.相对时间'
 from __future__ import annotations
-from ....客户端.ui_基础界面组件 import 文本度量工具
+lazy from ....客户端.ui_基础界面组件 import 文本度量工具
 
 __all__=['格式化耗时','格式化多久']
 

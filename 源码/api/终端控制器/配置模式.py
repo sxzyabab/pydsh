@@ -1,6 +1,6 @@
 '终端控制器的部署限额与可选壳剖面'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field
+lazy from pydantic import BaseModel,ConfigDict,Field
 
 __all__=['终端控制器配置','壳剖面']
 

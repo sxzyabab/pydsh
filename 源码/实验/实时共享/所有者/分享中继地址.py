@@ -1,9 +1,9 @@
 '对话框里的中继地址：草稿、连通、发布权限'
 from __future__ import annotations
-import re
-import threading
-from ..分享选项 import 获取文案
-from ..所有者分享 import 调用分享,读远程,字段,错误码
+lazy import re
+lazy import threading
+lazy from ..分享选项 import 分享选项工具
+lazy from ..所有者分享 import 所有者分享工具
 __all__=['分享中继地址']
 
 地址格式=re.compile(r'^https?://\S+$')
@@ -102,25 +102,25 @@ class 分享中继地址:
         自身.连通错误=''
         自身.通知()
         try:
-            探测=调用分享(自身.分享,'testRelay')
-            成功,数据,_=读远程(探测)
+            探测=所有者分享工具.调用分享(自身.分享,'testRelay')
+            成功,数据,_=所有者分享工具.读远程(探测)
             if 成功 is not True:
                 自身.连通='unreachable'
-                自身.连通错误=获取文案(自身.译函数,'dialog.hostUnavailable')
+                自身.连通错误=分享选项工具.获取文案(自身.译函数,'dialog.hostUnavailable')
                 自身.通知()
                 return False
-            明细=字段(数据,'error') or ''
-            if 字段(数据,'ok') is True or 字段(数据,'httpReachable') is True:
+            明细=所有者分享工具.字段(数据,'error') or ''
+            if 所有者分享工具.字段(数据,'ok') is True or 所有者分享工具.字段(数据,'httpReachable') is True:
                 自身.连通='ok'
                 自身.通知()
                 return True
             自身.连通='unreachable'
-            自身.连通错误=获取文案(自身.译函数,'dialog.testFail') if 明细=='' else 明细
+            自身.连通错误=分享选项工具.获取文案(自身.译函数,'dialog.testFail') if 明细=='' else 明细
             自身.通知()
             return False
         except Exception:
             自身.连通='unreachable'
-            自身.连通错误=获取文案(自身.译函数,'dialog.hostUnavailable')
+            自身.连通错误=分享选项工具.获取文案(自身.译函数,'dialog.hostUnavailable')
             自身.通知()
             return False
 
@@ -133,30 +133,30 @@ class 分享中继地址:
 
         #到不了只警告。中继拒绝才挡住
         try:
-            探测=调用分享(自身.分享,'testPublish',{'sessionId':自身.会话标识})
-            成功,数据,_=读远程(探测)
+            探测=所有者分享工具.调用分享(自身.分享,'testPublish',{'sessionId':自身.会话标识})
+            成功,数据,_=所有者分享工具.读远程(探测)
             if 成功 is not True:
                 自身.权限='warn'
-                自身.权限错误=获取文案(自身.译函数,'dialog.hostUnavailable')
+                自身.权限错误=分享选项工具.获取文案(自身.译函数,'dialog.hostUnavailable')
                 自身.通知()
                 return True
-            明细=字段(数据,'error') or ''
-            if 字段(数据,'ok') is True:
+            明细=所有者分享工具.字段(数据,'error') or ''
+            if 所有者分享工具.字段(数据,'ok') is True:
                 自身.权限='ok'
                 自身.通知()
                 return True
-            if 字段(数据,'blocking') is True:
+            if 所有者分享工具.字段(数据,'blocking') is True:
                 自身.权限='blocked'
-                自身.权限错误=获取文案(自身.译函数,'dialog.permissionFailed') if 明细=='' else 明细
+                自身.权限错误=分享选项工具.获取文案(自身.译函数,'dialog.permissionFailed') if 明细=='' else 明细
                 自身.通知()
                 return False
             自身.权限='warn'
-            自身.权限错误=获取文案(自身.译函数,'dialog.testWarn') if 明细=='' else 明细
+            自身.权限错误=分享选项工具.获取文案(自身.译函数,'dialog.testWarn') if 明细=='' else 明细
             自身.通知()
             return True
         except Exception:
             自身.权限='warn'
-            自身.权限错误=获取文案(自身.译函数,'dialog.hostUnavailable')
+            自身.权限错误=分享选项工具.获取文案(自身.译函数,'dialog.hostUnavailable')
             自身.通知()
             return True
 
@@ -175,7 +175,7 @@ class 分享中继地址:
             return
         地址文本=中继地址.strip()
         if 地址格式.match(地址文本) is None:
-            自身.错误=获取文案(自身.译函数,'dialog.relayInvalid')
+            自身.错误=分享选项工具.获取文案(自身.译函数,'dialog.relayInvalid')
             自身.通知()
             return
 
@@ -185,18 +185,18 @@ class 分享中继地址:
         自身.错误=''
         自身.通知()
         try:
-            已存=调用分享(自身.分享,'setRelay',{'relayUrl':地址文本})
-            成功,应答体,错误=读远程(已存)
+            已存=所有者分享工具.调用分享(自身.分享,'setRelay',{'relayUrl':地址文本})
+            成功,应答体,错误=所有者分享工具.读远程(已存)
             if 成功 is not True:
-                错误代号=错误码(错误)
+                错误代号=所有者分享工具.错误码(错误)
                 if 错误代号=='liveshareShares/invalid-relay-url':
-                    自身.错误=获取文案(自身.译函数,'dialog.relayInvalid')
+                    自身.错误=分享选项工具.获取文案(自身.译函数,'dialog.relayInvalid')
                 else:
-                    自身.错误=获取文案(自身.译函数,'dialog.hostUnavailable')
+                    自身.错误=分享选项工具.获取文案(自身.译函数,'dialog.hostUnavailable')
                 return
-            存下=字段(应答体,'effective') or 地址文本
+            存下=所有者分享工具.字段(应答体,'effective') or 地址文本
             状态={'effective':存下}
-            覆盖=字段(应答体,'override')
+            覆盖=所有者分享工具.字段(应答体,'override')
             if 覆盖 is not None:
                 状态['override']=覆盖
             自身.中继状态=状态
@@ -220,7 +220,7 @@ class 分享中继地址:
                 刷新()
             自身.测试连通()
         except Exception:
-            自身.错误=获取文案(自身.译函数,'dialog.hostUnavailable')
+            自身.错误=分享选项工具.获取文案(自身.译函数,'dialog.hostUnavailable')
         finally:
             自身.忙碌=False
             自身.通知()
@@ -232,17 +232,17 @@ class 分享中继地址:
             if 自身.已停:
                 return
             try:
-                结果=调用分享(自身.分享,'relay')
+                结果=所有者分享工具.调用分享(自身.分享,'relay')
             except Exception:
                 return
             if 自身.已停:
                 return
-            成功,数据,_=读远程(结果)
+            成功,数据,_=所有者分享工具.读远程(结果)
             if 成功 is not True:
                 return
             状态={}
-            覆盖=字段(数据,'override')
-            有效=字段(数据,'effective')
+            覆盖=所有者分享工具.字段(数据,'override')
+            有效=所有者分享工具.字段(数据,'effective')
             if 覆盖 is not None:
                 状态['override']=覆盖
             if 有效 is not None:

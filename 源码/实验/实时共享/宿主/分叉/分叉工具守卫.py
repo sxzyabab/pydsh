@@ -1,9 +1,9 @@
 '分叉孩子自己的工具守卫。拒绝是单调的，后面的层不能再改成允许'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from .分叉上限 import 上限请求,分叉工具决定
-from .分叉策略 import 分叉决定
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from .分叉上限 import 上限请求,分叉工具决定
+lazy from .分叉策略 import 分叉决定
 __all__=['守卫请求','守卫端口','守卫安装','当前守卫安装','孩子执行输入','执行端口','决定分叉工具','分叉工具守卫','安装孩子执行']
 
 @数据类(frozen=True)

@@ -1,5 +1,5 @@
 from __future__ import annotations
-import base64
+lazy import base64
 
 __all__=['工作线程源','创建pdf二进制数据工厂']
 工作线程源=''#构建内联；空表示未打包

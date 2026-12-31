@@ -1,12 +1,12 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os
-from urllib.parse import urlparse
-from .配置 import sensevoice配置
-from .识别器 import sensevoice工作者
-from .输入 import 语言表
-from ..语音转写.类型 import 提供方信息,安装估算,语音提供方,语音准备
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy from urllib.parse import urlparse
+lazy from .配置 import sensevoice配置
+lazy from .识别器 import sensevoice工作者
+lazy from .输入 import 语言表
+lazy from ..语音转写.类型 import 提供方信息,安装估算,语音提供方,语音准备
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..语音转写.类型 import 语音输入,转写结果

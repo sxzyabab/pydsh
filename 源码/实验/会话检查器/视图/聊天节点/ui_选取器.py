@@ -1,12 +1,12 @@
 '在主对话上盖一层接住点击的罩，鼠标移过预览命中，点一下选定'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div
-from .....客户端.样式工具 import 开尺寸观察,开结构观察
-from ...样式_检查器 import 样式模块
-from .高亮 import 放置聊天高亮
-from .文档对象 import 已显示,在聊天内
-from .选取匹配 import 匹配聊天元素
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div
+lazy from .....客户端.样式工具 import 页面样式工具
+lazy from ...样式_检查器 import 样式模块
+lazy from .高亮 import 聊天高亮工具
+lazy from .文档对象 import 聊天文档工具
+lazy from .选取匹配 import 聊天匹配工具
 
 __all__=['聊天选取器']
 
@@ -16,17 +16,20 @@ __all__=['聊天选取器']
 按页=2#WheelEvent.DOM_DELTA_PAGE
 
 
-def 读尺寸值(文本:object)->float|None:
-    '从样式值开头读一个数。读不出来交回 None'
-    数字=''
-    for 字 in str(文本).strip():
-        if 字.isdigit() or 字=='.':
-            数字=数字+字
-            continue
-        break
-    if 数字=='' or 数字=='.':
-        return None
-    return float(数字)
+class 尺寸值工具:
+    '从样式文本读尺寸数字'
+    @staticmethod
+    def 读尺寸值(文本:object)->float|None:
+        '从样式值开头读一个数。读不出来交回 None'
+        数字=''
+        for 字 in str(文本).strip():
+            if 字.isdigit() or 字=='.':
+                数字=数字+字
+                continue
+            break
+        if 数字=='' or 数字=='.':
+            return None
+        return float(数字)
 
 
 class 聊天选取器:
@@ -71,7 +74,7 @@ class 聊天选取器:
         if 自身.已拆:
             return False#释放过的实例不再持有任何 DOM，再起手没人能收它
         对话列=自身.获取对话根()
-        if 对话列 == None or not 已显示(对话列) or not 已显示(自身.所属按钮):
+        if 对话列 == None or not 聊天文档工具.已显示(对话列) or not 聊天文档工具.已显示(自身.所属按钮):
             return False
         文档=对话列.ownerDocument
         窗口=文档.defaultView
@@ -81,7 +84,7 @@ class 聊天选取器:
             'data-session-inspector-picker':'',
             'aria-hidden':'true',
         }))
-        if not 放置聊天高亮(罩,对话列):
+        if not 聊天高亮工具.放置聊天高亮(罩,对话列):
             return False
         自身.页面根=对话列
         #监听先挂好再把罩送进页面，免得头几个指针事件落空
@@ -97,7 +100,7 @@ class 聊天选取器:
         窗口.addEventListener('scroll',自身.定位句柄,True)
         窗口.addEventListener('resize',自身.定位句柄)
         #属性变化也要看住：藏起来、收起或换掉的祖先会让罩的矩形失真
-        观察=开结构观察(窗口,自身.核对句柄)
+        观察=页面样式工具.开结构观察(窗口,自身.核对句柄)
         自身.观察=观察
         if 观察 != None:
             看项={'attributes':True,'attributeFilter':['hidden','style','class'],'childList':True}
@@ -107,7 +110,7 @@ class 聊天选取器:
                     观察.observe(当前,看项)
                     当前=当前.parentElement
         #尺寸观察直接量对话列：窗口尺寸没变的布局重排也会改它的矩形
-        缩放=开尺寸观察(窗口,自身.定位句柄)
+        缩放=页面样式工具.开尺寸观察(窗口,自身.定位句柄)
         if 缩放 != None:
             缩放.observe(对话列)
         自身.缩放=缩放
@@ -153,7 +156,7 @@ class 聊天选取器:
         根=自身.页面根
         if 根 == None:
             return None
-        if 自身.获取对话根() is not 根 or not 已显示(根) or not 已显示(自身.所属按钮):
+        if 自身.获取对话根() is not 根 or not 聊天文档工具.已显示(根) or not 聊天文档工具.已显示(自身.所属按钮):
             return None
         return 根
 
@@ -167,7 +170,7 @@ class 聊天选取器:
         if 自身.点击罩 == None:
             return
         根=自身.当前根()
-        if 根 == None or not 放置聊天高亮(自身.点击罩,根):
+        if 根 == None or not 聊天高亮工具.放置聊天高亮(自身.点击罩,根):
             自身.取消()
 
     def 命中(自身,事件:object)->dict|None:
@@ -181,7 +184,7 @@ class 聊天选取器:
         for 元素 in 根.ownerDocument.elementsFromPoint(事件.clientX,事件.clientY):
             if 元素 is 自身.点击罩 or 元素 is 自身.预览矩形:
                 continue
-            if 在聊天内(元素,根):
+            if 聊天文档工具.在聊天内(元素,根):
                 return {'element':元素,'root':根}
             return None
         return None
@@ -204,7 +207,7 @@ class 聊天选取器:
     def 移动(自身,事件:object):
         '指针移过时预览指针下那一块的身份'
         命中=自身.命中(事件)
-        匹配=None if 命中 == None else 匹配聊天元素(命中['element'],命中['root'],自身.锚表)
+        匹配=None if 命中 == None else 聊天匹配工具.匹配聊天元素(命中['element'],命中['root'],自身.锚表)
         if 匹配 == None:
             自身.隐藏()
             return
@@ -217,7 +220,7 @@ class 聊天选取器:
                 'data-session-inspector-highlight':'pick',
                 'aria-hidden':'true',
             }))
-        if not 放置聊天高亮(框,匹配['element']):
+        if not 聊天高亮工具.放置聊天高亮(框,匹配['element']):
             自身.隐藏()
             return
         if 自身.预览矩形 == None:
@@ -234,7 +237,7 @@ class 聊天选取器:
         if 事件.button != 0:
             return
         命中=自身.命中(事件)
-        匹配=None if 命中 == None else 匹配聊天元素(命中['element'],命中['root'],自身.锚表)
+        匹配=None if 命中 == None else 聊天匹配工具.匹配聊天元素(命中['element'],命中['root'],自身.锚表)
         if 匹配 != None and 自身.选定回调(匹配['target']):
             自身.释放()
 
@@ -262,9 +265,9 @@ class 聊天选取器:
                     elif 事件.deltaMode==按行:
                         #行高有时是 normal，退回字号；两者都读不出来才是 1 倍，与上游同一个兜底
                         样式=窗口.getComputedStyle(当前)
-                        比例=读尺寸值(样式.lineHeight)
+                        比例=尺寸值工具.读尺寸值(样式.lineHeight)
                         if 比例 == None:
-                            比例=读尺寸值(样式.fontSize)
+                            比例=尺寸值工具.读尺寸值(样式.fontSize)
                         if 比例 == None:
                             比例=1.0
                     当前.scrollBy({'top':事件.deltaY*比例,'left':事件.deltaX*比例,'behavior':'instant'})

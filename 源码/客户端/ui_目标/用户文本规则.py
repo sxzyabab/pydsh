@@ -1,7 +1,7 @@
 '只在已经确认的区间里认出命令，区间外的同样拼写仍是普通文字'
 from __future__ import annotations
-import re#斜杠与空白
-from dataclasses import dataclass as 数据类
+lazy import re#斜杠与空白
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['目标命令引用规则']
 

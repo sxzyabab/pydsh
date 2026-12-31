@@ -1,8 +1,8 @@
 '安装对话框：打开、填写规格、选择注册表、检查与启动'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...启动.插件装载 import 注册表网址
-from .装载存储 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...启动.插件装载 import 注册表网址
+lazy from .装载存储 import (
     安装状态,安装主体,检查问题,注册表读取,已确认版本,
     自填注册表选择,官方选择,服务结果工具,变化事件,
 )

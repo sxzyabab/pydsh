@@ -1,19 +1,19 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import re
-from dataclasses import dataclass as 数据类
-from threading import Thread as 线程
-from pywebbridge.元素 import button,div,li,p,span,ul,元素
-from ..ui_基础界面组件 import 具名图标
-from ..ui_基础界面组件 import 文件类型字形,文件类型分类
-from ..ui_基础界面组件 import 悬停提示,锚名工具
-from ..ui_基础界面组件 import 组件,组件工具
-from ..ui_基础界面组件 import 路径显示
-from ..ui_侧边栏_右侧 import 页签变了,快捷键变了
-from ...工具.工作区路径 import 文件地址为
-from .存储 import 文件树变了,会话列表变了
-from .样式_文件体 import 样式模块,所有样式
-__all__=['失败行','文件体','挂上文件体','样式模块','所有样式']
+lazy from collections.abc import Callable as 可调用
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from threading import Thread as 线程
+lazy from pywebbridge.元素 import button,div,li,p,span,ul,元素
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from ..ui_基础界面组件 import 文件类型字形,文件类型分类
+lazy from ..ui_基础界面组件 import 悬停提示,锚名工具
+lazy from ..ui_基础界面组件 import 组件,组件工具
+lazy from ..ui_基础界面组件 import 路径显示
+lazy from ..ui_侧边栏_右侧 import 页签变了,快捷键变了
+lazy from ...工具.工作区路径 import 工作区路径工具
+lazy from .存储 import 文件树变了,会话列表变了
+lazy from .样式_文件体 import 样式模块,所有样式
+__all__=['文件体','样式模块','所有样式']
 
 
 @数据类(frozen=True)
@@ -25,55 +25,57 @@ class 文件标签簿:
 
 _数字段=re.compile(r'([0-9]+)',re.ASCII)
 
-def _排序键(项:dict)->tuple:
-    '目录在前。名称按数字段比较，使 file2 排在 file10 前'
-    段=[]
-    for 部 in _数字段.split(项['name']):
-        if 部=='':
-            continue
-        if 部.isdigit():
-            段.append((1,int(部)))
+class 失败工具:
+    '从列目录失败里取出码，并收成一行说明'
+
+    @staticmethod
+    def 失败码(失败:object)->object:
+        'RemoteFailure 的 code。对象或 dict 都行'
+        if isinstance(失败,dict):
+            return 失败.get('code')
+        return getattr(失败,'code',None)
+
+    @staticmethod
+    def 失败行(失败:object)->str:
+        '用目录口吻说明为什么列不出'
+        码=失败工具.失败码(失败)
+        if 码=='workspace-file/not-found':
+            return '这个目录不在了。可能已被移动或删除。'
+        if 码=='workspace-file/outside-workspace':
+            return '这个目录在工作区之外，侧栏不会读取它。'
+        if 码=='workspace-file/not-directory':
+            return '这不是一个目录。'
+        if isinstance(失败,dict):
+            消息=失败.get('message','')
+        elif hasattr(失败,'message'):
+            消息=失败.message
         else:
-            段.append((0,部.casefold()))
-    组=0 if 项['type']=='directory' else 1
-    return (组,段)
+            消息=str(失败)
+        return f'读取失败：{消息}'
 
-def _失败码(失败:object)->object:
-    'RemoteFailure 的 code。对象或 dict 都行'
-    if isinstance(失败,dict):
-        return 失败.get('code')
-    return getattr(失败,'code',None)
 
-def 失败行(失败:object)->str:
-    '用目录口吻说明为什么列不出'
-    码=_失败码(失败)
-    if 码=='workspace-file/not-found':
-        return '这个目录不在了。可能已被移动或删除。'
-    if 码=='workspace-file/outside-workspace':
-        return '这个目录在工作区之外，侧栏不会读取它。'
-    if 码=='workspace-file/not-directory':
-        return '这不是一个目录。'
-    if isinstance(失败,dict):
-        消息=失败.get('message','')
-    elif hasattr(失败,'message'):
-        消息=失败.message
-    else:
-        消息=str(失败)
-    return f'读取失败：{消息}'
+class 图标工具:
+    '给共享图标套上本模块的样式标记'
 
-def _图标(函数:可调用,类名:str)->object:
-    '共享图标留在描述里，由上层一次创建'
-    属性={'data-dsh-css':样式模块}
-    if 类名!='':
-        属性['class']=类名
-    return 函数(属性)
+    @staticmethod
+    def 图标(函数:可调用,类名:str)->object:
+        '共享图标留在描述里，由上层一次创建'
+        属性={'data-dsh-css':样式模块}
+        if 类名!='':
+            属性['class']=类名
+        return 函数(属性)
 
-def _说明(种类:str,文本:str,码:object=None)->元素:
-    '一行说明'
-    属性={'class':'note','data-dsh-css':样式模块,'data-files-row':种类}
-    if 码 is not None:
-        属性['data-files-code']=str(码)
-    return li(属性,文本)
+
+class 说明工具:
+    '造文件树里的一行说明'
+
+    @staticmethod
+    def 说明(种类:str,文本:str,码:object=None)->元素:
+        '一行说明'
+        属性={'class':'note','data-dsh-css':样式模块,'data-files-row':种类}
+        if 码 is not None:
+            属性['data-files-code']=str(码)
+        return li(属性,文本)
 
 class 文件体(组件):
     '会话工作区根和已经打开的下级'
@@ -141,7 +143,7 @@ class 文件体(组件):
 
     def 打开文件(自身,路径:str):
         '用树根拼会话文件地址并打开'
-        地址=文件地址为(自身.会话标识,自身.树['root'],路径)
+        地址=工作区路径工具.文件地址为(自身.会话标识,自身.树['root'],路径)
         自身.标签动作['openResource'](地址)
 
     def 重新读取(自身,_事件:object=None):
@@ -272,19 +274,31 @@ class 文件体(组件):
         级表=状态['levels']
         级=级表.get(路径)
         if 级 is None or 级['kind']=='loading':
-            return [_说明('loading','正在读取…')]
+            return [说明工具.说明('loading','正在读取…')]
         if 级['kind']=='failed':
-            return [_说明('failed',失败行(级['failure']),_失败码(级['failure']))]
+            return [说明工具.说明('failed',失败工具.失败行(级['failure']),失败工具.失败码(级['failure']))]
         行=[]
         if 'failure' in 级 and 级['failure'] is not None:
-            行.append(_说明('failed',失败行(级['failure'])))
-        条目列表=sorted(级['level']['entries'],key=_排序键)
+            行.append(说明工具.说明('failed',失败工具.失败行(级['failure'])))
+        def 排序键(项:dict)->tuple:
+            '目录在前。名称按数字段比较，使 file2 排在 file10 前'
+            段=[]
+            for 部 in _数字段.split(项['name']):
+                if 部=='':
+                    continue
+                if 部.isdigit():
+                    段.append((1,int(部)))
+                else:
+                    段.append((0,部.casefold()))
+            组=0 if 项['type']=='directory' else 1
+            return (组,段)
+        条目列表=sorted(级['level']['entries'],key=排序键)
         if len(条目列表)==0:
-            行.append(_说明('empty','空目录'))
+            行.append(说明工具.说明('empty','空目录'))
         for 项 in 条目列表:
             行.append(自身.条目(路径,项,状态))
         if 级['level']['truncated']:
-            行.append(_说明('truncated','条目太多，只显示了一部分。'))
+            行.append(说明工具.说明('truncated','条目太多，只显示了一部分。'))
         return 行
 
     def 条目(自身,父路径:str,项:dict,状态:dict)->元素:
@@ -301,7 +315,7 @@ class 文件体(组件):
                 'type':'button',
                 'aria-expanded':'true' if 展开 else 'false',
                 '被点击时':自身.绑定切换目录(父路径,路径),
-            },_图标(具名图标.开文件夹16 if 展开 else 具名图标.关文件夹16,'icon'),名)
+            },图标工具.图标(具名图标.开文件夹16 if 展开 else 具名图标.关文件夹16,'icon'),名)
             if 展开:
                 return li(
                     {'class':'item','data-dsh-css':样式模块,'data-files-path':路径,'data-files-entry':'directory'},
@@ -345,11 +359,6 @@ class 文件体(组件):
         return 点击_文件
 
 
-def 挂上文件体(属性:dict)->文件体:
-    '槽位入口'
-    return 文件体(属性)
-
-
 class 文件体头部(div):
     '路径、自动刷新与重读，以及交给宿主的动作'
 
@@ -381,8 +390,8 @@ class 文件体头部(div):
                 'data-files-auto-refresh':'true',
                 'title':自动提示,
                 '被点击时':点击自动开关,
-            },_图标(具名图标.暂停16 if 自动刷新 else 具名图标.播放16,''))),
-            button(重读属性,_图标(具名图标.刷新16,''),样式={'anchor-name':重读锚名}),
+            },图标工具.图标(具名图标.暂停16 if 自动刷新 else 具名图标.播放16,''))),
+            button(重读属性,图标工具.图标(具名图标.刷新16,''),样式={'anchor-name':重读锚名}),
             重读提示坑,
         ]
         if 组件工具.是页面节点(动作):

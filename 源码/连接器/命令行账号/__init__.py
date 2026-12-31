@@ -1,19 +1,19 @@
 'CLI 应用插件的账号服务：登记第三方 CLI、串行跑账号操作、在插件页展示'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from ...工具.超时 import 定时器延迟上限毫秒
-from .异常 import 命令行账号错误
-from .执行器 import 命令执行器
-from .上下文 import 登记路径上下文,命令行描述
-from .运行时 import (
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from .异常 import 命令行账号错误
+lazy from .执行器 import 命令执行器
+lazy from .上下文 import 登记路径上下文,命令行描述
+lazy from .运行时 import (
     账号运行时,失败细节,登记句柄,账号视图,账号视图从边界,
     页面操作,页面确认,页面按钮,页面注释,页面失败,展示块,运行选项,
 )
-from . import 异常,执行器,上下文,运行时
+lazy from . import 异常,执行器,上下文,运行时
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .运行时 import 账号运行时

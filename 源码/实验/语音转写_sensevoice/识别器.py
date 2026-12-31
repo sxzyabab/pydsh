@@ -1,77 +1,29 @@
 from __future__ import annotations
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
-import json,os,secrets,sys,threading,time
-import requests
+import errno,hashlib,json,os,re,secrets,sys,threading,time,uuid
+from urllib.parse import urljoin,urlparse
+lazy import requests#只在转发识别请求与准备运行时时用
 from ...工具.线程调度 import 线程调度器
+from ...工具.超时 import 超时原因
 from ...基础设施.通用工具 import 当前毫秒
-from .异常 import 语音输入错误,语音下载错误
-from .运行时准备 import 检查运行时,准备运行时
+from .异常 import 语音输入错误,语音下载错误,语音下载停住
+from .运行时准备 import 运行时准备工具
 from ..语音转写.类型 import 准备状态,转写结果
 from ...子进程.子进程 import 启动规格,三路输入输出,收集模式,进程环境
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-    from ...子进程.子进程 import 句柄
     from ..语音转写.类型 import 语音输入
 
-__all__=['读取就绪','读取转写','sensevoice工作者']
+__all__=['sensevoice工作者']
 
-def 读取就绪(句柄:句柄,上限:int)->int:
-    '读一条有界就绪帧；退出早于就绪则失败'
-    标准输出=句柄.标准输出
-    if 标准输出 is None:
-        raise RuntimeError('语音工作进程的标准输出不可用')
-    文本=''
-    while True:
-        输出块=标准输出.read(1)
-        if not 输出块:
-            错误文本=句柄.收集.标准错误.自偏移读取(0).文本 if 句柄.收集 is not None and 句柄.收集.标准错误 else ''
-            raise RuntimeError('语音工作进程在就绪前退出：'+错误文本)
-        if isinstance(输出块,bytes):
-            文本+=输出块.decode('utf-8')
-        else:
-            文本+=输出块
-        if len(文本.encode('utf-8'))>上限:
-            raise RuntimeError('语音工作进程的就绪数据超过了字节上限')
-        if '\n' in 文本:
-            就绪行=文本.split('\n',1)[0]
-            就绪对象=json.loads(就绪行)
-            端口=就绪对象['port']
-            if not isinstance(端口,int) or 端口<1 or 端口>65535:
-                raise RuntimeError('语音工作进程就绪数据无效')
-            return 端口
-
-def 读取转写(应答:object,上限:int)->转写结果:
-    '有界 HTTP 响应；畸形输出使本次失败'
-    响应体=应答.content
-    if len(响应体)>上限:
-        raise RuntimeError('语音转写文本超过了字节上限')
-    转写对象=json.loads(响应体.decode('utf-8'))
-    if not 应答.ok:
-        if 应答.status_code in (400,413) and 转写对象.get('code')=='invalid-input':
-            raise 语音输入错误(转写对象['error'])
-        raise RuntimeError(转写对象.get('error') or '语音工作进程失败')
-    return 转写结果(转写对象['text'],转写对象['audioSeconds'],转写对象['inferenceSeconds'])
-
-def 合并步骤(状态:dict,步骤项:dict)->dict:
-    '按上游提前返回合并一步'
-    if 状态['phase']=='ready':
-        return {**步骤项,'status':'complete'}
-    if 状态.get('step')=='check' and 步骤项['kind']!='check':
-        return {'kind':步骤项['kind'],'status':'pending'}
-    if 状态.get('step')==步骤项['kind'] and 步骤项['status']=='running':
-        return 步骤项
-    if 状态.get('step')==步骤项['kind']:
-        return {'kind':步骤项['kind'],'status':'running','startedAt':当前毫秒()}
-    if 步骤项['status']!='running':
-        return 步骤项
-    if 状态['phase']=='standby':
-        return {**步骤项,'status':'cancelled'}
-    if 状态['phase'] in ('failed','cancelled'):
-        return {**步骤项,'status':状态['phase']}
-    if 状态.get('step') is None:
-        return 步骤项
-    return {**步骤项,'status':'complete'}
+码表=(
+    ('dns',re.compile(r'^(ENOTFOUND|EAI_AGAIN)$')),
+    ('timeout',re.compile(r'^(ETIMEDOUT|ERR_SOCKET_CONNECTION_TIMEOUT|UND_ERR_(CONNECT|HEADERS|BODY)_TIMEOUT)$')),
+    ('certificate',re.compile(r'^(CERT_[A-Z_]+|ERR_TLS_CERT_ALTNAME_INVALID|DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|UNABLE_TO_VERIFY_LEAF_SIGNATURE|UNABLE_TO_GET_ISSUER_CERT_LOCALLY)$')),
+    ('storage',re.compile(r'^(ENOSPC|EDQUOT|EACCES|EPERM|EROFS)$')),
+    ('network',re.compile(r'^(ECONNREFUSED|ECONNRESET|ENETUNREACH|EHOSTUNREACH|EPIPE|UND_ERR_SOCKET)$')),
+)
 
 class sensevoice工作者:
     '一台串行工作者，请求拥有取消，空闲回收'
@@ -127,7 +79,27 @@ class sensevoice工作者:
         先前=自身.状态
         步骤=状态.get('steps')
         if 步骤 is None:
-            步骤=[合并步骤(状态,步骤项) for 步骤项 in 先前['steps']]
+            步骤=[]
+            for 步骤项 in 先前['steps']:
+                #按上游提前返回合并一步
+                if 状态['phase']=='ready':
+                    步骤.append({**步骤项,'status':'complete'})
+                elif 状态.get('step')=='check' and 步骤项['kind']!='check':
+                    步骤.append({'kind':步骤项['kind'],'status':'pending'})
+                elif 状态.get('step')==步骤项['kind'] and 步骤项['status']=='running':
+                    步骤.append(步骤项)
+                elif 状态.get('step')==步骤项['kind']:
+                    步骤.append({'kind':步骤项['kind'],'status':'running','startedAt':当前毫秒()})
+                elif 步骤项['status']!='running':
+                    步骤.append(步骤项)
+                elif 状态['phase']=='standby':
+                    步骤.append({**步骤项,'status':'cancelled'})
+                elif 状态['phase'] in ('failed','cancelled'):
+                    步骤.append({**步骤项,'status':状态['phase']})
+                elif 状态.get('step') is None:
+                    步骤.append(步骤项)
+                else:
+                    步骤.append({**步骤项,'status':'complete'})
         自身.状态={**状态,'steps':步骤}
         现在=time.perf_counter()*1000
         if (
@@ -145,7 +117,12 @@ class sensevoice工作者:
         def 执行检查():
             '检查'
             自身.发布({'phase':'checking','step':'check','startedAt':当前毫秒()})
-            运行时=检查运行时(自身.配置)
+            #只检查缓存，不下载、不写、不启动工作者
+            解析=运行时准备工具.解析运行时(自身.配置)
+            if 运行时准备工具.校验运行时(自身.配置,解析['paths'],解析['lock']):
+                运行时=解析['paths']
+            else:
+                运行时=None
             自身.运行时=运行时
             步骤=[]
             for 步骤项 in 自身.状态['steps']:
@@ -237,7 +214,168 @@ class sensevoice工作者:
         已缓存=自身.运行时 is not None
         if not 已缓存:
             自身.发布({'phase':'checking','step':'check','startedAt':当前毫秒()})
-        运行时=自身.运行时 or 准备运行时(自身.上下文,准备配置,自身.发布)
+        if 自身.运行时:
+            运行时=自身.运行时
+        else:
+            #解析捆绑运行时并按需准备已校验 ONNX
+            配置=准备配置
+            报告=自身.发布
+            解析=运行时准备工具.解析运行时(配置)
+            资产锁=解析['lock']
+            模型根=解析['modelRoot']
+            路径=解析['paths']
+            def 下载(资产:dict,模型目录:str,步骤:str):
+                '缺失才下'
+                if 运行时准备工具.匹配资产(os.path.join(模型目录,资产['name']),资产):
+                    return
+                源表=配置['modelOrigins'] if 配置['modelOrigin'] is None else [配置['modelOrigin']]
+                #先成功的 HEAD 优先，其余保留作下载回退
+                资产网址=资产['url']
+                源列表=源表
+                路径段=urlparse(资产网址).path
+                网址表=[]
+                见过的网址=set()
+                for 源 in 源列表:
+                    候选网址=urljoin(源.rstrip('/')+'/',路径段.lstrip('/'))
+                    if 候选网址 not in 见过的网址:
+                        见过的网址.add(候选网址)
+                        网址表.append(候选网址)
+                if len(网址表)==1:
+                    排好=网址表
+                else:
+                    首选=[None]#探测结果；探测线程按参数共享这个列表，不能换成 nonlocal
+                    探测锁=threading.Lock()
+                    线程=[]
+                    def 探测(网址:str,结果:list,探测锁:object):
+                        '一次 HEAD'
+                        try:
+                            应答=requests.head(网址,allow_redirects=True,timeout=30)
+                            if not 应答.ok:
+                                raise RuntimeError('模型源探测返回 HTTP '+str(应答.status_code))
+                            with 探测锁:
+                                if 结果[0] is None:
+                                    结果[0]=网址
+                        except Exception:
+                            return
+                    for 网址 in 网址表:
+                        探测线程=threading.Thread(target=探测,args=(网址,首选,探测锁),daemon=True)
+                        线程.append(探测线程)
+                        探测线程.start()
+                    for 探测线程 in 线程:
+                        探测线程.join()
+                    if 首选[0] is None:
+                        排好=网址表
+                    else:
+                        排好=[首选[0]]+[候选网址 for 候选网址 in 网址表 if 候选网址!=首选[0]]
+                网址表=排好
+                下标=0
+                while 下标<len(网址表):
+                    try:
+                        def 带步(状态:dict,步骤名:str=步骤):
+                            '叠步骤'
+                            报告({**状态,'step':步骤名})
+                        #下到唯一部分文件，校验后原子发布
+                        下载资产={**资产,'url':网址表[下标]}
+                        目标目录=模型目录
+                        目标=os.path.join(目标目录,下载资产['name'])
+                        部分=目标+'.'+uuid.uuid4().hex+'.part'
+                        源=requests.compat.urlparse(下载资产['url']).scheme+'://'+requests.compat.urlparse(下载资产['url']).netloc
+                        try:
+                            os.makedirs(目标目录,exist_ok=True)
+                            if 运行时准备工具.匹配资产(目标,下载资产):
+                                pass
+                            else:
+                                #流式写入部分文件，超长或哈希不对就失败
+                                try:
+                                    应答=requests.get(下载资产['url'],stream=True,timeout=60)
+                                    源=应答.url.split('/')[0]+'//'+应答.url.split('/')[2] if '://' in 应答.url else 源
+                                    if not 应答.ok:
+                                        raise 语音下载错误({'resource':下载资产['name'],'source':源,'reason':'http','status':应答.status_code})
+                                    摘要=hashlib.sha256()
+                                    完成字节=0
+                                    def 发布进度():
+                                        '下载进度'
+                                        带步({'phase':'downloading','resource':下载资产['name'],'completedBytes':完成字节,'totalBytes':下载资产['bytes']})
+                                    发布进度()
+                                    with open(部分,'xb') as 文件:
+                                        for 数据块 in 应答.iter_content(65536):
+                                            if not 数据块:
+                                                continue
+                                            完成字节+=len(数据块)
+                                            if 完成字节>下载资产['bytes']:
+                                                raise 语音下载错误({'resource':下载资产['name'],'source':源,'reason':'integrity'})
+                                            摘要.update(数据块)
+                                            文件.write(数据块)
+                                            发布进度()
+                                    if 完成字节!=下载资产['bytes'] or 摘要.hexdigest()!=下载资产['sha256']:
+                                        raise 语音下载错误({'resource':下载资产['name'],'source':源,'reason':'integrity'})
+                                    #校验通过后原子改名；部分文件在 finally 里清掉
+                                    os.replace(部分,目标)
+                                finally:
+                                    if os.path.exists(部分):
+                                        os.remove(部分)
+                        except Exception as 错误:
+                            if isinstance(错误,语音下载错误):
+                                raise 错误
+                            #检查网络与文件系统原因，不公开其消息
+                            失败=错误
+                            待办=[失败]
+                            访过的错误=set()
+                            原因='unknown'
+                            分类={'reason':原因}
+                            while 待办:
+                                一项错误=待办.pop(0)
+                                if not isinstance(一项错误,Exception) or 一项错误 in 访过的错误:
+                                    continue
+                                访过的错误.add(一项错误)
+                                if isinstance(一项错误,超时原因) or isinstance(一项错误,TimeoutError):
+                                    分类={'reason':'timeout'}
+                                    break
+                                if isinstance(一项错误,OSError) and isinstance(一项错误.errno,int):
+                                    错误码=errno.errorcode.get(一项错误.errno)
+                                elif 'code' in 一项错误.__dict__:
+                                    错误码=一项错误.code
+                                else:
+                                    错误码=None
+                                if isinstance(错误码,str):
+                                    已分类=False
+                                    for 失败种类,模式 in 码表:
+                                        if 模式.match(错误码):
+                                            分类={'reason':失败种类,'code':错误码}
+                                            已分类=True
+                                            break
+                                    if 已分类:
+                                        break
+                                if isinstance(一项错误,TypeError) and str(一项错误)=='fetch failed':
+                                    原因='network'
+                                上游原因=getattr(一项错误,'__cause__',None)
+                                if 上游原因 is not None:
+                                    待办.append(上游原因)
+                                if isinstance(一项错误,ExceptionGroup):
+                                    待办.extend(一项错误.exceptions)
+                            else:
+                                分类={'reason':原因}
+                            载荷={'resource':下载资产['name'],'source':源,**分类}
+                            #storage 与 unknown 是本机问题，换源不会好
+                            种类=语音下载停住 if 载荷['reason'] in ('storage','unknown') else 语音下载错误
+                            raise 种类(载荷,错误)
+                        return
+                    except Exception as 错误:
+                        最后=下标==len(网址表)-1
+                        if not isinstance(错误,语音下载错误) or isinstance(错误,语音下载停住) or 最后:
+                            raise 错误
+                    下标+=1
+            if 配置['modelDirectory'] is None:
+                报告({'phase':'checking','step':'model','startedAt':当前毫秒()})
+                下载(资产锁['models'][配置['precision']],模型根,'model')
+                下载(资产锁['tokens'],模型根,'model')
+            if 配置['vadModelPath'] is None:
+                报告({'phase':'checking','step':'vad','startedAt':当前毫秒()})
+                下载(资产锁['vad'],os.path.join(配置['dataRoot'],'models','silero'),'vad')
+            报告({'phase':'checking','step':'verify','startedAt':当前毫秒()})
+            if not 运行时准备工具.校验运行时(配置,路径,资产锁):
+                raise RuntimeError('语音模型校验失败：模型文件缺失或损坏')
+            运行时=路径
         自身.运行时=运行时
         自身.发布({'phase':'waking' if 已缓存 else 'loading','step':'load','startedAt':当前毫秒()})
         os.makedirs(自身.配置['dataRoot'],exist_ok=True)
@@ -251,8 +389,32 @@ class sensevoice工作者:
             进程环境.从原始({'DSH_SPEECH_TOKEN':令牌,'ELECTRON_RUN_AS_NODE':'1'}),
         ))
         try:
-            #读到就绪端口才算起来；失败则等进程自己结束
-            端口=读取就绪(进程,自身.配置['maxLogBytes'])
+            #读一条有界就绪帧；退出早于就绪则失败
+            句柄=进程
+            上限=自身.配置['maxLogBytes']
+            标准输出=句柄.标准输出
+            if 标准输出 is None:
+                raise RuntimeError('语音工作进程的标准输出不可用')
+            文本=''
+            while True:
+                输出块=标准输出.read(1)
+                if not 输出块:
+                    错误文本=句柄.收集.标准错误.自偏移读取(0).文本 if 句柄.收集 is not None and 句柄.收集.标准错误 else ''
+                    raise RuntimeError('语音工作进程在就绪前退出：'+错误文本)
+                if isinstance(输出块,bytes):
+                    文本+=输出块.decode('utf-8')
+                else:
+                    文本+=输出块
+                if len(文本.encode('utf-8'))>上限:
+                    raise RuntimeError('语音工作进程的就绪数据超过了字节上限')
+                if '\n' in 文本:
+                    就绪行=文本.split('\n',1)[0]
+                    就绪对象=json.loads(就绪行)
+                    端口值=就绪对象['port']
+                    if not isinstance(端口值,int) or 端口值<1 or 端口值>65535:
+                        raise RuntimeError('语音工作进程就绪数据无效')
+                    端口=端口值
+                    break
             工作者={'handle':进程,'url':'http://127.0.0.1:'+str(端口),'token':令牌,'closed':False}
             自身.工作者=工作者
             自身.发布({'phase':'ready'})
@@ -285,7 +447,16 @@ class sensevoice工作者:
                 timeout=自身.配置['inferenceTimeoutMs']/1000.0,
             )
             try:
-                结果=读取转写(应答,自身.配置['maxResponseBytes'])
+                #有界 HTTP 响应；畸形输出使本次失败
+                响应体=应答.content
+                if len(响应体)>自身.配置['maxResponseBytes']:
+                    raise RuntimeError('语音转写文本超过了字节上限')
+                转写对象=json.loads(响应体.decode('utf-8'))
+                if not 应答.ok:
+                    if 应答.status_code in (400,413) and 转写对象.get('code')=='invalid-input':
+                        raise 语音输入错误(转写对象['error'])
+                    raise RuntimeError(转写对象.get('error') or '语音工作进程失败')
+                结果=转写结果(转写对象['text'],转写对象['audioSeconds'],转写对象['inferenceSeconds'])
             except Exception as 错误:
                 raise 错误
             return 结果

@@ -1,6 +1,6 @@
 '''Office 预览的取值：原生格式、格式路由与预览会话。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['原生格式表','格式路由','预览会话','预览失败','预览配置']
 

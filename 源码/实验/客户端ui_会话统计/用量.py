@@ -1,6 +1,6 @@
 '步骤、压缩与合计共用的 token 用量'
 from __future__ import annotations
-import math
+lazy import math
 
 __all__=['是数','上下文词数','输出词数','缓存读词数','缓存写词数','缓存命中率']
 

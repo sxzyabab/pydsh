@@ -1,14 +1,14 @@
 '可带走的任务树。和会话存储、插件版本无关，写之前先把整张图校验完'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-from dataclasses import dataclass as 数据类,replace as 替换
-from ....工具.时间 import 毫秒转Z结尾文本
-from ..记录.记录 import 记录工具,检查点字节,状态表,优先级表
-from ..记录.校验任务 import 任务校验工具,任务修订,时间线任务
-from .任务 import 任务图工具
-from .历史 import 任务历史工具
-from ..异常 import 记录无效,时间线错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from ....工具.时间 import 时间文本工具
+lazy from ..记录.记录 import 记录工具,检查点字节,状态表,优先级表
+lazy from ..记录.校验任务 import 任务校验工具,任务修订,时间线任务
+lazy from .任务 import 任务图工具
+lazy from .历史 import 任务历史工具
+lazy from ..异常 import 记录无效,时间线错误
 if 仅类型检查:
     from ..记录.校验批注 import 时间线批注
 
@@ -343,11 +343,11 @@ class 检查点:
             结束=现在
         元数据={
             'plugin':'@deepseek-ai/dsh-timeline',
-            'exportedAt':毫秒转Z结尾文本(现在),
+            'exportedAt':时间文本工具.毫秒转Z结尾文本(现在),
             'sourceSessionId':会话标识,
             'sourceTreeId':树['id'],
-            'treeCreatedAt':毫秒转Z结尾文本(树['createdAt']),
-            'lastTaskUpdatedAt':毫秒转Z结尾文本(检查点.计算最后更新(树)),
+            'treeCreatedAt':时间文本工具.毫秒转Z结尾文本(树['createdAt']),
+            'lastTaskUpdatedAt':时间文本工具.毫秒转Z结尾文本(检查点.计算最后更新(树)),
         }
         if 插件版本 is not None:
             元数据['pluginVersion']=插件版本

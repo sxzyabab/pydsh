@@ -3,7 +3,7 @@
 SHELL_ENV_CONTRIBUTION_INVALID 是收集阶段已经落盘的码。
 贡献方交回未声明的键或非字符串时，这次命令不跑。'''
 from __future__ import annotations
-from ...模型后端.llm import harness错误
+lazy from ...模型后端.llm import harness错误
 
 __all__=['命令解释器环境错误']
 

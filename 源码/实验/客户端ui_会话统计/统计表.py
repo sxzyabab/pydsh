@@ -1,22 +1,22 @@
 '统计表：轮次、步骤、事件行与页脚合计'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,section,span,td,tr
-from .合计 import 统计度量
-from .折叠 import 调用上限
-from .汇总 import 回合上下文
-from .用量 import 是数
-from .格式 import (
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,section,span,td,tr
+lazy from .合计 import 统计度量
+lazy from .折叠 import 调用上限
+lazy from .汇总 import 回合上下文
+lazy from .用量 import 是数
+lazy from .格式 import (
     破折号,格式字符,格式时钟,格式词数,格式毫秒,格式日期,格式日期毫秒,
     格式短日期,格式步时钟,
 )
-from .样式_统计 import 样式模块
-from .表格件 import (
+lazy from .样式_统计 import 样式模块
+lazy from .表格件 import (
     总列数,空块,块元,步骤钟,拦住,色调类名,
     放上下文,放数值,度量格,放时间,放状态,总跨度,
 )
-from .工具详情 import 放调用块
-from .触发列 import 放触发,放步执行,放轮执行
+lazy from .工具详情 import 放调用块
+lazy from .触发列 import 放触发,放步执行,放轮执行
 
 __all__=[
     '步上限','步间隔下限','图片预览延迟','复制反馈毫秒','空步视图',

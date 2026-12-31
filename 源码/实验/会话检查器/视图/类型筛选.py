@@ -1,6 +1,6 @@
 '已确认的类型筛选会留下匹配嵌套行所需的祖先'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
 class 检查器类型筛选:
     '大小写不敏感的包含匹配。查询两侧的星号与不写星号相同'

@@ -1,9 +1,9 @@
 '登记面向模型的 glob 与 grep。以前台参数跑打包的 ripgrep，不经 shell'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...工具.超时 import 定时器延迟上限毫秒
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from . import (
     呈现,
     异常,
     搜索管道,
@@ -51,7 +51,7 @@ class 文件搜索工具插件:
     def 初始化(自身):
         上下文=自身.上下文
         配置值=自身.配置值
-        通配.应用通配工具(上下文,通配.通配上限(
+        通配.通配工具.应用通配工具(上下文,通配.通配上限(
             配置值.超额抽样,
             配置值.通配最大结果数,
             配置值.搜索元最大字节,
@@ -60,7 +60,7 @@ class 文件搜索工具插件:
             配置值.标准错误最大字节,
             配置值.超时毫秒,
         ),配置值.glob开关)
-        检索.应用检索工具(上下文,检索.检索上限(
+        检索.检索工具.应用检索工具(上下文,检索.检索上限(
             配置值.检索最大命中数,
             配置值.检索最大行字节,
             配置值.搜索元最大字节,

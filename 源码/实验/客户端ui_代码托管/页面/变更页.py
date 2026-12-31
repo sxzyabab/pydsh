@@ -1,16 +1,16 @@
 '本地变更或某一个变更请求的差异'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,p,span
-from ....客户端.ui_基础界面组件 import 组件
-from ..差异视图.变更地址 import 解析变更地址
-from ..差异视图.文件树面板 import 文件树面板
-from ..评审.评审编写 import 评审编写
-from ..评审.提交评审 import 提交评审
-from ..会话与工作树.刷新标记 import 刷新标记
-from .变更页公共 import 样式模块,所有样式,范围表
-from .变更页文件区 import 变更页文件区
-from .变更页评审 import 变更页评审
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,p,span
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..差异视图.变更地址 import 解析变更地址
+lazy from ..差异视图.文件树面板 import 文件树面板
+lazy from ..评审.评审编写 import 评审编写
+lazy from ..评审.提交评审 import 提交评审
+lazy from ..会话与工作树.刷新标记 import 刷新标记
+lazy from .变更页公共 import 样式模块,所有样式,范围表
+lazy from .变更页文件区 import 变更页文件区
+lazy from .变更页评审 import 变更页评审
 
 __all__=['变更页']
 

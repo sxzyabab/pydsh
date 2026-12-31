@@ -1,5 +1,5 @@
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['合成序号偏移','聊天合成序号偏移','聊天节点工具']
 

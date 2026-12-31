@@ -1,15 +1,15 @@
 '聊天视图组件。每一行交给带键的渲染席，流程与导航各占一格'
 from __future__ import annotations
-from pywebbridge.元素 import button,div,text
-from ....ui_基础界面组件 import Markdown委托提供方
-from ....ui_基础界面组件 import 模态
-from ....ui_渲染器 import 页面节点工具
-from ....ui_基础界面组件 import 组件
-from .....工具.工作区路径 import 解析工作区路径
-from ..卡片.回合导航器 import 回合导航器
-from ..样式_聊天视图 import 样式模块,所有样式
-from .聊天视图规格 import 聊天视图字段读取,聊天视图规格,聊天视图规格读取
-from .渲染条目 import 聊天变了,会话变了,投影变了,呈现变了,会话列表变了
+lazy from pywebbridge.元素 import button,div,text
+lazy from ....ui_基础界面组件 import Markdown委托提供方
+lazy from ....ui_基础界面组件 import 模态
+lazy from ....ui_渲染器 import 页面节点工具
+lazy from ....ui_基础界面组件 import 组件
+lazy from .....工具.工作区路径 import 工作区路径工具
+lazy from ..卡片.回合导航器 import 回合导航器
+lazy from ..样式_聊天视图 import 样式模块,所有样式
+lazy from .聊天视图规格 import 聊天视图字段读取,聊天视图规格,聊天视图规格读取
+lazy from .渲染条目 import 聊天变了,会话变了,投影变了,呈现变了,会话列表变了
 
 __all__=['聊天视图','所有样式']
 
@@ -155,7 +155,7 @@ class 聊天视图(组件):
         except Exception:
             基址=''
         工作目录=聊天视图规格读取.读聊天视图规格(自身.属性).工作目录
-        return 聊天视图字段读取.文件媒体(基址,解析工作区路径(工作目录,路径))
+        return 聊天视图字段读取.文件媒体(基址,工作区路径工具.解析工作区路径(工作目录,路径))
 
     def 请求打开(自身,路径:str,选项:dict|None=None):
         '打开失败就留在页内对话框里'

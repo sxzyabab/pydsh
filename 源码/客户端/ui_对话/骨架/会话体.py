@@ -1,13 +1,13 @@
 '共享会话体：视图、撰写器竖栈与宽度手柄'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div
-from ...ui_基础界面组件 import 组件
-from ...ui_渲染器 import 页面节点工具
-from ...ui_会话 import 状态变了
-from .宽度控件 import 会话宽度控件
-from .空主视觉 import 英雄壳,英雄鱼,工作区选择按钮,工作区工具
-from .样式_会话根 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_渲染器 import 页面节点工具
+lazy from ...ui_会话 import 状态变了
+lazy from .宽度控件 import 会话宽度控件
+lazy from .空主视觉 import 英雄壳,英雄鱼,工作区选择按钮,工作区工具
+lazy from .样式_会话根 import 样式模块,所有样式
 
 __all__=[
     '会话体','撰写器栈','栏规格','栈规格','所有样式',

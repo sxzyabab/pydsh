@@ -1,8 +1,8 @@
 '把导入行挂到通用设置的条目槽'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .ui_导入会话 import 导入会话行
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .ui_导入会话 import 导入会话行
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 __all__=['deepseek会话导入界面插件']

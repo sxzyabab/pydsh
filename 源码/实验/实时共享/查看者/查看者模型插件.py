@@ -1,12 +1,12 @@
 '作曲家上的模型席。说出模型和推理力度，不能选'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import span
-from ....客户端.ui_基础界面组件 import 组件
-from ..所有者分享 import 字段
-from .ui_查看者席位 import 席位描述,查看者席位优先级
-from ..分享选项 import 获取文案
-from .查看者上下文 import 取模型目录读取器,后台读目录
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import span
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..所有者分享 import 所有者分享工具
+lazy from .ui_查看者席位 import 席位描述,查看者席位优先级
+lazy from ..分享选项 import 分享选项工具
+lazy from .查看者上下文 import 取模型目录读取器,后台读目录
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -25,16 +25,16 @@ def 目录名称(组列:object)->dict:
     模型表={}
     力度表={}
     for 目录组 in 组列 or []:
-        组标识=字段(目录组,'id')
-        for 模型 in 字段(目录组,'models') or []:
-            路由=路由键(组标识,字段(模型,'id'))
-            模型表[路由]=字段(模型,'name')
-            推理=字段(模型,'reasoning')
+        组标识=所有者分享工具.字段(目录组,'id')
+        for 模型 in 所有者分享工具.字段(目录组,'models') or []:
+            路由=路由键(组标识,所有者分享工具.字段(模型,'id'))
+            模型表[路由]=所有者分享工具.字段(模型,'name')
+            推理=所有者分享工具.字段(模型,'reasoning')
             if 推理 is None:
                 continue
             力度={}
-            for 力度项 in 字段(推理,'efforts') or []:
-                力度[字段(力度项,'id')]=字段(力度项,'name')
+            for 力度项 in 所有者分享工具.字段(推理,'efforts') or []:
+                力度[所有者分享工具.字段(力度项,'id')]=所有者分享工具.字段(力度项,'name')
             力度表[路由]=力度
     return {'models':模型表,'efforts':力度表}
 
@@ -43,21 +43,21 @@ def 目录推理(组列:object)->dict:
     '按路由记下推理元数据'
     表={}
     for 目录组 in 组列 or []:
-        组标识=字段(目录组,'id')
-        for 模型 in 字段(目录组,'models') or []:
-            推理=字段(模型,'reasoning')
+        组标识=所有者分享工具.字段(目录组,'id')
+        for 模型 in 所有者分享工具.字段(目录组,'models') or []:
+            推理=所有者分享工具.字段(模型,'reasoning')
             if 推理 is not None:
-                表[路由键(组标识,字段(模型,'id'))]=推理
+                表[路由键(组标识,所有者分享工具.字段(模型,'id'))]=推理
     return 表
 
 
 def 力度标签(模型:object,名称表:object,推理表:object)->object:
     '会话自己的力度优先。没有就用这一路由的默认'
-    路由=路由键(字段(模型,'provider'),字段(模型,'model'))
-    力度=字段(模型,'reasoningEffort')
+    路由=路由键(所有者分享工具.字段(模型,'provider'),所有者分享工具.字段(模型,'model'))
+    力度=所有者分享工具.字段(模型,'reasoningEffort')
     if 力度 is None:
         推理=推理表.get(路由) if isinstance(推理表,dict) else None
-        力度=None if 推理 is None else 字段(推理,'defaultEffort')
+        力度=None if 推理 is None else 所有者分享工具.字段(推理,'defaultEffort')
     if 力度 is None:
         return None
     力度名=None
@@ -129,19 +129,19 @@ class 查看者模型席位(组件):
         属性=自身.属性
         选择=属性['选择']
         折=None if 选择 is None else 选择.取快照()
-        下一=字段(折,'next')
+        下一=所有者分享工具.字段(折,'next')
         模型=自身.回退 if 下一 is None else 下一
         if 模型 is None:
             return span({'style':'display:contents'})
-        路由=路由键(字段(模型,'provider'),字段(模型,'model'))
+        路由=路由键(所有者分享工具.字段(模型,'provider'),所有者分享工具.字段(模型,'model'))
         if 自身.名称表 is None or 自身.推理表 is None:
-            力度=字段(模型,'reasoningEffort')
-            显示=字段(模型,'model')
+            力度=所有者分享工具.字段(模型,'reasoningEffort')
+            显示=所有者分享工具.字段(模型,'model')
         else:
             力度=力度标签(模型,自身.名称表,自身.推理表)
             显示=自身.名称表['models'].get(路由)
             if 显示 is None:
-                显示=字段(模型,'model')
+                显示=所有者分享工具.字段(模型,'model')
         部分=[]
         if 显示 is not None:
             部分.append(str(显示))
@@ -150,8 +150,8 @@ class 查看者模型席位(组件):
         译函数=属性.get('t')
         return 席位描述(
             'model',' · '.join(部分),
-            获取文案(译函数,'viewer.model.title'),
-            获取文案(译函数,'viewer.model.locked'),True,
+            分享选项工具.获取文案(译函数,'viewer.model.title'),
+            分享选项工具.获取文案(译函数,'viewer.model.locked'),True,
         )
 
     def 装目录(自身):
@@ -163,10 +163,10 @@ class 查看者模型席位(组件):
 
         def 收下目录(数据:object):
             '读到了就换掉这一席的表'
-            目录组=字段(数据,'groups')
+            目录组=所有者分享工具.字段(数据,'groups')
             自身.名称表=目录名称(目录组)
             自身.推理表=目录推理(目录组)
-            自身.回退=字段(数据,'default')
+            自身.回退=所有者分享工具.字段(数据,'default')
             自身.刷新()
 
         后台读目录(读取函数,收下目录)

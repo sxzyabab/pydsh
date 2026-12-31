@@ -1,15 +1,15 @@
 '按智能体记住上一次工具调用。连续相同的调用命中阈值时，往决定上叠一条提醒，不拦截调用'
 from __future__ import annotations
-import re
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...基础设施.通用工具 import 紧凑json编码
-from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...模型后端.llm import 消息工具
-from . import 异常
-from .异常 import 重复工具提醒错误
+lazy import re
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from ...模型后端.llm import 消息工具
+lazy from . import 异常
+lazy from .异常 import 重复工具提醒错误
 
 if 仅类型检查:
     from ...依赖.cordis import 上下文
@@ -55,23 +55,15 @@ class 重复链:
 )
 
 
-def 详细提醒(工具名:str,次数:int,规范参数:str)->str:
-    '第一档之后的提醒。点名工具、次数和规范参数'
-    return (
-        '检测到重复的工具调用：\n'
-        f'- 工具: {工具名}\n'
-        f'- 连续调用次数: {次数}\n'
-        f'- 参数: {规范参数}\n'
-        '这些重复调用没有推进任务。不要再用'
-        '这些完全相同的参数调用此工具。查看最新结果，并选择'
-        '不同的动作、不同的参数，或者在已经收集到足够'
-        '证据时结束任务。'
-    )
+class 通配匹配工具:
+    '把工具名通配收成整名匹配的正则'
 
-def 通配转正则(模式串:str)->re.Pattern:
-    '星号匹配任意片段，其余字符按字面匹配，并且必须命中整个工具名'
-    转义=re.escape(模式串).replace('\\*','.*')
-    return re.compile('\\A'+转义+'\\Z')
+    @staticmethod
+    def 通配转正则(模式串:str)->re.Pattern:
+        '星号匹配任意片段，其余字符按字面匹配，并且必须命中整个工具名'
+        转义=re.escape(模式串).replace('\\*','.*')
+        return re.compile('\\A'+转义+'\\Z')
+
 
 class 重复工具守卫:
     '听后执行和步进前。链记在智能体内部数据上，清掉时写成 None'
@@ -79,8 +71,8 @@ class 重复工具守卫:
         '编译通配并订上两条瀑布'
         自身.阈值=配置.阈值
         自身.各档阈值=set(配置.阈值)
-        自身.包含=[通配转正则(通配项) for 通配项 in 配置.包含]
-        自身.排除=[通配转正则(通配项) for 通配项 in 配置.排除]
+        自身.包含=[通配匹配工具.通配转正则(通配项) for 通配项 in 配置.包含]
+        自身.排除=[通配匹配工具.通配转正则(通配项) for 通配项 in 配置.排除]
         自身.预览上限=配置.参数预览字符
         上下文.监听('tools/post-execute',自身.工具后)
         上下文.监听('agent/pre-step',自身.步进前)
@@ -111,7 +103,16 @@ class 重复工具守卫:
         else:
             余下=len(规范串)-自身.预览上限
             摘录=规范串 if 余下<=0 else f'{规范串[:自身.预览上限]}… (+{余下} more chars)'
-            文本=详细提醒(工具名,次数,摘录)
+            文本=(
+                '检测到重复的工具调用：\n'
+                f'- 工具: {工具名}\n'
+                f'- 连续调用次数: {次数}\n'
+                f'- 参数: {摘录}\n'
+                '这些重复调用没有推进任务。不要再用'
+                '这些完全相同的参数调用此工具。查看最新结果，并选择'
+                '不同的动作、不同的参数，或者在已经收集到足够'
+                '证据时结束任务。'
+            )
         return 消息工具.创建用户消息({
             'content':[{'type':'text','text':文本}],
             'source':{**插件来源,'form':'notice','summary':f'{工具名} × {次数}'},

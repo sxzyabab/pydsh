@@ -1,6 +1,6 @@
 '识别可投影的 Config 模式：只认 pydantic 模型类'
 from __future__ import annotations
-import pydantic
+lazy import pydantic
 
 __all__=['装载器表达式模式','是否pydantic模式']
 

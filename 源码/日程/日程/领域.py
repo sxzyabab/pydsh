@@ -1,31 +1,28 @@
 '''主机日程的提醒记录、七种时机、周期发生、本地日历和提醒文本'''
 from __future__ import annotations
-import re
-from json import dumps as 编码
-from uuid import uuid4 as 新编号
-from dataclasses import dataclass as 数据类,replace as 替换
-from datetime import datetime as 日期时间,timezone as 时区类,timedelta as 时间差,date as 日期类
-from zoneinfo import ZoneInfo as 区时
-from ...基础设施.通用工具 import 重载运算符
-from ...工具.值 import 解析数据类,字段,解析联合
-from ...工具.时间 import (
+lazy import re
+lazy from json import dumps as 编码
+lazy from uuid import uuid4 as 新编号
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from datetime import datetime as 日期时间,timezone as 时区类,timedelta as 时间差,date as 日期类
+lazy from zoneinfo import ZoneInfo as 区时
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from ...工具.值 import 解析数据类,字段,字段要求工具
+lazy from ...工具.时间 import (
     到期发生,
     四位年下界毫秒,
     四位年上界毫秒,
     本地日历时刻,
-    解析四位年瞬间,
-    格式化四位年瞬间,
-    是否四位年瞬间,
-    解析本地瞬间,
+    瞬间工具,
+    时区工具,
     定时规则,
     重复规则,
-    规范化时区,
     时间规则错误,
     瞬间格式错误,
     时区非法错误,
     发生计算错误,
 )
-from .异常 import 日程日志错误,日程输入错误,日程规则非法
+lazy from .异常 import 日程日志错误,日程输入错误,日程规则非法
 
 最短固定间隔秒=60
 标题上限=120
@@ -98,14 +95,17 @@ class 重复时机:
     规则:str
 
 
-def _校验瞬间值(值:object)->object:
-    '已存 scheduledAt 必须原样就是规范四位年瞬间；校验失败转成 ValueError 供字段声明包装'
-    try:
-        解析四位年瞬间(值)
-    except 瞬间格式错误 as 错误:
-        raise ValueError(_瞬间日志消息) from 错误
-    return 值
+class 日程瞬间校验工具:
+    '已存 scheduledAt 的规范瞬间校验'
 
+    @staticmethod
+    def 校验瞬间值(值:object)->object:
+        '已存 scheduledAt 必须原样就是规范四位年瞬间；校验失败转成 ValueError 供字段声明包装'
+        try:
+            瞬间工具.解析四位年瞬间(值)
+        except 瞬间格式错误 as 错误:
+            raise ValueError(_瞬间日志消息) from 错误
+        return 值
 
 class 日程编码工具:
     '模型可见文本里的 JSON 转义：非 ASCII 原样保留，分隔符不留空格'
@@ -121,7 +121,7 @@ class 提醒记录:
     标识:str=字段(键名='id',最小长度=1,首尾无空白=True)
     标题:str=字段(键名='title',最小长度=1,最大长度=标题上限,首尾无空白=True)
     正文:str=字段(键名='prompt',最小长度=1,首尾无空白=True)
-    预定时刻:str=字段(键名='scheduledAt',校验=_校验瞬间值)
+    预定时刻:str=字段(键名='scheduledAt',校验=日程瞬间校验工具.校验瞬间值)
 
     @重载运算符('|')
     def 补(自身,补丁:dict)->提醒记录:
@@ -175,7 +175,7 @@ class 提醒记录:
             出现=目标+((接受-目标)//间隔)*间隔
             这次=自身.发生时刻文本(出现)
             下次=出现+间隔
-            if not 是否四位年瞬间(下次):
+            if not 瞬间工具.是否四位年瞬间(下次):
                 return 到期发生(这次)
             return 到期发生(这次,自身.发生时刻文本(下次))
         if isinstance(自身,每日提醒):
@@ -240,7 +240,7 @@ class 提醒记录:
     @classmethod
     def 解析(类,载荷:object)->提醒记录:
         '按 kind 把已存字典解析成对应种类变体；拒绝非对象、未知种类与非法字段'
-        return 解析联合(延迟提醒|绝对提醒|间隔提醒|每日提醒|每周提醒|定时提醒|重复提醒,载荷,日程日志错误,'日程记录')
+        return 字段要求工具.解析联合(延迟提醒|绝对提醒|间隔提醒|每日提醒|每周提醒|定时提醒|重复提醒,载荷,日程日志错误,'日程记录')
 
     @staticmethod
     def 校验标题(值:object)->str:
@@ -266,7 +266,7 @@ class 提醒记录:
         if not isinstance(值,str):
             raise 日程日志错误(_瞬间日志消息)
         try:
-            解析四位年瞬间(值)
+            瞬间工具.解析四位年瞬间(值)
         except 瞬间格式错误 as 错误:
             raise 日程日志错误(_瞬间日志消息) from 错误
         return 值
@@ -275,14 +275,14 @@ class 提醒记录:
     def 预定毫秒(文本:object)->int:
         '已存预定时刻换毫秒。解析失败说明记录已坏'
         try:
-            return 解析四位年瞬间(文本)
+            return 瞬间工具.解析四位年瞬间(文本)
         except 瞬间格式错误 as 错误:
             raise 日程日志错误(_瞬间日志消息) from 错误
 
     @staticmethod
     def 发生时刻文本(毫秒:int)->str:
         '发生时刻必须能写回规范瞬间'
-        文本=格式化四位年瞬间(毫秒)
+        文本=瞬间工具.格式化四位年瞬间(毫秒)
         if not isinstance(文本,str):
             raise 日程日志错误('发生时刻无法格式化成四位年份瞬间。')
         return 文本
@@ -290,7 +290,7 @@ class 提醒记录:
     @staticmethod
     def 校验决策(种类:str,接受毫秒:object)->object:
         '决策时刻本身必须落在四位年里'
-        if not 是否四位年瞬间(接受毫秒):
+        if not 瞬间工具.是否四位年瞬间(接受毫秒):
             raise 日程日志错误(f'{种类} 的 acceptedAt 必须是可表示的四位年份瞬间。')
         return 接受毫秒
 
@@ -467,12 +467,12 @@ class 墙钟工具:
         else:
             raise 日程日志错误('本地日期超出可搜索范围。')
         时刻=本地日历时刻(年,月,日号,时,分,秒,毫秒)
-        return 解析本地瞬间(时刻,时区名)
+        return 瞬间工具.解析本地瞬间(时刻,时区名)
 
     @staticmethod
     def 下一次(时间文本:str,时区名:str,现在:int,星期集合:set|None,已发生毫秒:int|None)->str|None:
         '严格晚于现在，并且晚于已发生那次的本地日。缺口跳过，超出上界就停'
-        if not 是否四位年瞬间(现在):
+        if not 瞬间工具.是否四位年瞬间(现在):
             return None
         序=墙钟工具.本地日期序(现在,时区名)
         if 已发生毫秒 is not None:
@@ -483,9 +483,9 @@ class 墙钟工具:
             if 星期集合 is None or (序-1)%7+1 in 星期集合:
                 候选=墙钟工具.本地瞬间(序,时间文本,时区名)
                 if 候选 is not None and 候选>现在:
-                    if not 是否四位年瞬间(候选):
+                    if not 瞬间工具.是否四位年瞬间(候选):
                         return None
-                    文本=格式化四位年瞬间(候选)
+                    文本=瞬间工具.格式化四位年瞬间(候选)
                     if not isinstance(文本,str):
                         return None
                     return 文本
@@ -512,7 +512,7 @@ class 墙钟工具:
     def 格式化瞬间(时区名:str,瞬间文本:str)->str:
         '输出秒精度本地 ISO，偏移用数字，例如 2099-01-01T09:00:00+08:00'
         try:
-            毫秒=解析四位年瞬间(瞬间文本)
+            毫秒=瞬间工具.解析四位年瞬间(瞬间文本)
         except 瞬间格式错误 as 错误:
             raise 日程日志错误('瞬间不是规范的四位年份 UTC 时间。') from 错误
         时区对象=墙钟工具.时区(时区名)
@@ -603,7 +603,7 @@ class 时机字段工具:
         if not isinstance(文本,str):
             raise 日程日志错误(f'{种类} 的 timeZone 必须是字符串。')
         try:
-            规范名=规范化时区(文本)
+            规范名=时区工具.规范化时区(文本)
         except 时区非法错误 as 错误:
             raise 日程日志错误(f'{种类} 的 timeZone 无法规范化。') from 错误
         if 文本!=规范名:

@@ -1,5 +1,5 @@
 from __future__ import annotations
-from ..异常 import 对话错误
+lazy from ..异常 import 对话错误
 
 __all__=[#仅中文公开名
     '撰写附件','英雄智能体预设属主','会话体属主','页眉动作属主',

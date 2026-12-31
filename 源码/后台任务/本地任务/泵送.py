@@ -1,9 +1,9 @@
 '注册表自有的拉取泵：按有界节拍把任务的输出源拷进环，生产者结算后再抽干一次'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import math,queue,threading
-from .环 import 追加选项
-from ...子进程.子进程 import 一次读取
+lazy from collections.abc import Callable as 可调用
+lazy import math,queue,threading
+lazy from .环 import 追加选项
+lazy from ...子进程.子进程 import 一次读取
 
 class 守护输出源:
     '注册表包住的输出源。外部规格仍用 read、channel 字典'

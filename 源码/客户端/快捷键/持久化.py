@@ -1,10 +1,10 @@
 '序列化偏好事务。存储所有者只发布已接受写入或读取诊断'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-from uuid import uuid4
-from .配置文档 import 编辑快捷键文档,有效快捷键,解析快捷键文档
-from .异常 import 快捷键错误
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy from uuid import uuid4
+lazy from .配置文档 import 编辑快捷键文档,有效快捷键,解析快捷键文档
+lazy from .异常 import 快捷键错误
 
 __all__=[
     '初始快捷键配置','快捷键持久化',

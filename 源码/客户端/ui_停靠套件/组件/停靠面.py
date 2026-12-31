@@ -4,20 +4,20 @@
 格子矩形是按下时量好的，手势期间不变。
 分割条与浮动窗的拖动是连续量，直接改那几个节点的行内样式，不走描述。'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div,span
-from ...ui_基础界面组件 import path
-from ...ui_基础界面组件 import 组件
-from ..引擎.约束 import 钳制尺寸,浮动默认尺寸,浮动最小尺寸,最小窗格份额
-from ..引擎.几何 import 含点,插入下标,落点浮动矩形,分割条尺寸,已过阈值,矩形区位
-from ..引擎.树 import 取分割,取窗格,浮动矩形,右上窗格标识
-from .测量 import 矩形自,窗格矩形表
-from .指针 import 使用手势
-from .窗格树 import 窗格树
-from .浮动层 import 浮动窗
-from .渲染 import 停靠变了,图形,路径,调意图,始终,所有样式,样式模块
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div,span
+lazy from ...ui_基础界面组件 import path
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..引擎.约束 import 钳制尺寸,浮动默认尺寸,浮动最小尺寸,最小窗格份额
+lazy from ..引擎.几何 import 含点,插入下标,落点浮动矩形,分割条尺寸,已过阈值,矩形区位
+lazy from ..引擎.树 import 取分割,取窗格,浮动矩形,右上窗格标识
+lazy from .测量 import 矩形自,窗格矩形表
+lazy from .指针 import 使用手势
+lazy from .窗格树 import 窗格树
+lazy from .浮动层 import 浮动窗
+lazy from .渲染 import 停靠变了,图形,路径,调意图,始终,所有样式,样式模块
 if 仅类型检查:
     from pywebbridge import 元素,JavaScript对象
     from .测量 import 窗格读数

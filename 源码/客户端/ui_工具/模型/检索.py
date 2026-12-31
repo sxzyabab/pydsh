@@ -1,7 +1,7 @@
 '检索结果的读取。grep 与 glob 的命中分组或路径列'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .工具块 import 工具块读取
+lazy from dataclasses import dataclass as 数据类
+lazy from .工具块 import 工具块读取
 
 __all__=['检索命中','检索文件','检索材料','检索解析']
 

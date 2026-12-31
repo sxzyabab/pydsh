@@ -1,17 +1,14 @@
 'write 与 edit 工具共享的沙箱升级 API：每调用策略解析、广告的升级字段、拒绝标记映射'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import replace as 替换
-from ...沙盒.沙盒策略 import 政策解析请求
-from ...沙盒.沙盒 import (#从 sandbox 导入升级 API（公开符号已是中文名）
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import replace as 替换
+lazy from ...沙盒.沙盒策略 import 政策解析请求
+lazy from ...沙盒.沙盒 import (#从 sandbox 导入升级 API（公开符号已是中文名）
     升级目标,
-    批准升级,
-    升级提示标记,
-    沙箱拒绝标记,
-    校验升级参数,
+    升级工具,
 )
-from .. import 文件系统 as fs
-from .异常 import 工具文件系统错误
+lazy from .. import 文件系统 as fs
+lazy from .异常 import 工具文件系统错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
@@ -44,7 +41,7 @@ class 文件系统沙箱控制器:
 
     def 解析政策(自身,工具名:str,沙箱许可:object,理由:object,执行:工具执行)->沙箱政策|None:
         '已批准的升级在执行前盖住常驻模式。会话 cwd 由策略解析带上，作为 workspace 根。'
-        校验升级参数(沙箱许可,理由)
+        升级工具.校验升级参数(沙箱许可,理由)
         智能体=执行.智能体
         请求=政策解析请求(智能体.session if 智能体 is not None else None)
         常驻政策=自身.政策.解析(请求) if 自身.政策 is not None else None
@@ -58,7 +55,7 @@ class 文件系统沙箱控制器:
             'callId':执行.调用号,
             'toolName':工具名,
         }
-        批准模式=批准升级(
+        批准模式=升级工具.批准升级(
             {'requestedMode':沙箱许可,'justification':理由,'effectiveMode':常驻政策.模式,'subject':'operation'},
             审批上下文,
         )
@@ -69,6 +66,6 @@ class 文件系统沙箱控制器:
         if not isinstance(错误,fs.沙箱拒绝):
             return 错误
         模式=政策.模式
-        补救=fs.沙箱拒绝(沙箱拒绝标记(模式)+'\n'+升级提示标记('operation'))
+        补救=fs.沙箱拒绝(升级工具.沙箱拒绝标记(模式)+'\n'+升级工具.升级提示标记('operation'))
         补救.__cause__=错误
         return 补救

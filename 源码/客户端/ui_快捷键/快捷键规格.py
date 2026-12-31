@@ -1,13 +1,13 @@
 '速查与设置行共用的规格、目录读法与渲染辅助，以及通用设置里的入口行'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,p,span
-from ..ui_基础界面组件 import path,svg
-from ..ui_基础界面组件 import 快捷键组,快捷键所有样式 as 快捷键样式表
-from ..ui_基础界面组件 import 模态规格
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 模态样式表
-from .样式_参考 import 样式模块,所有样式 as 参考样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,p,span
+lazy from ..ui_基础界面组件 import path,svg
+lazy from ..ui_基础界面组件 import 快捷键组,快捷键所有样式 as 快捷键样式表
+lazy from ..ui_基础界面组件 import 模态规格
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 模态样式表
+lazy from .样式_参考 import 样式模块,所有样式 as 参考样式
 
 __all__=[
     '快捷键设置行','快捷键设置行规格','快捷键速查规格',

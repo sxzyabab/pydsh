@@ -1,13 +1,13 @@
 '条尾的两个按钮和全屏字形'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,span
-from pywebbridge.元素.SVG import svg
-from ...ui_基础界面组件 import path
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 悬停提示,锚名工具
-from ...ui_基础界面组件 import 组件
-from .样式_右侧侧栏 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,span
+lazy from pywebbridge.元素.SVG import svg
+lazy from ...ui_基础界面组件 import path
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 悬停提示,锚名工具
+lazy from ...ui_基础界面组件 import 组件
+lazy from .样式_右侧侧栏 import 样式模块,所有样式
 
 __all__=[
     '面板铬','铬规格','读铬规格','全屏字形','退出全屏字形',

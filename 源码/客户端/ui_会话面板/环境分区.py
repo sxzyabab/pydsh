@@ -1,8 +1,8 @@
 '内建的环境分区：把环境行槽画进分区体'
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ..ui_基础界面组件 import 组件
-from .槽位 import 槽名环境行
+lazy from pywebbridge.元素 import div
+lazy from ..ui_基础界面组件 import 组件
+lazy from .槽位 import 槽名环境行
 
 __all__=['环境分区']
 

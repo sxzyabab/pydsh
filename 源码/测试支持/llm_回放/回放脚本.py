@@ -1,10 +1,10 @@
 '回放脚本：从会话夹具派生、覆盖文档的整替换或按索引补丁、占位替换'
 from __future__ import annotations
-import json,os,re
-from ...模型后端.llm import 助手流工具
-from ...基础设施.通用工具 import 紧凑json编码
-from .异常 import 回放错误
-from .会话夹具 import 会话夹具工具,会话令牌模式
+lazy import json,os,re
+lazy from ...模型后端.llm import 助手流工具
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from .异常 import 回放错误
+lazy from .会话夹具 import 会话夹具工具,会话令牌模式
 
 __all__=[
     '回放脚本工具',

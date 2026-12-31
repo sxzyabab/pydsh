@@ -1,9 +1,9 @@
 '快照套件的断言、常量与场景表工具'
 from __future__ import annotations
-import json,os,re
-from .清单 import 解析快照清单
-from .会话文件 import 会话夹具名列表
-from .异常 import 会话快照错误
+lazy import json,os,re
+lazy from .清单 import 解析快照清单
+lazy from .会话文件 import 会话夹具名列表
+lazy from .异常 import 会话快照错误
 
 __all__=[
     '系统提示词快照','工具模式快照','视窗标准输出快照','工具令牌','打包块行类型',

@@ -1,8 +1,8 @@
 '预览自己的状态：读过的页，以及读者怎么看这些页'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类,field as 字段
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

@@ -1,9 +1,9 @@
 '终端设置插件：任一执行器被服务时登记设置页'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 设置页
-from .表单 import 终端表单,注入,bash命名空间,pwsh命名空间
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 设置页
+lazy from .表单 import 终端表单,终端表单工具,bash命名空间,pwsh命名空间
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -44,7 +44,7 @@ class 命令设置界面插件:
                 def 注入份额(*位置参数:object)->dict:
                     '当前服务里有 PowerShell 就用它，否则用 POSIX'
                     表单=pwsh表单 if pwsh命名空间 in 已服务 else bash表单
-                    return 注入(表单)
+                    return 终端表单工具.注入(表单)
                 return 上下文.slots.register({
                     'name':'plugins.item',
                     'id':'shell',

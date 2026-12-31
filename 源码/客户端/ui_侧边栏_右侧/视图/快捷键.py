@@ -1,9 +1,9 @@
 '右侧栏自己的快捷键，对着当前挂着的页面解析'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 右侧侧栏错误
-from ...ui_基础界面组件 import 模态层
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 右侧侧栏错误
+lazy from ...ui_基础界面组件 import 模态层
 if 仅类型检查:
     from ...快捷键 import 快捷键服务
     from ..装配.服务 import 右侧侧栏控制器

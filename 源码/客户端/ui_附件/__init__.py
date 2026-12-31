@@ -1,15 +1,15 @@
 '浏览器附件插件：撰写栏条目，以及可以单独换掉的图片库'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 标注列表
-from . import 撰写附件
-from . import 消息图席
-from . import 拖放覆盖
-from . import 文件卡
-from . import 消息图
-from . import 附件轨
-from . import 异常
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 标注列表
+lazy from . import 撰写附件
+lazy from . import 消息图席
+lazy from . import 拖放覆盖
+lazy from . import 文件卡
+lazy from . import 消息图
+lazy from . import 附件轨
+lazy from . import 异常
+lazy from . import (
     样式_拖放覆盖,
     样式_文件卡,
     样式_附件轨,

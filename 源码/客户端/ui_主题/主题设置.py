@@ -1,18 +1,17 @@
 from __future__ import annotations
-import re
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
-from pydantic import BaseModel,ConfigDict,Field
-from ...配置.配置 import 页面策略,易变
+lazy import re
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...配置.配置 import 页面策略,易变
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
     '主题偏好表','主题设置命名空间','主题偏好字段','字号字段','默认偏好',
     '字号最小','字号最大','默认字号','字体角色','字号规格','字体族字段',
-    '默认字号表','默认字体族','字体族变量','主题设置配置',
-    '是否字号','规范化字体族',
+    '默认字号表','默认字体族','主题设置工具','主题设置配置',
     '主题设置插件',
 ]
 
@@ -59,9 +58,36 @@ class 字号档:
 }
 去掉字体名杂质=re.compile('["\'\\\\<>\x00-\x1f\x7f]')
 
-def 字体族变量(角色:str)->str:
-    '该角色的字体列表写到这个 CSS 变量，排在内置栈前面'
-    return '--dsh-font-family-'+角色
+class 主题设置工具:
+    '主题字号与字体族的判定和规范化'
+
+    @staticmethod
+    def 字体族变量(角色:str)->str:
+        '该角色的字体列表写到这个 CSS 变量，排在内置栈前面'
+        return '--dsh-font-family-'+角色
+
+    @staticmethod
+    def 是否字号(角色:str,像素:object)->bool:
+        '该角色范围内的整数 px 才接受'
+        if isinstance(像素,bool) or not isinstance(像素,int):
+            return False
+        规格=字号规格[角色]
+        return 像素>=规格.最小 and 像素<=规格.最大
+
+    @staticmethod
+    def 规范化字体族(值:str)->str:
+        '逗号分隔；去掉引号与控制字符；非通用族加重引号。没有名字时返回空串'
+        名表=[]
+        for 名 in 值.split(','):
+            名=去掉字体名杂质.sub('',名)
+            名=re.sub(r'\s+',' ',名).strip()
+            if 名=='':
+                continue
+            if 名.lower() in 通用字体族:
+                名表.append(名)
+            else:
+                名表.append('"'+名+'"')
+        return ', '.join(名表)
 
 
 class 主题设置配置(BaseModel):
@@ -80,27 +106,6 @@ class 主题设置配置(BaseModel):
     正文字体:Annotated[str,易变()]=Field('',alias=字体族字段['text'],description='正文的字体族列表')
     代码字体:Annotated[str,易变()]=Field('',alias=字体族字段['code'],description='代码的字体族列表')
     终端字体:Annotated[str,易变()]=Field('',alias=字体族字段['terminal'],description='终端的字体族列表')
-
-def 是否字号(角色:str,像素:object)->bool:
-    '该角色范围内的整数 px 才接受'
-    if isinstance(像素,bool) or not isinstance(像素,int):
-        return False
-    规格=字号规格[角色]
-    return 像素>=规格.最小 and 像素<=规格.最大
-
-def 规范化字体族(值:str)->str:
-    '逗号分隔；去掉引号与控制字符；非通用族加重引号。没有名字时返回空串'
-    名表=[]
-    for 名 in 值.split(','):
-        名=去掉字体名杂质.sub('',名)
-        名=re.sub(r'\s+',' ',名).strip()
-        if 名=='':
-            continue
-        if 名.lower() in 通用字体族:
-            名表.append(名)
-        else:
-            名表.append('"'+名+'"')
-    return ', '.join(名表)
 
 
 class 主题设置插件:

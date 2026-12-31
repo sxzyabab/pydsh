@@ -1,8 +1,8 @@
 '图像结果的读取。只认耐久图像，信封不完整就整张卡不要'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from .工具块 import 工具块读取
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from .工具块 import 工具块读取
 
 __all__=['图像附件','图像材料','图像解析']
 

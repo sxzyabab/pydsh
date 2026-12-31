@@ -1,28 +1,28 @@
 '会话远程宿主拥有者入口'
 from __future__ import annotations
-import os
-import socket
-import threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from ...模型后端.llm import 异常工具
-from ...会话检索.会话查询 import 会话不存在
-from ...工具.原生命令 import 打开原生路径,揭示原生路径,可打开原生路径,原生文件管理器,原生文件应用程序,打开原生文件应用程序
-from . import (异常,请求面,会话读取,智能体与模型)
-from .异常 import 错误文案工具,远程错误
-from .请求面.命令 import 会话命令控制器
-from .请求面.控制 import 会话控制控制器
-from .请求面.文件引用 import 会话文件引用
-from .请求面.媒体引用 import 会话媒体引用插件
-from .智能体与模型.模型名录 import 模型名录工具
-from .智能体与模型.模型选择投影 import 模型选择投影工具,模型选择
-from .智能体与模型.技能名录 import 会话技能名录
-from .智能体与模型.智能体 import 会话智能体控制器
-from .会话读取 import 已归档会话闸门
-from .会话读取.历史 import 会话历史控制器
-from .会话读取.列表 import 会话列表
+lazy import os
+lazy import socket
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from ...模型后端.llm import 异常工具
+lazy from ...会话检索.会话查询 import 会话不存在
+lazy from ...工具.原生命令 import 路径打开工具,原生文件应用程序,打开原生文件应用程序
+lazy from . import (异常,请求面,会话读取,智能体与模型)
+lazy from .异常 import 错误文案工具,远程错误
+lazy from .请求面.命令 import 会话命令控制器
+lazy from .请求面.控制 import 会话控制控制器
+lazy from .请求面.文件引用 import 会话文件引用
+lazy from .请求面.媒体引用 import 会话媒体引用插件
+lazy from .智能体与模型.模型名录 import 模型名录工具
+lazy from .智能体与模型.模型选择投影 import 模型选择投影工具,模型选择
+lazy from .智能体与模型.技能名录 import 会话技能名录
+lazy from .智能体与模型.智能体 import 会话智能体控制器
+lazy from .会话读取 import 已归档会话闸门
+lazy from .会话读取.历史 import 会话历史控制器
+lazy from .会话读取.列表 import 会话列表
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -82,9 +82,9 @@ class 会话控制器(服务):
 
         #没有注入打开、揭示或能否打开时，用原生命令
         if 自身._打开路径 is None:
-            自身._打开路径=打开原生路径
+            自身._打开路径=路径打开工具.打开原生路径
         if 自身._揭示路径 is None:
-            自身._揭示路径=揭示原生路径
+            自身._揭示路径=路径打开工具.揭示原生路径
         if 自身._能否打开 is None:
             def 探测()->bool:
                 '配置或集成或平台'
@@ -92,7 +92,7 @@ class 会话控制器(服务):
                     return 配置值.原生打开
                 if 'openPath' in 内部:
                     return True
-                return bool(可打开原生路径())
+                return bool(路径打开工具.可打开原生路径())
             自身._能否打开=探测
         自身._晋升任务集合=set()
         def 文件上传解析(会话标识:str)->object:
@@ -215,7 +215,7 @@ class 会话控制器(服务):
 
     def 工作区桌面(自身)->dict:
         '描述认证文件操作路由所用的服务桌面'
-        管理器=原生文件管理器()
+        管理器=路径打开工具.原生文件管理器()
         return {'name':socket.gethostname(),'available':管理器 is not None and bool(自身._能否打开()),'fileManager':管理器}
 
     def 打开工作区路径(自身,请求:object,信号:object=None)->dict:

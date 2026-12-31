@@ -1,11 +1,11 @@
 '按作用域发送、取消，并持有草稿附件'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-import uuid
-from ...依赖.cordis import 服务
-from .异常 import 不支持图片媒体类型,对话错误
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import uuid
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 不支持图片媒体类型,对话错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话存储

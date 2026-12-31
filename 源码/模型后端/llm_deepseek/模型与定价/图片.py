@@ -1,12 +1,12 @@
 '确定性 Messages 图片准备：Files 引用与有界内联回退'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...llm import 语言模型错误,需要卸载图片
-from ...llm import 内容投影工具,附件引用工具
-from .请求定价 import 请求图定价器
-from ..文件与上传.请求文件 import 图片位置
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...llm import 语言模型错误,需要卸载图片
+lazy from ...llm import 内容投影工具,附件引用工具
+lazy from .请求定价 import 请求图定价器
+lazy from ..文件与上传.请求文件 import 图片位置
 if 仅类型检查:
     from ....附件.附件 import 附件插件
     from ..文件与上传.请求文件 import 请求文件

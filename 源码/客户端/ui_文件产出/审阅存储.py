@@ -1,8 +1,8 @@
 '审阅标签的查看状态：选中文件、左右或单栏、是否换行'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类,field as 字段,replace as 替换
-from .异常 import 文件产出错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类,field as 字段,replace as 替换
+lazy from .异常 import 文件产出错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

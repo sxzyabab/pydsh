@@ -1,8 +1,8 @@
 '跑模组的 register，并按加载顺序选出钩子'
 from __future__ import annotations
-import os,re
-from .值 import 消息,浅冻结副本
-from .匹配器 import 引擎事件,事件命中,是事件图案,描述匹配器
+lazy import os,re
+lazy from .值 import 值工具
+lazy from .匹配器 import 引擎事件,匹配器工具
 
 __all__=['钩子注册表','创建on','登记模组']
 
@@ -51,7 +51,7 @@ class 钩子注册表:
         for 钩子 in 自身.钩子:
             if 引发者 is not None and 钩子['mod']['order']>=引发者['order']:
                 continue
-            if 事件命中(钩子['event'],事件):
+            if 匹配器工具.事件命中(钩子['event'],事件):
                 选中.append(钩子)
         选中.sort(key=lambda 钩子:钩子['mod']['order'])
         return 选中
@@ -71,7 +71,7 @@ class 钩子注册表:
         段=[]
         for 钩子 in 自身.钩子:
             if 钩子['mod'] is 模组:
-                段.append(钩子['event']+描述匹配器(钩子['matcher']))
+                段.append(钩子['event']+匹配器工具.描述匹配器(钩子['matcher']))
         return ', '.join(段)
 
 def 是匹配器(值:object)->bool:
@@ -86,7 +86,7 @@ def 创建on(模组:dict)->dict:
         'on(事件, 钩子) 或 on(事件, 匹配器, 钩子)。返回带 catch 的登记'
         if not isinstance(事件,str):
             raise TypeError(模组['name']+'：传给 on() 的事件名不是字符串')
-        if not 是事件图案(事件):
+        if not 匹配器工具.是事件图案(事件):
             raise RuntimeError(模组['name']+'："'+事件+'" 不是事件')
         钩子函数=匹配器或钩子 if 也许钩子 is None else 也许钩子#函数在最后
         匹配器=None if 也许钩子 is None else 匹配器或钩子#有第三参才是匹配器
@@ -121,12 +121,12 @@ def 登记模组(定义:dict,顺序:int)->dict:
         'name':名字,
         'version':定义['version'] if 'version' in 定义 else None,
         'root':根,#$.plugin.root
-        'options':浅冻结副本(dict(选项)),
+        'options':值工具.浅冻结副本(dict(选项)),
         'order':顺序,
     }
     做出=创建on(模组)
     try:
         定义['register'](做出['on'],模组['options'])
     except Exception as 错误:
-        raise RuntimeError(名字+'：钩子模块没加载：register 抛出了 '+消息(错误)) from 错误
+        raise RuntimeError(名字+'：钩子模块没加载：register 抛出了 '+值工具.消息(错误)) from 错误
     return {'mod':模组,'hooks':做出['hooks']}

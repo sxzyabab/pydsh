@@ -1,14 +1,14 @@
-from .类型 import (
+lazy from .类型 import (
     会话标识,会话词表工具,会话格式版本,会话头字段,
     会话事件信封字段,消息角色按类型,表面事件类型,
 )
-from .信封 import 会话事件
-from .已知事件类型 import 已知会话事件类型,消息投影事件类型
-from .表面 import 表面查询工具
-from .校验 import 允许适配器键,事件校验工具
-from .表面折叠 import 表面校验工具,表面视图,表面折叠状态
-from .事件源 import 会话事件监听,事件源,投影面,投影集合
-from .界面会话 import 界面会话查询工具,会话快照,界面会话,会话绑定,会话列表源,持有,保留源
+lazy from .信封 import 会话事件
+lazy from .已知事件类型 import 已知会话事件类型,消息投影事件类型
+lazy from .表面 import 表面查询工具
+lazy from .校验 import 允许适配器键,事件校验工具
+lazy from .表面折叠 import 表面校验工具,表面视图,表面折叠状态
+lazy from .事件源 import 会话事件监听,事件源,投影面,投影集合
+lazy from .界面会话 import 界面会话查询工具,会话快照,界面会话,会话绑定,会话列表源,持有,保留源
 
 __all__=[
     '会话标识','会话词表工具','会话格式版本','会话头字段',

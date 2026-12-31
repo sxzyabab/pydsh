@@ -2,9 +2,9 @@
 这里只拼描述，不读快照也不改状态，回调一律由调用方造好
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import (
     a,
     button,
     div,
@@ -17,15 +17,15 @@ from pywebbridge.元素 import (
     span,
     ul,
 )
-from ...客户端.ui_基础界面组件 import 按钮
-from ...客户端.ui_基础界面组件 import 模态规格,模态样式模块
-from ...客户端.ui_基础界面组件 import 状态点标记
-from ...客户端.ui_基础界面组件 import 受控输入,受控输入规格
-from .文案 import 文案工具
-from .数据 import 已就绪,无法检查,未就绪
-from .控制器 import 检查中,检查失败,检查完成
-from .样式_对话框 import 样式模块
-from .异常 import 即时通讯绑定界面错误
+lazy from ...客户端.ui_基础界面组件 import 按钮
+lazy from ...客户端.ui_基础界面组件 import 模态规格,模态样式模块
+lazy from ...客户端.ui_基础界面组件 import 状态点标记
+lazy from ...客户端.ui_基础界面组件 import 受控输入,受控输入规格
+lazy from .文案 import 文案工具
+lazy from .数据 import 已就绪,无法检查,未就绪
+lazy from .控制器 import 检查中,检查失败,检查完成
+lazy from .样式_对话框 import 样式模块
+lazy from .异常 import 即时通讯绑定界面错误
 if 仅类型检查:
     from .文案 import 失败简报
     from .控制器 import 检查记录

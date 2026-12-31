@@ -1,6 +1,6 @@
 '侧边会话的系统提示词策略：只在侧边会话里说一次只读默认，别的会话里一个字也不占'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 __all__=['策略段名','策略段文本','登记侧边策略']

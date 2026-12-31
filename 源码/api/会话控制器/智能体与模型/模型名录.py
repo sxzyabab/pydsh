@@ -1,8 +1,8 @@
 '把在线 LLM 注册表投影为浏览器模型名录'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 会话控制器错误
-from .模型选择投影 import 模型选择
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 会话控制器错误
+lazy from .模型选择投影 import 模型选择
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -41,9 +41,15 @@ class 模型名录工具:
                         推理={'efforts':努力列表}
                         if 推理块.默认力度 is not None:
                             推理['defaultEffort']=推理块.默认力度
-                    条目={'id':模型.标识,'name':模型.名称}
+                    条目={'id':模型.标识,'name':模型.名称,'provider':提供方['id']}
                     if 模型.描述 is not None:
                         条目['description']=模型.描述
+                    if 解析.输入模态 is not None:
+                        条目['inputModalities']=list(解析.输入模态)
+                    if 解析.智力 is not None:
+                        条目['intelligence']=解析.智力
+                    if 解析.价位 is not None:
+                        条目['priceTier']=解析.价位
                     if 推理 is not None:
                         条目['reasoning']=推理
                     条目表.append(条目)

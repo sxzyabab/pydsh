@@ -1,9 +1,9 @@
 '侧栏入口图标：纸飞机。平台标记用短名字标，上游的飞鸟与企鹅矢量不迁'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from pywebbridge.元素.SVG import path,svg
-from ...客户端.ui_基础界面组件 import 组件
-from .样式_绑定页 import 样式模块
+lazy from pywebbridge.元素 import span
+lazy from pywebbridge.元素.SVG import path,svg
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from .样式_绑定页 import 样式模块
 
 __all__=['图标工具','绑定入口图标']
 

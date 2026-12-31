@@ -1,15 +1,15 @@
 'DeepSeek Files API 上传复用、作废与配额恢复'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import threading
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from requests import request as 发送请求
-from ...llm import 语言模型错误
-from ....基础设施.通用工具 import 当前毫秒
-from .文件接口 import 深求文件客户端,上传请求
-from ..模型与定价.消息接口 import 消息接口根
-from .上传索引 import 深求文件作用域摘要,深求上传索引,上传记录
+lazy from collections.abc import Callable as 可调用
+lazy import threading
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from requests import request as 发送请求
+lazy from ...llm import 语言模型错误
+lazy from ....基础设施.通用工具 import 当前毫秒
+lazy from .文件接口 import 深求文件客户端,上传请求
+lazy from ..模型与定价.消息接口 import 消息接口工具
+lazy from .上传索引 import 深求文件作用域摘要,深求上传索引,上传记录
 if 仅类型检查:
     from ....附件.附件 import 请求图像附件
     from ..配置与入口.配置 import 文件政策
@@ -44,7 +44,7 @@ class 深求文件仓:
     @staticmethod
     def 作用域(连接:文件连接)->str:
         'Files 资源父 URL 标识上传命名空间'
-        return 深求文件作用域摘要(消息接口根(连接.基址),连接.密钥)
+        return 深求文件作用域摘要(消息接口工具.消息接口根(连接.基址),连接.密钥)
 
     @staticmethod
     def 扩展名(媒体类型:str)->str:

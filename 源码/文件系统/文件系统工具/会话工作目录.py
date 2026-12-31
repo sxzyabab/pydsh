@@ -1,7 +1,7 @@
 '文件系统调用的当前目录。非智能体调用不设目录，交给提供方默认'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..文件系统 import 解析选项
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..文件系统 import 解析选项
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行

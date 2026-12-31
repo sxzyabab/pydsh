@@ -1,7 +1,7 @@
 '表面的谓词与事件派生消息。谓词四件被十余个包消费；事件数据校验在 校验.py 的事件校验工具里'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .类型 import 表面事件类型
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .类型 import 表面事件类型
 if 仅类型检查:
     from .信封 import 会话事件
 

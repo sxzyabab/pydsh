@@ -1,6 +1,6 @@
 from __future__ import annotations
-from html.parser import HTMLParser
-from .字节 import 解码文本
+lazy from html.parser import HTMLParser
+lazy from .字节 import 解码文本
 
 __all__=['创建基础超文本文档']
 

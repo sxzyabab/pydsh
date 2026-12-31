@@ -1,8 +1,8 @@
 '钩子收到的 $。除了 plugin 和 ui.resolve，每个方法都是更早的模组能看见的事件'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .元素 import 界面元素
-from .值 import 消息
+lazy from collections.abc import Callable as 可调用
+lazy from .元素 import 元素工具
+lazy from .值 import 值工具
 
 __all__=['创建模组接口']
 
@@ -85,7 +85,7 @@ def 创建模组接口(绑定:dict)->模组美元:
         try:
             调用(操作,输入)
         except Exception as 错误:
-            绑定['report'](模组['name']+'：$.'+操作+' 失败：'+消息(错误))
+            绑定['report'](模组['name']+'：$.'+操作+' 失败：'+值工具.消息(错误))
 
     插件=冻结命名空间({'name':模组['name'],'root':模组['root']})
     #界面、命令和工具。日志一类失败只记一行
@@ -138,7 +138,7 @@ def 创建模组接口(绑定:dict)->模组美元:
 
     def 解析(事件:object=None)->dict:
         '元素构造器。不是事件'
-        return 界面元素()
+        return 元素工具.界面元素()
 
     界面=冻结命名空间({
         'log':日志,'toast':提示条,'status':状态,'invalidate':作废,

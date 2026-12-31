@@ -1,18 +1,18 @@
 '隔离 HTML 文档的预览帧。帧由面板持有，面板只画一个定位坑位'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from uuid import uuid4
-from pywebbridge.元素 import div,iframe,p
-from ....工具.线程调度 import 线程调度器
-from ...ui_基础界面组件 import 组件
-from ...ui_侧边栏_右侧 import 页签变了
-from ...ui_设置 import 设置解析值变了,设置文档变了,设置命名空间变了
-from .引导 import 创建超文本文档
-from .打包 import 打包超文本
-from .读取相对 import 创建读取超文本相对
-from .基础文档 import 创建基础超文本文档
-from .样式_超文本体 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from uuid import uuid4
+lazy from pywebbridge.元素 import div,iframe,p
+lazy from ....工具.线程调度 import 线程调度器
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_侧边栏_右侧 import 页签变了
+lazy from ...ui_设置 import 设置解析值变了,设置文档变了,设置命名空间变了
+lazy from .引导 import 创建超文本文档
+lazy from .打包 import 打包超文本
+lazy from .读取相对 import 创建读取超文本相对
+lazy from .基础文档 import 创建基础超文本文档
+lazy from .样式_超文本体 import 样式模块,所有样式
 
 __all__=['超文本体','超文本面板','新建超文本面板','样式模块','所有样式']
 

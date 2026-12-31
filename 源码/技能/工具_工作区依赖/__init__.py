@@ -1,18 +1,18 @@
 from __future__ import annotations
-import json,os,platform,re,shutil,stat,sys,tempfile,threading
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 紧凑json编码
-from pydantic import BaseModel,ConfigDict,Field
-from ...内核.工具 import 工具参数错误
-from . import 异常
-from .异常 import 工作区依赖错误
+lazy import json,os,platform,re,shutil,stat,sys,tempfile,threading
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...内核.工具 import 工具参数错误
+lazy from . import 异常
+lazy from .异常 import 工作区依赖错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
 
-__all__=['工具_工作区依赖插件','工作区依赖配置','语法解析主运行时','读取主运行时','工作区依赖路径','解析主运行时','安装主运行时']
+__all__=['工具_工作区依赖插件','工作区依赖配置','工作区依赖工具','语法解析主运行时','解析主运行时','安装主运行时']
 
 
 class 工作区依赖配置(BaseModel):
@@ -27,9 +27,84 @@ class 工作区依赖配置(BaseModel):
 发行版本形态=re.compile(r'^\d[\w.!+-]*$',re.ASCII)
 摘要形态=re.compile(r'^[a-f0-9]{64}$',re.ASCII)
 
-def 是否版本(版本串:object)->bool:
-    '发行版本串'
-    return isinstance(版本串,str) and 版本形态.search(版本串) is not None
+class 工作区依赖工具:
+    '主运行时清单的版本判定、路径解析与安装前检查'
+
+    @staticmethod
+    def 是否版本(版本串:object)->bool:
+        '发行版本串'
+        return isinstance(版本串,str) and 版本形态.search(版本串) is not None
+
+    @staticmethod
+    def 读取主运行时(根:str)->主运行时清单:
+        '读并规范化构建元数据，不改源文件'
+        文件=open(os.path.join(根,'runtime.json'),'r',encoding='utf-8')
+        try:
+            文本=文件.read()
+        finally:
+            文件.close()
+        return 语法解析主运行时(json.loads(文本))
+
+    @staticmethod
+    def 工作区依赖路径(根:str,清单:主运行时清单)->工作区依赖路径表:
+        '按平台解析解释器与库位置'
+        依赖=os.path.join(根,'dependencies')
+        视窗=清单.平台名=='win32'
+        python路径=os.path.join(依赖,'python','python.exe') if 视窗 else os.path.join(依赖,'python','bin','python3')
+        python包路径=os.path.join(依赖,'python','Lib','site-packages') if 视窗 else os.path.join(
+            依赖,'python','lib','python'+'.'.join(清单.python.split('.')[0:2]),'site-packages',
+        )
+        node路径=None
+        node包路径=None
+        pnpm路径=None
+        if 清单.node is not None:
+            node路径=os.path.join(依赖,'node','bin','node.exe' if 视窗 else 'node')
+            node包路径=os.path.join(依赖,'node','node_modules')
+        if 清单.pnpm is not None:
+            pnpm路径=os.path.join(依赖,'pnpm','bin','pnpm.mjs')
+        return 工作区依赖路径表(python路径,python包路径,清单.python包,node路径,node包路径,pnpm路径)
+
+    @staticmethod
+    def 校验载荷条目(路径表:工作区依赖路径表):
+        '确认文件与目录存在且类型正确'
+        项表=[
+            (路径表.python,'file'),
+            (路径表.node,'file'),
+            (路径表.pnpm,'file'),
+            (路径表.python包路径,'directory'),
+            (路径表.node包路径,'directory'),
+        ]
+        for 路径,种类 in 项表:
+            if 路径 is None:
+                continue
+            信息=os.stat(路径)
+            是文件=stat.S_ISREG(信息.st_mode)
+            是目录=stat.S_ISDIR(信息.st_mode)
+            if 种类=='file' and not 是文件:
+                raise 工作区依赖错误('主运行时: 期望文件条目')
+            if 种类=='directory' and not 是目录:
+                raise 工作区依赖错误('主运行时: 期望目录条目')
+
+    @staticmethod
+    def 存在路径(路径:str)->bool:
+        '路径存在且不是符号链接'
+        try:
+            信息=os.lstat(路径)
+        except FileNotFoundError:
+            return False
+        if stat.S_ISLNK(信息.st_mode):
+            raise 工作区依赖错误('主运行时: 安装路径是文件系统链接')
+        return True
+
+    @staticmethod
+    def 兼容清单(来源:str)->主运行时清单:
+        '读清单并核对本机'
+        清单=工作区依赖工具.读取主运行时(来源)
+        本平台='win32' if sys.platform=='win32' else sys.platform
+        if 清单.平台名!=本平台 or 清单.架构!=当前架构():
+            raise 工作区依赖错误('主运行时: 平台或架构不兼容')
+        return 清单
+
 
 def 是否发行表(发行表:object)->bool:
     '发行名到版本'
@@ -130,9 +205,9 @@ def 语法解析主运行时(运行时记录:object)->主运行时清单:
     if (not isinstance(桌面版本,str) or 桌面版本==''
             or not isinstance(平台名,str) or 平台名 not in 平台表
             or not isinstance(架构,str) or 架构 not in ('x64','arm64')
-            or not 是否版本(python)
-            or (node is not None and not 是否版本(node))
-            or (pnpm is not None and (not 是否版本(pnpm) or node is None))
+            or not 工作区依赖工具.是否版本(python)
+            or (node is not None and not 工作区依赖工具.是否版本(node))
+            or (pnpm is not None and (not 工作区依赖工具.是否版本(pnpm) or node is None))
             or (载荷摘要 is not None and (not isinstance(载荷摘要,str) or 摘要形态.search(载荷摘要) is None))
             or not 是否发行表(python包)):
         raise 工作区依赖错误('主运行时: 元数据无效')
@@ -150,7 +225,7 @@ def 语法解析主运行时(运行时记录:object)->主运行时清单:
     if 遗留:
         for 包名 in ('numpy','pandas'):
             包版本=版本面[包名] if 包名 in 版本面 else None
-            if not 是否版本(包版本):
+            if not 工作区依赖工具.是否版本(包版本):
                 raise 工作区依赖错误('主运行时: 元数据无效')
             版本=发行[包名] if 包名 in 发行 else None
             if 版本 is not None and 版本!=版本面[包名]:
@@ -159,100 +234,36 @@ def 语法解析主运行时(运行时记录:object)->主运行时清单:
     #只把认过的字段收成规范化结果
     return 主运行时清单(桌面版本,平台名,架构,python,python包,载荷摘要,node,pnpm)
 
-def 读取主运行时(根:str)->主运行时清单:
-    '读并规范化构建元数据，不改源文件'
-    文件=open(os.path.join(根,'runtime.json'),'r',encoding='utf-8')
-    try:
-        文本=文件.read()
-    finally:
-        文件.close()
-    return 语法解析主运行时(json.loads(文本))
-
-def 工作区依赖路径(根:str,清单:主运行时清单)->工作区依赖路径表:
-    '按平台解析解释器与库位置'
-    依赖=os.path.join(根,'dependencies')
-    视窗=清单.平台名=='win32'
-    python路径=os.path.join(依赖,'python','python.exe') if 视窗 else os.path.join(依赖,'python','bin','python3')
-    python包路径=os.path.join(依赖,'python','Lib','site-packages') if 视窗 else os.path.join(
-        依赖,'python','lib','python'+'.'.join(清单.python.split('.')[0:2]),'site-packages',
-    )
-    node路径=None
-    node包路径=None
-    pnpm路径=None
-    if 清单.node is not None:
-        node路径=os.path.join(依赖,'node','bin','node.exe' if 视窗 else 'node')
-        node包路径=os.path.join(依赖,'node','node_modules')
-    if 清单.pnpm is not None:
-        pnpm路径=os.path.join(依赖,'pnpm','bin','pnpm.mjs')
-    return 工作区依赖路径表(python路径,python包路径,清单.python包,node路径,node包路径,pnpm路径)
-
-def 校验载荷条目(路径表:工作区依赖路径表):
-    '确认文件与目录存在且类型正确'
-    项表=[
-        (路径表.python,'file'),
-        (路径表.node,'file'),
-        (路径表.pnpm,'file'),
-        (路径表.python包路径,'directory'),
-        (路径表.node包路径,'directory'),
-    ]
-    for 路径,种类 in 项表:
-        if 路径 is None:
-            continue
-        信息=os.stat(路径)
-        是文件=stat.S_ISREG(信息.st_mode)
-        是目录=stat.S_ISDIR(信息.st_mode)
-        if 种类=='file' and not 是文件:
-            raise 工作区依赖错误('主运行时: 期望文件条目')
-        if 种类=='directory' and not 是目录:
-            raise 工作区依赖错误('主运行时: 期望目录条目')
-
-def 存在路径(路径:str)->bool:
-    '路径存在且不是符号链接'
-    try:
-        信息=os.lstat(路径)
-    except FileNotFoundError:
-        return False
-    if stat.S_ISLNK(信息.st_mode):
-        raise 工作区依赖错误('主运行时: 安装路径是文件系统链接')
-    return True
-
-def 兼容清单(来源:str)->主运行时清单:
-    '读清单并核对本机'
-    清单=读取主运行时(来源)
-    本平台='win32' if sys.platform=='win32' else sys.platform
-    if 清单.平台名!=本平台 or 清单.架构!=当前架构():
-        raise 工作区依赖错误('主运行时: 平台或架构不兼容')
-    return 清单
 
 def 解析主运行时(来源:str)->工作区依赖路径表:
     '就地使用载荷，不拷贝'
-    路径表=工作区依赖路径(来源,兼容清单(来源))
-    校验载荷条目(路径表)
+    路径表=工作区依赖工具.工作区依赖路径(来源,工作区依赖工具.兼容清单(来源))
+    工作区依赖工具.校验载荷条目(路径表)
     return 路径表
 
 def 安装主运行时(来源:str,根:str)->工作区依赖路径表:
     '拷贝到本地安装目录；失败时保留完整旧树'
     #先把 .previous 换回，再看现树是不是已经同一份清单
-    清单=兼容清单(来源)
+    清单=工作区依赖工具.兼容清单(来源)
     os.makedirs(os.path.dirname(根),exist_ok=True)
     先前=根+'.previous'
-    先前在=存在路径(先前)
-    根在=存在路径(根)
+    先前在=工作区依赖工具.存在路径(先前)
+    根在=工作区依赖工具.存在路径(根)
     if not 根在 and 先前在:
         os.rename(先前,根)
-    if 存在路径(os.path.join(根,'runtime.json')) and 紧凑json编码(读取主运行时(根).转字典())==紧凑json编码(清单.转字典()):
-        路径表=工作区依赖路径(根,清单)
-        校验载荷条目(路径表)
+    if 工作区依赖工具.存在路径(os.path.join(根,'runtime.json')) and 紧凑json编码(工作区依赖工具.读取主运行时(根).转字典())==紧凑json编码(清单.转字典()):
+        路径表=工作区依赖工具.工作区依赖路径(根,清单)
+        工作区依赖工具.校验载荷条目(路径表)
         return 路径表
 
     #拷进暂存并校验；替换失败时把旧树从 .previous 换回
     暂存=tempfile.mkdtemp(prefix='.primary-runtime-',dir=os.path.dirname(根))
     try:
         shutil.copytree(来源,暂存,dirs_exist_ok=True,symlinks=False)
-        路径表=工作区依赖路径(暂存,清单)
-        校验载荷条目(路径表)
+        路径表=工作区依赖工具.工作区依赖路径(暂存,清单)
+        工作区依赖工具.校验载荷条目(路径表)
         shutil.rmtree(先前,ignore_errors=True)
-        替换中=存在路径(根)
+        替换中=工作区依赖工具.存在路径(根)
         if 替换中:
             os.rename(根,先前)
         try:
@@ -264,7 +275,7 @@ def 安装主运行时(来源:str,根:str)->工作区依赖路径表:
         shutil.rmtree(先前,ignore_errors=True)
     finally:
         shutil.rmtree(暂存,ignore_errors=True)
-    return 工作区依赖路径(根,清单)
+    return 工作区依赖工具.工作区依赖路径(根,清单)
 
 class 工具_工作区依赖插件:
     '登记只读路径查询；首次调用准备载荷'

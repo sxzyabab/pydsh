@@ -1,13 +1,13 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span,text
-from ....ui_基础界面组件 import 具名图标,描边图标集
-from ....ui_基础界面组件 import Markdown文本
-from ....ui_基础界面组件 import 组件
-from ...markdown标签 import 标签表
-from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
-from ..样式_消息项 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span,text
+lazy from ....ui_基础界面组件 import 具名图标,描边图标集
+lazy from ....ui_基础界面组件 import Markdown文本
+lazy from ....ui_基础界面组件 import 组件
+lazy from ...markdown标签 import 标签表
+lazy from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
+lazy from ..样式_消息项 import 样式模块,所有样式
 
 __all__=['压缩项','所有样式']
 

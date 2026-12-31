@@ -1,8 +1,8 @@
 '会话外壳和页眉共用的每会话存储'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类,field as 字段
-from typing import TYPE_CHECKING as 仅类型检查
-from ..草稿 import 草稿 as 草稿值
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..草稿 import 草稿 as 草稿值
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

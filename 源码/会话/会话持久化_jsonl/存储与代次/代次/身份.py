@@ -1,13 +1,12 @@
 '代次文件的物理身份、稳定读取与耐久同步：与代次字节一并捕获的 stat 身份'
 from __future__ import annotations
-import os
-import sys
-from dataclasses import dataclass as 数据类
+lazy import os
+lazy from dataclasses import dataclass as 数据类
+lazy from .....工具.原子写入 import 原子发布工具
 
 __all__=[
     '代次身份','稳定读取','代次文件工具',
 ]
-
 
 @数据类(frozen=True)
 class 代次身份:
@@ -62,17 +61,3 @@ class 代次文件工具:
                 return 稳定读取(字节[:之前.大小],之前)
             之前=之后
             尝试+=1
-
-    @staticmethod
-    def 同步目录(路径:str):
-        'POSIX 下 fsync 父目录；Windows 跳过（写穿命名空间另担）'
-        if sys.platform=='win32':
-            return#跳过（MoveFileEx WRITE_THROUGH / 注明缺口）
-        标志=os.O_RDONLY
-        if hasattr(os,'O_DIRECTORY'):
-            标志|=os.O_DIRECTORY
-        描述符=os.open(路径,标志)
-        try:
-            os.fsync(描述符)
-        finally:
-            os.close(描述符)

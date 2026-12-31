@@ -1,13 +1,13 @@
 '''工具界面装配。调用树一个入口，其余工具落到通用行，只有提问与待办要单独登记。'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..模型.槽名 import 槽名聊天节点,槽名工具调用视图,槽名工具调用图片
-from ..模型.待办差异 import 待办工具名
-from ..行.工具调用树 import 工具调用树
-from ..行.提问行 import 提问行
-from ..行.待办行 import 待办行
-from ..异常 import 工具界面错误
-from .待办历史 import 登记待办历史,待办历史目标
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..模型.槽名 import 槽名聊天节点,槽名工具调用视图,槽名工具调用图片
+lazy from ..模型.待办差异 import 待办工具名
+lazy from ..行.工具调用树 import 工具调用树
+lazy from ..行.提问行 import 提问行
+lazy from ..行.待办行 import 待办行
+lazy from ..异常 import 工具界面错误
+lazy from .待办历史 import 待办历史工具,待办历史目标
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -127,7 +127,7 @@ class 工具界面插件:
     @classmethod
     def 登记待办行(类,上下文:上下文):
         '登记待办历史索引与 todo_write 行'
-        登记待办历史(上下文)
+        待办历史工具.登记待办历史(上下文)
 
         def 登记()->object:
             '按会话注入历史读取'

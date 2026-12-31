@@ -1,6 +1,6 @@
 '别的插件让某个会话的输入停下来的唯一入口'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

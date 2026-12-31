@@ -1,7 +1,7 @@
 '变更视图的资源地址和页签类型'
 from __future__ import annotations
-from urllib.parse import quote,unquote
-import re
+lazy from urllib.parse import quote,unquote
+lazy import re
 
 __all__=['变更种类','变更标识','生成变更地址','解析变更地址','生成变更页标题','登记变更页签','读取编号']
 

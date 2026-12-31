@@ -1,12 +1,12 @@
 '本进程里的隧道工人线程。命令在它就绪之前先排队'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import queue
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import queue
 if 仅类型检查:
     from ....依赖.cordis import 上下文
-import threading
-import uuid
-from ...宿主网关.工人 import 跑网关工人
+lazy import threading
+lazy import uuid
+lazy from ...宿主网关.工人 import 跑网关工人
 __all__=['隧道工人','工人命令']
 
 def 工人命令()->dict:

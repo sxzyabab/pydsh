@@ -1,10 +1,10 @@
 '按凭据划分的 /models 缓存：单飞加载、后台刷新，并保留最近一次成功结果。范围是端点加凭据摘要，飞行是这一次还没落定的加载'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import concurrent.futures,hashlib,threading#凭据摘要与加载交接
-from dataclasses import dataclass as 数据类
-from ...工具.超时 import 到点句柄#列举截止
-from .列举 import 列举超时码,模型列举
+lazy from collections.abc import Callable as 可调用
+lazy import concurrent.futures,hashlib,threading#凭据摘要与加载交接
+lazy from dataclasses import dataclass as 数据类
+lazy from ...工具.超时 import 到点句柄#列举截止
+lazy from .列举 import 列举超时码,模型列举
 
 __all__=('账号模型目录','账号视图')#仅中文公开名
 

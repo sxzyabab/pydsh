@@ -1,12 +1,12 @@
 '设置域的门面：命名空间读取句柄与有序写入。权威在设置服务，界面不另存一份'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from .开发者工具 import 开发者工具偏好
-from .开发者工具设置 import 开发者工具命名空间
-from .配置表单类型 import 表单快照
-from .异常 import 界面设置错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from .开发者工具 import 开发者工具偏好
+lazy from .开发者工具设置 import 开发者工具命名空间
+lazy from .配置表单类型 import 表单快照
+lazy from .异常 import 界面设置错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

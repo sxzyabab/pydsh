@@ -1,19 +1,19 @@
 '把变更请求绑到创建、推送或跟踪它们的会话，并监视还可见的那些'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import json,threading
-from dataclasses import dataclass as 数据类
-from ...依赖.工具 import 设置内部数据
-from ...依赖.cordis import 服务
-from ...内核.会话 import 插件记录工具
-from ..代码托管 import 变更请求键
-from .类型 import 绑定记录
-from .命令 import 同一变更请求网址
-from .投影 import 变更请求投影
-from .引用查找 import 观察引用
-from . import 引用,类型,投影,命令,引用查找,配置
-from .配置 import 会话发现配置
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json,threading
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.工具 import 设置内部数据
+lazy from ...依赖.cordis import 服务
+lazy from ...内核.会话 import 插件记录工具
+lazy from ..代码托管 import 变更请求键工具
+lazy from .类型 import 绑定记录
+lazy from .命令 import 命令工具
+lazy from .投影 import 变更请求投影
+lazy from .引用查找 import 引用查找工具
+lazy from . import 引用,类型,投影,命令,引用查找,配置
+lazy from .配置 import 会话发现配置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -68,10 +68,10 @@ class 代码托管会话插件(服务):
         自身.ctx.监听('session/event',会话事件)
         def 记录引用(会话:会话,网址:str):
             '还没有这条绑定时追加 reference。已经隐藏的不恢复'
-            if any(同一变更请求网址(绑定项['url'],网址) for 绑定项 in 自身._状态(会话)['bindings']):
+            if any(命令工具.同一变更请求网址(绑定项['url'],网址) for 绑定项 in 自身._状态(会话)['bindings']):
                 return
             插件记录工具.追加插件记录(会话,绑定记录,{'action':'reference','url':网址})
-        观察引用(自身.ctx,自身.发现超时毫秒,记录引用)
+        引用查找工具.观察引用(自身.ctx,自身.发现超时毫秒,记录引用)
         def 提供方变了(*_参数:object):
             '提供方变化后，已有监视按新的认领结果重接轮询'
             with 自身.锁:
@@ -95,7 +95,7 @@ class 代码托管会话插件(服务):
             raise RuntimeError('forge-session：没有 forge 提供方认得 '+json.dumps(网址))
         规范=自身.ctx.forge.变更请求网址(引用)
         for 绑定 in 自身._状态(会话)['bindings']:
-            if 同一变更请求网址(绑定['url'],规范):
+            if 命令工具.同一变更请求网址(绑定['url'],规范):
                 if 绑定['dismissed']:
                     插件记录工具.追加插件记录(会话,绑定记录,{'action':'track','url':规范})
                 return
@@ -108,7 +108,7 @@ class 代码托管会话插件(服务):
     def 隐藏(自身,会话:会话,网址:str):
         '隐藏一条还可见的绑定。没绑过或已经隐藏的网址不写日志'
         for 绑定 in 自身._状态(会话)['bindings']:
-            if (not 绑定['dismissed']) and 同一变更请求网址(绑定['url'],网址):
+            if (not 绑定['dismissed']) and 命令工具.同一变更请求网址(绑定['url'],网址):
                 插件记录工具.追加插件记录(会话,绑定记录,{'action':'dismiss','url':绑定['url']})
                 return
 
@@ -180,7 +180,7 @@ class 代码托管会话插件(服务):
         需要={}
         for 条目 in 自身._条目(绑定):
             if 条目['ref'] is not None:
-                需要[变更请求键(条目['ref'])]=条目['ref']
+                需要[变更请求键工具.变更请求键(条目['ref'])]=条目['ref']
         with 自身.锁:
             现有=list(监视.代码托管监视.items())
         #多出来的停掉；缺的接上，接上时别人已接就卸掉这次
@@ -218,7 +218,16 @@ class 代码托管会话插件(服务):
             try:
                 监听(列表)
             except Exception as 错误:
-                自身.ctx.日志.警告('forge-session：变更请求监听失败：'+监听文本(错误))
+                if isinstance(错误,BaseException):
+                    消息=str(错误)
+                    名字=type(错误).__name__
+                    if 消息=='':
+                        监听句=名字
+                    else:
+                        监听句=名字+': '+消息
+                else:
+                    监听句=str(错误)
+                自身.ctx.日志.警告('forge-session：变更请求监听失败：'+监听句)
 
     def _反应(自身,会话:会话,事件:会话事件):
         '只对这次结果新报上来的推送做发现。绑定数组换了才刷新监听'
@@ -262,31 +271,21 @@ class 代码托管会话插件(服务):
 
     def _查找(自身,会话:会话,仓库:dict,分支:str):
         '查找打开的变更请求。墙钟到点在这次调用返回后抛出 FORGE_DISCOVERY_TIMEOUT'
-        from ...工具.超时 import 到点句柄,取超时
+        from ...工具.超时 import 到点句柄,超时取值工具
         时限=到点句柄.建立截止(自身.发现超时毫秒,'FORGE_DISCOVERY_TIMEOUT')
         try:
             引用表=自身.ctx.forge.按头查找(仓库,分支,None)
-            到期=取超时(时限,'FORGE_DISCOVERY_TIMEOUT')
+            到期=超时取值工具.取超时原因(时限,'FORGE_DISCOVERY_TIMEOUT')
             if 到期 is not None:
                 raise 到期
             for 引用 in 引用表:
                 if 自身.ctx.sessions.获取(会话.id) is not 会话:
                     return
                 网址=自身.ctx.forge.变更请求网址(引用)
-                if any(同一变更请求网址(绑定项['url'],网址) for 绑定项 in 自身._状态(会话)['bindings']):
+                if any(命令工具.同一变更请求网址(绑定项['url'],网址) for 绑定项 in 自身._状态(会话)['bindings']):
                     continue
                 插件记录工具.追加插件记录(会话,绑定记录,{'action':'discover','url':网址})
         finally:
             时限.释放()
-
-def 监听文本(错误:object)->str:
-    '异常写成名字加消息，对齐 Error 的文本'
-    if isinstance(错误,BaseException):
-        消息=str(错误)
-        名字=type(错误).__name__
-        if 消息=='':
-            return 名字
-        return 名字+': '+消息
-    return str(错误)
 
 default=代码托管会话插件

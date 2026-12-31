@@ -1,20 +1,20 @@
 '每个会话一份与目标无关的装配'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ....依赖.cordis import 服务
-from ....工具.线程调度 import 线程调度器#高频流合并到 D3
-from ....工具.值 import 带值弱映射
-from .事件注册表 import 会话事件注册表
-from .视图注册表 import 会话视图注册表
-from .组注册表 import 会话组注册表
-from .用户文本注册表 import 用户文本注册表
-from .组装.组装器 import 会话节点组装器
-from .既往图像 import 既往图像缓存
-from ..异常 import 对话错误
-from ..约定.快照 import 对话快照
-from ..约定.系统提示 import 系统提示工具
-from ..约定.请求检视 import 请求检视工具
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....依赖.cordis import 服务
+lazy from ....工具.线程调度 import 线程调度器#高频流合并到 D3
+lazy from ....工具.值 import 带值弱映射
+lazy from .事件注册表 import 会话事件注册表
+lazy from .视图注册表 import 会话视图注册表
+lazy from .组注册表 import 会话组注册表
+lazy from .用户文本注册表 import 用户文本注册表
+lazy from .组装.组装器 import 会话节点组装器
+lazy from .既往图像 import 既往图像缓存
+lazy from ..异常 import 对话错误
+lazy from ..约定.快照 import 对话快照
+lazy from ..约定.系统提示 import 系统提示工具
+lazy from ..约定.请求检视 import 请求检视工具
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话存储

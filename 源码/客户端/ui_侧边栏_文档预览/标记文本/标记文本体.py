@@ -1,11 +1,11 @@
 'Markdown 正文与前置元数据。正文交给 Markdown 文本组件的坑'
 from __future__ import annotations
-from pywebbridge.元素 import div,pre
-from ...ui_基础界面组件 import Markdown文本
-from ...ui_基础界面组件 import 组件
-from .前置元数据 import 拆出前置元数据
-from .路径图片 import 标记文本图片地址
-from .样式_标记文本体 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div,pre
+lazy from ...ui_基础界面组件 import Markdown文本
+lazy from ...ui_基础界面组件 import 组件
+lazy from .前置元数据 import 拆出前置元数据
+lazy from .路径图片 import 标记文本图片地址
+lazy from .样式_标记文本体 import 样式模块,所有样式
 
 __all__=['标记文本体','标记文本面板','新建标记文本面板','样式模块','所有样式']
 

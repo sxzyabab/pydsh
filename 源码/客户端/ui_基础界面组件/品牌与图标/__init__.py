@@ -1,10 +1,10 @@
 '品牌与图标子包公开面：品牌字标、文件类型与权限画稿'
-from . import (
+lazy from . import (
     品牌字标,
     图标与画稿,
     鱼标,
 )
-from .图标与画稿 import (
+lazy from .图标与画稿 import (
     代码文件类型表,
     文件类型分类,
     文件类型字形,

@@ -1,19 +1,19 @@
 '会话日志和对话分组共用的表格'
 from __future__ import annotations
-import datetime
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,li,nav,ol,p,section,span,table,tbody,td,th,thead,tr
-from ....客户端.ui_基础界面组件 import 组件
-from ..样式_检查器 import 样式模块,所有样式
-from .表格模型 import 检查器表格层级,检查器行已折叠
-from .格式 import 检查器预览
-from .原始json import 检查器json
-from .类型筛选 import 检查器类型筛选
-from .ui_类型筛选器 import 类型筛选器
-from .ui_检查器详情 import 检查器详情
-from .ui_检查器对象树 import 检查器json树,检查器对象树
-from .会话日志.模型 import 日志模型变了
-from .聊天节点.模型 import 聊天模型变了
+lazy import datetime
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,li,nav,ol,p,section,span,table,tbody,td,th,thead,tr
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..样式_检查器 import 样式模块,所有样式
+lazy from .表格模型 import 检查器表格层级,检查器行工具
+lazy from .格式 import 检查器预览工具
+lazy from .原始json import 检查器json书写器
+lazy from .类型筛选 import 检查器类型筛选
+lazy from .ui_类型筛选器 import 类型筛选器
+lazy from .ui_检查器详情 import 检查器详情
+lazy from .ui_检查器对象树 import 检查器json树,检查器对象树
+lazy from .会话日志.模型 import 日志模型变了
+lazy from .聊天节点.模型 import 聊天模型变了
 
 __all__=['检查器表格']
 
@@ -175,7 +175,7 @@ class 检查器表格(组件):
         '反转这一行的折叠'
         自身.披露[记录行['key']]={
             'state':记录行.get('disclosure'),
-            'collapsed':not 检查器行已折叠(记录行,自身.披露),
+            'collapsed':not 检查器行工具.检查器行已折叠(记录行,自身.披露),
         }
         自身.刷新()
 
@@ -370,7 +370,7 @@ class 检查器表格(组件):
         #合上的推理块用折叠摘要。时刻是毫秒，布尔不能当时间
         for 记录行 in 层级.可见行:
             记录=自身.读记录(记录行['key'])
-            合着=检查器行已折叠(记录行,自身.披露)
+            合着=检查器行工具.检查器行已折叠(记录行,自身.披露)
             摘要=''
             if isinstance(记录,dict):
                 if 合着 and 记录.get('collapsedSummary') is not None:
@@ -378,7 +378,7 @@ class 检查器表格(组件):
                 elif 记录.get('summary') is not None:
                     摘要=str(记录.get('summary'))
                 else:
-                    摘要=检查器预览(记录.get('value'))
+                    摘要=检查器预览工具.检查器预览(记录.get('value'))
             身份='' if not isinstance(记录,dict) or 记录.get('identity') is None else str(记录.get('identity'))
             类型文='' if not isinstance(记录,dict) else str(记录.get('type') or '')
             位置文='' if not isinstance(记录,dict) else str(记录.get('location') or '')
@@ -443,7 +443,11 @@ class 检查器表格(组件):
         '选中记录的详情文本、对象树根值和对象引用'
         记录=自身.当前记录()
         对象引用=自身.属性.get('对象引用')
-        详情=检查器json(None if 对象引用 is not None else (None if not isinstance(记录,dict) else 记录.get('value')))
+        原值=None if 对象引用 is not None else (None if not isinstance(记录,dict) else 记录.get('value'))
+        try:
+            详情={'text':检查器json书写器().写入(原值),'failed':False}
+        except Exception as 错误:
+            详情={'text':str(错误),'failed':True}
         if 记录 is None:
             文本='该记录已移除或结算，请选择当前记录。'
             失败=False

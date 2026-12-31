@@ -1,14 +1,14 @@
 '增量会话日志贡献'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 紧凑json编码,utf8字节数
-from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...内核.会话 import 已知会话事件类型,会话标识
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from .异常 import 会话日志错误
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 紧凑json编码,utf8字节数
+lazy from ...基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from ...内核.会话 import 已知会话事件类型,会话标识
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from .异常 import 会话日志错误
+lazy from . import (
     类型,
     异常,
 )
@@ -80,11 +80,24 @@ def 线路头(会话:会话)->dict:
         结果['agentPreset']=头['agentPreset']
     return 结果
 
-def 线路表面操作(操作:object)->object:
-    '把表面操作译为原始数字请求字段'
-    if 操作=='append':
-        return 操作
-    return {'op':'replace','startSeq':int(操作['startSeq']),'endSeq':int(操作['endSeq'])}
+class 会话日志线路工具:
+    '围绕会话日志线路字段与请求体字节计量的操作'
+
+    @staticmethod
+    def 线路表面操作(操作:object)->object:
+        '把表面操作译为原始数字请求字段'
+        if 操作=='append':
+            return 操作
+        return {'op':'replace','startSeq':int(操作['startSeq']),'endSeq':int(操作['endSeq'])}
+
+    @staticmethod
+    def json字节(值:object)->int|float:
+        '请求体编码下的 UTF-8 字节；无法序列化视为超过任何上限'
+        try:
+            文本=紧凑json编码(值)
+        except (TypeError,ValueError):
+            return float('inf')
+        return utf8字节数(文本)
 
 def 线路事件(事件:会话事件)->dict:
     '把编译期序号品牌译为原始数字请求字段'
@@ -97,12 +110,12 @@ def 线路事件(事件:会话事件)->dict:
         公共['ignorable']=事件.可忽略
     类型=事件.类型
     if 类型 in ('developer/message','system/message','user/message','tool/result'):
-        结果={**公共,'type':类型,'surfaceOp':线路表面操作(事件.表面操作)}
+        结果={**公共,'type':类型,'surfaceOp':会话日志线路工具.线路表面操作(事件.表面操作)}
         if 事件.来源 is not None:
             结果['sourceEventSeqs']=[int(序号) for 序号 in 事件.来源]
         return 结果
     if 类型=='assistant/message':
-        return {**公共,'type':类型,'surfaceOp':线路表面操作(事件.表面操作)}
+        return {**公共,'type':类型,'surfaceOp':会话日志线路工具.线路表面操作(事件.表面操作)}
     if 类型 not in 已知会话事件类型 and 事件.可忽略 is True:
         结果={**公共,'type':类型,'ignorable':True}
         if 事件.表面操作 is not None:
@@ -150,14 +163,6 @@ def 已接受至(会话:会话)->int:
     设置内部数据(会话,'会话日志_deepseek.接受水位',接受水位(长度,穿过))
     return 穿过
 
-def json字节(值:object)->int|float:
-    '请求体编码下的 UTF-8 字节；无法序列化视为超过任何上限'
-    try:
-        文本=紧凑json编码(值)
-    except (TypeError,ValueError):
-        return float('inf')
-    return utf8字节数(文本)
-
 def 启用中(配置值:会话日志配置)->bool:
     '每次请求再读一次开关。活开关走 get'
     值=配置值.启用
@@ -198,14 +203,14 @@ class 会话日志_deepseek插件:
                 'session':线路头(会话),
                 'afterSeq':之后序号,
             }
-            字节=json字节({**信封,'throughSeq':0,'events':[]})-1#去掉占位的一位 throughSeq
+            字节=会话日志线路工具.json字节({**信封,'throughSeq':0,'events':[]})-1#去掉占位的一位 throughSeq
             事件列表=[]
             候选字节=0
 
             #按前缀加长，停在第一件放不进上限的事件之前
             for 事件 in 待传:
                 线路=线路事件(事件)
-                下一段=字节+(0 if len(事件列表)==0 else 1)+json字节(线路)
+                下一段=字节+(0 if len(事件列表)==0 else 1)+会话日志线路工具.json字节(线路)
                 候选字节=下一段+len(str(事件.序号))#补上真实 throughSeq 位数
                 if 候选字节>最大字节:
                     break

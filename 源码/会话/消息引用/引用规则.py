@@ -1,6 +1,6 @@
 '引用块收成引用节点。相邻段落分隔改成行内空格'
 from __future__ import annotations
-from .引用文本 import 解码引用文本,查找消息引用区间
+lazy from .引用文本 import 引用文本工具,查找消息引用区间
 
 __all__=['引用规则','判断可引用']
 
@@ -35,7 +35,7 @@ def 匹配引用(文本:str,起点:int)->dict|None:
                     'id':'quote',
                     'start':开始,
                     'end':范围.终点,
-                    'data':{'text':解码引用文本(文本[开始:范围.终点])},
+                    'data':{'text':引用文本工具.解码引用文本(文本[开始:范围.终点])},
                 }
             if 文本[开始:开始+2]=='\n\n':
                 return {

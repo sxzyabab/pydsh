@@ -1,8 +1,8 @@
 'GitHub 提供方的部署配置：gh 可执行文件、服务宿主与单次调用的两处限额'
 from __future__ import annotations
-import re
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...工具.超时 import 定时器延迟上限毫秒
+lazy import re
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...工具.超时 import 定时器延迟上限毫秒
 
 __all__=['github配置','默认命令','默认宿主','默认超时毫秒','默认输出字节']
 

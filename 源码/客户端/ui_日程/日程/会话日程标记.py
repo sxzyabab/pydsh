@@ -1,11 +1,11 @@
 '侧栏会话行前面的时钟。只在这一会话还有活动任务时出现'
 from __future__ import annotations
-from pywebbridge.元素 import span,元素
-from ...ui_基础界面组件 import 组件
-from .会话日程状态 import 用会话日程事实
-from ..任务.任务管理图标 import 时钟图标
-from ..选择器.目录源 import 目录变了
-from ..样式_会话日程标记 import 样式模块,所有样式
+lazy from pywebbridge.元素 import span,元素
+lazy from ...ui_基础界面组件 import 组件
+lazy from .会话日程状态 import 用会话日程事实
+lazy from ..任务.任务管理图标 import 时钟图标
+lazy from ..选择器.目录源 import 目录变了
+lazy from ..样式_会话日程标记 import 样式模块,所有样式
 
 __all__=['会话日程标记','样式模块','所有样式']
 

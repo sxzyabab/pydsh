@@ -1,11 +1,11 @@
 '会话检出的本地变更：分叉点、一个范围的补丁、文件新侧文本，以及分支范围的规模'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ....文件系统.文件系统 import 文件系统错误,文件过大,解析选项
-from .git import 创建目录内git,输出过大
-from .差异 import 解码文本,解析差异,解析行数统计,表示未跟踪文件
-from .解析 import 解析名称,排列远端顺序
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....文件系统.文件系统 import 文件系统错误,文件过大,解析选项
+lazy from .git import 创建目录内git,输出过大
+lazy from .差异 import 解码文本,解析差异,解析行数统计,表示未跟踪文件
+lazy from .解析 import 解析名称,排列远端顺序
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话

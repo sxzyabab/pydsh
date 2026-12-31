@@ -1,8 +1,8 @@
 '所列改动文件的对比缓存。失败的下一次会再读'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .改动 import 改动对比网址
-from .宿主读存储 import 宿主读存储,读取策略
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .改动 import 改动对比网址
+lazy from .宿主读存储 import 宿主读存储,读取策略
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

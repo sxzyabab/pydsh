@@ -1,15 +1,15 @@
 '工具调用树。每次调用交给工具视图槽，没有登记时退回通用工具行'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,span
-from ...ui_基础界面组件 import icons,原语控件
-from ...ui_基础界面组件 import 组件
-from ..模型.活动 import 活动工具,活动图标,活动标题
-from ..模型.工具行材料 import 行变体,工具行材料读取
-from ..异常 import 工具界面错误
-from .工具行 import 工具行,聊天变了
-from .样式_工具调用树 import 样式模块,所有样式 as 工具调用树样式表
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,span
+lazy from ...ui_基础界面组件 import icons,原语控件
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..模型.活动 import 活动工具,活动图标,活动标题
+lazy from ..模型.工具行材料 import 行变体,工具行材料读取
+lazy from ..异常 import 工具界面错误
+lazy from .工具行 import 工具行,聊天变了
+lazy from .样式_工具调用树 import 样式模块,所有样式 as 工具调用树样式表
 
 __all__=['工具调用','调用树材料','工具调用树','调用枝','调用节解析','子调用上限','子调用初显']
 

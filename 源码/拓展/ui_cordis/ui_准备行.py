@@ -1,8 +1,8 @@
 '准备中的工具前缀：代码图标与扫光标题。参数到齐前不展开'
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ...客户端.ui_基础界面组件 import 闪烁文字
-from .ui_构件 import 代码图标,行图标座
+lazy from pywebbridge.元素 import div
+lazy from ...客户端.ui_基础界面组件 import 闪烁文字
+lazy from .ui_构件 import 代码图标,行图标座
 
 __all__=['准备卡']
 

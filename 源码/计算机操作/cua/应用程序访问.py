@@ -1,12 +1,12 @@
 '在原生观察和输入之前核对应用程序同意'
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...交互.用户提问 import 用户取消提问,委托调用方不可提问,提问请求 as 用户提问请求
-from .原生客户端 import 原生错误
-from .应用程序类型 import 应用程序许可,应用程序授权,访问选项
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...交互.用户提问 import 用户取消提问,委托调用方不可提问,提问请求 as 用户提问请求
+lazy from .原生客户端 import 原生错误
+lazy from .应用程序类型 import 应用程序许可,应用程序授权,访问选项
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .原生客户端 import 原生客户端
@@ -173,7 +173,12 @@ class 应用程序访问:
         细节='应用程序：'+身份.可执行路径+'\n任务访问适用于所选应用程序实例，包括必要时启动它。macOS 权限和对敏感操作的批准仍然分开。已保存的访问可以从本提供方配置中删除对应的 allowedApps 条目来撤销。任务访问随任务结束。'
         # 等人回答；取消记成拒绝，委托调用不能在这里批
         try:
-            结果=提问.提问(用户提问请求.从原始(提问请求(智能体,信号,问题,细节,选项)))
+            结果=提问.提问(用户提问请求.从原始({'questions':[{
+                'id':'cua-app-access',#稳定题号
+                'question':问题,
+                'detail':细节,
+                'options':选项,
+            }],'agent':智能体,'signal':信号}))
         except 用户取消提问:
             自身._作废(身份.标识,智能体)
             raise 自身._拒绝错误(身份)
@@ -262,11 +267,3 @@ class 应用程序访问:
                 raise RuntimeError('此组合无法保存应用程序权限')
             保存(更新(自身._选项.授予()))
 
-def 提问请求(智能体:object,信号:object,问题:str,细节:str,选项:list)->dict:
-    '组装用户提问服务要的请求'
-    return {'questions':[{
-        'id':'cua-app-access',#稳定题号
-        'question':问题,
-        'detail':细节,
-        'options':选项,
-    }],'agent':智能体,'signal':信号}

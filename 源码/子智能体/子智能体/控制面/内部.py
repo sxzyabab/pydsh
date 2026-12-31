@@ -1,5 +1,5 @@
 from __future__ import annotations
-from ....基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from ....基础设施.通用工具 import 获取内部数据,设置内部数据
 
 __all__=[
     '相邻智能体发消息工具标记','投递子智能体提示键',

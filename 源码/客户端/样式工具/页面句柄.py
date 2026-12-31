@@ -8,29 +8,34 @@
 后者是脚本域的 iframe 工厂，都不在渲染树内，手上只有 document 没有页面会话。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ..ui_入口 import 发起页#剪贴板属于发起的页
-from .页面样式 import 覆盖层顶边距,样式册
-from .样式编译 import 样式声明,收样式描述表,读取样式
+lazy from collections.abc import Callable as 可调用
+lazy from ..ui_入口 import 发起页#剪贴板属于发起的页
+lazy from .页面样式 import 页面样式工具,样式册
+lazy from .样式编译 import 样式声明,样式编译工具
 
-__all__=['写剪贴板','页面会话','页面能力']
+__all__=['剪贴板工具','页面会话','页面能力']
 
 
-def 写剪贴板(文本:str)->bool:
-    '写进发起这条调用的页的剪贴板。没有发起的页或宿主拒收时返回 False'
-    页=发起页()
-    if 页 is None:
-        return False
-    窗口=页.窗口
-    剪贴板=窗口.navigator.clipboard#宿主剪贴板
-    if 剪贴板 == None:
-        return False
-    try:
-        剪贴板.writeText(文本)
-    except Exception:
-        #宿主拒收，例如没有用户手势或权限被拒
-        return False
-    return True
+class 剪贴板工具:
+    '发起页的剪贴板写入'
+
+    @staticmethod
+    def 写剪贴板(文本:str)->bool:
+        '写进发起这条调用的页的剪贴板。没有发起的页或宿主拒收时返回 False'
+        页=发起页()
+        if 页 is None:
+            return False
+        窗口=页.窗口
+        剪贴板=窗口.navigator.clipboard#宿主剪贴板
+        if 剪贴板 == None:
+            return False
+        try:
+            剪贴板.writeText(文本)
+        except Exception:
+            #宿主拒收，例如没有用户手势或权限被拒
+            return False
+        return True
+
 
 
 class 页面能力:
@@ -68,7 +73,7 @@ class 页面能力:
 
     def 顶部净空(自身,最小:int|float)->int|float:
         '浮层距视口顶至少要留多少。与视口尺寸同属定位'
-        return 覆盖层顶边距(自身.会话._窗口,最小)
+        return 页面样式工具.覆盖层顶边距(自身.会话._窗口,最小)
 
     def 页面根节点(自身)->object:
         '这一页的 documentElement。宿主属性写在它上面'
@@ -88,7 +93,7 @@ class 页面能力:
 
     def 写剪贴板(自身,文本:str)->bool:
         '写进这一页的剪贴板。宿主拒收时返回 False'
-        return 写剪贴板(文本)
+        return 剪贴板工具.写剪贴板(文本)
 
     def 剪贴板可用(自身)->bool:
         '宿主有没有剪贴板接口。要按它决定画不画复制按钮，就别自己去摸窗口'
@@ -237,8 +242,8 @@ class 页面会话:
     def 挂载样式(自身,声明:样式声明|dict|list|tuple):
         '声明可以是 样式声明、描述 dict、或它们的序列；描述在这里收成 样式声明。同一标识这一页只插一次'
         if isinstance(声明,dict):
-            自身.样式.挂载(读取样式(声明))
+            自身.样式.挂载(样式编译工具.读取样式(声明))
         elif isinstance(声明,样式声明):
             自身.样式.挂载(声明)
         else:
-            自身.样式.挂载(收样式描述表(声明))
+            自身.样式.挂载(样式编译工具.收样式描述表(声明))

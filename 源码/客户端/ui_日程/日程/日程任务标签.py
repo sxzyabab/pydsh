@@ -1,17 +1,17 @@
 '右栏里一条任务的正文。导航丢了就用上次绑定'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,h3,元素
-from ...ui_基础界面组件 import 组件
-from ..选择器.目录反馈 import 目录反馈
-from ..选择器.目录源 import 目录快照,目录变了
-from ..任务.任务详情面板 import 任务详情
-from ..任务.任务详情控制器 import 任务详情控制器,任务详情快照
-from ..任务.任务标签目标 import 任务标签解析
-from ..任务.任务管理图标 import 时钟图标
-from ...ui_侧边栏_右侧 import 页签变了
-from ..样式_任务管理页 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,h3,元素
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..选择器.目录反馈 import 目录反馈
+lazy from ..选择器.目录源 import 目录快照,目录变了
+lazy from ..任务.任务详情面板 import 任务详情
+lazy from ..任务.任务详情控制器 import 任务详情控制器,任务详情快照
+lazy from ..任务.任务标签目标 import 任务标签解析
+lazy from ..任务.任务管理图标 import 时钟图标
+lazy from ...ui_侧边栏_右侧 import 页签变了
+lazy from ..样式_任务管理页 import 样式模块,所有样式
 
 __all__=['日程任务标签','任务标签基线','任务标签本轮','样式模块','所有样式']
 

@@ -4,14 +4,14 @@
 谁注册提供方，谁在纤程拆除时摘掉。
 '''
 from __future__ import annotations
-import os
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from . import 异常
-from .异常 import (
+lazy import os
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from . import 异常
+lazy from .异常 import (
     网络错误,网址非法,网址被拒绝,内容类型不支持,响应过大,抓取超时,重定向被拒,
     提供方失败,缺少凭据,配置提供方缺失,配置提供方不可用,没有提供方,提供方歧义,提供方重复,
     取失败码,
@@ -134,28 +134,31 @@ class 提供方选择:
     配置标识:object=None
 
 
-def 解析提供方(选择:提供方选择)->object:
-    """解析出选定提供方，或抛出对应的网络错误。
-    选择从不依赖注册顺序"""
-    配置标识=选择.配置标识
-    注册表=选择.注册表
-    if 配置标识 is not None:
-        提供方=注册表[配置标识] if 配置标识 in 注册表 else None
-        if 提供方 is None:
-            raise 配置提供方缺失(f'配置的网页提供方 {配置标识!r} 没有登记')
-        if 提供方.可用() is not True:
-            raise 配置提供方不可用(f'配置的网页提供方 {配置标识!r} 已登记但当前不可用')
-        return 提供方
-    可用列表=[]
-    for 提供方 in 注册表.values():
-        if 提供方.可用() is True:
-            可用列表.append(提供方)
-    if len(可用列表)==0:
-        raise 没有提供方('没有登记任何可用的网页提供方')
-    if len(可用列表)>1:
-        标识拼接=', '.join([str(方.标识) for 方 in 可用列表])
-        raise 提供方歧义(f'登记了多个可用的网页提供方（{标识拼接}）；请显式配置一个')
-    return 可用列表[0]
+class 提供方解析工具:
+    '按配置标识或唯一可用提供方选定一次执行要用的提供方'
+    @staticmethod
+    def 解析提供方(选择:提供方选择)->object:
+        """解析出选定提供方，或抛出对应的网络错误。
+        选择从不依赖注册顺序"""
+        配置标识=选择.配置标识
+        注册表=选择.注册表
+        if 配置标识 is not None:
+            提供方=注册表[配置标识] if 配置标识 in 注册表 else None
+            if 提供方 is None:
+                raise 配置提供方缺失(f'配置的网页提供方 {配置标识!r} 没有登记')
+            if 提供方.可用() is not True:
+                raise 配置提供方不可用(f'配置的网页提供方 {配置标识!r} 已登记但当前不可用')
+            return 提供方
+        可用列表=[]
+        for 提供方 in 注册表.values():
+            if 提供方.可用() is True:
+                可用列表.append(提供方)
+        if len(可用列表)==0:
+            raise 没有提供方('没有登记任何可用的网页提供方')
+        if len(可用列表)>1:
+            标识拼接=', '.join([str(方.标识) for 方 in 可用列表])
+            raise 提供方歧义(f'登记了多个可用的网页提供方（{标识拼接}）；请显式配置一个')
+        return 可用列表[0]
 
 
 def 截断来源(结果:搜索结果,上限:int|None)->搜索结果:
@@ -224,14 +227,14 @@ class 网络插件(服务):
 
     def 搜索(自身,请求:搜索请求)->搜索结果:
         '经选定提供方跑一次搜索；超过最大结果数则截断来源并标记已截断'
-        提供方=解析提供方(提供方选择(自身.搜索提供方表,自身.搜索提供方标识))
+        提供方=提供方解析工具.解析提供方(提供方选择(自身.搜索提供方表,自身.搜索提供方标识))
         结果=提供方.搜索(请求)
         return 截断来源(结果,请求.最大结果数)
 
     def 抓取(自身,请求:抓取请求)->抓取结果:
         """经选定提供方检索一个 URL。
         非 2xx 响应是结果，不是抛错"""
-        提供方=解析提供方(提供方选择(自身.抓取提供方表,自身.抓取提供方标识))
+        提供方=提供方解析工具.解析提供方(提供方选择(自身.抓取提供方表,自身.抓取提供方标识))
         return 提供方.抓取(请求)
 
 

@@ -1,13 +1,12 @@
 '对话表的顺序跟根引用和分组成员走，不跟行里的数据走'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..格式 import 检查器预览
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..格式 import 检查器预览工具
 if 仅类型检查:
     from .....依赖.cordis import 上下文
-from ..表格模型 import 检查器记录源
-from .对象 import 聊天对象索引
-from .选取匹配 import 匹配聊天节点行
+lazy from ..表格模型 import 检查器记录源
+lazy from .对象 import 聊天对象索引
 
 列字段=('key','kind')#摘要里不再重复表格已经显示的列
 聊天模型变了='inspector/chat-changed'#本模型结构变化时广播
@@ -91,7 +90,39 @@ class 聊天节点模型:
     def 选取(自身,目标:dict)->str|None:
         '在当前表里匹配，折叠的子行也算'
         自身.刷新(True)
-        return 匹配聊天节点行(目标,自身.目标)
+        条目=list(自身.目标.items())
+        if 目标.get('nodeKey') is not None:
+            节点行=[]
+            for 行键,记录行 in 条目:
+                if 记录行.get('nodeKey')==目标.get('nodeKey'):
+                    节点行.append((行键,记录行))
+            精确=None
+            for 行键,记录行 in 节点行:
+                if 记录行.get('groupPart')==目标.get('groupPart'):
+                    精确=(行键,记录行)
+                    break
+            if 精确 is None and len(节点行)>0:
+                精确=节点行[0]
+            if 精确 is not None:
+                return 精确[0]
+        if 目标.get('groupKey') is not None:
+            for 行键,记录行 in 条目:
+                if 记录行.get('groupKey')==目标.get('groupKey') and 记录行.get('nodeKey') is None:
+                    return 行键
+        if 目标.get('turn') is None:
+            return None
+        回合行=[]
+        for 行键,记录行 in 条目:
+            if 记录行.get('turn')==目标.get('turn'):
+                回合行.append((行键,记录行))
+        if len(回合行)==0:
+            return None
+        if 目标.get('step') is None:
+            return 回合行[0][0]
+        for 行键,记录行 in 回合行:
+            if 记录行.get('step')==目标.get('step'):
+                return 行键
+        return 回合行[0][0]
 
     def 订(自身,监听:可调用)->object:
         '行记录源按本模型的变化通知。订阅挂在模型自己的广播上'
@@ -195,7 +226,7 @@ class 聊天节点模型:
                         地点=str(节点位置.get('kind') or '')
                     else:
                         地点=''
-                    记录={'type':节点.get('kind'),'identity':节点.get('key'),'location':地点,'value':节点,'summary':检查器预览(节点,列字段)}
+                    记录={'type':节点.get('kind'),'identity':节点.get('key'),'location':地点,'value':节点,'summary':检查器预览工具.检查器预览(节点,列字段)}
                     if 组分 is not None:
                         记录=dict(记录)
                         记录['identity']=str(节点.get('key'))+'#'+str(组分)
@@ -278,7 +309,7 @@ class 聊天节点模型:
             if 行键 not in 自身.记录源表:
                 def 投影组(分组值:dict,组键:str=行键)->dict:
                     '分组预览'
-                    return {'type':'group','identity':分组值.get('key'),'location':'','value':分组值,'summary':检查器预览(分组值,列字段)}
+                    return {'type':'group','identity':分组值.get('key'),'location':'','value':分组值,'summary':检查器预览工具.检查器预览(分组值,列字段)}
 
                 def 读组(键:object=组键)->object:
                     '再读当前分组存储里的这一组'

@@ -1,5 +1,5 @@
 'cordis 面板插件'
-from . import (
+lazy from . import (
     入口,
     ui_准备行,
     ui_构件,
@@ -15,7 +15,7 @@ from . import (
     样式_面板,
     ui_cordis,
 )
-from .ui_cordis import 面板插件
+lazy from .ui_cordis import 面板插件
 
 __all__=['面板插件']
 

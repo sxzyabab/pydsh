@@ -1,6 +1,6 @@
 '撰写器的附件纳入：整批检查图片限额，拒绝时写成栏内通知'
 from __future__ import annotations
-from ..服务 import 会话控制器
+lazy from ..服务 import 会话控制器
 
 __all__=['输入栏附件']
 

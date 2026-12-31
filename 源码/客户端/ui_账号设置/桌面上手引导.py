@@ -1,21 +1,21 @@
 '串起欢迎、额度、用途、过程和确认，以及共享的充值页'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,footer,section,span,元素
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 组件
-from .上手引导余额 import 有上手引导额度
-from .上手引导状态 import 引导变了
-from .登记环境 import 账号变了
-from .上手引导表面 import 上手引导表面
-from .上手引导欢迎步 import 上手引导欢迎步
-from .上手引导额度步 import 上手引导额度步
-from .上手引导目的步 import 上手引导目的步
-from .上手引导过程步 import 上手引导过程步
-from .上手引导确认 import 上手引导确认
-from .上手引导插图 import 图地址
-from .桌面上手引导流程 import 页名
-from .样式_桌面上手引导 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,footer,section,span,元素
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 组件
+lazy from .上手引导余额 import 上手引导余额工具
+lazy from .上手引导状态 import 引导变了
+lazy from .登记环境 import 账号变了
+lazy from .上手引导表面 import 上手引导表面
+lazy from .上手引导欢迎步 import 上手引导欢迎步
+lazy from .上手引导额度步 import 上手引导额度步
+lazy from .上手引导目的步 import 上手引导目的步
+lazy from .上手引导过程步 import 上手引导过程步
+lazy from .上手引导确认 import 上手引导确认
+lazy from .上手引导插图 import 插图地址工具
+lazy from .桌面上手引导流程 import 页名
+lazy from .样式_桌面上手引导 import 样式模块,所有样式
 
 __all__=['桌面上手引导','所有样式']
 
@@ -81,7 +81,7 @@ class 桌面上手引导(组件):
         账号=自身.属性.get('account') if isinstance(自身.属性.get('account'),dict) else {}
         细节=账号.get('details') if isinstance(账号.get('details'),dict) else {}
         余额=细节.get('balance')
-        if isinstance(余额,dict) and 余额.get('status')=='ready' and not 有上手引导额度(余额):
+        if isinstance(余额,dict) and 余额.get('status')=='ready' and not 上手引导余额工具.有上手引导额度(余额):
             自身.对话框='credit'
         else:
             自身.去('purpose')
@@ -319,7 +319,7 @@ class 桌面上手引导(组件):
             跳过属性['disabled']=True
         返回钮=button(返回属性,
             span({'data-dsh-css':样式模块,'class':'backIcon','aria-hidden':'true'},样式={
-                'mask-image':'url('+图地址('onboarding-back.svg')+')',
+                'mask-image':'url('+插图地址工具.图地址('onboarding-back.svg')+')',
             }),
             '上一步',
         )

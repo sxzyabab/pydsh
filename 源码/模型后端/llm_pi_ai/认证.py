@@ -1,16 +1,16 @@
 'pi-ai 认证模型与 harness 凭证平面之间的适配器'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import os
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from types import SimpleNamespace as 简名空间
-from ...凭据.凭据 import (
-    凭证键,凭证键标识,凭证键作用域,凭证引用,是否凭证键段,是否凭证引用名,
+lazy from collections.abc import Callable as 可调用
+lazy import os
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from types import SimpleNamespace as 简名空间
+lazy from ...凭据.凭据 import (
+    凭证工具,凭证键标识,凭证键作用域,是否凭证引用名,
     接口密钥记录 as 凭据接口密钥记录,授权记录 as 凭据授权记录,环境项,
 )
-from ...工具.启动环境 import 取启动环境
-from ..llm import 语言模型错误
+lazy from ...工具.启动环境 import 启动环境工具
+lazy from ..llm import 语言模型错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...凭据.凭据 import 凭证提供方
@@ -47,7 +47,7 @@ class 认证工具:
     @staticmethod
     def 记录键于(提供方标识:str)->str:
         '一个 pi-ai 提供方 id 的记录地址'
-        return 凭证键(记录作用域,提供方标识)
+        return 凭证工具.凭证键(记录作用域,提供方标识)
 
     @staticmethod
     def json映像(原始值:object)->object:
@@ -125,7 +125,7 @@ class 认证工具:
             凭证=上下文.获取服务('credentials')
             if 凭证 is None:
                 return None
-            if not 是否凭证键段(提供方标识):
+            if not 凭证工具.是否凭证键段(提供方标识):
                 return None
             return 类.转派爱凭证(凭证.读取记录(类.记录键于(提供方标识)))
 
@@ -147,7 +147,7 @@ class 认证工具:
         #标识不能当记录地址时拒绝写入，这条路由改走 apiKeyEnv
         def 修改(提供方标识:str,变更:可调用)->object:
             '串行读改写'
-            if not 是否凭证键段(提供方标识):
+            if not 凭证工具.是否凭证键段(提供方标识):
                 raise 语言模型错误(
                     f'llm-pi-ai: 提供方标识 "{提供方标识}" 不能作为凭证记录地址（记录标识是小写连字符）；这条路由请用 apiKeyEnv，不要存凭证',
                     'UNSTORABLE_PROVIDER_ID',
@@ -162,7 +162,7 @@ class 认证工具:
 
         #非法标识的删除当成没有这条记录
         def 删除(提供方标识:str):
-            if not 是否凭证键段(提供方标识):
+            if not 凭证工具.是否凭证键段(提供方标识):
                 return
             类.可写仓(上下文).删除记录(类.记录键于(提供方标识))
         return 简名空间(read=读取凭证,list=列举,modify=修改,delete=删除)
@@ -175,10 +175,10 @@ class 认证工具:
             if 是否凭证引用名(变量名):
                 凭证=上下文.获取服务('credentials')
                 if 凭证 is not None:
-                    命中=凭证.解析(凭证引用(变量名))
+                    命中=凭证.解析(凭证工具.凭证引用(变量名))
                     if 命中 is not None:
                         return 命中.解析值
-            环境项=取启动环境(上下文)[变量名]
+            环境项=启动环境工具.取启动环境(上下文)[变量名]
             return 环境项['value'] if 环境项 is not None else None
 
         def 文件存在(路径:str)->bool:

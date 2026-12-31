@@ -1,9 +1,9 @@
 '经每会话标识寻址的耐久仅追加会话存储。已存会话是已经落盘的日志；写打开独占那一次追加'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 服务
-from .异常 import 持久化错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 持久化错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

@@ -1,6 +1,6 @@
 '原文里的会话候选。显式线文和已知标签里取最长的'
 from __future__ import annotations
-import re
+lazy import re
 
 __all__=['会话引用规则']
 

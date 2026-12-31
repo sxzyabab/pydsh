@@ -1,11 +1,11 @@
 '增量的块到消息组装器'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ..契约.标识构造 import 标识构造工具
-from ..契约.类型 import 结束原因,达到令牌上限,正常停止
-from ....基础设施.通用工具 import 重载运算符
-from ..异常 import 永不错误#封闭联合穷尽失败
-from ..契约.消息 import 消息工具
+lazy from dataclasses import dataclass as 数据类
+lazy from ..契约.标识构造 import 标识构造工具
+lazy from ..契约.类型 import 结束原因,达到令牌上限,正常停止
+lazy from ....基础设施.通用工具 import 重载运算符
+lazy from ..异常 import 永不错误#封闭联合穷尽失败
+lazy from ..契约.消息 import 消息工具
 
 __all__=('块组装器','组装结果')#仅中文公开名
 

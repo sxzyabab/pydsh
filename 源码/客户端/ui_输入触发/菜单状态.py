@@ -1,6 +1,6 @@
 '菜单名册的形状、归约和页眉。控制器靠混入块拿走这一组方法'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['是空白','收成关闭','首个高亮','仍有效高亮','各组就绪且空','菜单状态']
 

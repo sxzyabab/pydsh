@@ -1,11 +1,11 @@
 'timeline_tasks 的对话卡片。点任务打开侧栏里的那一条'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,li,span,strong,ul
-from ....客户端.ui_基础界面组件 import 组件
-from ..外观.ui_图标 import 时间线图标
-from ..外观.ui_进度 import 进度视图
-from ..样式_时间线 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,li,span,strong,ul
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..外观.ui_图标 import 时间线图标
+lazy from ..外观.ui_进度 import 进度视图
+lazy from ..样式_时间线 import 样式模块,所有样式
 
 __all__=['任务卡']
 

@@ -1,21 +1,21 @@
 '变更请求页签、变更页签、标题栏、输入区和会话列表的槽位登记'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .挂载公共 import 页签标识,页签种类
-from .代码托管页 import 代码托管页
-from .变更页 import 变更页
-from ..差异视图.变更地址 import 变更标识,登记变更页签
-from ..差异视图.变更存储 import 创建变更存储
-from ..差异视图.变更标题 import 变更标题
-from ..会话与工作树.来源 import 创建流来源,折叠状态,变更状态变了
-from ..会话与工作树.工作树开关 import 工作树开关
-from ..会话与工作树.工作树进度 import 工作树进度
-from ..会话与工作树.会话行 import 会话行
-from ..会话与工作树.会话悬浮 import 会话悬浮
-from ..骨架.页签标题 import 页签标题
-from ..骨架.标题按钮 import 标题按钮
-from ..骨架.操作提示 import 操作提示
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .挂载公共 import 页签标识,页签种类
+lazy from .代码托管页 import 代码托管页
+lazy from .变更页 import 变更页
+lazy from ..差异视图.变更地址 import 变更标识,登记变更页签
+lazy from ..差异视图.变更存储 import 创建变更存储
+lazy from ..差异视图.变更标题 import 变更标题
+lazy from ..会话与工作树.来源 import 创建流来源,折叠状态,变更状态变了
+lazy from ..会话与工作树.工作树开关 import 工作树开关
+lazy from ..会话与工作树.工作树进度 import 工作树进度
+lazy from ..会话与工作树.会话行 import 会话行
+lazy from ..会话与工作树.会话悬浮 import 会话悬浮
+lazy from ..骨架.页签标题 import 页签标题
+lazy from ..骨架.标题按钮 import 标题按钮
+lazy from ..骨架.操作提示 import 操作提示
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ..会话与工作树.来源 import 提示来源

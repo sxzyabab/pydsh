@@ -1,14 +1,14 @@
 '会话开始前请求的工作树：记录、投影，以及创建和等待'
 from __future__ import annotations
-import os
-import re
-import secrets
-import threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ....内核.会话 import 插件记录工具
-from ....会话.会话投影 import 投影定义
-from .类型 import 工作树记录名 as 工作树记录
+lazy import os
+lazy import re
+lazy import secrets
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....内核.会话 import 插件记录工具
+lazy from ....会话.会话投影 import 投影定义
+lazy from .类型 import 工作树记录名 as 工作树记录
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话

@@ -1,8 +1,8 @@
 '浏览器入口。有查看者全局就挂查看页，否则挂分享操作'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..liveshare协议 import 查看者全局名
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..liveshare协议 import 查看者全局名
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 __all__=['实时共享界面插件','设置管理分享打开器']

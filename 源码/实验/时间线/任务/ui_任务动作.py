@@ -1,8 +1,8 @@
 '暂停、继续和优先级。点下去交给请求器'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,option,select
-from ..样式_时间线 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,option,select
+lazy from ..样式_时间线 import 样式模块
 
 __all__=['任务动作视图']
 

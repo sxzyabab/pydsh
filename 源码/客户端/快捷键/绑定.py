@@ -1,7 +1,7 @@
 '浏览器命令与桌面适配器共享的物理键协议；不含 DOM 或运行时状态'
 from __future__ import annotations
-import re
-from .异常 import 快捷键错误
+lazy import re
+lazy from .异常 import 快捷键错误
 
 __all__=[
     '键名表','修饰键序','规范化绑定','绑定键','呈现绑定','Web绑定是否准入',

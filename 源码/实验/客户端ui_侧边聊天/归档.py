@@ -1,9 +1,9 @@
 '侧边会话在关掉最后一个可见页签时，如果自己一条使用记录都没有，就静默归档'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...内核.会话 import 插件记录工具
-from .异常 import 侧边会话未找到错误
-from .投影 import 侧边标记名
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...内核.会话 import 插件记录工具
+lazy from .异常 import 侧边会话未找到错误
+lazy from .投影 import 侧边标记名
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件

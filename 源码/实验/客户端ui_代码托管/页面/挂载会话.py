@@ -1,9 +1,9 @@
 '每个被关注会话的面板流和可见来源'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .挂载公共 import 获取会话
-from ..会话与工作树.来源 import 创建面板来源,创建可见来源
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .挂载公共 import 获取会话
+lazy from ..会话与工作树.来源 import 创建面板来源,创建可见来源
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

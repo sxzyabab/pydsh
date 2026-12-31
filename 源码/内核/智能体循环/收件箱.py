@@ -4,11 +4,11 @@
 各编译成一次 `agent/inbox/spliced`，坐标只收整数，不再模拟 JS 的 Number。
 '''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ..智能体 import 下一轮,下一步,收件箱目标
-from ...基础设施.通用工具 import 重载运算符
-from ...会话.会话投影 import 投影定义
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..智能体 import 下一轮,下一步
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from ...会话.会话投影 import 投影定义
 if 仅类型检查:
     from ..会话 import 会话,会话事件
     from ..智能体 import 派发器
@@ -165,7 +165,7 @@ class 循环收件箱:
     @重载运算符('[]')
     def 取值(自身,目标:str)->队列视图:
         '取一条队列的可变序列视图'
-        if 目标 not in 收件箱目标:
+        if 目标 not in (下一轮,下一步):
             raise KeyError(目标)
         return 队列视图(自身,目标)
 

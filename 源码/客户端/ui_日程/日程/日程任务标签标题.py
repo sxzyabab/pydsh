@@ -1,12 +1,12 @@
 '右栏任务页标签：时钟加存下的标题。目录还没有这一行时用任务详情'
 from __future__ import annotations
-from pywebbridge.元素 import span,元素
-from ..任务.任务标签目标 import 任务标签解析
-from ..任务.任务管理图标 import 时钟图标
-from ..选择器.目录源 import 目录变了
-from ...ui_侧边栏_右侧 import 页签变了
-from ..样式_任务管理页 import 样式模块,所有样式
-from ...ui_基础界面组件 import 组件
+lazy from pywebbridge.元素 import span,元素
+lazy from ..任务.任务标签目标 import 任务标签解析
+lazy from ..任务.任务管理图标 import 时钟图标
+lazy from ..选择器.目录源 import 目录变了
+lazy from ...ui_侧边栏_右侧 import 页签变了
+lazy from ..样式_任务管理页 import 样式模块,所有样式
+lazy from ...ui_基础界面组件 import 组件
 
 __all__=['日程任务标签标题','样式模块','所有样式']
 

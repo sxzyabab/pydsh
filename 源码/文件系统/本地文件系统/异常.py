@@ -3,7 +3,7 @@
 配置非法是值错误。Win32 失败直接交回标准库的 OSError 子类，
 调用方用 FileNotFoundError、PermissionError 判断，不再往异常上挂 code'''
 from __future__ import annotations
-import errno
+lazy import errno
 
 class 本地文件系统错误(ValueError):
     '本地文件系统配置非法'

@@ -1,12 +1,11 @@
 '已监视变更请求的轮询间隔，以及提供方失败按调用方处置分成的种类'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from . import 轮询间隔
 __all__=[
-    '下次轮询延迟','托管失败','托管要登录','托管过大','托管已变',
+    '托管失败工具','托管失败','托管要登录','托管过大','托管已变',
     '托管找不到','托管不支持','托管不可用','托管未定','托管被拒',
-    '失败码','成失败字典','成结果','对外',
 ]
 
 class 托管失败:
@@ -53,38 +52,29 @@ _失败码表=(
     (托管被拒,'failed'),
 )
 
-def 失败码(失败:托管失败)->str:
-    '''把失败种类映射成会话和界面仍在读的码。
+class 托管失败工具:
+    '托管失败到边界字典、评审结果与对外值'
+    @staticmethod
+    def 成失败字典(失败:托管失败)->dict:
+        '边界上的 code 与 message。码来自种类，消息沿用写好的那句'
+        码=None
+        for 类型,登记码 in _失败码表:
+            if isinstance(失败,类型):
+                码=登记码
+                break
+        if 码 is None:
+            raise KeyError('没有登记代码托管失败种类：'+type(失败).__name__)
+        return {'code':码,'message':失败.消息}
 
-    没登记的种类当场 KeyError，新增种类必须同时决定它的线上身份'''
-    for 类型,码 in _失败码表:
-        if isinstance(失败,类型):
-            return 码
-    raise KeyError('没有登记代码托管失败种类：'+type(失败).__name__)
+    @staticmethod
+    def 成结果(失败:托管失败)->dict:
+        '评审或写入的失败结果。ok 为假，code 与 message 是线上字段'
+        字典=托管失败工具.成失败字典(失败)
+        return {'ok':False,'code':字典['code'],'message':字典['message']}
 
-def 成失败字典(失败:托管失败)->dict:
-    '边界上的 code 与 message。码来自种类，消息沿用写好的那句'
-    return {'code':失败码(失败),'message':失败.消息}
-
-def 成结果(失败:托管失败)->dict:
-    '评审或写入的失败结果。ok 为假，code 与 message 是线上字段'
-    字典=成失败字典(失败)
-    return {'ok':False,'code':字典['code'],'message':字典['message']}
-
-def 对外(值:object)->object:
-    '没有进程内读者的提供方结果，失败写成原来的 code 与 message'
-    if isinstance(值,托管失败):
-        return 成失败字典(值)
-    return 值
-
-def 下次轮询延迟(结果:object,失败次数:int,间隔:轮询间隔)->int|None:
-    '选择下一次轮询前的毫秒数，停止时返回 None'
-    if isinstance(结果,托管失败):#这一次是失败
-        return min(间隔.最大退避毫秒,间隔.活跃间隔毫秒*(2**失败次数))
-    if 结果['state']=='merged':#合并后不再轮询
-        return None
-    if 结果['state']=='closed':#关闭后仍看会不会重开
-        return 间隔.空闲间隔毫秒
-    if 结果['checksRollup']=='pending' or 结果['mergeability']=='unknown':#还在变
-        return 间隔.活跃间隔毫秒
-    return 间隔.空闲间隔毫秒#已经安定
+    @staticmethod
+    def 对外(值:object)->object:
+        '没有进程内读者的提供方结果，失败写成原来的 code 与 message'
+        if isinstance(值,托管失败):
+            return 托管失败工具.成失败字典(值)
+        return 值

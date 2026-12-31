@@ -1,14 +1,14 @@
 '把配置档装成插件树：挂根包含、按数据起树、登记源码段落'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os
-from ....依赖.cordis import 上下文 as 上下文类
-from ....依赖.include import 包含插件,应用插件补丁 as 应用条目补丁,读取配置文件,快照配置名,配置文件错误,路径转文件url
-from ....依赖.loader import 组,加载器
-from ....工具.主目录路径 import 主目录路径
-from ..异常 import 启动错误
-from .诊断 import 启动包含表,审计启动条目
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy from ....依赖.cordis import 上下文 as 上下文类
+lazy from ....依赖.include import 包含插件,应用插件补丁 as 应用条目补丁,读取配置文件,快照配置名,配置文件错误,路径转文件url
+lazy from ....依赖.loader import 组,加载器
+lazy from ....工具.主目录路径 import 主目录路径工具
+lazy from ..异常 import 启动错误
+lazy from .诊断 import 启动包含表,审计启动条目
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -82,7 +82,7 @@ def 按数据启动(二进制名:str,条目列表:object,补丁:list|None=None,�
             基址=基址+'/'
         上下文.基准网址=基址
         加载器类=加载器
-        上下文.提供服务('dshHomePath',主目录路径)
+        上下文.提供服务('dshHomePath',主目录路径工具.主目录路径)
         def 更新观察(纤程:object,配置:object,下一步:可调用):
             'Fiber.update 丢掉重启承诺；在瀑布返回前观察'
             try:

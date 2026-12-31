@@ -1,6 +1,6 @@
 '智能体预设注册表这一行的插件配置'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field
+lazy from pydantic import BaseModel,ConfigDict,Field
 
 __all__=['预设注册表配置']
 

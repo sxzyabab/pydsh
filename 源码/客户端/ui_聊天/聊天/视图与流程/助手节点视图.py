@@ -1,10 +1,10 @@
 '助手正文节点。把流式、定稿和中断都交给同一份 Markdown'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div
-from ..行与项.助手Markdown import 助手Markdown
-from .渲染条目 import 聊天变了,会话变了,投影变了
-from ....ui_基础界面组件 import 组件
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div
+lazy from ..行与项.助手Markdown import 助手Markdown
+lazy from .渲染条目 import 聊天变了,会话变了,投影变了
+lazy from ....ui_基础界面组件 import 组件
 
 __all__=['助手节点视图','所有样式']
 

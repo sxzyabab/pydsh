@@ -1,10 +1,10 @@
 '界面适配：把内核会话日志暴露成上游界面要的可观察源。这一层的类只读内核，不拥有任何权威数据。readAttachment/loadOlder/loadThrough/rename/release 对应上游 client 的界面会话接口，是外部协议层，不可改'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 会话错误
-from .事件源 import 会话事件监听,事件源,投影集合
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 会话错误
+lazy from .事件源 import 会话事件监听,事件源,投影集合
 if 仅类型检查:
     from ...作用域 import 作用域
     from ..日志.会话 import 会话

@@ -1,15 +1,15 @@
 '文本标签的画面：路径、等待、不可预览、顶栏和正文。全部交描述，不建节点'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,p,span
-from pywebbridge.元素.SVG import svg
-from ....工具.工作区路径 import 路径展示拆分
-from ...ui_基础界面组件 import 文件类型字形,文件类型分类
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 路径显示
-from ...ui_基础界面组件 import path
-from ..面板.失败行 import 失败行,空失败办法,失败码
-from ..样式_文本预览 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,p,span
+lazy from pywebbridge.元素.SVG import svg
+lazy from ....工具.工作区路径 import 工作区路径工具
+lazy from ...ui_基础界面组件 import 文件类型字形,文件类型分类
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 路径显示
+lazy from ...ui_基础界面组件 import path
+lazy from ..面板.失败行 import 失败行,空失败办法,失败码
+lazy from ..样式_文本预览 import 样式模块
 
 __all__=[]
 
@@ -70,7 +70,7 @@ def 不可预览描述(展示路径:str,文件主:dict|None,头槽:list,空槽:l
     '已知二进制、没有实现。只留路径、说明，以及交给宿主的动作'
     头子=[路径标签(展示路径)]
     头子.extend(头槽)
-    名=路径展示拆分(展示路径)['name']
+    名=工作区路径工具.路径展示拆分(展示路径)['name']
     图=文件类型字形(类别=文件类型分类.分类文件类型(名),尺寸=36,附加类='emptyIcon',样式模块=样式模块)
     空子=[图,p({
         'data-dsh-css':样式模块,
@@ -114,7 +114,7 @@ def 失败尾(失败:object,有内容:bool,展示路径:str,文件主:dict|None,
         },span({},失败行(失败)),钮)
 
     #还没有正文：空态，能打开就交给宿主，能重试就放按钮
-    名=路径展示拆分(展示路径)['name']
+    名=工作区路径工具.路径展示拆分(展示路径)['name']
     图=文件类型字形(类别=文件类型分类.分类文件类型(名),尺寸=36,附加类='emptyIcon',样式模块=样式模块)
     空子=[图,p({
         'data-dsh-css':样式模块,

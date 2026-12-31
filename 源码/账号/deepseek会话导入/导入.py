@@ -1,16 +1,16 @@
 '把内存里的一份 DeepSeek 导出写进选定的工作区。索引选对话，图片先存，再逐段写入'
 from __future__ import annotations
-import os,re
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from threading import Event as 事件门闩
-from ...内核.会话 import 会话,会话事件,会话格式版本
-from .压缩包 import 打开导出压缩包,导出遍
-from .格式 import 导出格式工具
-from .对话 import 转换选项,转换对话,选择分支
-from .图像 import 已存图片,已存图片表,图像遍,已存图片结局,未存图片结局
-from .异常 import 会话导入错误,导出来源错误,导出条目错误,导出对话错误,导入已停止,生成说明文本
+lazy import os,re
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from threading import Event as 事件门闩
+lazy from ...内核.会话 import 会话,会话事件,会话格式版本
+lazy from .压缩包 import 打开导出压缩包,导出遍
+lazy from .格式 import 导出格式工具
+lazy from .对话 import 转换选项,对话工具
+lazy from .图像 import 已存图片,已存图片表,图像遍,已存图片结局,未存图片结局
+lazy from .异常 import 会话导入错误,导出来源错误,导出条目错误,导出对话错误,导入已停止,说明文本工具
 if 仅类型检查:
     from .压缩包 import 导出压缩包,导出条目信息
     from .格式 import 索引行
@@ -187,7 +187,7 @@ class 导入运行:
         文件=None
         try:
             文件=导出格式工具.解析对话文件(数据)
-            分支=选择分支(文件)
+            分支=对话工具.选择分支(文件)
             转换=自身.按已存图片转换(分支,自身.图片收集)
         except 导入已停止:
             raise
@@ -197,7 +197,7 @@ class 导入运行:
             自身.记录处理失败(
                 标识,
                 None if 文件 is None else 文件.标题,
-                生成说明文本(错误),
+                说明文本工具.生成说明文本(错误),
             )
             return
         if 自身.写入并挂接(转换,自身.选中名次[标识],标识,文件.标题) is not True:
@@ -213,7 +213,7 @@ class 导入运行:
             if 数据 is None:
                 raise 导出条目错误(f'{条目名} 不在导出里',False)
             文件=导出格式工具.解析对话文件(数据)
-            分支=选择分支(文件)
+            分支=对话工具.选择分支(文件)
             #只在这一段真的引用图片时才再走一遍图片遍，代价不随压缩包里的图片总数增长
             图像收集=None if len(分支.图片引用())==0 else 自身.收集图片(压缩包,{索引记录.标识})
             转换=自身.按已存图片转换(分支,图像收集)
@@ -225,7 +225,7 @@ class 导入运行:
             自身.记录跳过(跳过项(
                 索引记录.标识,
                 None if 文件 is None else 文件.标题,
-                生成说明文本(错误),
+                说明文本工具.生成说明文本(错误),
             ))
             return False
         return 自身.写入并挂接(转换,名次,索引记录.标识,文件.标题)
@@ -240,7 +240,7 @@ class 导入运行:
         except Exception as 错误:
             if 自身.依赖.停止门闩.is_set():
                 raise 导入已停止() from 错误
-            自身.记录跳过(跳过项(标识,标题,生成说明文本(错误)))
+            自身.记录跳过(跳过项(标识,标题,说明文本工具.生成说明文本(错误)))
             return False
         自身.已导入列表.append((会话标识,名次))
         自身.请求.进度(len(自身.已导入列表),自身.总数)
@@ -257,7 +257,7 @@ class 导入运行:
     def 按已存图片转换(自身,分支:对话分支,图像收集:图像遍|None)->转换结果:
         '用这一遍存下的引用做转换。没存下的图在转换里变成合成文件'
         if 自身.依赖.附件 is None:
-            return 转换对话(分支,自身.转换选项)
+            return 对话工具.转换对话(分支,自身.转换选项)
         图片列表=[]
         for 引用 in 分支.图片引用():
             结局=None if 图像收集 is None else 图像收集.读取结局(引用.导出路径)
@@ -276,8 +276,8 @@ class 导入运行:
                 continue
             raise 会话导入错误(f'未知的图片结局：{type(结局).__name__}')
         if len(图片列表)==0:
-            return 转换对话(分支,自身.转换选项)
-        return 转换对话(分支,转换选项(
+            return 对话工具.转换对话(分支,自身.转换选项)
+        return 对话工具.转换对话(分支,转换选项(
             自身.转换选项.生成新标识,
             自身.转换选项.最大标题字节,
             已存图片表(tuple(图片列表)),
@@ -366,7 +366,7 @@ class 对话遍(导出遍):
         标识=自身.解析条目对话标识(条目.名称)
         if 标识 is None or 标识 not in 自身.运行.选中名次:
             return
-        自身.运行.记录处理失败(标识,None,生成说明文本(错误))
+        自身.运行.记录处理失败(标识,None,说明文本工具.生成说明文本(错误))
 
     def 收下条目(自身,条目:导出条目信息,数据:bytes):
         '解出来的对话交给导入。选择已经保证条目名带标识'

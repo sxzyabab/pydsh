@@ -3,7 +3,7 @@
 三种投递拒绝处置不同，所以分三个类。它们同时是工具结果边界：
 name 与 code 要进会话日志，码由类型写死，调用方不传码'''
 from __future__ import annotations
-from ...模型后端.llm import harness错误 as 框架错误
+lazy from ...模型后端.llm import harness错误 as 框架错误
 
 __all__=['会话消息错误','会话消息发给自己','会话已归档','会话由子智能体持有','工具上下文不可用错误']
 

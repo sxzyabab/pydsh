@@ -2,9 +2,9 @@
 同一张表服务会话备注和单条消息；状态是不可变数据。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类,replace as 替换
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类,replace as 替换
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

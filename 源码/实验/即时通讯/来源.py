@@ -1,9 +1,9 @@
 '宿主的准入规则（ctx.im.sources）：插件在运行期提供的规则。按提供顺序取第一条命中的规则，命中的聊天才被存下'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .协议 import 规范化来源,检查来源标识
-from ...基础设施.通用工具 import 重载运算符
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .协议 import 准入规则工具
+lazy from ...基础设施.通用工具 import 重载运算符
 if 仅类型检查:
     from .协议 import 即时通讯配置,准入规则
 
@@ -33,8 +33,8 @@ class 来源登记表:
 
     def 提供(自身,输入:object)->可调用:
         '加一条准入规则，直到返回的函数撤掉它。已撤回的规则再撤一次是空操作'
-        来源=规范化来源(输入)
-        检查来源标识(来源,来源.标识 in 自身.已提供)
+        来源=准入规则工具.规范化来源(输入)
+        准入规则工具.检查来源标识(来源,来源.标识 in 自身.已提供)
         自身.校验(来源)
         自身.已提供[来源.标识]=来源
         自身.变化(来源,True)
@@ -51,8 +51,8 @@ class 来源登记表:
 
     def 检查(自身,输入:object):
         '按提供时会做的方式校验一条规则，但不加进去；不检查 id 是否重复'
-        来源=规范化来源(输入)
-        检查来源标识(来源,False)
+        来源=准入规则工具.规范化来源(输入)
+        准入规则工具.检查来源标识(来源,False)
         自身.校验(来源)
 
     @重载运算符('[]')

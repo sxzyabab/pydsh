@@ -1,6 +1,6 @@
 '''浏览器安全的帧转发取值：通道身份与状态、视口、帧元数据，以及 frameForwarding 远程服务。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=[
     '帧接收标识','帧连接标识','帧视口','帧元数据','帧转发能力','通道关闭原因',

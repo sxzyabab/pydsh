@@ -1,19 +1,19 @@
 '一张提供方卡片：只写密钥，自定义区里是地址、协议和模型目录'
 from __future__ import annotations
-import copy
-from typing import TYPE_CHECKING as 仅类型检查
+lazy import copy
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from .模型表行 import 校验结果
-from ..ui_基础界面组件 import 组件
-from .模型设置规格 import 提供方编辑器规格
-from .模型表行 import 模型草稿
-from .DeepSeek模型编辑器 import 模型目录编辑
-from .模型列表编辑器组件 import 模型列表编辑
-from .模型列表编辑器渲染 import 候选对话框
-from .存储 import 设置模式选项
-from .提供方编辑器渲染 import 提供方编辑器渲染
-from .提供方编辑器交互 import 提供方编辑器交互
-from .编辑器页脚 import 模型分区样式
+lazy from ..ui_基础界面组件 import 组件
+lazy from .模型设置规格 import 提供方编辑器规格
+lazy from .模型表行 import 模型草稿
+lazy from .DeepSeek模型编辑器 import 模型目录编辑
+lazy from .模型列表编辑器组件 import 模型列表编辑
+lazy from .模型列表编辑器渲染 import 候选对话框
+lazy from .存储 import 设置模式选项
+lazy from .提供方编辑器渲染 import 提供方编辑器渲染
+lazy from .提供方编辑器交互 import 提供方编辑器交互
+lazy from .编辑器页脚 import 模型分区样式
 
 __all__=['提供方编辑器']
 

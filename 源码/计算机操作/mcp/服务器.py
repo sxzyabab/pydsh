@@ -1,15 +1,15 @@
 '一条标准输入上的 MCP 连接，对着一只跑计算机操作程序的智能体'
 from __future__ import annotations
-import json,threading,uuid
-from collections.abc import Callable as 可调用
-from queue import Queue as 队列类
-from threading import Event as 事件,Lock as 锁,Thread as 线程
-from typing import TYPE_CHECKING as 仅类型检查
-from uuid import uuid4 as 生成标识
-from ...启动.命令行 import 内部流
-from .异常 import 计算机操作协议错误
-from .同意 import 创建同意应答
-from .投影 import 截图投递,投影工具结果
+lazy import json,threading,uuid
+lazy from collections.abc import Callable as 可调用
+lazy from queue import Queue as 队列类
+lazy from threading import Event as 事件,Lock as 锁,Thread as 线程
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from uuid import uuid4 as 生成标识
+lazy from ...启动.命令行 import 内部流
+lazy from .异常 import 计算机操作协议错误
+lazy from .同意 import 创建同意应答
+lazy from .投影 import 截图投递,投影工具结果
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具定义

@@ -1,8 +1,8 @@
 '从 GitHub 提交归档下载并校验上游技能文件'
 from __future__ import annotations
-import hashlib,io,os,tarfile,urllib.request
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+lazy import hashlib,io,os,tarfile,urllib.request
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
 
 __all__=['下载技能集','写入文件']
 if 仅类型检查:

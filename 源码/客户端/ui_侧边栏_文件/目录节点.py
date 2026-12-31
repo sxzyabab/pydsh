@@ -1,16 +1,20 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import re
-import threading
-from threading import Thread as 线程
+lazy from collections.abc import Callable as 可调用
+lazy import re
+lazy import threading
+lazy from threading import Thread as 线程
 
 __all__=['目录节点']
 
-def _等(线:线程|None):
-    '等这条线程结束。当前线程不自己等自己'
-    if 线 is None or 线 is threading.current_thread():
-        return
-    线.join()
+class 线程工具:
+    '等目录节点上的工作线程结束'
+
+    @staticmethod
+    def 等(线:线程|None):
+        '等这条线程结束。当前线程不自己等自己'
+        if 线 is None or 线 is threading.current_thread():
+            return
+        线.join()
 
 class 目录节点:
     '文件面板里一个展开目录的监视与读取'
@@ -88,9 +92,9 @@ class 目录节点:
         线=自身.刷新()
         def 随后(本线:线程=线):
             '本级列完再列仍打开的子目录'
-            _等(本线)
+            线程工具.等(本线)
             for 子 in list(自身.子节点.values()):
-                _等(子.刷新树())
+                线程工具.等(子.刷新树())
         线=线程(target=随后,daemon=True)
         线.start()
         return 线
@@ -111,7 +115,7 @@ class 目录节点:
                     自身.刷新()
         except Exception as 错误:
             if not 自身.已初始化:
-                _等(自身.刷新())
+                线程工具.等(自身.刷新())
             #工作区文件把「不支持监视」收成远程错误的这个码，其余才是失败
             if 'code' in 错误.__dict__ and 错误.code=='workspace-file/watch-unsupported':
                 return

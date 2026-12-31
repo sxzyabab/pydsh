@@ -1,6 +1,6 @@
 '把 Git 统一差异收成面板用的文件与块，并把未跟踪文件表示成新增'
 from __future__ import annotations
-import re
+lazy import re
 
 __all__=['解析差异','表示未跟踪文件','解码文本','解析行数统计']
 

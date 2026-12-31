@@ -1,6 +1,6 @@
 '为重连 Web 跟随者保留的进程内助手状态'
 from __future__ import annotations
-from ....模型后端.llm import 助手流累积器
+lazy from ....模型后端.llm import 助手流累积器
 
 __all__=['会话助手流累加器','空助手流基线']
 

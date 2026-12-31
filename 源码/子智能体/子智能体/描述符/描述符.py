@@ -3,9 +3,9 @@
 描述符是落盘记录，dict 留在边界；包内以 frozen 数据类传递，
 判别联合按模式分两个变体，消费方用 isinstance 分支。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ....工具.值 import 快照json值,解析数据类,字段
-from ..异常 import 子智能体描述符错误
+lazy from dataclasses import dataclass as 数据类
+lazy from ....工具.值 import json值工具,解析数据类,字段
+lazy from ..异常 import 子智能体描述符错误
 
 子智能体描述符版本=3
 描述符公共键=('version','mode','provider','label')
@@ -139,7 +139,7 @@ class 子智能体描述符工具:
     def 快照(描述符:子智能体描述符数据)->object:
         '把描述符压成无损 JSON 载荷交给会话日志'
         try:
-            return 快照json值(描述符.转字典())
+            return json值工具.快照json值(描述符.转字典())
         except ValueError:
             raise 子智能体描述符错误('子智能体描述符不能无损序列化为 JSON') from None
 

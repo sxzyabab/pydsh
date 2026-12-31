@@ -1,11 +1,11 @@
 '测量服务按位置保留的表面。先只读计划，再原地提交，失败时表面保持原样'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
 
-from ....内核.会话 import 表面查询工具
-from ..异常 import 计量错误
-from ..计价.计价 import 计价工具
+lazy from ....内核.会话 import 表面查询工具
+lazy from ..异常 import 计量错误
+lazy from ..计价.计价 import 计价工具
 if 仅类型检查:
     from ....内核.会话 import 会话事件
 

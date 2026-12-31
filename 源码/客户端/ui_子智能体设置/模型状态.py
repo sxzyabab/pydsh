@@ -1,15 +1,16 @@
 'subagent-model-selection-settings 命名空间的模型选择草稿、模型目录与投影'
 from __future__ import annotations
-from dataclasses import dataclass
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..ui_模型选择 import 代际目录
+lazy from dataclasses import dataclass
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..ui_模型选择 import 代际目录
+lazy from ..ui_模型选择.规格 import 模型规格
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
     '模型宿主变了','模型草稿变了',
-    '模型选择命名空间','模型目录状态','模型路由','目录模型','目录分组','模型目录快照',
+    '模型选择命名空间','模型目录状态','模型路由','目录分组','模型目录快照',
     '模型候选投影','模型选择投影','模型草稿态','子智能体模型选择存储',
 ]
 
@@ -49,13 +50,6 @@ class 模型路由:
 
 
 @dataclass(frozen=True)
-class 目录模型:
-    '模型目录里的一条模型。本页只用标识与显示名'
-    标识:str
-    名称:str
-
-
-@dataclass(frozen=True)
 class 目录分组:
     '按提供方分组的模型目录条目'
     标识:str
@@ -76,7 +70,7 @@ class 模型目录快照:
         for 分组 in 名录['groups']:
             模型列=[]
             for 模型 in 分组['models']:
-                模型列.append(目录模型(标识=模型['id'],名称=模型['name']))
+                模型列.append(模型规格.解析(模型))
             分组列.append(目录分组(
                 标识=分组['id'],
                 名称=分组['name'],

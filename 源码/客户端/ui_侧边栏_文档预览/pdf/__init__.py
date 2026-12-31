@@ -1,10 +1,10 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .存储 import pdf存储
-from .pdf体 import pdf体,pdf面板,新建pdf面板,失败说明,所有样式
-from ..服务.标签寿命 import 保留文档标签
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .存储 import pdf存储
+lazy from .pdf体 import pdf体,pdf面板,新建pdf面板,失败说明,所有样式
+lazy from ..服务.标签寿命 import 保留文档标签
+lazy from . import (
     懒加载pdf体,
     存储,
     文本,

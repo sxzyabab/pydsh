@@ -1,13 +1,13 @@
 '匿名端点协议、有界 JSON 读取和中文语言标签。配方是去掉本提供方查询键之后的端点指纹'
 from __future__ import annotations
-import json
-from http import client as 超文本
-from urllib.parse import parse_qsl as 解析查询项,urlencode as 编码查询串,urlsplit as 拆网址,urlunsplit as 拼网址
-from ...基础设施.通用工具 import 紧凑json编码,摘要十六进制
-from ...工具.超时 import 到点句柄,取超时
-from .异常 import 翻译错误
-from .类型 import 匿名请求报文,谷歌翻译规格,必应翻译规格
-from .配置 import 翻译配置
+lazy import json
+lazy from http import client as 超文本
+lazy from urllib.parse import parse_qsl as 解析查询项,urlencode as 编码查询串,urlsplit as 拆网址,urlunsplit as 拼网址
+lazy from ...基础设施.通用工具 import 紧凑json编码,摘要十六进制
+lazy from ...工具.超时 import 到点句柄,超时取值工具
+lazy from .异常 import 翻译错误
+lazy from .类型 import 匿名请求报文,谷歌翻译规格,必应翻译规格
+lazy from .配置 import 翻译配置
 
 __all__=['匿名翻译线路']
 
@@ -145,7 +145,7 @@ class 匿名翻译线路:
         '不带 Cookie、凭据和回退；空文本直接返回空串'
         with 到点句柄.建立截止(自身.配置.超时毫秒,'TRANSLATION_TIMEOUT') as 时限:
             try:
-                到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                 if 到点原因 is not None:
                     raise 到点原因
                 if 规格.文本=='':
@@ -156,15 +156,15 @@ class 匿名翻译线路:
                     载荷=json.loads(原始.decode('utf-8','replace'))
                 except (UnicodeError,json.JSONDecodeError,ValueError):
                     raise 翻译错误(规格.提供方+' 返回了无效的翻译 JSON')
-                到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                 if 到点原因 is not None:
                     raise 到点原因
                 return 自身.解析译文(载荷,规格)
             except Exception as 错误:
-                到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                 if 到点原因 is not None:
                     raise 翻译错误(f'{规格.提供方} 翻译在 {到点原因.timeoutMs} 毫秒后超时')
-                到点原因=取超时(时限,'TRANSLATION_TIMEOUT')
+                到点原因=超时取值工具.取超时原因(时限,'TRANSLATION_TIMEOUT')
                 if 到点原因 is not None:
                     raise 到点原因
                 if isinstance(错误,翻译错误):

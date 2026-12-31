@@ -2,11 +2,11 @@
 探测是同步的：刷新返回时最新状态已经发布。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import threading
-from ...账号.deepseek鉴权 import 鉴权错误
-from ...凭据.本地凭据 import 本地凭据错误
-from ..语音转写.类型 import 准备状态
+lazy from collections.abc import Callable as 可调用
+lazy import threading
+lazy from ...账号.deepseek鉴权 import 鉴权错误
+lazy from ...凭据.本地凭据 import 本地凭据错误
+lazy from ..语音转写.类型 import 准备状态
 
 __all__=['不可用原因','凭据可用性']
 

@@ -1,17 +1,17 @@
 '撰写器栏：整棵描述由当前快照算出，输入、通知与各槽位都写在描述里'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,input,text
-from ...ui_基础界面组件 import path,rect,svg
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 组件
-from ...ui_渲染器 import 页面节点工具
-from ..输入.提交策略 import 提交策略工具
-from .图像标签 import 图像标签工具
-from .输入栏附件 import 输入栏附件
-from .上下文仪表 import 上下文仪表
-from ..骨架.样式_输入栏 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,input,text
+lazy from ...ui_基础界面组件 import path,rect,svg
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_渲染器 import 页面节点工具
+lazy from ..输入.提交策略 import 提交策略工具
+lazy from .图像标签 import 图像标签工具
+lazy from .输入栏附件 import 输入栏附件
+lazy from .上下文仪表 import 上下文仪表
+lazy from ..骨架.样式_输入栏 import 样式模块,所有样式
 
 __all__=['输入栏','所有样式']
 

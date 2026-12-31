@@ -1,11 +1,11 @@
 '组合包激活后的安装引导。只负责打开详情，不开始下载'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import span#不占布局的根
-from ...客户端.ui_基础界面组件 import 组件
-from .就绪度 import 就绪变了#共享就绪广播
-from .语音输入安装对话框 import 语音输入安装对话框
-from .样式_语音输入 import 所有样式
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import span#不占布局的根
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from .就绪度 import 就绪变了#共享就绪广播
+lazy from .语音输入安装对话框 import 语音输入安装对话框
+lazy from .样式_语音输入 import 所有样式
 if 仅类型检查:
     from .就绪度 import 就绪状态
 

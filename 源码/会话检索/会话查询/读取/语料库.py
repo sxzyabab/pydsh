@@ -1,14 +1,14 @@
 '会话检索用的活/已持久逻辑语料解析'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import threading#并发持久检查工作线程
-from dataclasses import dataclass as 数据类
-from ....模型后端.llm import 调用配置工具#拆离克隆
-from ....会话.会话持久化 import 会话持久化损坏错误#持久化损坏
-from ..异常 import 会话持久化失败,会话已损坏,会话不存在
-from .来源 import 会话头检查#头兼容断言
-from .冷读 import 冷读工具,逻辑源#句柄冷读 + 中断闭合
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import threading#并发持久检查工作线程
+lazy from dataclasses import dataclass as 数据类
+lazy from ....模型后端.llm import 调用配置工具#拆离克隆
+lazy from ....会话.会话持久化 import 会话持久化损坏错误#持久化损坏
+lazy from ..异常 import 会话持久化失败,会话已损坏,会话不存在
+lazy from .来源 import 会话头检查#头兼容断言
+lazy from .冷读 import 冷读工具,逻辑源#句柄冷读 + 中断闭合
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话

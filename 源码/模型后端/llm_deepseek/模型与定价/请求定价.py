@@ -1,10 +1,10 @@
 'DeepSeek 路由的提供方侧请求图定价'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from ...llm import 附件引用工具
-from ....附件.附件 import 长边尺寸,请求图像尺寸,图像请求目标
-from .图片令牌 import 深求图片令牌,深求请求图尺寸
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from ...llm import 附件引用工具
+lazy from ....附件.附件 import 请求投影工具,图像请求目标
+lazy from .图片令牌 import 深求图片令牌,深求请求图尺寸
 
 __all__=[
     '默认最大请求文件字节','默认每请求最大图片数','默认低细节图像素预算',
@@ -49,9 +49,9 @@ class 请求图定价器:
         if 预算 is None:
             投影=深求请求图尺寸(图源['width'],图源['height'])
         else:
-            投影=请求图像尺寸(图源['width'],图源['height'],预算)
+            投影=请求投影工具.请求图像尺寸(图源['width'],图源['height'],预算)
         if max(投影.宽度,投影.高度)>请求图最大边:
-            封顶=长边尺寸(图源['width'],图源['height'],请求图最大边)
+            封顶=请求投影工具.长边尺寸(图源['width'],图源['height'],请求图最大边)
         else:
             封顶=投影
         return 图像请求目标(封顶.宽度,封顶.高度,请求图硬上限字节,类.解析最大字节(模型))

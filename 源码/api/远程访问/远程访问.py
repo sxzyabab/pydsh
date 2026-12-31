@@ -3,16 +3,16 @@
 本文件的英文键 kind、reason、principal、action、resources 对应访问判定线协议，只出现在从原始与转字典。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from json import dumps as 编码
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from json import dumps as 编码
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
-    '包名','规范json','同一资源','同一动作','远程访问插件',
+    '包名','规范json工具','同一资源','同一动作','远程访问插件',
     '访问资源','访问主体','访问请求','访问判定','策略条目',
 ]
 
@@ -110,14 +110,17 @@ class 策略条目:
         自身.策略=策略
 
 
-def 规范json(数据:object)->str:
+class 规范json工具:
     '键序无关的 JSON 文本，用来比较主体'
-    if isinstance(数据,list):
-        return '['+','.join(规范json(元素) for 元素 in 数据)+']'
-    if isinstance(数据,dict):
-        键列表=sorted(数据)
-        return '{'+','.join(编码(键名)+':'+规范json(数据[键名]) for 键名 in 键列表)+'}'
-    return 编码(数据)
+    @staticmethod
+    def 规范json(数据:object)->str:
+        '键序无关的 JSON 文本，用来比较主体'
+        if isinstance(数据,list):
+            return '['+','.join(规范json工具.规范json(元素) for 元素 in 数据)+']'
+        if isinstance(数据,dict):
+            键列表=sorted(数据)
+            return '{'+','.join(编码(键名)+':'+规范json工具.规范json(数据[键名]) for 键名 in 键列表)+'}'
+        return 编码(数据)
 
 def 同一资源(资源一:访问资源,资源二:访问资源)->bool:
     '种类相同且标识相同。global 没有标识'

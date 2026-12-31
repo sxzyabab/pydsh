@@ -1,12 +1,12 @@
 '本页共用的骨架：开关、卡片头、占位卡片与安装对话框的标题块'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,li,p,section,span,ul
-from ..ui_基础界面组件 import 开关标记
-from .常量 import 样式模块
-from .构件 import 画稿座
-from .呈现 import 管理错误
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,li,p,section,span,ul
+lazy from ..ui_基础界面组件 import 开关标记
+lazy from .常量 import 样式模块
+lazy from .构件 import 画稿座
+lazy from .呈现 import 管理错误
 if 仅类型检查:
     from .呈现 import 包展示
     from .装载存储 import 组合包快照,行快照

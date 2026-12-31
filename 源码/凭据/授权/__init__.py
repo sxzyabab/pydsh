@@ -1,13 +1,13 @@
 '授权能力缝（`ctx.authorization`）服务定义'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from ...依赖.工具 import 获取内部数据
-from ...模型后端.llm import 不变量错误
-from . import 异常
-from .异常 import 授权错误
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from ...依赖.工具 import 获取内部数据
+lazy from ...模型后端.llm import 不变量错误
+lazy from . import 异常
+lazy from .异常 import 授权错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

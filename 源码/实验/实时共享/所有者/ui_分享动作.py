@@ -1,8 +1,8 @@
 '会话头上的分享按钮。点开之后走 liveshareShares'
 from __future__ import annotations
-from pywebbridge.元素 import button,text
-from ....客户端.ui_基础界面组件 import 组件
-from ..样式_分享动作 import 样式模块,所有样式
+lazy from pywebbridge.元素 import button,text
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..样式_分享动作 import 样式模块,所有样式
 
 __all__=['分享动作']
 

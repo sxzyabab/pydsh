@@ -1,26 +1,29 @@
 '已加载模块文件的磁盘身份，用来找出加载之后变过的模块'
 from __future__ import annotations
-import os
-import shutil
-import tempfile
-import time
+lazy import os
+lazy import shutil
+lazy import time
+lazy from ...存储.临时目录 import 临时目录工具
 
 时间分辨率毫秒=2000#FAT 修改时间以 2 秒为单位。上次观察前这一窗内改过的未记录文件当作可能变了
 
-def 读取文件身份(地址:str)->dict|None:
-    'inode、大小和修改时间。读不到则空'
-    if not 地址.startswith('file:'):
-        路径=地址
-    else:
-        from urllib.parse import urlparse,unquote
-        路径=unquote(urlparse(地址).path)
-        if len(路径)>2 and 路径[0]=='/' and 路径[2]==':':#Windows 的 /C:
-            路径=路径[1:]
-    try:
-        状态=os.stat(路径)
-    except OSError:
-        return None
-    return {'key':f'{状态.st_ino}:{状态.st_size}:{状态.st_mtime_ns}','modifiedAt':状态.st_mtime*1000}
+class 文件身份工具:
+    '已加载模块文件的磁盘身份'
+    @staticmethod
+    def 读取文件身份(地址:str)->dict|None:
+        'inode、大小和修改时间。读不到则空'
+        if not 地址.startswith('file:'):
+            路径=地址
+        else:
+            from urllib.parse import urlparse,unquote
+            路径=unquote(urlparse(地址).path)
+            if len(路径)>2 and 路径[0]=='/' and 路径[2]==':':#Windows 的 /C:
+                路径=路径[1:]
+        try:
+            状态=os.stat(路径)
+        except OSError:
+            return None
+        return {'key':f'{状态.st_ino}:{状态.st_size}:{状态.st_mtime_ns}','modifiedAt':状态.st_mtime*1000}
 
 class 模块文件:
     '记下 inode、大小和修改时间。硬链接改变不记，因为内容没变'
@@ -32,7 +35,7 @@ class 模块文件:
     def 读取文件钟(自身)->float:
         '用新建再删掉的标记文件读文件系统盖章用的钟。建不了就退回系统钟'
         try:
-            目录=tempfile.mkdtemp(prefix='dsh-hmr-clock-')
+            目录=临时目录工具.开临时目录('hmr-clock')
         except OSError:
             return time.time()*1000
         try:
@@ -48,7 +51,7 @@ class 模块文件:
         过期=set()
         见到={}
         for 地址 in 地址列表:
-            身份=读取文件身份(地址)
+            身份=文件身份工具.读取文件身份(地址)
             见到[地址]=None if 身份 is None else 身份['key']
             if 身份 is None:
                 过期.add(地址)
@@ -74,7 +77,7 @@ class 模块文件:
             elif 地址 in 见到:
                 记录[地址]=见到[地址]#不重读
             else:
-                身份=读取文件身份(地址)
+                身份=文件身份工具.读取文件身份(地址)
                 if 身份 is None or 身份['modifiedAt']>时刻:
                     记录[地址]=None
                 else:
@@ -85,5 +88,5 @@ class 模块文件:
     def 刷新记录(自身,地址列表:list):
         '只更新刚重新求值的模块，其它记录不动'
         for 地址 in 地址列表:
-            身份=读取文件身份(地址)
+            身份=文件身份工具.读取文件身份(地址)
             自身.记录[地址]=None if 身份 is None else 身份['key']

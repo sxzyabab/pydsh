@@ -1,29 +1,55 @@
 '实验 speech Remote 和浏览器界面'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .语音输入 import 语音输入
-from .音频 import 录制
-from .麦克风设备 import 麦克风设备存储
-from .就绪度 import 就绪度存储,观察就绪度
-from .语音准备工作 import 语音准备工作
-from .语音输入安装提示 import 语音输入安装提示
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading#就绪流在后台读，登记不卡住
+lazy from .语音输入 import 语音输入
+lazy from .音频 import 录制
+lazy from .麦克风设备 import 麦克风设备存储
+lazy from .就绪度 import 就绪度存储
+lazy from .语音准备工作 import 语音准备工作
+lazy from .语音输入安装提示 import 语音输入安装提示
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .麦克风设备 import 麦克风设备
     from ...实验.api_语音转写 import 控制器转写请求
 
-__all__=['挂载语音输入','登记界面']
+__all__=['挂载语音输入']
 
 组合包名='@deepseek-ai/dsh-experimental-voice-input-bundle'#详情和激活槽的键
 
 
-def 登记界面(上下文:上下文):
-    '登记共享就绪度和三个槽'
+def 挂载语音输入(上下文:上下文,贡献:object=None):
+    '登记语音界面。识别走同一上下文上的 speechController'
     #在途采集和两份共享状态跟插件寿命走
     录制表=set()
     麦克风=麦克风设备存储(上下文)
     就绪=就绪度存储(上下文)
-    上下文.副作用(观察就绪度(上下文,就绪))#插件卸载时拆
+    已拆除={'值':False}#拆除后不再改写错误
+    控制器=threading.Event()#跟随寿命
+
+    def 观察():
+        '逐项写入目录'
+        #读到拆除或终端失败为止
+        try:
+            for 目录项 in 上下文.speechController.跟随():
+                if 已拆除['值']:
+                    return
+                就绪.连接(目录项)
+        except Exception as 错误:
+            #还没拆除才把终端失败写进就绪
+            if 已拆除['值'] is False:
+                就绪.失败(错误)
+
+    观察线程=threading.Thread(target=观察)
+    观察线程.start()
+
+    def 拆除观察():
+        '停流并等观察线程结束'
+        已拆除['值']=True#先挡住失败回调
+        控制器.set()#永久停止
+        观察线程.join()#等这一轮结束
+
+    上下文.副作用(拆除观察)#插件卸载时拆
 
     def 拆全部录制():
         '拆除全部未结束的采集'
@@ -90,7 +116,6 @@ def 登记界面(上下文:上下文):
         return 动作
 
     #输入栏、详情和首次启用各登记一个槽
-    #输入栏、详情和首次启用各登记一个槽
     def 挂活动()->object:
         '输入栏上的麦克风'
         return 上下文.slots.register({
@@ -119,9 +144,4 @@ def 登记界面(上下文:上下文):
         },语音输入安装提示)
 
     上下文.slots.inject('plugins.bundle.activation',挂激活)#等槽声明
-
-
-def 挂载语音输入(上下文:上下文,贡献:object=None):
-    '登记语音界面。识别走同一上下文上的 speechController'
-    登记界面(上下文)#槽位随本纤程卸下
     return None

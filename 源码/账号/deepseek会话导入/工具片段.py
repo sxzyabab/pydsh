@@ -1,13 +1,11 @@
 '把导出里的搜索、打开与文件片段变成会话事件里的工具调用和结果'
 from __future__ import annotations
-import hashlib,json
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...web.工具_web import (
-    格式化搜索输出,
-    格式化抓取输出,
-    搜索元自值,
-    抓取元自值,
+lazy import hashlib,json
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...web.工具_web import (
+    搜索输出工具,
+    抓取输出工具,
 )
 if 仅类型检查:
     from .格式 import 导出文件,搜索片段,打开片段
@@ -92,9 +90,9 @@ class 工具片段工具:
         搜索值={'sources':来源,'truncated':False}
         return 待写入调用(
             调用块,
-            ({'type':'text','text':格式化搜索输出(搜索值)},),
+            ({'type':'text','text':搜索输出工具.格式化搜索输出(搜索值)},),
             False,
-            搜索元自值(搜索值),
+            搜索输出工具.搜索元自值(搜索值),
         )
 
     @staticmethod
@@ -118,9 +116,9 @@ class 工具片段工具:
         抓取值={'url':网址,'statusCode':200,'truncated':False,'body':{'kind':'text','content':正文}}
         return 待写入调用(
             调用块,
-            ({'type':'text','text':格式化抓取输出(抓取值,抓取输出字符)},),
+            ({'type':'text','text':抓取输出工具.格式化抓取输出(抓取值,抓取输出字符)},),
             False,
-            抓取元自值(抓取值,抓取输出字符),
+            抓取输出工具.抓取元自值(抓取值,抓取输出字符),
         )
 
     @staticmethod

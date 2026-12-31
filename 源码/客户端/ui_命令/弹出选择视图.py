@@ -1,32 +1,36 @@
 '斜杠命令弹出：搜索、分组选项，以及风险确认。卡片贴在输入叠层那条零高度条的上沿'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,元素,input,section,span,sup
-from ..ui_基础界面组件 import 具名图标
-from ..ui_基础界面组件 import 摆位规格,锚名工具
-from ..ui_基础界面组件 import 风险确认
-from ..ui_基础界面组件 import 组件
-from .弹出层 import 过滤选项,弹出变了
-from .选项组 import 分组选项
-from .样式_弹出选择视图 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,元素,input,section,span,sup
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from ..ui_基础界面组件 import 摆位规格,锚名工具
+lazy from ..ui_基础界面组件 import 风险确认
+lazy from ..ui_基础界面组件 import 组件
+lazy from .弹出层 import 弹出变了
+lazy from .选项组 import 选项表工具
+lazy from .样式_弹出选择视图 import 样式模块,所有样式
 
 __all__=['弹出选择视图','样式模块','所有样式']
 
 设计高度=320
 
 
-def 键名(事件:object)->tuple:
-    '从键盘事件取出 key 和是否按着 Shift'
-    键=getattr(事件,'key',None)
-    移位=getattr(事件,'shiftKey',None) is True
-    if isinstance(键,str):
-        return 键,移位
-    参数=getattr(事件,'args',None)
-    if isinstance(参数,dict):
-        键=参数.get('key') if isinstance(参数.get('key'),str) else ''
-        移位=参数.get('shiftKey') is True
-        return 键,移位
-    return '',False
+class 弹出选择工具:
+    '弹出层键盘事件的键名读取'
+
+    @staticmethod
+    def 键名(事件:object)->tuple:
+        '从键盘事件取出 key 和是否按着 Shift'
+        键=getattr(事件,'key',None)
+        移位=getattr(事件,'shiftKey',None) is True
+        if isinstance(键,str):
+            return 键,移位
+        参数=getattr(事件,'args',None)
+        if isinstance(参数,dict):
+            键=参数.get('key') if isinstance(参数.get('key'),str) else ''
+            移位=参数.get('shiftKey') is True
+            return 键,移位
+        return '',False
 
 
 class 状态句(div):
@@ -166,7 +170,7 @@ class 弹出选择视图(组件):
         弹出=自身.属性['popup']
         命令=str(状态.命令 or '')
         文字=状态.搜索文字
-        行表=过滤选项(状态.选项,状态.搜索,状态.搜索模式)
+        行表=选项表工具.过滤(状态.选项,状态.搜索,状态.搜索模式)
 
         def 按键(事件:object):
             '上下移动，回车和 Tab 选中，Esc 和 Shift+Tab 关闭'
@@ -248,7 +252,7 @@ class 弹出选择视图(组件):
 
     def 列表子(自身,弹出:object,状态:object,行表:object)->list:
         '按过滤顺序画分组和行'
-        组表=分组选项(行表)
+        组表=选项表工具.分组(行表)
         高亮=状态.高亮
         序号=0
         子=[]
@@ -283,11 +287,11 @@ class 弹出选择视图(组件):
 
     def 按键(自身,弹出:object,事件:object):
         '左右方向键留给搜索框自己移动光标'
-        键,移位=键名(事件)
+        键,移位=弹出选择工具.键名(事件)
         态=自身.读态()
         if 态 is None:
             return
-        行表=过滤选项(态.选项,态.搜索,态.搜索模式)
+        行表=选项表工具.过滤(态.选项,态.搜索,态.搜索模式)
         if 键=='ArrowDown':
             事件.preventDefault()
             弹出.move(1)

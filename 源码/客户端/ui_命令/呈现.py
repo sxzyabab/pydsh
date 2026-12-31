@@ -1,7 +1,7 @@
 '''第一方命令在菜单上的中文面：分区名单与每条的标题、说明、拼写与图标。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ..ui_基础界面组件 import 具名图标
+lazy from dataclasses import dataclass as 数据类
+lazy from ..ui_基础界面组件 import 具名图标
 
 __all__=['宿主命令面','添加分区','指令分区','宿主命令面录','分区行名','宿主面']
 

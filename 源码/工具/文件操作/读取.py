@@ -3,13 +3,13 @@
 写入侧在 变更，分派在 调度；两侧共用这里的容量、元数据、路径与解码判据
 '''
 from __future__ import annotations
-import os,re,stat
-from dataclasses import dataclass
-from ...文件系统.文件系统 import (
+lazy import os,re,stat
+lazy from dataclasses import dataclass
+lazy from ...文件系统.文件系统 import (
     路径不存在,不是目录,不是文本,不是普通文件,文件过大,
     版本过期,尚未观察,编辑未找到,编辑不唯一,
 )
-from .异常 import 错误分类工具,文件操作错误
+lazy from .异常 import 错误分类工具,文件操作错误
 
 消息边距字节=4096#一条结果消息里正文之外的开销，容量换算先扣掉它
 采样字节数=8192#文本读取只检查开头这些字节里的 NUL；整文件读取与流式步进共用同一长度，两者才判得一样

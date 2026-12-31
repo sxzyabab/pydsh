@@ -1,28 +1,20 @@
 '登记六种面向模型的持久终端工具，所有者是发起它们的智能体。后台 id 由任务层收集，发送开始前先记下那一次操作'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
-import functools,queue,threading
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 是否整值数
-from pydantic import BaseModel,ConfigDict,Field
-from ...终端.终端 import 终端会话标识,搭建请求,发送请求,读取请求
-from ...内核.工具 import 工具参数错误,线上键
-from .渲染 import (
-    封顶终端文本,
-    渲染列表,
-    渲染读取,
-    渲染发送,
-    渲染发送读取,
-    渲染打开,
-)
-from .后台 import 作成发送源
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
+lazy import functools,queue,threading
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 是否整值数,utf8字节数
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...终端.终端 import 终端会话标识工具,搭建请求,发送请求,读取请求
+lazy from ...内核.工具 import 工具参数错误,线上键
+lazy from .渲染 import 终端渲染工具,截断标记
+lazy from . import (
     渲染,
     后台,
     异常,
 )
-from .异常 import 终端工具错误
+lazy from .异常 import 终端工具错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -58,57 +50,34 @@ class 关闭结果:
         return {'sessionId':自身.会话标识,'outcome':自身.结局}
 
 
-def 要求智能体(智能体:object)->object:
-    '终端工具要求发起智能体'
-    if 智能体 is None:
-        raise 终端工具错误('terminal tools require an initiating agent')
-    return 智能体
+class 终端调用工具:
+    '终端工具发起智能体、会话标识与结果文本块'
+    @staticmethod
+    def 要求智能体(智能体:object)->object:
+        '终端工具要求发起智能体'
+        if 智能体 is None:
+            raise 终端工具错误('terminal tools require an initiating agent')
+        return 智能体
 
+    @staticmethod
+    def 打上会话标识(会话标识值:str)->object:
+        '把参数里的 sessionId 打成 TerminalSessionId'
+        if not isinstance(会话标识值,str) or len(会话标识值)==0:
+            raise 工具参数错误(['sessionId 必须是非空字符串'])
+        return 终端会话标识工具.终端会话标识(会话标识值)
 
-def 打上会话标识(会话标识值:str)->object:
-    '把参数里的 sessionId 打成 TerminalSessionId'
-    if not isinstance(会话标识值,str) or len(会话标识值)==0:
-        raise 工具参数错误(['sessionId 必须是非空字符串'])
-    return 终端会话标识(会话标识值)
-
-
-def 做成文本结果(文本:str,最大字节:int)->list:
-    '封顶后做成单块文本 ContentBlock'
-    return [{'type':'text','text':封顶终端文本(文本,最大字节)}]
-
-
-def 读取原文单文本(内容:object)->str|None:
-    '从权威 JSON 块数组读取唯一文本块正文'
-    if 内容 is None or len(内容)!=1:
+    @staticmethod
+    def 读取原文单文本(内容:object)->str|None:
+        '从权威 JSON 块数组读取唯一文本块正文'
+        if 内容 is None or len(内容)!=1:
+            return None
+        文本块=内容[0]
+        if 文本块['type']=='text':
+            return 文本块['text']
         return None
-    文本块=内容[0]
-    if 文本块['type']=='text':
-        return 文本块['text']
-    return None
 
 
 偏应用=functools.partial
-
-
-def 映射完成(结果:object)->dict:
-    '把发送结算映射成任务结局'
-    return {'status':'completed','detail':生成发送详情(结果)}
-
-
-def 映射失败(错误:object)->dict:
-    '发送失败也记成任务结局'
-    return {'status':'failed','detail':str(错误)}
-
-
-def 生成发送详情(结果:object)->str:
-    '把发送结算映射成任务 detail 字符串'
-    会话状态=结果.会话状态
-    if 会话状态.种类=='running':
-        return 'wait: '+str(结果.等待原因)
-    退出码=会话状态.退出码
-    信号=会话状态.信号
-    原因=退出码 if 退出码 is not None else (信号 if 信号 is not None else 'unknown')
-    return 'session exited: '+str(原因)
 
 
 class 终端工具插件:
@@ -130,10 +99,18 @@ class 终端工具插件:
 
         def 收口内容(_执行:object,结果:dict)->list|None:
             '执行后封顶文本内容'
-            原文=读取原文单文本(结果['content'] if 'content' in 结果 else None)
+            原文=终端调用工具.读取原文单文本(结果['content'] if 'content' in 结果 else None)
             if 原文 is None:
                 return None
-            return 做成文本结果(原文,结果字节)
+            if utf8字节数(原文)<=结果字节:
+                封顶=原文
+            else:
+                标记字节=utf8字节数(截断标记)
+                if 标记字节>=结果字节:
+                    封顶=终端渲染工具.保留文本(截断标记,结果字节,'tail')
+                else:
+                    封顶=终端渲染工具.保留文本(原文,结果字节-标记字节,'head')+截断标记
+            return [{'type':'text','text':封顶}]
 
         上下文.systemPrompt.段落(
             'tool:pty',
@@ -149,7 +126,23 @@ class 终端工具插件:
 
         def 渲染打开结果(_参数:object,输出值:dict)->list:
             '渲染打开结果文本块'
-            return [{'type':'text','text':渲染打开(输出值,结果字节)}]
+            显示名=输出值['name'] if 'name' in 输出值 else None
+            会话号=输出值['sessionId']
+            标签=会话号 if 显示名 is None else str(会话号)+' ('+str(显示名)+')'
+            前缀='started terminal session '+str(标签)+' [type: '+str(输出值['type'])+']\n'
+            开机原文=输出值['motd'] if 'motd' in 输出值 else None
+            开机=开机原文 if 开机原文 is not None and len(开机原文)>0 else '(no startup output)'
+            完整=前缀+开机
+            if utf8字节数(完整)<=结果字节:
+                文本=完整
+            else:
+                固定=前缀+截断标记
+                固定字节=utf8字节数(固定)
+                if 固定字节>=结果字节:
+                    文本=终端渲染工具.保留文本(固定,结果字节,'head')
+                else:
+                    文本=前缀+终端渲染工具.保留文本(开机,结果字节-固定字节,'tail')+截断标记
+            return [{'type':'text','text':文本}]
 
         @上下文.tools.登记(
             名称='pty_open',
@@ -174,7 +167,7 @@ class 终端工具插件:
             if 目录 is not None:
                 原始['cwd']=目录
             请求=搭建请求.从原始(原始)
-            return 上下文.terminals.搭建(要求智能体(执行.智能体),请求).转字典()
+            return 上下文.terminals.搭建(终端调用工具.要求智能体(执行.智能体),请求).转字典()
 
         # 发送：前台等到结算，或立刻返回后台任务
         def 渲染发送结果(_参数:object,输出值:dict)->list:
@@ -182,7 +175,22 @@ class 终端工具插件:
             if 输出值['kind']=='background':
                 文本='started background job '+str(输出值['jobId'])
             else:
-                文本=渲染发送(输出值,结果字节)
+                视口原文=输出值['viewport'] if 'viewport' in 输出值 else None
+                视口=视口原文 if 视口原文 is not None and len(视口原文)>0 else '(no new output)'
+                会话状态=输出值['sessionStatus']
+                if 会话状态['kind']=='running':
+                    状态='running'
+                else:
+                    退出码=会话状态['exitCode'] if 'exitCode' in 会话状态 else None
+                    信号=会话状态['signal'] if 'signal' in 会话状态 else None
+                    状态=('exited code='+str(退出码 if 退出码 is not None else 'null')
+                        +' signal='+str(信号 if 信号 is not None else 'null'))
+                文本=终端渲染工具.正文加后缀封顶(
+                    视口,
+                    '\n[wait: '+str(输出值['waitReason'])+']\n[session: '+状态+']',
+                    输出值['truncated'] is True,
+                    结果字节,
+                )
             return [{'type':'text','text':文本}]
 
         def 发送呈现元(_参数:object,输出值:dict)->dict|None:
@@ -216,7 +224,7 @@ class 终端工具插件:
             '后台或错误不渲染；否则终端输出卡'
             if 后台 is True or ('isError' in 结果 and 结果['isError']):
                 return None
-            原文=读取原文单文本(结果['content'] if 'content' in 结果 else None)
+            原文=终端调用工具.读取原文单文本(结果['content'] if 'content' in 结果 else None)
             if 原文 is None:
                 return None
             return {'card':'terminal','output':原文}
@@ -243,8 +251,8 @@ class 终端工具插件:
         )->dict:
             '前台等待结算，或后台立刻返回任务 id'
             # 缺席提交时默认提交回车
-            所有者=要求智能体(执行.智能体)
-            标识=打上会话标识(会话标识)
+            所有者=终端调用工具.要求智能体(执行.智能体)
+            标识=终端调用工具.打上会话标识(会话标识)
             收提交=True if 提交 is None else 提交
             请求=发送请求(文本,收提交)
             # 后台先把操作留空，任务层开拉时才能读到这一次发送
@@ -258,6 +266,22 @@ class 终端工具插件:
                 def 获取操作()->object:
                     '发送开始前读到空'
                     return 操作
+                def 读取发送(起始字节:int)->dict:
+                    '按已交付字节保持游标单调；发送尚未开始则交空'
+                    活发送=获取操作()
+                    if 活发送 is None:
+                        return {'text':'','nextOffset':起始字节,'lossy':False}
+                    读取=活发送.读取输出()
+                    增量=读取.增量 if 读取.增量 is not None else ''
+                    if 增量.endswith('\n') or len(增量)==0:
+                        分隔=''
+                    else:
+                        分隔='\n'
+                    if 读取.已截断 is True:
+                        文本=增量+分隔+'[output truncated]'
+                    else:
+                        文本=增量
+                    return {'text':文本,'nextOffset':起始字节+utf8字节数(文本),'lossy':False}
                 def 任务体()->dict:
                     '在通用任务层下拉起后台终端发送'
                     nonlocal 操作
@@ -269,9 +293,17 @@ class 终端工具插件:
                             操作.done.wait()
                             if 操作.失败值 is not None:
                                 raise 操作.失败值
-                            结局队列.put(映射完成(操作.结果值))
+                            会话状态=操作.结果值.会话状态
+                            if 会话状态.种类=='running':
+                                详情='wait: '+str(操作.结果值.等待原因)
+                            else:
+                                退出码=会话状态.退出码
+                                信号=会话状态.信号
+                                原因=退出码 if 退出码 is not None else (信号 if 信号 is not None else 'unknown')
+                                详情='session exited: '+str(原因)
+                            结局队列.put({'status':'completed','detail':详情})
                         except Exception as 错误:
-                            结局队列.put(映射失败(错误))
+                            结局队列.put({'status':'failed','detail':str(错误)})
                     threading.Thread(target=监视发送,daemon=True).start()
                     return {'done':结局队列}
                 编号=任务服务.启动({
@@ -279,7 +311,7 @@ class 终端工具插件:
                     'label':str(标识)+': '+(文本 if len(文本)>0 else '(input)'),
                     'owner':所有者.id,
                     'outputLimitBytes':结果字节,
-                    'output':[作成发送源(获取操作)],
+                    'output':[{'read':读取发送}],
                     'run':任务体,
                 })
                 return {'kind':'background','jobId':编号}
@@ -295,7 +327,14 @@ class 终端工具插件:
         # 读取一页回滚，不往终端写
         def 渲染读取结果(_参数:object,输出值:dict)->list:
             '渲染读取结果文本块'
-            return [{'type':'text','text':渲染读取(输出值,结果字节)}]
+            页原文=输出值['text'] if 'text' in 输出值 else None
+            页文本=页原文 if 页原文 is not None and len(页原文)>0 else '(no retained output)'
+            return [{'type':'text','text':终端渲染工具.正文加后缀封顶(
+                页文本,
+                '\n[lines: '+str(输出值['lineBegin'])+'-'+str(输出值['lineEnd'])+' of '+str(输出值['totalLines'])+']',
+                输出值['truncated'] is True,
+                结果字节,
+            )}]
 
         def 呈现读取(会话标识:str)->dict:
             '读取终端的通用卡片'
@@ -329,8 +368,8 @@ class 终端工具插件:
                     raise 工具参数错误(['PTY 读取行数必须是正整数'])
                 行数=int(行数)
             return 上下文.terminals.读取回滚(
-                要求智能体(执行.智能体),
-                打上会话标识(会话标识),
+                终端调用工具.要求智能体(执行.智能体),
+                终端调用工具.打上会话标识(会话标识),
                 读取请求(收偏移,行数),
             ).转字典()
 
@@ -360,14 +399,33 @@ class 终端工具插件:
             执行,
         )->关闭结果:
             '关闭一次已拥有会话并等待进程树消失'
-            标识=打上会话标识(会话标识)
-            已关闭=上下文.terminals.关闭(要求智能体(执行.智能体),标识)
+            标识=终端调用工具.打上会话标识(会话标识)
+            已关闭=上下文.terminals.关闭(终端调用工具.要求智能体(执行.智能体),标识)
             return 关闭结果(标识,'closed' if 已关闭 else 'already-closing')
 
         # 只列出当前所有者的会话
         def 渲染列表结果(_参数:object,输出值:list)->list:
             '渲染会话列表文本块'
-            return [{'type':'text','text':渲染列表(输出值,结果字节)}]
+            if 输出值 is None or len(输出值)==0:
+                文本='(no terminal sessions)'
+            else:
+                会话行列表=[]
+                for 会话 in 输出值:
+                    显示名=会话['name'] if 'name' in 会话 else None
+                    名段='' if 显示名 is None else ' ('+str(显示名)+')'
+                    进程号=会话['pid'] if 'pid' in 会话 else None
+                    进程段='' if 进程号 is None else ' pid='+str(进程号)
+                    会话状态=会话['status']
+                    if 会话状态['kind']=='running':
+                        状态='running'
+                    else:
+                        退出码=会话状态['exitCode'] if 'exitCode' in 会话状态 else None
+                        信号=会话状态['signal'] if 'signal' in 会话状态 else None
+                        状态=('exited code='+str(退出码 if 退出码 is not None else 'null')
+                            +' signal='+str(信号 if 信号 is not None else 'null'))
+                    会话行列表.append(str(会话['sessionId'])+名段+' ['+str(会话['type'])+'] '+状态+进程段)
+                文本='\n'.join(会话行列表)
+            return [{'type':'text','text':终端渲染工具.正文加后缀封顶(文本,'',False,结果字节)}]
 
         def 呈现列表()->dict:
             '列出会话的通用卡片'
@@ -382,7 +440,7 @@ class 终端工具插件:
         )
         def 列出(*,执行)->tuple:
             '列出本所有者快照'
-            快照列表=上下文.terminals.列出(要求智能体(执行.智能体))
+            快照列表=上下文.terminals.列出(终端调用工具.要求智能体(执行.智能体))
             return tuple(快照.转字典() for 快照 in 快照列表)
 
         return 打开终端,发送,读取,关闭,列出

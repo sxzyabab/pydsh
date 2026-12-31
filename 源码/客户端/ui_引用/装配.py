@@ -1,20 +1,20 @@
 '登记 @ 文件和会话引用，以及行内文件、文件夹引用方框'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 当前毫秒
-from ...基础设施.通用工具 import 紧凑json编码
-from ...上下文.文件引用 import 格式化文件提及,文件引用候选
-from ...上下文.会话引用 import 格式化会话引用提及,会话引用条目
-from ...工具.工作区路径 import 缩写家目录路径,文件地址为
-from ..ui_基础界面组件 import 文本度量工具
-from .异常 import 引用错误
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...上下文.文件引用 import 文件提及工具,文件引用候选
+lazy from ...上下文.会话引用 import 格式化会话引用提及,会话引用条目
+lazy from ...工具.工作区路径 import 工作区路径工具
+lazy from ..ui_基础界面组件 import 文本度量工具
+lazy from .异常 import 引用错误
+lazy from . import (
     文件引用,
     用户文本规则,
 )
-from .用户文本规则 import 文件引用规则,文件夹引用规则
+lazy from .用户文本规则 import 文件引用规则,文件夹引用规则
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -26,36 +26,41 @@ class 会话包装:
 
 __all__=[#同目录模块，不把类再导出一层
     '文件引用','用户文本规则',
-    '目录载荷','面包屑','引用界面插件',
+    '引用界面插件',
 ]
 
-def 目录载荷(标签:str,提及:str)->str:
-    '把一个目录目的地写成 onPick 已经认识的下钻载荷'
-    值={'kind':'file','fileKind':'directory','label':标签,'mention':提及}
-    return 紧凑json编码(值)
+class 引用面包屑工具:
+    '目录下钻载荷与页眉面包屑'
 
-def 面包屑(查询:str,引号路径:bool,已下钻:object)->list|None:
-    '只有下钻才有页眉。某一段写不成提及，就整条都不要'
-    if not 已下钻:
-        return None
-    斜杠=查询.rfind('/')
-    if 斜杠<0:
-        return None
-    段列表=[段 for 段 in 查询[:斜杠].split('/') if 段!='']
-    屑=[{
-        'label':'工作区',
-        'value':目录载荷('工作区','@"' if 引号路径 else '@'),
-    }]
-    for 索引,段 in enumerate(段列表):
-        路径='/'.join(段列表[:索引+1])
-        提及=格式化文件提及(文件引用候选(路径,'directory'),引号路径)
-        if 提及 is None:
+    @staticmethod
+    def 目录载荷(标签:str,提及:str)->str:
+        '把一个目录目的地写成 onPick 已经认识的下钻载荷'
+        值={'kind':'file','fileKind':'directory','label':标签,'mention':提及}
+        return 紧凑json编码(值)
+
+    @staticmethod
+    def 面包屑(查询:str,引号路径:bool,已下钻:object)->list|None:
+        '只有下钻才有页眉。某一段写不成提及，就整条都不要'
+        if not 已下钻:
             return None
-        项={'label':段,'value':目录载荷(段,提及)}
-        if 索引==len(段列表)-1:
-            项['current']=True
-        屑.append(项)
-    return 屑
+        斜杠=查询.rfind('/')
+        if 斜杠<0:
+            return None
+        段列表=[段 for 段 in 查询[:斜杠].split('/') if 段!='']
+        屑=[{
+            'label':'工作区',
+            'value':引用面包屑工具.目录载荷('工作区','@"' if 引号路径 else '@'),
+        }]
+        for 索引,段 in enumerate(段列表):
+            路径='/'.join(段列表[:索引+1])
+            提及=文件提及工具.格式化文件提及(文件引用候选(路径,'directory'),引号路径)
+            if 提及 is None:
+                return None
+            项={'label':段,'value':引用面包屑工具.目录载荷(段,提及)}
+            if 索引==len(段列表)-1:
+                项['current']=True
+            屑.append(项)
+        return 屑
 
 class 引用界面插件:
     '登记文件和文件夹规则，以及组合的 @ 引用源'
@@ -83,7 +88,7 @@ class 引用界面插件:
                     列表=会话面.list.取快照()['byId']
                     摘要=列表[会话标识] if 会话标识 in 列表 else None
                     工作目录=None if 摘要 is None else 摘要.get('cwd')
-                    上下文.sidebarRight.打开资源(文件地址为(会话标识,工作目录,路径))
+                    上下文.sidebarRight.打开资源(工作区路径工具.文件地址为(会话标识,工作目录,路径))
 
                 return {'openFile':打开文件}
 
@@ -139,7 +144,7 @@ class 引用界面插件:
                 {'source':'referenceCandidates','signal':信号},
                 在持有内拉取,
             )
-            标位置=面包屑(查询,引号,已下钻) is None#没有页眉才在行上写父路径
+            标位置=引用面包屑工具.面包屑(查询,引号,已下钻) is None#没有页眉才在行上写父路径
             现在=当前毫秒()
             家=上下文.dshHomePath
             if callable(家):
@@ -148,7 +153,7 @@ class 引用界面插件:
             #文件和文件夹在前
             行列表=[]
             for 候选 in 文件项:
-                提及=格式化文件提及(候选,引号)
+                提及=文件提及工具.格式化文件提及(候选,引号)
                 if 提及 is None:
                     continue
                 路径=候选.路径
@@ -207,7 +212,7 @@ class 引用界面插件:
                 elif 候选.工作目录 is None:
                     位置='（无工作目录）'
                 else:
-                    位置=缩写家目录路径(候选.工作目录,家)
+                    位置=工作区路径工具.缩写家目录路径(候选.工作目录,家)
                 载荷={'kind':'session','label':标签,'mention':格式化会话引用提及(会话引用条目(标识,标签))}
                 会话行={
                     'name':标签,
@@ -230,7 +235,7 @@ class 引用界面插件:
             '下钻才返回面包屑'
             引号=请求['quoted'] is True if 'quoted' in 请求 else False
             已下钻=请求['drilled'] if 'drilled' in 请求 else False
-            return 面包屑(请求['query'],引号,已下钻)
+            return 引用面包屑工具.面包屑(请求['query'],引号,已下钻)
 
         def 选中(事件:dict)->dict|None:
             '目录下钻继续补全，文件和会话落成插入'
@@ -278,7 +283,7 @@ class 引用界面插件:
             列表=会话面.list.取快照()['byId']
             摘要=列表[会话标识] if 会话标识 in 列表 else None
             工作目录=None if 摘要 is None else 摘要.get('cwd')
-            上下文.sidebarRight.打开资源(文件地址为(会话标识,工作目录,路径))
+            上下文.sidebarRight.打开资源(工作区路径工具.文件地址为(会话标识,工作目录,路径))
             return True
 
         def 剪贴板文本(引用文本:str)->str:

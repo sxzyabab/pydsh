@@ -1,8 +1,8 @@
 '`sessionListMetadata` 投影单元。记录会话是否还没开过轮次，以及最近一次人类提示的时刻'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ....会话.会话投影 import 投影定义
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ....会话.会话投影 import 投影定义
 if 仅类型检查:
     from ....内核.会话 import 会话事件
 

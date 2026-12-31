@@ -1,7 +1,7 @@
 '把本回合里落定的 schedule_create 记到回合数据上'
 from __future__ import annotations
-from ..异常 import 日程错误
-from .日程创建模型 import 日程创建卡模型
+lazy from ..异常 import 日程错误
+lazy from .日程创建模型 import 日程创建卡模型
 
 __all__=['创建工具','日程回合定义']
 

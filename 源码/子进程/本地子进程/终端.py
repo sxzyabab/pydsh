@@ -1,15 +1,15 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import signal,time
-from threading import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import signal,time
+lazy from threading import (
     Event as 同步事件,
     Lock as 互斥锁,
     Thread as 线程,
 )
-from .异常 import 本地子进程错误
-from .命令活动 import 命令活动观测
-from ..子进程.类型 import 前台组,终端活动,退出事实 as 退出事实类
+lazy from .异常 import 本地子进程错误
+lazy from .命令活动 import 命令活动观测
+lazy from ..子进程.类型 import 前台组,终端活动,退出事实 as 退出事实类
 if 仅类型检查:
     from .命令活动 import 命令活动
 

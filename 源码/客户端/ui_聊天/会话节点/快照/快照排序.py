@@ -1,8 +1,8 @@
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...约定.聊天可见性 import 聊天可见性
-from ...约定.组树 import 组树位置
-from ..节点工厂 import 聊天节点工具
+lazy from dataclasses import dataclass as 数据类
+lazy from ...约定.聊天可见性 import 聊天可见性
+lazy from ...约定.组树 import 组树位置
+lazy from ..节点工厂 import 聊天节点工具
 
 @数据类(frozen=True)
 class 呈现位:

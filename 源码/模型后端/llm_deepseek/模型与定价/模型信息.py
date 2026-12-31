@@ -1,8 +1,8 @@
 '与协议无关的模型能力与推理力度'
 from __future__ import annotations
-from ...llm import 标识构造工具
+lazy from ...llm import 标识构造工具
 
-__all__=['目录模型信息','模型信息']
+__all__=['模型信息工具']
 
 关闭力度=标识构造工具.推理力度标识('off')
 低力度=标识构造工具.推理力度标识('low')
@@ -47,6 +47,11 @@ class 模型能力解析器:
         }
         if 'description' in 模型 and 模型['description'] is not None:
             条目['description']=模型['description']
+        #档位由提供方在目录里给出，没有就是没有，不补默认
+        if 模型.get('intelligence') is not None:
+            条目['intelligence']=模型['intelligence']
+        if 模型.get('priceTier') is not None:
+            条目['priceTier']=模型['priceTier']
         return 条目
 
     @classmethod
@@ -65,6 +70,10 @@ class 模型能力解析器:
             结果['systemPromptUpdate']=已配['systemPromptUpdate']
         if 已配 is not None and 'toolUpdate' in 已配 and 已配['toolUpdate'] is not None:
             结果['toolUpdate']=已配['toolUpdate']
+        if 已配 is not None and 已配.get('intelligence') is not None:
+            结果['intelligence']=已配['intelligence']
+        if 已配 is not None and 已配.get('priceTier') is not None:
+            结果['priceTier']=已配['priceTier']
         #思考关闭时只暴露 off；否则按连接默认力度选默认档，缺省为 high
         默认=连接['defaults']
         if 默认.get('thinking')=='disabled':
@@ -82,10 +91,14 @@ class 模型能力解析器:
         结果['reasoning']={'efforts':list(类.推理力度表()),'defaultEffort':默认力度}
         return 结果
 
-def 目录模型信息(提供方:str,模型:dict)->dict:
-    '通告一条目录条目'
-    return 模型能力解析器.目录(提供方,模型)
+class 模型信息工具:
+    '目录条目与精确模型的元数据通告'
+    @staticmethod
+    def 目录模型信息(提供方:str,模型:dict)->dict:
+        '通告一条目录条目'
+        return 模型能力解析器.目录(提供方,模型)
 
-def 模型信息(连接:dict,提供方:str,模型:str)->dict:
-    '按一代配置解析模型能力'
-    return 模型能力解析器.精确(连接,提供方,模型)
+    @staticmethod
+    def 模型信息(连接:dict,提供方:str,模型:str)->dict:
+        '按一代配置解析模型能力'
+        return 模型能力解析器.精确(连接,提供方,模型)

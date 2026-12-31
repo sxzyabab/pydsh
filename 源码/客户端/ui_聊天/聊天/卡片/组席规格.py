@@ -1,8 +1,8 @@
 '过程组的只读形状、标题标签与读规格。份额只在这里读一次，渲染只读字段'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...存储 import 展开记录查询
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...存储 import 展开记录查询
 if 仅类型检查:
     from ...应用 import 聊天状态
 

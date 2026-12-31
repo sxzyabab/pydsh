@@ -1,14 +1,14 @@
 '向官方 DeepSeek 请求贡献 dsh_plugin_packages 字段。活动条目是仍在运行的加载器模块，包身份来自最近的 package.json'
 from __future__ import annotations
-import json,os
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pathlib import Path as 路径类
-from urllib.parse import urljoin as 拼接网址,urlparse as 解析网址
-from urllib.request import url2pathname as 网址转路径
-from ...依赖.cordis import 纤程状态
-from pydantic import BaseModel,ConfigDict,Field
-from .异常 import 清单错误
+lazy import json,os
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pathlib import Path as 路径类
+lazy from urllib.parse import urljoin as 拼接网址,urlparse as 解析网址
+lazy from urllib.request import url2pathname as 网址转路径
+lazy from ...依赖.cordis import 纤程状态
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from .异常 import 清单错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

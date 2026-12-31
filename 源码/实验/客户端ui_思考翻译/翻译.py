@@ -1,8 +1,8 @@
 '一个展开区里按段落顺序翻译'
-import re
-from dataclasses import dataclass as 数据类#冻结值对象装饰器
-from ...工具.值 import 解析数据类,字段
-from ..机器翻译 import 翻译工具#UTF-16 码元长度
+lazy import re
+lazy from dataclasses import dataclass as 数据类#冻结值对象装饰器
+lazy from ...工具.值 import 解析数据类,字段
+lazy from ..机器翻译 import 翻译工具#UTF-16 码元长度
 
 __all__=['思考翻译','翻译请求','翻译片段','翻译展示状态','翻译文本工具']
 

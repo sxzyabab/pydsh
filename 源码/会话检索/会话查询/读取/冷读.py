@@ -1,7 +1,7 @@
 '经持久化读句柄做的一次性冷会话读取'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ....内核.会话 import 轮次修复工具,会话事件
+lazy from dataclasses import dataclass as 数据类
+lazy from ....内核.会话 import 轮次修复工具,会话事件
 
 __all__=['逻辑源','冷读工具']
 

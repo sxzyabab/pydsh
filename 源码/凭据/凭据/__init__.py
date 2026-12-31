@@ -1,17 +1,17 @@
 '凭证引用能力缝（ctx.credentials）的服务定义'
 from __future__ import annotations
-import re
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from ...依赖.工具 import 获取内部数据
-from ...模型后端.llm import 不变量错误
+lazy import re
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from ...依赖.工具 import 获取内部数据
+lazy from ...模型后端.llm import 不变量错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 __all__=[
-    '引用形态','引用模式','凭证引用','是否凭证引用名','键段形态','键段模式',
-    '是否凭证键段','凭证键','解析凭证键','凭证键作用域','凭证键标识',
+    '引用形态','引用模式','凭证工具','是否凭证引用名','键段形态','键段模式',
+    '凭证键作用域','凭证键标识',
     '记录描述','记录地址','接口密钥记录','授权记录','环境项','凭证提供方',
 ]
 
@@ -87,34 +87,41 @@ class 授权记录:
 键段形态='^[a-z][a-z0-9-]*$'#小写连字符
 键段模式=re.compile(键段形态)
 
-def 凭证引用(值:object)->str:
-    """把原始字符串打成凭证引用。
-    候选引用须为 POSIX shell 标识符，例如 DEEPSEEK_API_KEY"""
-    if not isinstance(值,str) or 引用模式.fullmatch(值) is None:
-        raise TypeError(f'凭证引用 "{值}" 必须是字母或下划线开头的标识符')
-    return 值
+class 凭证工具:
+    '凭证引用与凭证键的命名、拼装与解析'
+
+    @staticmethod
+    def 凭证引用(值:object)->str:
+        """把原始字符串打成凭证引用。
+        候选引用须为 POSIX shell 标识符，例如 DEEPSEEK_API_KEY"""
+        if not isinstance(值,str) or 引用模式.fullmatch(值) is None:
+            raise TypeError(f'凭证引用 "{值}" 必须是字母或下划线开头的标识符')
+        return 值
+
+    @staticmethod
+    def 是否凭证键段(值:object)->bool:
+        '原始字符串是否根本能作为凭证键段'
+        return isinstance(值,str) and 键段模式.fullmatch(值) is not None
+
+    @staticmethod
+    def 凭证键(作用域:str,标识:str)->str:
+        '把 scope 与 id 打成凭证键（`scope/id`）'
+        for 段 in (作用域,标识):
+            if not 凭证工具.是否凭证键段(段):
+                raise TypeError(f'凭证键段 "{段}" 必须是小写字母开头，后面只含小写字母、数字或连字符')
+        return 作用域+'/'+标识
+
+    @staticmethod
+    def 解析凭证键(值:str)->str:
+        '把已存的 `<scope>/<id>` 字符串打成凭证键'
+        段列表=值.split('/')
+        if len(段列表)!=2:
+            raise TypeError(f'凭证键 "{值}" 必须是「作用域/标识」两段')
+        return 凭证工具.凭证键(段列表[0],段列表[1])
 
 def 是否凭证引用名(值:object)->bool:
     '原始字符串是否根本能命名一条引用'
     return isinstance(值,str) and 引用模式.fullmatch(值) is not None
-
-def 是否凭证键段(值:object)->bool:
-    '原始字符串是否根本能作为凭证键段'
-    return isinstance(值,str) and 键段模式.fullmatch(值) is not None
-
-def 凭证键(作用域:str,标识:str)->str:
-    '把 scope 与 id 打成凭证键（`scope/id`）'
-    for 段 in (作用域,标识):
-        if not 是否凭证键段(段):
-            raise TypeError(f'凭证键段 "{段}" 必须是小写字母开头，后面只含小写字母、数字或连字符')
-    return 作用域+'/'+标识
-
-def 解析凭证键(值:str)->str:
-    '把已存的 `<scope>/<id>` 字符串打成凭证键'
-    段列表=值.split('/')
-    if len(段列表)!=2:
-        raise TypeError(f'凭证键 "{值}" 必须是「作用域/标识」两段')
-    return 凭证键(段列表[0],段列表[1])
 
 def 凭证键作用域(键:str)->str:
     '一条键所属插件的名称'

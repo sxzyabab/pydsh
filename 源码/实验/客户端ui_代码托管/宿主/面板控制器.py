@@ -1,25 +1,25 @@
 '代码托管面板的宿主侧服务。按会话检查检出、登录、变更请求和工作树'
 from __future__ import annotations
-import json
-import re
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ....依赖.cordis import 服务
-from ....依赖.工具 import 设置内部数据
-from ....基础设施.通用工具 import 是否整值数
-from ....工具.超时 import 定时器延迟上限毫秒
-from ....内核.会话 import 插件记录工具
-from ....内核.智能体循环 import 中止错误
-from .git import 列出分支,检查检出,创建目录内git
-from .差异 import 解析差异
-from .本地差异 import 差异过大,查找分叉点,计算领先数,读取本地差异,读取本地文本
-from .补丁缓存 import 补丁缓存
-from .面板 import 会话面板,检查缺失工作树
-from .状态 import 变更请求状态,变更请求状态域
-from .类型 import 判断分支前缀合法,默认配置
-from .配置 import 面板配置
-from .工作树 import 工作树创建,工作树记录,工作树投影,判断位于其下,转成错误文本
-from ...代码托管 import 变更请求键,托管失败,托管过大,托管已变
+lazy import json
+lazy import re
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....依赖.cordis import 服务
+lazy from ....依赖.工具 import 设置内部数据
+lazy from ....基础设施.通用工具 import 是否整值数
+lazy from ....工具.超时 import 定时器延迟上限毫秒
+lazy from ....内核.会话 import 插件记录工具
+lazy from ....内核.智能体循环 import 中止错误
+lazy from .git import 列出分支,检查检出,创建目录内git
+lazy from .差异 import 解析差异
+lazy from .本地差异 import 差异过大,查找分叉点,计算领先数,读取本地差异,读取本地文本
+lazy from .补丁缓存 import 补丁缓存
+lazy from .面板 import 会话面板,检查缺失工作树
+lazy from .状态 import 变更请求状态,变更请求状态域
+lazy from .类型 import 判断分支前缀合法,默认配置
+lazy from .配置 import 面板配置
+lazy from .工作树 import 工作树创建,工作树记录,工作树投影,判断位于其下,转成错误文本
+lazy from ...代码托管 import 变更请求键工具,托管失败,托管过大,托管已变
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话,会话事件
@@ -209,7 +209,7 @@ class 代码托管面板插件(服务):
         头提交=快照['headSha']
         头分支=快照['headBranch']
         目标=快照['baseBranch']
-        补丁键=变更请求键(绑定['ref'])
+        补丁键=变更请求键工具.变更请求键(绑定['ref'])
         版本=json.dumps([头提交,目标])
         补丁=自身.补丁.获取(补丁键,版本)
         if 补丁 is None:

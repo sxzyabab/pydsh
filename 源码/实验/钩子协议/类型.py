@@ -1,6 +1,6 @@
 '钩子方言和匹配模式方言都是 claude-code 或 codex。命令钩子是要执行的命令。匹配组把匹配器和命令钩子放在一起。钩子输出是解码后、不看方言的结果'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 钩子方言=('claude-code','codex')
 钩子方言类型=str
@@ -100,4 +100,4 @@ class 钩子结果记录:
     标准错误摘要最大字节:int
     时长毫秒:int
 
-from .异常 import 钩子协议错误
+lazy from .异常 import 钩子协议错误

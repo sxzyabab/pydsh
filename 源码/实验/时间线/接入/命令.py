@@ -1,10 +1,10 @@
 '给人用的 /timeline。导入不需要模型，也不新开一个智能体工具'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 时间线错误
-from ..记录.记录 import 检查点字节
-from ....交互.命令 import 命令成功结果,命令失败结果,命令输入
-from ....文件系统.文件系统 import 解析选项 as 文件系统解析选项
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 时间线错误
+lazy from ..记录.记录 import 检查点字节
+lazy from ....交互.命令 import 命令成功结果,命令失败结果,命令输入
+lazy from ....文件系统.文件系统 import 解析选项 as 文件系统解析选项
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....交互.命令 import 命令调用

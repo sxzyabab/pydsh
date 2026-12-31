@@ -1,8 +1,8 @@
 from __future__ import annotations
-import json,os,re
-from dataclasses import dataclass as 数据类
-from ...会话.会话格式 import 会话格式日志文件名,解析会话格式日志文件名
-from .异常 import 会话快照错误
+lazy import json,os,re
+lazy from dataclasses import dataclass as 数据类
+lazy from ...会话.会话格式 import 会话格式文件名工具
+lazy from .异常 import 会话快照错误
 
 __all__=[#仅中文公开名
     '会话夹具文件名','写入器快照名','解析会话夹具名','会话夹具文件列表','会话夹具名列表',
@@ -126,13 +126,13 @@ def 断言会话夹具版本(名称:str,内容:str)->int:
 
 def 持久会话文件名(版本:object,压缩:str='raw')->str:
     '返回一份世代与压缩的规范持久化基名'
-    return f"{会话格式日志文件名(版本)}{'.zstd' if 压缩=='zstd' else ''}"
+    return f"{会话格式文件名工具.会话格式日志文件名(版本)}{'.zstd' if 压缩=='zstd' else ''}"
 
 def 解析持久会话文件名(名称:str)->持久名|None:
     '从 Session 自有目录解析规范持久化基名'
     压缩='zstd' if 名称.endswith('.zstd') else 'raw'
     基名=名称[:-len('.zstd')] if 压缩=='zstd' else 名称
-    版本=解析会话格式日志文件名(基名)
+    版本=会话格式文件名工具.解析会话格式日志文件名(基名)
     if 版本 is None:
         return None
     return 持久名(版本,压缩,名称)

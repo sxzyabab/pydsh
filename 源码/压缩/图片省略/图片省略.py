@@ -1,7 +1,7 @@
 '按当前模型请求顺序选出最旧保留图片出现，并记一次耐久省略决定'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .投影 import 省略目标,图片省略决策
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .投影 import 省略目标,图片省略决策
 if 仅类型检查:
     from ...内核.会话 import 会话
 

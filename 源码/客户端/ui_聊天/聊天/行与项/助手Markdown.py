@@ -1,14 +1,14 @@
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,span,text
-from ....ui_基础界面组件 import 结构化块
-from ....ui_基础界面组件 import Markdown文本
-from ....ui_基础界面组件 import 组件
-from ....ui_渲染器 import 页面节点工具
-from ...markdown标签 import 标签表
-from .推理行 import 推理行
-from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
-from ..样式_助手Markdown import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,span,text
+lazy from ....ui_基础界面组件 import 结构化块
+lazy from ....ui_基础界面组件 import Markdown文本
+lazy from ....ui_基础界面组件 import 组件
+lazy from ....ui_渲染器 import 页面节点工具
+lazy from ...markdown标签 import 标签表
+lazy from .推理行 import 推理行
+lazy from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
+lazy from ..样式_助手Markdown import 样式模块,所有样式
 
 __all__=['助手Markdown','所有样式']
 

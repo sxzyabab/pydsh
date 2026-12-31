@@ -1,6 +1,6 @@
 '发布连接拥有的 MCP 资源与字面服务器指令'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .连接 import 连接句柄

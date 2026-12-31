@@ -1,10 +1,10 @@
 '传输工厂：按插件已解析配置创建对应的 MCP 传输'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from mcp.client.stdio import StdioServerParameters,stdio_client
-from mcp.client.streamable_http import streamable_http_client
-from ...子进程.子进程 import 擦洗父环境
-from .异常 import MCP错误
+lazy from dataclasses import dataclass as 数据类
+lazy from mcp.client.stdio import StdioServerParameters,stdio_client
+lazy from mcp.client.streamable_http import streamable_http_client
+lazy from ...子进程.子进程 import 父环境工具
+lazy from .异常 import MCP错误
 
 __all__=['创建传输','合并子环境','MCP错误','传输']
 
@@ -19,7 +19,7 @@ class 传输:
 
 def 合并子环境(额外:dict)->dict:
     '已擦洗的父进程环境，再叠加上配置里显式给出的环境项'
-    环境=擦洗父环境()
+    环境=父环境工具.擦洗父环境()
     环境.update(额外)
     return 环境
 

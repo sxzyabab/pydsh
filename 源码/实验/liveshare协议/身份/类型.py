@@ -1,5 +1,5 @@
 '跨提供方标识一个人的提供方、租户和主体'
-from typing import NotRequired,TypedDict
+lazy from typing import NotRequired,TypedDict
 
 __all__=['身份三元组','身份行动者','身份授权请求','身份交换请求']
 

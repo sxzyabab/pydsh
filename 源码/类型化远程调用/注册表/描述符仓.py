@@ -1,11 +1,9 @@
 '描述符仓、变更广播与四个注册视图的数据形态'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from .注册表键 import (
-    拼端点,拒绝,校验非空,校验段,校验线路名,校验编解码,挂寿命,引用相同才删,
-)
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .注册表键 import 注册表键工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -39,7 +37,7 @@ class 变更源:
         def 拆掉():
             监听器集合.discard(监听器)
 
-        return 挂寿命(上下文,'typert registry subscription',装上,拆掉)
+        return 注册表键工具.挂寿命(上下文,'typert registry subscription',装上,拆掉)
 
     def 发出(自身,变更:注册表变更):
         '隔离单个监听器失败'
@@ -65,11 +63,11 @@ class 描述符仓:
         标识集合=set()
         for 描述符 in 描述符列表:
             校验一条调用(描述符)
-            端点=拼端点(描述符)
+            端点=注册表键工具.拼端点(描述符)
             if 端点 in 端点集合 or 端点 in 自身.条目:
-                拒绝(f'类型化远程调用：{自身.种类} 端点 "{端点}" 已经登记')
+                注册表键工具.拒绝(f'类型化远程调用：{自身.种类} 端点 "{端点}" 已经登记')
             if 描述符['id'] in 标识集合 or 描述符['id'] in 自身.标识表:
-                拒绝(f'类型化远程调用：{自身.种类} 调用 "{描述符["id"]}" 已经登记')
+                注册表键工具.拒绝(f'类型化远程调用：{自身.种类} 调用 "{描述符["id"]}" 已经登记')
             端点集合.add(端点)
             标识集合.add(描述符['id'])
 
@@ -77,18 +75,18 @@ class 描述符仓:
         '先写入再广播'
         for 描述符 in 描述符列表:
             条目={'descriptor':描述符,'owner':拥有者}
-            端点=拼端点(描述符)
+            端点=注册表键工具.拼端点(描述符)
             自身.条目[端点]=条目
             自身.标识表[描述符['id']]=条目
             自身.历史.add(端点)
         for 描述符 in 描述符列表:
-            自身.变更.发出(注册表变更(自身.种类,拼端点(描述符)))
+            自身.变更.发出(注册表变更(自身.种类,注册表键工具.拼端点(描述符)))
 
     def 撤回(自身,拥有者:object,描述符列表:list):
         '非本拥有者则跳过'
         移除清单=[]
         for 描述符 in 描述符列表:
-            端点=拼端点(描述符)
+            端点=注册表键工具.拼端点(描述符)
             条目=自身.条目.get(端点)
             if 条目 is None or 条目['owner'] is not 拥有者:
                 continue
@@ -170,57 +168,57 @@ class 资源注册视图:
 def 校验一条调用(描述符:dict):
     '一条调用描述符的线路、参数、取消、作用域与接收者'
     #标识、服务键、命名空间和方法先过段名；实现名不能含 #
-    校验非空('调用标识',描述符['id'])
-    校验段('调用服务键',描述符['service'])
-    校验线路名('调用命名空间',描述符['namespace'])
-    校验线路名('调用方法',描述符['method'])
+    注册表键工具.校验非空('调用标识',描述符['id'])
+    注册表键工具.校验段('调用服务键',描述符['service'])
+    注册表键工具.校验线路名('调用命名空间',描述符['namespace'])
+    注册表键工具.校验线路名('调用方法',描述符['method'])
     if 描述符.get('implementation') is not None:
         实现名=描述符['implementation']
         if not isinstance(实现名,str) or len(实现名)==0 or '#' in 实现名:
-            拒绝(f'类型化远程调用：调用实现名 "{实现名}" 必须是非空方法名')
-    校验编解码(描述符['result'],描述符['id']+' 的结果')
+            注册表键工具.拒绝(f'类型化远程调用：调用实现名 "{实现名}" 必须是非空方法名')
+    注册表键工具.校验编解码(描述符['result'],描述符['id']+' 的结果')
     #参数线路不能重复；lookup 不能缺席，json 不能带查找键
     线路集合=set()
     for 参数 in 描述符['parameters']:
-        校验线路名('参数名',参数['name'])
-        校验线路名('参数线路字段',参数['wire'])
+        注册表键工具.校验线路名('参数名',参数['name'])
+        注册表键工具.校验线路名('参数线路字段',参数['wire'])
         if 参数['wire'] in 线路集合:
-            拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 重复了线路字段 "{参数["wire"]}"')
+            注册表键工具.拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 重复了线路字段 "{参数["wire"]}"')
         线路集合.add(参数['wire'])
         if 参数['source']=='lookup':
             if 参数.get('acceptsUndefined') is not None:
-                拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的查找参数 "{参数["name"]}" 不能接受缺席')
+                注册表键工具.拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的查找参数 "{参数["name"]}" 不能接受缺席')
             if 参数.get('lookup') is None:
-                拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的查找参数 "{参数["name"]}" 没有查找键')
-            校验段('查找键',参数['lookup'])
+                注册表键工具.拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的查找参数 "{参数["name"]}" 没有查找键')
+            注册表键工具.校验段('查找键',参数['lookup'])
         elif 参数.get('lookup') is not None:
-            拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的 JSON 参数 "{参数["name"]}" 声明了查找键')
-        校验编解码(参数['codec'],描述符['id']+' 的参数 '+参数['name'])
+            注册表键工具.拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的 JSON 参数 "{参数["name"]}" 声明了查找键')
+        注册表键工具.校验编解码(参数['codec'],描述符['id']+' 的参数 '+参数['name'])
     #取消只认 signal，模式只认 stream，上行单独过编解码
     取消=描述符.get('cancellation')
     if 取消 is not None and 取消.get('parameter')!='signal':
-        拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的取消参数必须是 signal')
+        注册表键工具.拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的取消参数必须是 signal')
     调用模式=描述符.get('mode')
     if 调用模式 is not None and 调用模式!='stream':
-        拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的模式必须是 stream')
+        注册表键工具.拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的模式必须是 stream')
     上行=描述符.get('uplink')
     if 上行 is not None:
-        校验编解码(上行['codec'],描述符['id']+' 的上行')
+        注册表键工具.校验编解码(上行['codec'],描述符['id']+' 的上行')
     #直接作用域必须对准那唯一的查找参数
     if 描述符.get('scope') is not None:
         if 描述符['invocation']['kind']!='direct':
-            拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的 Context 接收者不能再声明直接作用域投影')
-        校验段('作用域 Context 键',描述符['scope']['context'])
-        校验线路名('作用域线路字段',描述符['scope']['wire'])
+            注册表键工具.拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的 Context 接收者不能再声明直接作用域投影')
+        注册表键工具.校验段('作用域 Context 键',描述符['scope']['context'])
+        注册表键工具.校验线路名('作用域线路字段',描述符['scope']['wire'])
         查找列表=[候选 for 候选 in 描述符['parameters'] if 候选['source']=='lookup']
         查找参数=查找列表[0] if len(查找列表)==1 else None
         线路=描述符['scope']['wire']
         if 查找参数 is None or 查找参数['wire']!=线路 or 查找参数.get('lookup')!=描述符['scope']['context']:
-            拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的作用域线路 "{线路}" 必须选中它唯一的查找参数')
+            注册表键工具.拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 的作用域线路 "{线路}" 必须选中它唯一的查找参数')
     #Context 接收者的线路不能和参数撞名
     if 描述符['invocation']['kind']=='context':
-        校验段('Context 键',描述符['invocation']['context'])
-        校验线路名('Context 线路字段',描述符['invocation']['wire'])
+        注册表键工具.校验段('Context 键',描述符['invocation']['context'])
+        注册表键工具.校验线路名('Context 线路字段',描述符['invocation']['wire'])
         if 描述符['invocation']['wire'] in 线路集合:
-            拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 重复了线路字段 "{描述符["invocation"]["wire"]}"')
-        校验编解码(描述符['invocation']['codec'],描述符['id']+' 的 Context')
+            注册表键工具.拒绝(f'类型化远程调用：调用 "{描述符["id"]}" 重复了线路字段 "{描述符["invocation"]["wire"]}"')
+        注册表键工具.校验编解码(描述符['invocation']['codec'],描述符['id']+' 的 Context')

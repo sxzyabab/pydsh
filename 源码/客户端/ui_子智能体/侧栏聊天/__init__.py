@@ -1,16 +1,15 @@
 from __future__ import annotations
-from urllib.parse import unquote as 百分解码,urlparse as 解析网址,parse_qs as 解析查询
-from pywebbridge.元素 import div,span
-from ...ui_基础界面组件 import 组件
-from ..名录下拉 import 会话变了,会话列表变了
-from . import 样式_侧栏聊天
-from .样式_侧栏聊天 import 样式模块,所有样式
-from ...ui_侧边栏_右侧 import 页签变了,快捷键变了
+lazy from urllib.parse import unquote as 百分解码,urlparse as 解析网址,parse_qs as 解析查询
+lazy from pywebbridge.元素 import div,span
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..名录下拉 import 会话变了,会话列表变了
+lazy from . import 样式_侧栏聊天
+lazy from .样式_侧栏聊天 import 样式模块,所有样式
+lazy from ...ui_侧边栏_右侧 import 页签变了,快捷键变了
 __all__=[
     '子智能体聊天标识',
     '子智能体聊天地址前缀',
-    '解析子智能体聊天地址',
-    '固定聊天对话视图',
+    '侧栏聊天地址工具',
     '对话槽面板',
     '侧栏聊天标签',
     '样式_侧栏聊天',
@@ -27,50 +26,49 @@ __all__=[
 子智能体聊天地址前缀='dsh-resource://subagentchat/session/'
 
 
-def 解析子智能体聊天地址(值:object)->dict|None:
-    '解析侧栏聊天资源地址。坏地址返回 None'
-    #只认 subagentchat 下的 session 段
-    try:
-        网址=解析网址(值)
-    except ValueError:
-        return None
-    if 网址.scheme!='dsh-resource' or 网址.hostname is None or 网址.hostname.lower()!='subagentchat':
-        return None
-    段表=[段 for 段 in 网址.path.split('/') if 段!='']
-    if len(段表)!=2 or 段表[0]!='session':
-        return None
-    查询=解析查询(网址.query,keep_blank_values=True)
-    父表=查询['parent'] if 'parent' in 查询 else []
-    模式表=查询['mode'] if 'mode' in 查询 else []
-    父=父表[0] if len(父表)>0 else None
-    模式=模式表[0] if len(模式表)>0 else None
-    if 父 is None or 父=='' or 模式 not in ('one-shot','continuable','unknown'):
-        return None
+class 侧栏聊天地址工具:
+    '侧栏聊天资源地址的解析'
 
-    #百分号转义必须成对，否则整段地址作废
-    段=段表[1]
-    索引=0
-    长度=len(段)
-    while 索引<长度:
-        if 段[索引]=='%':
-            if 索引+2>=长度:
-                return None
-            十六=段[索引+1:索引+3]
-            if 十六[0] not in '0123456789abcdefABCDEF' or 十六[1] not in '0123456789abcdefABCDEF':
-                return None
-            索引+=3
-        else:
-            索引+=1
-    return {
-        'parentSessionId':父,
-        'childSessionId':百分解码(段),
-        'mode':模式,
-    }
+    @staticmethod
+    def 解析子智能体聊天地址(值:object)->dict|None:
+        '解析侧栏聊天资源地址。坏地址返回 None'
+        #只认 subagentchat 下的 session 段
+        try:
+            网址=解析网址(值)
+        except ValueError:
+            return None
+        if 网址.scheme!='dsh-resource' or 网址.hostname is None or 网址.hostname.lower()!='subagentchat':
+            return None
+        段表=[路径段 for 路径段 in 网址.path.split('/') if 路径段!='']
+        if len(段表)!=2 or 段表[0]!='session':
+            return None
+        查询=解析查询(网址.query,keep_blank_values=True)
+        父表=查询['parent'] if 'parent' in 查询 else []
+        模式表=查询['mode'] if 'mode' in 查询 else []
+        父标识=父表[0] if len(父表)>0 else None
+        模式名=模式表[0] if len(模式表)>0 else None
+        if 父标识 is None or 父标识=='' or 模式名 not in ('one-shot','continuable','unknown'):
+            return None
 
-
-def 固定聊天对话视图(属性:dict)->object:
-    '嵌入会话只渲染 chat 视图'
-    return 属性['renderSlot']('conversation.session',{'view':'chat'})
+        #百分号转义必须成对，否则整段地址作废
+        会话段=段表[1]
+        索引=0
+        长度=len(会话段)
+        while 索引<长度:
+            if 会话段[索引]=='%':
+                if 索引+2>=长度:
+                    return None
+                十六=会话段[索引+1:索引+3]
+                if 十六[0] not in '0123456789abcdefABCDEF' or 十六[1] not in '0123456789abcdefABCDEF':
+                    return None
+                索引+=3
+            else:
+                索引+=1
+        return {
+            'parentSessionId':父标识,
+            'childSessionId':百分解码(会话段),
+            'mode':模式名,
+        }
 
 
 class 对话槽面板(组件):
@@ -127,6 +125,9 @@ class 对话槽面板(组件):
         '把工厂节点整批换进固定外壳。会话体自己听消息'
         属性=自身.属性
         阶段=自身.读阶段()
+        def 固定聊天对话视图(属性:dict)->object:
+            '嵌入会话只渲染 chat 视图'
+            return 属性['renderSlot']('conversation.session',{'view':'chat'})
         结果=属性['renderFactorySlot']('conversation.content',{
             'variant':'embedded',
             'phase':阶段,

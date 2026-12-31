@@ -1,8 +1,8 @@
 '助手消息上的插入按钮：把侧边对话里定稿的回复作为引用插回来源对话的撰写器'
 from __future__ import annotations
-from pywebbridge.元素 import button
-from ...客户端.ui_基础界面组件 import 组件,描边图标集
-from .样式_侧边聊天 import 样式模块,所有样式
+lazy from pywebbridge.元素 import button
+lazy from ...客户端.ui_基础界面组件 import 组件,描边图标集
+lazy from .样式_侧边聊天 import 样式模块,所有样式
 
 __all__=['侧边插入动作','定稿回复文本','对话变了']
 

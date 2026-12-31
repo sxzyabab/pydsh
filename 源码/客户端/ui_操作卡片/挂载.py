@@ -1,8 +1,8 @@
 '登记卡片框架与提议行。正文表与用户操作都由 交互.操作卡片 的 actionCards 服务持有'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .卡片 import 操作卡片尾
-from .提议行 import 提议行,提议工具名
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .卡片 import 操作卡片尾
+lazy from .提议行 import 提议行,提议工具名
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

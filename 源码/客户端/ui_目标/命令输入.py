@@ -1,7 +1,7 @@
 '把 /goal 的 command/run 收成独立的聊天节点'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .异常 import 目标错误
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 目标错误
 
 __all__=['目标命令','目标命令输入定义']
 

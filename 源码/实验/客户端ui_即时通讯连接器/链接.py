@@ -1,6 +1,6 @@
 '平台给出的页面能不能交给浏览器打开：HTTPS 一律放行，HTTP 只放行回环主机'
 from __future__ import annotations
-from urllib.parse import urlsplit as 拆分地址
+lazy from urllib.parse import urlsplit as 拆分地址
 
 __all__=['页面链接工具']
 

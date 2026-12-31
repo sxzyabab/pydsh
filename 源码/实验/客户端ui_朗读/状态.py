@@ -4,7 +4,7 @@
 宿主事实一变（凭证、账号服务、设置）插件就广播一次让控件重画。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
 __all__=['朗读变了','朗读状态','可读状态','提示保持毫秒']
 

@@ -1,5 +1,5 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
 __all__=['渲染pdf页']
 

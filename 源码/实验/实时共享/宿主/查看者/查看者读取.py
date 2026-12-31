@@ -1,9 +1,9 @@
 '查看者请求的所有者这一侧。寿命、分叉和分派各管一块'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .查看者分叉 import 创建查看者分叉
-from .查看者派发 import 创建查看者派发
-from .查看者生命周期 import 创建查看者生命周期
+lazy from dataclasses import dataclass as 数据类
+lazy from .查看者分叉 import 创建查看者分叉
+lazy from .查看者派发 import 创建查看者派发
+lazy from .查看者生命周期 import 创建查看者生命周期
 
 __all__=['创建查看者读取']
 

@@ -1,8 +1,8 @@
 '在本地 PowerShell 外面套沙箱'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..命令 import 以沙箱执行,盖进程沙箱事实
-from ..本地powershell import 本地PowerShell执行器,powershell配置
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..命令 import 沙箱后台工具
+lazy from ..本地powershell import 本地PowerShell执行器,powershell配置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...沙盒.沙盒 import 隔离结果
@@ -44,11 +44,11 @@ class 沙盒PowerShell执行器(本地PowerShell执行器):
         def 无沙箱执行(本次规格:object)->后台进程句柄:
             '不套隔离的那一次派生'
             return 本地PowerShell执行器.执行(自身,本次规格)
-        return 以沙箱执行(自身,规格,无沙箱执行)
+        return 沙箱后台工具.以沙箱执行(自身,规格,无沙箱执行)
 
     def 通知进程结束(自身,进程:后台进程句柄,标准误:str,启动失败:bool,启动错误:object=None):
         '结算前盖每进程沙箱事实'
-        盖进程沙箱事实(自身,进程,标准误,启动失败,启动错误)
+        沙箱后台工具.盖进程沙箱事实(自身,进程,标准误,启动失败,启动错误)
         本地PowerShell执行器.通知进程结束(自身,进程,标准误,启动失败,启动错误)
 
 default=沙盒PowerShell执行器

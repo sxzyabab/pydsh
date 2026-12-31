@@ -1,16 +1,16 @@
 'DeepSeek GET /models：一次带鉴权的请求，并逐条解码。字段表是列出 JSON 里的对象，本构建模态是会发送的 text 与 image'
 from __future__ import annotations
-import concurrent.futures,json,threading#正文读完等待与线程交接
-from typing import TYPE_CHECKING as 仅类型检查
-import urllib.request
-from functools import partial as 偏函数
-from urllib.error import HTTPError,URLError#状态与重定向
-from urllib.request import Request
-from dataclasses import dataclass as 数据类
-from ...工具.超时 import 超时取值工具
-from ...工具.值 import 解析数据类,字段
-from ...基础设施.通用工具 import 是否整值数
-from ..llm import 应用身份,归属工具,语言模型错误
+lazy import concurrent.futures,json,threading#正文读完等待与线程交接
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import urllib.request
+lazy from functools import partial as 偏函数
+lazy from urllib.error import HTTPError,URLError#状态与重定向
+lazy from urllib.request import Request
+lazy from dataclasses import dataclass as 数据类
+lazy from ...工具.超时 import 超时取值工具
+lazy from ...工具.值 import 解析数据类,字段
+lazy from ...基础设施.通用工具 import 是否整值数
+lazy from ..llm import 应用身份,归属工具,语言模型错误
 if 仅类型检查:
     from ....工具.超时 import 到点句柄
 

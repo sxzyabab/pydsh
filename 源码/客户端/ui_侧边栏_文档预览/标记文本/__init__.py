@@ -1,8 +1,8 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .标记文本体 import 标记文本体,标记文本面板,新建标记文本面板,所有样式
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .标记文本体 import 标记文本体,标记文本面板,新建标记文本面板,所有样式
+lazy from . import (
     前置元数据,
     标记文本体,
     路径图片,

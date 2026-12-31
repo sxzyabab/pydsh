@@ -1,9 +1,9 @@
 '单次打开的请求回合所用的浏览器时区推导与面向模型的策略文本。结果只有唯一、混合、缺失三种'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from zoneinfo import ZoneInfo as 区时,ZoneInfoNotFoundError as 时区未找到
-from ...基础设施.通用工具 import 紧凑json编码
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from zoneinfo import ZoneInfo as 区时,ZoneInfoNotFoundError as 时区未找到
+lazy from ...基础设施.通用工具 import 紧凑json编码
 
 区域时区形态=re.compile(r'^[A-Za-z][A-Za-z0-9_+.-]*(?:/[A-Za-z0-9_+.-]+)+\Z',re.ASCII)
 

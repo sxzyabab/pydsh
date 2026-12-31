@@ -1,6 +1,6 @@
 'PDF 正文挂载后再加载渲染器'
 from __future__ import annotations
-from .pdf体 import pdf体,pdf模型
+lazy from .pdf体 import pdf体,pdf模型
 
 __all__=['懒加载pdf体']
 def 懒加载pdf体(属性:dict)->pdf模型:

@@ -1,20 +1,20 @@
 '跨会话的自动化任务页。这里不建任务，新建会去开一条会话'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,h1,h2,li,section,span,time,ul,元素
-from ...ui_基础界面组件 import 按钮
-from ...ui_基础界面组件 import 受控输入规格,受控输入
-from ...ui_基础界面组件 import 组件
-from ...ui_基础界面组件 import 输入样式模块
-from ..选择器.目录反馈 import 目录反馈,空态块
-from .任务详情面板 import 任务详情
-from .任务详情控制器 import 任务详情控制器
-from ..选择器.相对时钟 import 现在毫秒,安装相对时钟
-from ..日程.日程格式 import 日程格式工具,日程记录
-from ....工具.时间 import 解析瞬间,本机时区名
-from .任务管理图标 import 时钟图标
-from ..选择器.目录源 import 目录变了,目录快照
-from ..样式_任务管理页 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,h1,h2,li,section,span,time,ul,元素
+lazy from ...ui_基础界面组件 import 按钮
+lazy from ...ui_基础界面组件 import 受控输入规格,受控输入
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_基础界面组件 import 输入样式模块
+lazy from ..选择器.目录反馈 import 目录反馈,空态块
+lazy from .任务详情面板 import 任务详情
+lazy from .任务详情控制器 import 任务详情控制器
+lazy from ..选择器.相对时钟 import 现在毫秒,安装相对时钟
+lazy from ..日程.日程格式 import 日程格式工具,日程记录
+lazy from ....工具.时间 import 瞬间工具,时区工具
+lazy from .任务管理图标 import 时钟图标
+lazy from ..选择器.目录源 import 目录变了,目录快照
+lazy from ..样式_任务管理页 import 样式模块,所有样式
 
 __all__=['任务管理页','样式模块','所有样式']
 
@@ -52,7 +52,7 @@ class 任务管理页(组件):
         目录=属性['目录源'].读快照()
         行=自身.筛行(目录.记录表,自身.搜索)
         选中任务=自身.本轮任务
-        系统=本机时区名()
+        系统=时区工具.本机时区名()
         页子=[自身.计算列表(属性,目录,行,选中任务,系统)]
         详情坑=自身.取坑('详情')
         if 选中任务 is not None and 详情坑 is not None:
@@ -110,7 +110,7 @@ class 任务管理页(组件):
 
         def 时间键(项:日程记录)->float:
             '按计划时间排序'
-            毫秒=解析瞬间(项.计划于)
+            毫秒=瞬间工具.解析瞬间(项.计划于)
             return float('inf') if 毫秒 is None else 毫秒
 
         行.sort(key=时间键)

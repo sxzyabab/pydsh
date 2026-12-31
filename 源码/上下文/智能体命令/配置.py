@@ -1,11 +1,11 @@
 '工作区指令发现与渲染的配置归一化'
 from __future__ import annotations
-import os
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...基础设施.通用工具 import 紧凑json编码
-from ...基础设施.通用工具 import 相对正斜杠路径
-from ...工具.主目录路径 import 展开家目录路径,解析主目录
-from .异常 import 智能体命令错误
+lazy import os
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...基础设施.通用工具 import 相对正斜杠路径
+lazy from ...工具.主目录路径 import 主目录路径工具
+lazy from .异常 import 智能体命令错误
 
 默认项目根标记=('.git',)
 默认指令文件候选=('AGENTS.md','CLAUDE.md')
@@ -40,7 +40,7 @@ class 运行时配置记录:
     '发现指令文件用的家目录与候选名，加上渲染预算和单文件上限'
     def __init__(自身,配置值:智能体命令配置):
         '从已校验配置补齐家目录与候选'
-        自身.家目录=解析主目录(配置值.家目录)
+        自身.家目录=主目录路径工具.解析主目录(配置值.家目录)
         自身.智能体家目录=自身.解析智能体主目录(配置值.智能体家目录)
         自身.项目根标记=配置值.项目根标记
         自身.指令文件候选=配置值.指令文件候选
@@ -58,7 +58,7 @@ class 运行时配置记录:
             选中=来自环境
         else:
             选中=os.path.join(os.path.expanduser('~'),智能体配置目录名)
-        return os.path.abspath(展开家目录路径(选中))
+        return os.path.abspath(主目录路径工具.展开家目录路径(选中))
 
     def 基线身份(自身,工作目录:str,项目根:str)->str:
         '标识一份基线的发现、优先级与预算语义。返回供恢复时兼容检查的稳定序列化身份'

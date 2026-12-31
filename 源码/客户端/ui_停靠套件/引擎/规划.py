@@ -1,9 +1,9 @@
 '把一次交互规划成操作。这里不施加，也不持有状态'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .约束 import 可分割,钳制尺寸,浮动默认尺寸,区位分割
-from .操作 import 施加操作
-from .树 import 停靠窗格标识列表,查找标签窗格,首停靠窗格标识,取节点,取窗格,取标签
+lazy from collections.abc import Callable as 可调用
+lazy from .约束 import 可分割,钳制尺寸,浮动默认尺寸,区位分割
+lazy from .操作 import 施加操作
+lazy from .树 import 停靠窗格标识列表,查找标签窗格,首停靠窗格标识,取节点,取窗格,取标签
 
 __all__=[
     '查找窗格内容标签','查找内容标签','活动停靠窗格标识',

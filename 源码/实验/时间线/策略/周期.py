@@ -1,9 +1,9 @@
 '报告周期、活动区间和给人看的时长。旧报告上读不出的策略按未知处理'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from json import dumps as 编码,loads as 解码
-from dataclasses import dataclass as 数据类
-from .策略 import 历史毫秒,分钟毫秒
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from json import dumps as 编码,loads as 解码
+lazy from dataclasses import dataclass as 数据类
+lazy from .策略 import 历史毫秒,分钟毫秒
 if 仅类型检查:
     from ..记录.校验报告 import 时间线报告
 

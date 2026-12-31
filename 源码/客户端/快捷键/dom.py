@@ -1,11 +1,11 @@
 '主文档键盘适配器。局部控件在窗口冒泡前仲裁'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import re
-from ...工具.线程调度 import 线程调度器#捕获后等冒泡的零延迟，进程内唯一实现
-from ..ui_基础界面组件 import 模态选择器#对话框与菜单
-from ..ui_基础界面组件 import 合成观察
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import re
+lazy from ...工具.线程调度 import 线程调度器#捕获后等冒泡的零延迟，进程内唯一实现
+lazy from ..ui_基础界面组件 import 模态选择器#对话框与菜单
+lazy from ..ui_基础界面组件 import 合成观察
 if 仅类型检查:
     from .注册表 import 快捷键注册表
 

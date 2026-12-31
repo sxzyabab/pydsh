@@ -1,13 +1,13 @@
 '冷安全会话列表与搜索投影'
 from __future__ import annotations
-import time
-from operator import itemgetter
-from typing import TYPE_CHECKING as 仅类型检查
-from ..智能体与模型.类型列表 import 会话搜索结果上限,会话搜索片段最大码点
-from ..异常 import 会话控制器错误,错误文案工具,远程错误
-from ....会话检索.会话查询 import 会话查询上限非法,会话查询游标过期
-from ....工具.值 import 解析数据类,字段
-from ....会话.会话投影 import 投影定义
+lazy import time
+lazy from operator import itemgetter
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..智能体与模型.类型列表 import 会话搜索结果上限,会话搜索片段最大码点
+lazy from ..异常 import 会话控制器错误,错误文案工具,远程错误
+lazy from ....会话检索.会话查询 import 会话查询上限非法,会话查询游标过期
+lazy from ....工具.值 import 解析数据类,字段
+lazy from ....会话.会话投影 import 投影定义
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话,会话事件

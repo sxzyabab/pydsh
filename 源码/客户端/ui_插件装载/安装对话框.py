@@ -1,20 +1,20 @@
 '安装对话框：规格、检查、安装中、已安装和失败'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,p,span,元素
-from ..ui_基础界面组件 import 模态规格,模态样式模块
-from ..ui_基础界面组件 import 锚名工具
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 状态点标记
-from ..ui_基础界面组件 import 终端块
-from ..ui_基础界面组件 import 组件
-from .常量 import 样式模块,所有样式
-from .骨架 import 主体行,主体块
-from .装载存储 import 变化事件
-from .安装结果 import 结果页,终端文案
-from .安装规格 import 规格页
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,p,span,元素
+lazy from ..ui_基础界面组件 import 模态规格,模态样式模块
+lazy from ..ui_基础界面组件 import 锚名工具
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 状态点标记
+lazy from ..ui_基础界面组件 import 终端块
+lazy from ..ui_基础界面组件 import 组件
+lazy from .常量 import 样式模块,所有样式
+lazy from .骨架 import 主体行,主体块
+lazy from .装载存储 import 变化事件
+lazy from .安装结果 import 结果页,终端文案
+lazy from .安装规格 import 规格页
 if 仅类型检查:
     from .装载存储 import 安装状态
 

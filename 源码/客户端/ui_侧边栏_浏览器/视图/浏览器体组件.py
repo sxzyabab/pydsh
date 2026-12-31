@@ -4,17 +4,17 @@
 职责分片靠混入拼成一个 浏览器体，外部只认这个类。
 '''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from uuid import uuid4
-from ...ui_基础界面组件 import 组件
-from ...ui_基础界面组件 import 锚名工具
-from ...ui_基础界面组件 import 提示泡样式表
-from ....工具.线程调度 import 线程调度器#挂载定时要等父级落完根节点，走进程内定时堆
-from ...ui_侧边栏_右侧 import 页签变了
-from ..定义 import 导航变了,控件变了
-from .浏览器规格 import 读浏览器规格
-from .浏览器体渲染 import 浏览器体渲染
-from .浏览器呈现形式 import 所有样式
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from uuid import uuid4
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_基础界面组件 import 锚名工具
+lazy from ...ui_基础界面组件 import 提示泡样式表
+lazy from ....工具.线程调度 import 线程调度器#挂载定时要等父级落完根节点，走进程内定时堆
+lazy from ...ui_侧边栏_右侧 import 页签变了
+lazy from ..定义 import 导航变了,控件变了
+lazy from .浏览器规格 import 读浏览器规格
+lazy from .浏览器体渲染 import 浏览器体渲染
+lazy from .浏览器呈现形式 import 所有样式
 if 仅类型检查:
     from .浏览器规格 import 浏览器规格
 

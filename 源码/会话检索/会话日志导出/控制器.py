@@ -1,11 +1,11 @@
 '会话页眉按钮和 /export 共用的下载状态。日志在这一棵服务端树上读，浏览器只负责收下 ZIP'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import urllib.parse
-from dataclasses import dataclass as 数据类,field as 字段
-from .归档 import 导出依赖,会话日志文本工具,会话日志归档工具
-from .路由列表 import 会话日志导出路由
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import urllib.parse
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from .归档 import 导出依赖,会话日志文本工具,会话日志归档工具
+lazy from .路由列表 import 会话日志导出路由
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

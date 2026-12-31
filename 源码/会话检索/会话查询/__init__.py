@@ -1,34 +1,34 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 服务
-from ...内核.会话 import 会话,会话事件工具
-from ...模型后端.llm import 调用配置工具
-from . import 异常,观测,查询,读取
-from .异常 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 服务
+lazy from ...内核.会话 import 会话,会话事件工具
+lazy from ...模型后端.llm import 调用配置工具
+lazy from . import 异常,观测,查询,读取
+lazy from .异常 import (
     会话查询错误,会话查询已中止,会话状态不可信,会话已损坏,会话来源冲突,
     会话不存在,会话事件不存在,会话查询索引失败,会话查询游标非法,
     会话查询过滤非法,会话查询上限非法,会话查询文本非法,会话谱系非法,
     会话表面非法,会话查询窗口非法,会话持久化失败,会话搜索未启用,
     会话查询游标过期,
 )
-from .观测.配置 import (
+lazy from .观测.配置 import (
     会话查询读取窗口上限,
     会话查询默认持久检查并发,
     会话查询默认准备会话缓存大小,
 )
-from .查询.游标 import 检索游标
-from .读取.语料库 import 会话语料库,投影拒绝,投影兑现
-from .读取.文档 import 搜索文档构建工具
-from .查询.过滤 import 查询过滤
-from .读取.来源 import 会话头检查
-from .读取.抽取 import 事件文本抽取
-from .观测.追踪 import 会话追踪工具,完整谱系,不完整谱系
-from .查询.标题折叠 import 标题折叠工具,标题快照
-from .读取.列表元数据 import 列表元数据投影定义
-from .观测.观测 import 会话观测,会话观测读取器
-from .读取.冷读 import 冷读工具
+lazy from .查询.游标 import 检索游标
+lazy from .读取.语料库 import 会话语料库,投影拒绝,投影兑现
+lazy from .读取.文档 import 搜索文档构建工具
+lazy from .查询.过滤 import 查询过滤
+lazy from .读取.来源 import 会话头检查
+lazy from .读取.抽取 import 事件文本抽取
+lazy from .观测.追踪 import 会话追踪工具,完整谱系,不完整谱系
+lazy from .查询.标题折叠 import 标题折叠工具,标题快照
+lazy from .读取.列表元数据 import 列表元数据投影定义
+lazy from .观测.观测 import 会话观测,会话观测读取器
+lazy from .读取.冷读 import 冷读工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话

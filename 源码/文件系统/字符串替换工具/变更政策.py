@@ -1,10 +1,10 @@
 '文件系统带隔离时的变更政策与拒绝标记映射'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..文件系统 import 文件系统错误,沙箱拒绝,仅新建意图,按版本替换意图,存在观察载荷
-from ...沙盒.沙盒 import 沙箱拒绝标记
-from ...沙盒.沙盒策略 import 政策解析请求
-from .异常 import 错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..文件系统 import 文件系统错误,沙箱拒绝,仅新建意图,按版本替换意图,存在观察载荷
+lazy from ...沙盒.沙盒 import 升级工具
+lazy from ...沙盒.沙盒策略 import 政策解析请求
+lazy from .异常 import 错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
@@ -36,7 +36,7 @@ class 变更政策:
         '沙箱拒绝换成带 mode 标记的同类错误。mode 只在这里读'
         if not isinstance(异常,沙箱拒绝):
             return 异常
-        补救=沙箱拒绝(沙箱拒绝标记(政策.模式))
+        补救=沙箱拒绝(升级工具.沙箱拒绝标记(政策.模式))
         补救.__cause__=异常
         return 补救
 

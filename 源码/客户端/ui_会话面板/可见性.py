@@ -1,26 +1,30 @@
 '会话面板可见性：钉住偏好、覆盖层、停靠探针与呈现判定'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类,field as 字段
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['呈现于','可见性状态','会话面板状态']
+__all__=['可见性工具','可见性状态','会话面板状态']
 
 
-def 呈现于(够宽:bool,可见性:dict,会话标识:object)->str:
-    '''一份会话当前该停靠、覆盖还是隐藏。
-    够宽为真才可能停靠；可见性缺 pinned 时按未钉住。
-    overlay 只对同一会话生效，缺 overlay 时没有覆盖层。
-    '''
-    if 够宽 is True:
-        if 可见性.get('pinned') is True:
-            return 'docked'
+class 可见性工具:
+    '一份会话当前该停靠、覆盖还是隐藏'
+
+    @staticmethod
+    def 呈现于(够宽:bool,可见性:dict,会话标识:object)->str:
+        '''一份会话当前该停靠、覆盖还是隐藏。
+        够宽为真才可能停靠；可见性缺 pinned 时按未钉住。
+        overlay 只对同一会话生效，缺 overlay 时没有覆盖层。
+        '''
+        if 够宽 is True:
+            if 可见性.get('pinned') is True:
+                return 'docked'
+            return 'hidden'
+        if 'overlay' in 可见性 and 可见性['overlay']==会话标识:
+            return 'overlay'
         return 'hidden'
-    if 'overlay' in 可见性 and 可见性['overlay']==会话标识:
-        return 'overlay'
-    return 'hidden'
 
 
 @数据类

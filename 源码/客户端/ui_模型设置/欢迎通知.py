@@ -1,18 +1,18 @@
 '欢迎内容还没确认时显示预览说明'
 from __future__ import annotations
-from dataclasses import dataclass
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from .欢迎存储 import 欢迎通知状态,欢迎通知存储
-from pywebbridge.元素 import div,p,span
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 模态样式表
-from .引导模态 import 引导模态,所有样式 as 引导样式
-from .欢迎存储 import (
+lazy from pywebbridge.元素 import div,p,span
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 模态样式表
+lazy from .引导模态 import 引导模态,所有样式 as 引导样式
+lazy from .欢迎存储 import (
     欢迎通知变了,欢迎通知阶段,失败阶段,已确认阶段,就绪阶段,保存中阶段,等待阶段,
 )
-from .样式_欢迎通知 import 样式模块,所有样式 as 欢迎样式
+lazy from .样式_欢迎通知 import 样式模块,所有样式 as 欢迎样式
 
 __all__=['欢迎通知','欢迎规格','说明段落','说明动作行']
 

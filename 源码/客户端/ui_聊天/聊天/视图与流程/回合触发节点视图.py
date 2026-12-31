@@ -1,15 +1,15 @@
 '回合触发节点。非人类回合触发的一张可展开说明'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from datetime import datetime as 日期时间,timezone as 时区
-from pywebbridge.元素 import button,div,p,section,span,text,time
-from ....ui_基础界面组件 import 图标,具名图标
-from ....ui_基础界面组件 import 组件
-from .上下文体 import 正文画法,所有样式 as 上下文体样式
-from ..行与项.回合触发 import 回合触发来源
-from ..卡片.消息铬 import 消息时钟
-from .渲染条目 import 聊天变了,会话变了,投影变了
-from ..样式_回合触发节点视图 import 样式模块,所有样式 as 触发样式
+lazy from dataclasses import dataclass as 数据类
+lazy from datetime import datetime as 日期时间,timezone as 时区
+lazy from pywebbridge.元素 import button,div,p,section,span,text,time
+lazy from ....ui_基础界面组件 import 图标,具名图标
+lazy from ....ui_基础界面组件 import 组件
+lazy from .上下文体 import 正文画法,所有样式 as 上下文体样式
+lazy from ..行与项.回合触发 import 回合触发来源
+lazy from ..卡片.消息铬 import 消息时钟
+lazy from .渲染条目 import 聊天变了,会话变了,投影变了
+lazy from ..样式_回合触发节点视图 import 样式模块,所有样式 as 触发样式
 
 __all__=['回合触发节点视图','所有样式']
 

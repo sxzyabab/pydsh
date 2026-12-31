@@ -1,7 +1,7 @@
 '每个变更页签自己的范围和布局。页签记录结束才丢掉'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类,field as 字段
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

@@ -1,6 +1,6 @@
 'submitted-plan 这类会话节点的定义。键名是上游生命周期契约，跨线保留原文'
 from __future__ import annotations
-from .计划 import 已提交计划
+lazy from .计划 import 已提交计划
 
 __all__=['计划定义','计划定义工具']
 

@@ -1,7 +1,7 @@
 '目标域的运行时构造、协议常量，以及不进入日志的进程内武装'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .类型 import 已解除
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .类型 import 已解除
 if 仅类型检查:
     from .类型 import 已武装
 

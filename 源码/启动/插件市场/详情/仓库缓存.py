@@ -1,14 +1,14 @@
 '需要凭据或没有匿名单文件接口的仓库，用深度 1、不含文件内容的裸克隆'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import os,re,time,hashlib,shutil,tempfile,subprocess,threading
-from dataclasses import dataclass as 数据类
-import urllib.request,urllib.error
-from ....工具.原子写入 import 写锁工具
-from ....工具.插件详情 import 详情网络,详情拒绝,详情无git,详情过大,自述文件名
-from ....基础设施.通用工具 import 当前毫秒
-from ....子进程.子进程 import 擦洗父环境#去掉凭证形态和 DSH_
-from ..异常 import 文件过大#超限文件不删克隆
+lazy from collections.abc import Callable as 可调用
+lazy import os,re,time,hashlib,shutil,tempfile,subprocess,threading
+lazy from dataclasses import dataclass as 数据类
+lazy import urllib.request,urllib.error
+lazy from ....工具.原子写入 import 写锁工具
+lazy from ....工具.插件详情 import 详情网络,详情拒绝,详情无git,详情过大,详情路径工具
+lazy from ....基础设施.通用工具 import 当前毫秒
+lazy from ....子进程.子进程 import 父环境工具#去掉凭证形态和 DSH_
+lazy from ..异常 import 文件过大#超限文件不删克隆
 
 __all__=['仓库缓存']
 
@@ -16,48 +16,26 @@ __all__=['仓库缓存']
 暂存前缀='.init-'#初始化中的目录；更旧的是被停掉的进程留下的
 网络失败=re.compile('Could not resolve host|Failed to connect|Connection (?:refused|reset)|timed out|Network is unreachable|SSL|TLS',re.IGNORECASE)#连接失败或超时，不是服务器拒绝
 
-def 目录大小(路径:str)->int:
-    '目录里普通文件的字节合计'
-    合计=0
-    for 当前,目录名表,文件名表 in os.walk(路径):
-        for 文件名 in 文件名表:
-            文件路径=os.path.join(当前,文件名)
-            try:#可能正被删
-                合计+=os.path.getsize(文件路径)
-            except FileNotFoundError:#测量途中被删掉
-                continue
-    return 合计
+class 缓存目录工具:
+    '详情克隆目录的计量与删除'
+    @staticmethod
+    def 目录大小(路径:str)->int:
+        '目录里普通文件的字节合计'
+        合计=0
+        for 当前,目录名表,文件名表 in os.walk(路径):
+            for 文件名 in 文件名表:
+                文件路径=os.path.join(当前,文件名)
+                try:#可能正被删
+                    合计+=os.path.getsize(文件路径)
+                except FileNotFoundError:#测量途中被删掉
+                    continue
+        return 合计
 
-def 删除树(路径:str):
-    '删掉目录。已经不存在则什么也不做'
-    if os.path.lexists(路径):
-        shutil.rmtree(路径)
-
-def git环境()->dict:
-    '每条 Git 命令的环境：擦洗后的父环境，去掉 GIT_ 覆盖，不提示、不下载 LFS'
-    环境={}
-    for 名,值 in 擦洗父环境().items():
-        if 名.startswith('GIT_') and 名!='GIT_SSH' and 名!='GIT_SSH_COMMAND':#钩子留下的覆盖
-            continue
-        环境[名]=值
-    if 'GIT_SSH' not in 环境 and 'GIT_SSH_COMMAND' not in 环境:#用户没指定 ssh
-        环境['GIT_SSH_COMMAND']='ssh -o BatchMode=yes'#不交互
-    环境.update({
-        'LC_ALL':'C',#网络失败靠英文诊断匹配，判断仍看退出与诊断文本
-        'GIT_TERMINAL_PROMPT':'0',#不提示
-        'GIT_ASKPASS':'',#不弹窗
-        'SSH_ASKPASS':'',#不弹窗
-        'SSH_ASKPASS_REQUIRE':'never',
-        'GCM_INTERACTIVE':'never',#凭据管理器不交互
-        'GIT_LFS_SKIP_SMUDGE':'1',#不下载 LFS
-        'GIT_LITERAL_PATHSPECS':'1',#路径按字面
-    })
-    return 环境
-
-def 远端失败(结果:dict,标签:str)->Exception:
-    '联系远端的 Git 失败：超时或连接失败是 network，其余是 denied'
-    种类=详情网络 if 网络失败.search(结果['diagnostic']) is not None else 详情拒绝
-    return 种类(标签+': '+结果['diagnostic'])
+    @staticmethod
+    def 删除树(路径:str):
+        '删掉目录。已经不存在则什么也不做'
+        if os.path.lexists(路径):
+            shutil.rmtree(路径)
 
 @数据类(frozen=True)
 class 克隆选项:
@@ -128,9 +106,13 @@ class 仓库缓存:
     def 探测(自身,网址:str)->bool:
         '不带用户配置、凭据助手和 netrc，问 info/refs'
         端点=网址+'/info/refs?service=git-upload-pack'#智能 HTTP
-        请求=构造请求(端点)
+        请求=urllib.request.Request(端点,method='GET')
         try:
-            响应=不跟随打开(请求,自身.超时毫秒/1000)#不跟随重定向
+            开启器=urllib.request.build_opener(重定向处理)
+            try:
+                响应=开启器.open(请求,timeout=自身.超时毫秒/1000)#不跟随重定向
+            except urllib.error.HTTPError as 错误:#含不跟随的 3xx
+                响应=错误
         except Exception as 错误:
             raise 详情网络(f'无法连接 {端点}: {错误}')
         try:
@@ -163,7 +145,7 @@ class 仓库缓存:
             前缀='' if 目录=='' else 目录+'/'
             列举=None if 目录=='' else 前缀
             文件表=自身.文件表(仓库,提交标识,列举)
-            名字=自述文件名([路径[len(前缀):] for 路径 in 文件表 if 路径.startswith(前缀)])
+            名字=详情路径工具.自述文件名([路径[len(前缀):] for 路径 in 文件表 if 路径.startswith(前缀)])
             if 名字 is None:
                 return None
             路径=前缀+名字
@@ -195,7 +177,7 @@ class 仓库缓存:
             except 文件过大:#文件超限，克隆仍可用
                 raise
             except Exception:#其它失败或取消时删掉损坏的克隆
-                删除树(仓库)
+                缓存目录工具.删除树(仓库)
                 raise
 
         return 自身.串行(仓库,跑)
@@ -233,7 +215,7 @@ class 仓库缓存:
                 os.rename(暂存,仓库)
             finally:
                 if os.path.exists(暂存):
-                    删除树(暂存)
+                    缓存目录工具.删除树(暂存)
         现在=time.time()
         os.utime(仓库,(现在,现在))
         #指定提交或未过期的默认分支，本地已有就不用再取
@@ -269,12 +251,13 @@ class 仓库缓存:
         '可能下载对象的命令。命令结束后增长超过单库上限则失败，调用方的锁再删仓库'
         if 最大缓冲 is None:
             最大缓冲=自身.单库上限
-        之前=目录大小(仓库)#命令前
+        之前=缓存目录工具.目录大小(仓库)#命令前
         结果=自身.运行git(参数,仓库,最大缓冲)
-        if (not 结果['failed'] and 目录大小(仓库)-之前>自身.单库上限):
+        if (not 结果['failed'] and 缓存目录工具.目录大小(仓库)-之前>自身.单库上限):
             raise 详情过大(f'{网址}：一次获取增加超过 {自身.单库上限} 字节')
         if 结果['failed'] and not 结果['overflowed']:
-            raise 远端失败(结果,标签)
+            种类=详情网络 if 网络失败.search(结果['diagnostic']) is not None else 详情拒绝
+            raise 种类(标签+': '+结果['diagnostic'])
         return 结果
 
     def 淘汰(自身,保留:str):
@@ -293,7 +276,7 @@ class 仓库缓存:
             if 名字.startswith(暂存前缀):#暂存还可能有 Git 在用
                 continue
             elif os.path.isdir(路径):
-                条目表.append({'path':路径,'size':目录大小(路径),'used':状态.st_mtime})
+                条目表.append({'path':路径,'size':缓存目录工具.目录大小(路径),'used':状态.st_mtime})
         合计=sum(条目['size'] for 条目 in 条目表)
 
         def 排序键(条目:dict)->tuple:
@@ -313,7 +296,7 @@ class 仓库缓存:
             def 删除():
                 '强制递归删。删不掉就留到下次再量'
                 try:
-                    删除树(路径)
+                    缓存目录工具.删除树(路径)
                 except OSError:
                     return
             自身.串行(路径,删除)
@@ -362,11 +345,28 @@ class 仓库缓存:
             设置表.append('protocol.'+传输+'.allow=always')
         for 设置 in 设置表:
             安全.extend(['-c',设置])
+        环境={}
+        for 名,值 in 父环境工具.擦洗父环境().items():
+            if 名.startswith('GIT_') and 名!='GIT_SSH' and 名!='GIT_SSH_COMMAND':#钩子留下的覆盖
+                continue
+            环境[名]=值
+        if 'GIT_SSH' not in 环境 and 'GIT_SSH_COMMAND' not in 环境:#用户没指定 ssh
+            环境['GIT_SSH_COMMAND']='ssh -o BatchMode=yes'#不交互
+        环境.update({
+            'LC_ALL':'C',#网络失败靠英文诊断匹配，判断仍看退出与诊断文本
+            'GIT_TERMINAL_PROMPT':'0',#不提示
+            'GIT_ASKPASS':'',#不弹窗
+            'SSH_ASKPASS':'',#不弹窗
+            'SSH_ASKPASS_REQUIRE':'never',
+            'GCM_INTERACTIVE':'never',#凭据管理器不交互
+            'GIT_LFS_SKIP_SMUDGE':'1',#不下载 LFS
+            'GIT_LITERAL_PATHSPECS':'1',#路径按字面
+        })
         try:
             进程=subprocess.Popen(
                 ['git',*安全,*参数],
                 cwd=工作目录,
-                env=git环境(),#不继承未擦洗的父环境
+                env=环境,#不继承未擦洗的父环境
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,#保留末尾换行
                 stderr=subprocess.PIPE,
@@ -441,14 +441,3 @@ class 重定向处理(urllib.request.HTTPRedirectHandler):
         '不发出下一次请求'
         return None#让上层看见 3xx
 
-def 构造请求(网址:str)->object:
-    '不带凭据的 GET'
-    return urllib.request.Request(网址,method='GET')
-
-def 不跟随打开(请求:object,超时秒:float)->object:
-    '3xx 作为响应交回'
-    开启器=urllib.request.build_opener(重定向处理)
-    try:
-        return 开启器.open(请求,timeout=超时秒)
-    except urllib.error.HTTPError as 错误:#含不跟随的 3xx
-        return 错误

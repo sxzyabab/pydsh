@@ -1,14 +1,14 @@
 '查看页自己读这份分享：谁在分享，以及读者还能做什么'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-import threading
-import urllib.error
-import urllib.request
-from urllib.parse import quote
-from ..读取预算 import 查看者读取超时毫秒
-from ..所有者.所有者展示 import 记住所有者展示
-from ..所有者分享 import 读远程,字段
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy import threading
+lazy import urllib.error
+lazy import urllib.request
+lazy from urllib.parse import quote
+lazy from ..读取预算 import 查看者读取超时毫秒
+lazy from ..所有者.所有者展示 import 记住所有者展示
+lazy from ..所有者分享 import 所有者分享工具
 __all__=['读查看者上下文','取模型目录读取器','后台读目录']
 
 读取代=0
@@ -224,10 +224,10 @@ def 取模型目录读取器(范围:object)->可调用:
     '按这一份服务读宿主目录。不成功就没有'
     def 读()->dict|None:
         响应=范围.sessionController.模型名录()
-        成功,数据,_=读远程(响应)
+        成功,数据,_=所有者分享工具.读远程(响应)
         if 成功 is not True:
             return None
-        return {'default':字段(数据,'default'),'groups':字段(数据,'groups')}
+        return {'default':所有者分享工具.字段(数据,'default'),'groups':所有者分享工具.字段(数据,'groups')}
     return 读
 
 

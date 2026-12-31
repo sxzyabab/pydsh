@@ -1,15 +1,15 @@
 '侧栏的份额形状与规格读取，以及面板项、快捷键项与子节点列'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,span,text,元素
-from ..ui_入口 import 客户端版本
-from .样式_侧栏根 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,span,text,元素
+lazy from ..ui_入口 import 客户端版本
+lazy from .样式_侧栏根 import 样式模块
 
 __all__=[
     '侧栏变了','新聊路径','左栏路径',
     '子节点列','快捷键项','面板登记','面板项','侧栏根规格','侧栏动作面',
-    '读侧栏根规格',
+    '侧栏规格工具',
 ]
 
 侧栏变了='sidebar/changed'#面板源换清单后广播，侧栏列据此重算
@@ -139,37 +139,41 @@ class 侧栏动作面:
         )
 
 
-def 读侧栏根规格(属性:dict)->侧栏根规格:
-    '''侧栏这一轮的值规格。属性不是 dict 时抛 TypeError，缺服务时抛 ValueError。
+class 侧栏规格工具:
+    '侧栏根这一轮的值规格'
 
-    collapsed 只有 True 才算收起；width 缺席或为 None 时是 0。
-    面板源 的快照交出面板登记；布局 的活动面板标识与它相同就算选中。
-    快捷键 服务交出目录行，只取切换与新建两行。
-    构建版本取自部署给出的客户端版本。
-    '''
-    if type(属性) is not dict:
-        raise TypeError('侧栏根份额必须是 dict')
-    for 名 in ('面板源','布局','快捷键'):
-        if 名 not in 属性 or 属性[名] is None:
-            raise ValueError('侧栏根缺少 '+名)
-    宽度=属性['width'] if 'width' in 属性 else None
-    if 宽度 is None:
-        宽度=0
-    活动标识=属性['布局'].读活动面板标识()
-    面板列=[]
-    for 登记 in 属性['面板源'].读快照():
-        标识=str(登记.标识)
-        面板列.append(面板项(
-            标识=标识,
-            标签=str(登记.标签),
-            选中=活动标识==标识,
-        ))
-    快捷行=属性['快捷键'].读目录()
-    return 侧栏根规格(
-        收起='collapsed' in 属性 and 属性['collapsed'] is True,
-        宽度=宽度,
-        面板表=tuple(面板列),
-        切换快捷键=快捷键项.从目录(快捷行,'sidebar.left.toggle'),
-        新建快捷键=快捷键项.从目录(快捷行,'session.new'),
-        构建版本=客户端版本(),
-    )
+    @staticmethod
+    def 读侧栏根规格(属性:dict)->侧栏根规格:
+        '''侧栏这一轮的值规格。属性不是 dict 时抛 TypeError，缺服务时抛 ValueError。
+
+        collapsed 只有 True 才算收起；width 缺席或为 None 时是 0。
+        面板源 的快照交出面板登记；布局 的活动面板标识与它相同就算选中。
+        快捷键 服务交出目录行，只取切换与新建两行。
+        构建版本取自部署给出的客户端版本。
+        '''
+        if type(属性) is not dict:
+            raise TypeError('侧栏根份额必须是 dict')
+        for 名 in ('面板源','布局','快捷键'):
+            if 名 not in 属性 or 属性[名] is None:
+                raise ValueError('侧栏根缺少 '+名)
+        宽度=属性['width'] if 'width' in 属性 else None
+        if 宽度 is None:
+            宽度=0
+        活动标识=属性['布局'].读活动面板标识()
+        面板列=[]
+        for 登记 in 属性['面板源'].读快照():
+            标识=str(登记.标识)
+            面板列.append(面板项(
+                标识=标识,
+                标签=str(登记.标签),
+                选中=活动标识==标识,
+            ))
+        快捷行=属性['快捷键'].读目录()
+        return 侧栏根规格(
+            收起='collapsed' in 属性 and 属性['collapsed'] is True,
+            宽度=宽度,
+            面板表=tuple(面板列),
+            切换快捷键=快捷键项.从目录(快捷行,'sidebar.left.toggle'),
+            新建快捷键=快捷键项.从目录(快捷行,'session.new'),
+            构建版本=客户端版本(),
+        )

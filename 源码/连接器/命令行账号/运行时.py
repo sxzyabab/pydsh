@@ -1,10 +1,10 @@
 '一次只跑一个账号操作；观察方只读无凭据视图'
 from __future__ import annotations
-import threading,uuid
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from urllib.parse import urlparse
+lazy import threading,uuid
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.parse import urlparse
 if 仅类型检查:
     from .执行器 import 命令执行器,命令结果
 

@@ -1,9 +1,9 @@
 '提示上方的条带：经 ui.render 绘制，按住按钮回调，状态变化或模组要求时重画'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json,threading#同一棵树保持代数；刷新要能从定时器重入
-from .元素 import 序列化树,树问题
-from .值 import 消息
+lazy from collections.abc import Callable as 可调用
+lazy import json,threading#同一棵树保持代数；刷新要能从定时器重入
+lazy from .元素 import 元素工具
+lazy from .值 import 值工具
 
 __all__=['表面表']
 
@@ -162,13 +162,13 @@ class 表面表:
         try:#绘制失败就画空
             树=自身.宿主['render'](会话号,输入)
         except Exception as 错误:
-            自身.宿主['report']('条带绘制失败：'+消息(错误))
+            自身.宿主['report']('条带绘制失败：'+值工具.消息(错误))
             树=None
         条带.订阅.clear()
         for 槽 in 条带.收集:#只留下这次绘制读过的槽
             条带.订阅.add(槽)
         条带.收集=None
-        问题=树问题(树)
+        问题=元素工具.树问题(树)
         if 问题 is not None:
             自身.宿主['report']('ui.render 钩子返回的树没通过校验：'+问题)
             树=None
@@ -178,7 +178,7 @@ class 表面表:
             编号='a'+str(len(动作))
             动作[编号]=回调#宿主留着回调
             return 编号
-        序列=序列化树(树,收下)
+        序列=元素工具.序列化树(树,收下)
         下一棵=None if len(序列)==0 else 序列#空树是 null
         #和上一棵序列化结果相同则代数不动，只换回调
         if 条带.代数>0 and json.dumps(下一棵,ensure_ascii=False,separators=(',',':'))==json.dumps(条带.树,ensure_ascii=False,separators=(',',':')):#同一幅画，键顺序也要一致

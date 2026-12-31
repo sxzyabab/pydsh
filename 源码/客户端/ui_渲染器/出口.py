@@ -5,12 +5,12 @@
 不逐节点比对，也不判断谁还在原位。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div#根包裹的锚点
-from pywebbridge.异常 import 桥接服务异常#页面没了整页实例作废
-from .异常 import 槽组装错误#启动顺序
-from .页面节点 import 故障面,槽错误边界,页面节点工具
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div#根包裹的锚点
+lazy from pywebbridge.异常 import 桥接服务异常#页面没了整页实例作废
+lazy from .异常 import 槽组装错误#启动顺序
+lazy from .页面节点 import 故障面,槽错误边界,页面节点工具
 if 仅类型检查:
     from .渲染会话 import 渲染会话
     from .登记表 import 槽位只读面

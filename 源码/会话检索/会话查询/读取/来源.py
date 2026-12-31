@@ -1,6 +1,6 @@
 '逻辑会话源观察者共用的不可变头检查'
 from __future__ import annotations
-from ..异常 import 会话来源冲突
+lazy from ..异常 import 会话来源冲突
 
 __all__=['会话头检查']
 

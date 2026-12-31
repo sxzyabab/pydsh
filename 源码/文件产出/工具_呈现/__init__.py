@@ -1,13 +1,13 @@
 '作用域工具：在所属会话中声明文件系统交付'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,NotRequired,TypedDict
-from dataclasses import dataclass as 数据类
-from pydantic import BaseModel,ConfigDict,Field
-from ...内核.工具 import 工具执行,线上键
-from ...文件系统.文件系统 import 文件系统错误,路径不存在,解析选项
-from . import 异常,类型
-from .类型 import 呈现文件,呈现文件字段
-from .异常 import 呈现错误,收成呈现失败
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,NotRequired,TypedDict
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...内核.工具 import 工具执行,线上键
+lazy from ...文件系统.文件系统 import 文件系统错误,路径不存在,解析选项
+lazy from . import 异常,类型
+lazy from .类型 import 呈现文件,呈现文件字段
+lazy from .异常 import 呈现错误,收成呈现失败
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

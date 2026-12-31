@@ -1,17 +1,17 @@
 '在这个进程里挂起一棵 Loader 树，看它能不能干净拆掉'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os,sys,io,tempfile,shutil
-from ...启动.app启动 import 启动
-from ...启动.app启动 import 启动错误
-from .智能体轮次 import 驱动夹具轮次
-from .异常 import 冒烟错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os,sys,io,tempfile,shutil
+lazy from ...启动.app启动 import 启动
+lazy from ...启动.app启动 import 启动错误
+lazy from .智能体轮次 import 驱动夹具轮次
+lazy from .异常 import 冒烟错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
-    '驱动夹具轮次','加载器冒烟测试超时毫秒','清代理环境',
+    '驱动夹具轮次','加载器冒烟测试超时毫秒',
     '运行加载器冒烟','加载器_冒烟插件',
 ]
 
@@ -21,10 +21,6 @@ __all__=[
 )
 默认进程超时毫秒=30_000
 加载器冒烟测试超时毫秒=默认进程超时毫秒+15_000
-
-def 清代理环境()->dict:
-    '返回把代理环境名清掉的覆盖表'
-    return {名:None for 名 in 代理环境名}
 
 def 运行加载器冒烟(选项:dict)->dict:
     '在隔离目录里挂起一棵插件树，然后拆掉。不再另起 Node'

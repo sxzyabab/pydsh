@@ -1,8 +1,8 @@
 '两条观察生成器共用的唤醒旗，以及把一阵提交收成一帧的睡眠'
 from __future__ import annotations
-import threading,time
+lazy import threading,time
 
-__all__=['输出等待者','休眠']
+__all__=['输出等待者','休眠工具']
 
 class 输出等待者:
     '等待之间到达的唤醒不会丢掉'
@@ -27,6 +27,9 @@ class 输出等待者:
         自身._脏=False
         自身._事件.clear()
 
-def 休眠(毫秒:int,信号:object=None):
-    '睡过合并窗口'
-    time.sleep(毫秒/1000.0)
+class 休眠工具:
+    '观察流合并窗口的睡眠'
+    @staticmethod
+    def 休眠(毫秒:int,信号:object=None):
+        '睡过合并窗口'
+        time.sleep(毫秒/1000.0)

@@ -1,9 +1,9 @@
 '工作区归档准入：仍在回合内的子智能体后代及其随会话归档的停止方式'
 from __future__ import annotations
-from collections import deque#按发现顺序走后代，避免列表头弹出
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .描述符 import 子智能体描述符工具
+lazy from collections import deque#按发现顺序走后代，避免列表头弹出
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .描述符 import 子智能体描述符工具
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

@@ -1,13 +1,13 @@
 '一份交付文件的身份、侧栏预览和原生动作'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import 文件类型分类,文件类型字形
-from ...工具.工作区路径 import 解析工作区路径
-from .已呈现 import 路径末段
-from .呈现打开 import 成功停留毫秒,成功淡出毫秒
-from .样式_产出清单 import 样式模块
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span
+lazy from ..ui_基础界面组件 import 文件类型分类,文件类型字形
+lazy from ...工具.工作区路径 import 工作区路径工具
+lazy from .已呈现 import 路径末段
+lazy from .呈现打开 import 成功停留毫秒,成功淡出毫秒
+lazy from .样式_产出清单 import 样式模块
 
 __all__=['新建已呈现文件卡','已呈现文件卡','已呈现文件卡规格','读已呈现文件卡规格']
 
@@ -121,7 +121,7 @@ class 已呈现文件卡(div):
             'data-dsh-css':样式模块,
             'class':'cardPreview',
             'type':'button',
-            'title':解析工作区路径(规格.工作目录,规格.路径),
+            'title':工作区路径工具.解析工作区路径(规格.工作目录,规格.路径),
             'aria-label':'在侧边栏预览 '+str(规格.路径),
             '被点击时':点击_预览按钮,
         })

@@ -1,19 +1,20 @@
 '一次激活的尝试铸造、计划解析、启动、结算与撤回'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .异常 import (
+lazy from collections.abc import Callable as 可调用
+lazy from .异常 import (
     宿主运行器错误,插件未在运行,运行已旧,方法没有,处理出错,
-    运行被拒绝,宿主半失败,原因结果,解析决议,
+    运行被拒绝,宿主半失败,原因结果,决议工具,
 )
-from .门面规则 import 是否插件,规范化处理函数
-from .沙箱 import 创建沙箱, 求值宿主代码, 预检代码
-from .生命周期 import 启动宿主半
-import threading
-from .服务常量 import (
-    动态运行标识, 缺席于, 缺席插件消息, 错误详情,
-    应用动态组,
+lazy from .门面规则 import 门面上下文工具
+lazy from .门面_工具 import 处理登记
+lazy from .门面_json import json门面工具
+lazy from .沙箱 import 沙箱工具
+lazy from .异常 import 动态cordis错误
+lazy import threading
+lazy from .服务常量 import (
+    宿主运行工具,
 )
-from .注册表 import (
+lazy from .注册表 import (
     半边状态,失败诊断,尝试记录,活动运行记录,激活计划,启动槽,
 )
 
@@ -29,7 +30,7 @@ class 运行面:
         if 插件 is None:
             return 激活计划(False,{
                 'ok':False,
-                'response':{'ok':False,'reason':'plugin-missing','message':缺席插件消息(插件标识)},
+                'response':{'ok':False,'reason':'plugin-missing','message':宿主运行工具.缺席插件消息(插件标识)},
             })
         if 包标识 not in 插件.包表:
             return 激活计划(False,{
@@ -125,7 +126,7 @@ class 运行面:
                 'pluginId':插件.插件标识,
                 'packageId':定义.包标识,
                 'pluginRunId':运行.运行标识,
-                'waitingFor':缺席于(自身.ctx,运行),
+                'waitingFor':宿主运行工具.缺席于(自身.ctx,运行),
                 'startedHere':False,
             }
         #先撤掉旧运行，再求值新的宿主半
@@ -147,7 +148,7 @@ class 运行面:
             'pluginRunId':运行.运行标识,
             'name':定义.名称,
         })
-        缺席=缺席于(自身.ctx,运行)
+        缺席=宿主运行工具.缺席于(自身.ctx,运行)
         #没有纤程是 absent，还缺服务是 waiting，否则 running
         if 运行.纤程 is None:
             宿主状态='absent'
@@ -175,7 +176,14 @@ class 运行面:
         '求值宿主半并挂到动态组下'
         def 处理(方法:object,函数:object)->可调用:
             '登记 harness.handle'
-            规范化=规范化处理函数(方法,函数)
+            if not isinstance(方法,str) or 方法=='':
+                raise 宿主运行器错误('harness.handle(method, fn) 需要非空的方法名字符串')
+            if not callable(函数):
+                raise 宿主运行器错误(f'harness.handle("{方法}") 的第二个参数必须是处理函数')
+            def 克隆处理(参数:object)->object:
+                '克隆处理结果'
+                return json门面工具.克隆json(函数(参数),f'harness.handle("{方法}") result')
+            规范化=处理登记(方法,克隆处理)
             运行.处理表[规范化.方法]=规范化.处理
             def 拆除():
                 '只摘掉仍是本条的处理函数'
@@ -184,26 +192,39 @@ class 运行面:
             运行.拆除表.append(拆除)
             return 拆除
         try:
-            沙箱=创建沙箱(插件.插件标识,{'handle':处理})
-            求值=求值宿主代码(沙箱,宿主码,插件.插件标识,自身._超时毫秒)
-            if not 是否插件(求值):
+            沙箱=沙箱工具.创建沙箱(插件.插件标识,{'handle':处理})
+            求值=沙箱工具.求值宿主代码(沙箱,宿主码,插件.插件标识,自身._超时毫秒)
+            if not 门面上下文工具.是否插件(求值):
                 if 求值 is None:
                     raise 宿主运行器错误('宿主半返回了 `undefined` —— 是不是忘了 `return`？')
                 raise 宿主运行器错误('宿主半必须返回插件函数，或带 apply(ctx) 的对象')
             def 报告门面失败(错误:object):
                 '激活后门面拒绝'
-                自身._转向门面失败(插件,运行,'Host',错误详情(错误))
-            运行.纤程=启动宿主半(自身._需要组(),求值,报告门面失败)
+                自身._转向门面失败(插件,运行,'Host',宿主运行工具.错误详情(错误))
+            组=自身._需要组()
+            组.等待()
+            纤程=组.所属上下文.启动插件(门面上下文工具.受护插件(求值,报告门面失败))
+            try:
+                纤程.等待()
+            except Exception as 错误:
+                纤程.拆除()
+                消息=str(错误)
+                if 'already registered' in 消息 or '已经由' in 消息:
+                    raise 动态cordis错误(
+                        消息+' — 若要替换先前动态包已登记的内容，请先通过运行器或 Cordis 面板停止该包，再运行新版本。'
+                    )
+                raise
+            运行.纤程=纤程
             return None
         except BaseException as 错误:
             for 拆除 in 运行.拆除表[:]:
                 拆除()
             运行.拆除表.clear()
-            return 错误详情(错误)
+            return 宿主运行工具.错误详情(错误)
 
     def _结算激活(自身,插件:object,决议:object,请求标识:object=None)->dict:
         '按客户端决议提交或回退一次激活'
-        决议=解析决议(决议)
+        决议=决议工具.解析决议(决议)
         if 插件 is None:
             return {'ok':False,'reason':'plugin-missing','message':'动态插件在激活期间被移除'}
         尝试=插件.最近运行
@@ -255,7 +276,7 @@ class 运行面:
             'pluginId':插件.插件标识,
             'packageId':运行.包标识,
             'pluginRunId':运行.运行标识,
-            'waitingFor':缺席于(自身.ctx,运行),
+            'waitingFor':宿主运行工具.缺席于(自身.ctx,运行),
             'startedHere':False,
         })
         if 'waitingFor' in 决议:
@@ -296,7 +317,7 @@ class 运行面:
     def _创建尝试(自身,计划:激活计划)->尝试记录:
         '铸造一次激活尝试'
         return 尝试记录(
-            动态运行标识(自身._注册表.铸造运行标识()),
+            自身._注册表.铸造运行标识(),
             计划.定义.包标识,
             计划.模式,
             'starting-host',
@@ -350,6 +371,10 @@ class 运行面:
     def _需要组(自身)->object:
         '懒创建 cordis-dynamic 组纤程'
         if 自身._组 is None:
+            def 应用动态组(上下文:object,配置值:object=None):
+                'cordis-dynamic 组的空入口'
+                return None
+            应用动态组.name='cordis-dynamic'
             自身._组=自身._根上下文.启动插件(应用动态组)
         return 自身._组
 

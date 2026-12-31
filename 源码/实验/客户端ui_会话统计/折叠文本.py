@@ -1,7 +1,7 @@
 '折叠前的文本与参数归整：截断、短路径、行差与工具提示'
 from __future__ import annotations
-import json
-import re
+lazy import json
+lazy import re
 
 __all__=[
     '编辑正文上限','参数上限',

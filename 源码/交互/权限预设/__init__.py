@@ -1,17 +1,17 @@
 '盖在沙盒模式和审批策略上的权限预设。预设层只负责把两个旋钮写成同一档，自己不拦截命令'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 服务
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...配置.配置 import 安装设置段,设置命名空间,设置段钩子
-from ...沙盒.沙盒策略 import 设沙盒模式
-from ...会话.会话投影 import 投影定义
-from ..用户审批 import 审批日志工具
-from . import 异常
-from .异常 import 权限预设错误
-from ...交互.命令 import 命令成功结果,命令失败结果,命令输入
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 服务
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...配置.配置 import 设置段工具,设置命名空间工具,设置段钩子
+lazy from ...沙盒.沙盒策略 import 沙盒模式工具
+lazy from ...会话.会话投影 import 投影定义
+lazy from ..用户审批 import 审批日志工具
+lazy from . import 异常
+lazy from .异常 import 权限预设错误
+lazy from ...交互.命令 import 命令成功结果,命令失败结果,命令输入
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -25,7 +25,7 @@ __all__=[
 ################################ 固定值 ################################
 自定义预设='custom'
 自动预设='auto'
-权限设置命名空间=设置命名空间('permission')
+权限设置命名空间=设置命名空间工具.设置命名空间('permission')
 默认预设表={
     'workspace-write':{
         'sandbox':'workspace-write',
@@ -251,7 +251,7 @@ class 权限预设插件(服务):
             '默认档每次读取时现算，设置变化不需要额外动作'
             return None
 
-        安装设置段(ctx,权限设置命名空间,权限设置,基础设置,设置段钩子(设源,忽略设置变更))
+        设置段工具.安装设置段(ctx,权限设置命名空间,权限设置,基础设置,设置段钩子(设源,忽略设置变更))
 
         #已有会话和新会话都钉上初始权限
         def 会话已创建(派发对象:作用域载体,会话:会话):
@@ -403,7 +403,7 @@ class 权限预设插件(服务):
         if 当前!=预设名:
             会话.追加('permission/preset',{'preset':预设名})
         if 规格.沙盒!=生效沙盒:
-            设沙盒模式(会话,规格.沙盒)
+            沙盒模式工具.设沙盒模式(会话,规格.沙盒)
         if 规格.审批!=生效审批:
             设审批(规格.审批)
 
@@ -426,7 +426,7 @@ class 权限预设插件(服务):
             预设名=自身.默认预设
             规格=自身.解析(预设名)
             会话.追加('permission/preset',{'preset':预设名})
-            设沙盒模式(会话,规格.沙盒)
+            沙盒模式工具.设沙盒模式(会话,规格.沙盒)
             审批日志工具.设审批策略(会话,规格.审批)
             return
         #对得上某一档时补记预设，沙盒和审批缺了才写
@@ -437,7 +437,7 @@ class 权限预设插件(服务):
         elif not isinstance(派生结果,自定义档):
             raise 权限预设错误('permission: 派生出的当前档不属于已知变体')
         if 状态.沙盒 is None:
-            设沙盒模式(会话,自身.ctx.shell.沙箱模式)
+            沙盒模式工具.设沙盒模式(会话,自身.ctx.shell.沙箱模式)
         if 状态.审批 is None:
             审批日志工具.设审批策略(会话,自身.ctx.approval.读取配置审批())
 

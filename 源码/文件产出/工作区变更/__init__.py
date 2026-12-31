@@ -1,7 +1,7 @@
 '用 git 工作树快照与文件工具整文件捕获汇总每轮变更，以 workspace/changes 宣告，经 workspaceChanges 提供摘要与对比'
-from .异常 import 工作区变更错误
-from .支撑.服务 import 工作区变更插件,工作区变更配置,工作区变更服务
-from .支撑.类型 import (
+lazy from .异常 import 工作区变更错误
+lazy from .支撑.服务 import 工作区变更插件,工作区变更配置,工作区变更服务
+lazy from .支撑.类型 import (
     工作区变更文件,
     快照标识,
     工作区变更摘要,
@@ -11,7 +11,7 @@ from .支撑.类型 import (
     工作区变更服务字段,
     工作区变更配置,
 )
-from . import (
+lazy from . import (
     记录,
     比对,
     支撑,

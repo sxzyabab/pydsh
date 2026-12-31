@@ -1,8 +1,8 @@
 '后台任务的数据形状、线协议读法、状态点与展示文案'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from collections.abc import Callable as 可调用
-from .异常 import 断言穷尽#闭合状态走到表外
+lazy from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from .异常 import 断言穷尽#闭合状态走到表外
 
 __all__=[
     '作业','作业视图','停止阶段','任务列表快照','任务列表规格',

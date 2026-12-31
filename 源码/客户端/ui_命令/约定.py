@@ -3,8 +3,8 @@
 业务包按上游的线协议形状用 dict 交进来，在本包入口一次解析成这些对象；
 只有回交给业务包的回调与事件才重新生成 dict。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...工具.值 import 解析数据类,字段
+lazy from dataclasses import dataclass as 数据类
+lazy from ...工具.值 import 解析数据类,字段
 
 __all__=[
     '选定确认','选定选项组','选定选项','弹出搜索文字','弹出选定规格','动作规格',

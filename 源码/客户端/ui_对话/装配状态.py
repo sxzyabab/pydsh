@@ -1,12 +1,12 @@
 '对话界面的装配状态：会话存储、视图页签、绑定跟踪与视图恢复'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类,field as 字段
-from typing import TYPE_CHECKING as 仅类型检查
-from ..ui_槽位 import 解析槽标签
-from .异常 import 对话错误
-from .会话.存储 import 会话存储
-from .骨架.视图选中项 import 轨迹视图标识,视图选中工具
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..ui_槽位 import 登记表工具
+lazy from .异常 import 对话错误
+lazy from .会话.存储 import 会话存储
+lazy from .骨架.视图选中项 import 轨迹视图标识,视图选中工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话存储 as 会话面存储
@@ -108,7 +108,7 @@ class 装配状态:
                 continue
             if (not 开发) and 选项['id']==轨迹视图标识:
                 continue
-            标签=解析槽标签(选项.get('label'))
+            标签=登记表工具.解析槽标签(选项.get('label'))
             页.append({'id':选项['id'],'label':选项['id'] if 标签 is None else 标签})
         return 页
 

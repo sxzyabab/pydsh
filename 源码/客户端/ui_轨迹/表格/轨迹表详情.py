@@ -1,15 +1,15 @@
 '事件详情侧栏：题名、标签条与正文。正文里的 Markdown 与 JSON 树由渲染器安放'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass
-from pywebbridge.元素 import aside,button,div,dl,dt,dd,p,pre,span
-from ...ui_基础界面组件 import Json树
-from ...ui_基础界面组件 import Markdown文本
-from ...ui_渲染器 import 页面节点工具
-from ..节点定义.代码程序 import 代码程序
-from ..支撑.轨迹记录 import 账本种类名,账本种类类,概述行,时长格式,账本记录,请求行
-from .轨迹表工具 import 记录说明,请求标签,文标签,详情标签项
-from .样式_轨迹表 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass
+lazy from pywebbridge.元素 import aside,button,div,dl,dt,dd,p,pre,span
+lazy from ...ui_基础界面组件 import Json树
+lazy from ...ui_基础界面组件 import Markdown文本
+lazy from ...ui_渲染器 import 页面节点工具
+lazy from ..节点定义.代码程序 import 代码程序
+lazy from ..支撑.轨迹记录 import 账本种类名,账本种类类,概述行,时长格式,账本记录,请求行
+lazy from .轨迹表工具 import 记录说明,请求标签,文标签,详情标签项
+lazy from .样式_轨迹表 import 样式模块
 
 __all__=['账本态','详情规格','详情构造','详情侧栏']
 

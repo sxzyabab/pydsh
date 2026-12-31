@@ -1,13 +1,13 @@
 '把 HTTP 与带内 Messages 错误归一成提供方中立失败'
 from __future__ import annotations
-import math,re,time
-from ...llm import (
+lazy import math,re,time
+lazy from ...llm import (
     语言模型错误,
     异常工具,
     配额耗尽,
     配额耗尽码,
 )
-from ...llm import 标识构造工具
+lazy from ...llm import 标识构造工具
 
 __all__=['提供方错误工具']
 

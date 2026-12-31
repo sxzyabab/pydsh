@@ -1,9 +1,9 @@
 '目标域的宿主侧词汇：持久变更、消息归因、回放结果与实时通知'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...工具.值 import 解析数据类,字段,解析联合
-from .运行时 import 目标变更版本
-from .类型 import (
+lazy from dataclasses import dataclass as 数据类
+lazy from ...工具.值 import 解析数据类,字段,字段要求工具
+lazy from .运行时 import 目标变更版本
+lazy from .类型 import (
     目标快照,
     目标引用,
     目标视图,
@@ -12,7 +12,7 @@ from .类型 import (
     阻塞阶段,
     完成阶段,
 )
-from .异常 import 目标折叠错误
+lazy from .异常 import 目标折叠错误
 
 ################################ 目标操作 ################################
 @数据类(frozen=True)
@@ -26,7 +26,7 @@ class 目标操作:
     def 从线上(类,值:object)->目标操作:
         '把持久载荷里的操作名收成变体；未知操作直接失败'
         try:
-            return 解析联合(创建目标操作|编辑目标操作|暂停目标操作|恢复目标操作|完成目标操作|阻塞目标操作|清除目标操作,值,目标折叠错误,'operation')
+            return 字段要求工具.解析联合(创建目标操作|编辑目标操作|暂停目标操作|恢复目标操作|完成目标操作|阻塞目标操作|清除目标操作,值,目标折叠错误,'operation')
         except 目标折叠错误:
             raise 目标折叠错误(f'目标变更的 operation 无效：{值}') from None
 

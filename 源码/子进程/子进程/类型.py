@@ -1,7 +1,7 @@
 '''子进程缝的启动规格、退出事实、收集结果与终端事实。进程内只传这些对象，线路键只出现在从原始与转字典。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .异常 import 子进程错误
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 子进程错误
 
 __all__=(
     '托管环境前缀',

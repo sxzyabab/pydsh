@@ -1,7 +1,7 @@
 from __future__ import annotations
-from ..异常 import 表格打不开,表格过大
-from ..配置 import 表格上限
-from .模型 import 格式化单元格,初始选区
+lazy from ..异常 import 表格打不开,表格过大
+lazy from ..配置 import 表格上限
+lazy from .模型 import 格式化单元格,初始选区
 
 __all__=['转换xls','映射xls工作簿']
 

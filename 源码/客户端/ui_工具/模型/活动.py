@@ -1,6 +1,6 @@
 '程序调用的活动分组。子调用属于同一活动时，程序行按那个活动命名'
 from __future__ import annotations
-from ...ui_基础界面组件 import icons
+lazy from ...ui_基础界面组件 import icons
 
 __all__=['活动工具','活动标题','活动图标']
 

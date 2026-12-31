@@ -1,14 +1,14 @@
 '安装对话框的规格、引导和注册表一页'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,code,div,fieldset,input,label,li,ol,p,span
-from ..ui_基础界面组件 import 描边图标集,具名图标
-from ..ui_基础界面组件 import 摆位规格
-from ..ui_基础界面组件 import 按钮
-from .常量 import 样式模块
-from .构件 import 图标工具
-from .呈现 import 注册表展示
-from .装载存储 import 官方注册表选择,自填注册表选择,注册表工具
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,code,div,fieldset,input,label,li,ol,p,span
+lazy from ..ui_基础界面组件 import 描边图标集,具名图标
+lazy from ..ui_基础界面组件 import 摆位规格
+lazy from ..ui_基础界面组件 import 按钮
+lazy from .常量 import 样式模块
+lazy from .构件 import 图标工具
+lazy from .呈现 import 注册表展示
+lazy from .装载存储 import 官方注册表选择,自填注册表选择,注册表工具
 if 仅类型检查:
     from .装载存储 import 安装状态
 

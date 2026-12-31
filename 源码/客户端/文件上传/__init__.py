@@ -1,12 +1,12 @@
 '宿主文件上传服务：流式接入，以及会话持有的暂存回执'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import weakref
-from ...依赖.cordis import 服务
-from ...附件.附件 import 附件错误
-from uuid import uuid4
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import weakref
+lazy from ...依赖.cordis import 服务
+lazy from ...附件.附件 import 附件错误
+lazy from uuid import uuid4
+lazy from . import (
     http路由,
     协议,
     异常,

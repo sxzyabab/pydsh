@@ -1,8 +1,8 @@
 '子智能体消息：相邻智能体消息、可续运行返回指引与结算通知'
 from __future__ import annotations
-import json#编码父 id 与结构化结果
-from ....模型后端.llm import 消息工具
-from ..类型.类型 import 子智能体结果
+lazy import json#编码父 id 与结构化结果
+lazy from ....模型后端.llm import 消息工具
+lazy from ..类型.类型 import 子智能体结果
 
 __all__=[
     '子智能体消息',

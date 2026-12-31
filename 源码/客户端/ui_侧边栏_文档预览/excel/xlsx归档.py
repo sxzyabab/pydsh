@@ -1,6 +1,6 @@
 from __future__ import annotations
-import io,re,zipfile,xml.etree.ElementTree as 元素树
-from .模型 import 不支持特性表
+lazy import io,re,zipfile,xml.etree.ElementTree as 元素树
+lazy from .模型 import 不支持特性表
 
 __all__=['xlsx预览归档']
 

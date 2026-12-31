@@ -1,9 +1,9 @@
 '整个插件一份对齐到分钟的钟。迟到的定时会重新对准下一分钟'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ....工具.线程调度 import 线程调度器
-from ..策略.策略 import 分钟毫秒,策略工具
-from ....基础设施.通用工具 import 当前毫秒
+lazy from collections.abc import Callable as 可调用
+lazy from ....工具.线程调度 import 线程调度器
+lazy from ..策略.策略 import 分钟毫秒,策略工具
+lazy from ....基础设施.通用工具 import 当前毫秒
 
 __all__=['分钟钟']
 

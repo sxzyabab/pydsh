@@ -1,8 +1,8 @@
 '一家识别提供方的准备卡片：估算、步骤、下载源与动作'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ...基础设施.通用工具 import 当前毫秒
-from pywebbridge.元素 import (
+lazy from collections.abc import Callable as 可调用
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from pywebbridge.元素 import (
     div,
     dl,
     label,
@@ -14,39 +14,43 @@ from pywebbridge.元素 import (
     small,
     strong,
 )
-from ...客户端.ui_基础界面组件 import 组件
-from ...客户端.ui_基础界面组件 import 按钮
-from ...客户端.ui_基础界面组件 import 状态点标记
-from ...客户端.ui_基础界面组件 import 描边图标集
-from ...工具.线程调度 import 线程调度器#已等待每秒刷新走进程内定时堆
-from .音频 import 逐项
-from .样式_语音输入 import 样式模块
-from .准备部件 import (
-    所有样式,读取字段,套入,步骤句,
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from ...客户端.ui_基础界面组件 import 按钮
+lazy from ...客户端.ui_基础界面组件 import 状态点标记
+lazy from ...客户端.ui_基础界面组件 import 描边图标集
+lazy from ...工具.线程调度 import 线程调度器#已等待每秒刷新走进程内定时堆
+lazy from .音频 import 音频工具
+lazy from .样式_语音输入 import 样式模块
+lazy from .准备部件 import (
+    所有样式,准备文本工具,
     度量小字,度量读数,估算行,下载进度,准备失败,准备披露,步骤行,
 )
 
-__all__=['准备卡片','准备语气','量文本']
+__all__=['准备卡片','准备卡片工具']
 
 
-def 准备语气(准备态:object)->str:
-    '步骤点的颜色'
-    阶段=准备态.阶段
-    if 阶段=='ready' or 阶段=='standby':
-        return 'done'
-    if 阶段=='failed':
-        return 'error'
-    if 阶段=='unprepared' or 阶段=='cancelled':
-        return 'idle'
-    return 'ongoing'
+class 准备卡片工具:
+    '准备卡片上的步骤色与数字文本'
 
+    @staticmethod
+    def 准备语气(准备态:object)->str:
+        '步骤点的颜色'
+        阶段=准备态.阶段
+        if 阶段=='ready' or 阶段=='standby':
+            return 'done'
+        if 阶段=='failed':
+            return 'error'
+        if 阶段=='unprepared' or 阶段=='cancelled':
+            return 'idle'
+        return 'ongoing'
 
-def 量文本(数值:object)->str:
-    '整数不带小数点，和字符串化的数字一样'
-    数=float(数值)
-    if 数==int(数):
-        return str(int(数))
-    return str(数)
+    @staticmethod
+    def 量文本(数值:object)->str:
+        '整数不带小数点，和字符串化的数字一样'
+        数=float(数值)
+        if 数==int(数):
+            return str(int(数))
+        return str(数)
 
 
 class 准备卡片(组件):
@@ -77,7 +81,7 @@ class 准备卡片(组件):
             if 步态=='running' or 步态=='failed' or 步态=='cancelled':
                 当前步=步骤项
                 break
-        准备中=准备语气(准备状态)=='ongoing'
+        准备中=准备卡片工具.准备语气(准备状态)=='ongoing'
         开始于=None
         if 当前步 is not None:
             开始于=当前步.开始毫秒
@@ -103,17 +107,17 @@ class 准备卡片(组件):
             },
                 p({},'将在运行 DSH 的机器上下载本地模型，无需安装 Python 或编译工具。'),
                 dl({},
-                    估算行('硬盘空间',套入(
+                    估算行('硬盘空间',准备文本工具.套入(
                         '建议预留约 {gb} GB，包含模型、运行时和下载缓存',
-                        {'gb':量文本(估算.建议磁盘字节/1000000000)})),
-                    估算行('运行内存',套入(
+                        {'gb':准备卡片工具.量文本(估算.建议磁盘字节/1000000000)})),
+                    估算行('运行内存',准备文本工具.套入(
                         '模型加载后约 {gb} GB，识别时可能更高',
-                        {'gb':量文本(估算.预期内存字节/1000000000)})),
-                    估算行('首次准备',套入(
+                        {'gb':准备卡片工具.量文本(估算.预期内存字节/1000000000)})),
+                    估算行('首次准备',准备文本工具.套入(
                         '参考 {min}–{max} 分钟，取决于网络和机器性能',
                         {
-                            'min':量文本(估算.最少分钟),
-                            'max':量文本(估算.最多分钟),
+                            'min':准备卡片工具.量文本(估算.最少分钟),
+                            'max':准备卡片工具.量文本(估算.最多分钟),
                         })),
                 ),
                 small({},'以上为估算；网络较慢时可能更久。已下载的资源会复用，默认在闲置后释放模型内存。'),
@@ -132,7 +136,7 @@ class 准备卡片(组件):
             可展=len(步骤)>0,
             标题='准备步骤' if 自身.已展开 else 摘要,
             图标=状态点标记(
-                状态=准备语气(准备状态),外观='step',边长=16),
+                状态=准备卡片工具.准备语气(准备状态),外观='step',边长=16),
             收起列=收起,
             步骤体=列表,
             切换=自身.切展开,
@@ -208,7 +212,7 @@ class 准备卡片(组件):
                 'class':'preparationError',
                 'data-dsh-css':样式模块,
                 'role':'alert',
-            },套入('语音识别失败：{message}',{'message':自身.错误})))
+            },准备文本工具.套入('语音识别失败：{message}',{'message':自身.错误})))
         return section({
             'class':'preparation',
             'data-dsh-css':样式模块,
@@ -220,7 +224,7 @@ class 准备卡片(组件):
         if 已连接 is False:
             return '正在连接语音服务…'
         if 准备中 and 当前步 is not None:
-            return 步骤句(当前步.种类,名称)
+            return 准备文本工具.步骤句(当前步.种类,名称)
         if 阶段=='downloading':
             return '下载中'
         if 阶段=='failed':
@@ -232,7 +236,7 @@ class 准备卡片(组件):
         if 阶段=='checking':
             return '正在检查本地资源…'
         if 阶段=='loading':
-            return 套入('正在加载 {name}…',{'name':名称})
+            return 准备文本工具.套入('正在加载 {name}…',{'name':名称})
         if 阶段=='waking':
             return '正在唤醒本地语音…'
         if 阶段=='ready':
@@ -252,9 +256,9 @@ class 准备卡片(组件):
             已完成=format(已完成数/1000000,'.1f')
             总计=准备状态.总字节
             if 总计 is None:
-                return 套入('已下载 {completed} MB',{'completed':已完成})
+                return 准备文本工具.套入('已下载 {completed} MB',{'completed':已完成})
             百分比=str(int(已完成数/总计*100))
-            return 套入('下载：{completed} / {total} MB，{percent}%',{
+            return 准备文本工具.套入('下载：{completed} / {total} MB，{percent}%',{
                 'completed':已完成,
                 'total':format(总计/1000000,'.1f'),
                 'percent':百分比,
@@ -263,7 +267,7 @@ class 准备卡片(组件):
             秒=int((自身.现在-开始于)/1000)
             if 秒<0:#时钟回拨
                 秒=0
-            return 套入('已等待 {seconds} 秒',{'seconds':秒})
+            return 准备文本工具.套入('已等待 {seconds} 秒',{'seconds':秒})
         return ''
 
     def 切展开(自身,事件:object=None):
@@ -273,8 +277,8 @@ class 准备卡片(组件):
 
     def 改源(自身,事件:object):
         '记下这一次要使用的下载源'
-        目标=读取字段(事件,'target')
-        自身.下载源=读取字段(目标,'value') or ''
+        目标=准备文本工具.读取字段(事件,'target')
+        自身.下载源=准备文本工具.读取字段(目标,'value') or ''
         自身.刷新()
 
     def 执行(自身,动作:可调用):
@@ -323,7 +327,7 @@ class 准备卡片(组件):
     def 来源列表(自身)->list:
         '复制成列表，便于判断选中项'
         原始=自身.属性.get('provider').下载源
-        return [来源项 for 来源项 in 逐项(原始)]
+        return [来源项 for 来源项 in 音频工具.逐项(原始)]
 
     def 同步计时(自身,准备中:bool,开始于:object):
         '准备过程中每秒刷新已等待'

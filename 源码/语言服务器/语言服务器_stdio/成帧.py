@@ -1,17 +1,12 @@
 'LSP 基础协议成帧：字节流上按 Content-Length 分隔的 JSON-RPC'
 from __future__ import annotations
-import json
-from ..语言服务器 import 语言服务器协议错误
-from .内容长度帧 import 编码内容长度帧,内容长度帧解码器
-from .异常 import 帧协议错误
-from ...基础设施.通用工具 import 紧凑json编码,重载运算符
+lazy import json
+lazy from ..语言服务器 import 语言服务器协议错误
+lazy from .内容长度帧 import 内容长度帧解码器
+lazy from .异常 import 帧协议错误
+lazy from ...基础设施.通用工具 import 重载运算符
 
 头段上限字节=1<<16#头段最多 65536 字节
-
-def 编码消息(消息:object)->bytes:
-    '把一条 JSON-RPC 消息编码成成帧的 LSP 缓冲（Content-Length: N\\r\\n\\r\\n<utf-8 json>）'
-    正文=紧凑json编码(消息).encode('utf-8')
-    return 编码内容长度帧(正文)
 
 class 消息解码器:
     """Content-Length 成帧 JSON-RPC 的流式解码器。

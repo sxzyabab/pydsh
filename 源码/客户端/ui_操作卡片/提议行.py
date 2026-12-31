@@ -1,12 +1,12 @@
 'propose_action 的一行过程：卡片标题，以及这张卡片有没有显示出来'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from enum import StrEnum
-from pywebbridge.元素 import button,pre,span,text
-from ..ui_基础界面组件 import 披露条,披露行样式表
-from ..ui_基础界面组件 import 组件
-from .样式_提议行 import 样式模块,所有样式 as 提议行样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from enum import StrEnum
+lazy from pywebbridge.元素 import button,pre,span,text
+lazy from ..ui_基础界面组件 import 披露条,披露行样式表
+lazy from ..ui_基础界面组件 import 组件
+lazy from .样式_提议行 import 样式模块,所有样式 as 提议行样式
 
 __all__=['提议行状态','提议行材料','提议行','所有样式']
 

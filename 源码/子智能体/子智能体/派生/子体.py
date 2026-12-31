@@ -1,10 +1,10 @@
 '''派生：子体创建所需的选项、深度、初始与结算消息、进程外辅助'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ....内核.系统提示词 import 人设段落名,人设顺序#遮蔽部署人设须同名同序
-from .深度 import 委托深度工具
-from ..异常 import 子智能体深度错误
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....内核.系统提示词 import 人设段落名,人设顺序#遮蔽部署人设须同名同序
+lazy from .深度 import 委托深度工具
+lazy from ..异常 import 子智能体深度错误
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话

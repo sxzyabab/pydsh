@@ -1,23 +1,23 @@
 '文本标签正文：路径、查看器、换行、重载，以及读到的内容或失败'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,p,span
-from ..文本与代码.行 import 已载页,最后一行
-from ..文档.不可预览 import 不可预览二进制路径
-from ..文档.注册表 import 匹配文档预览,二进制文档路径,预览表变了
-from ..文本与代码.纯文本登记 import 纯文本体标识
-from ..状态.存储 import 文本存储变了,文档签状态,文本存储
-from ..服务.远程过程调用 import 宿主文件,资源变了
-from ..面板.失败行 import 失败行
-from ..面板.加载指示器 import 加载描述
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 组件
-from ...ui_侧边栏_右侧 import 页签变了,快捷键变了
-from ..样式_文本预览 import 样式模块,所有样式
-from .文本预览画面 import (
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,p,span
+lazy from ..文本与代码.行 import 已载页,最后一行
+lazy from ..文档.不可预览 import 不可预览二进制路径
+lazy from ..文档.注册表 import 匹配文档预览,二进制文档路径,预览表变了
+lazy from ..文本与代码.纯文本登记 import 纯文本体标识
+lazy from ..状态.存储 import 文本存储变了,文档签状态,文本存储
+lazy from ..服务.远程过程调用 import 宿主文件,资源变了
+lazy from ..面板.失败行 import 失败行
+lazy from ..面板.加载指示器 import 加载描述
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_侧边栏_右侧 import 页签变了,快捷键变了
+lazy from ..样式_文本预览 import 样式模块,所有样式
+lazy from .文本预览画面 import (
     路径字形,不换行路径,换行路径,路径标签,等待描述,不可预览描述,失败尾,重载提示行,
 )
-from .文本预览分页 import 文本预览分页
+lazy from .文本预览分页 import 文本预览分页
 
 __all__=['文本预览','样式模块','所有样式']
 

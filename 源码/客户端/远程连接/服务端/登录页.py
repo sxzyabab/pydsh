@@ -1,13 +1,13 @@
 '远程匿名登录页：界面由 pywebbridge 在服务端画，配对流程是 Python 状态机'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import re
-from urllib.parse import parse_qs,quote,urlsplit
-from pywebbridge.元素 import a,button,code,div,h1,h2,input,label,main,p,section,text
-from pywebbridge.桥接服务 import 获取请求信息
-from pywebbridge.js import js容器
-from .宿主路由 import 是二维码登录
-from .配对会话 import 配对会话
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import re
+lazy from urllib.parse import parse_qs,quote,urlsplit
+lazy from pywebbridge.元素 import a,button,code,div,h1,h2,input,label,main,p,section,text
+lazy from pywebbridge.桥接服务 import 获取请求信息
+lazy from pywebbridge.js import js容器
+lazy from .宿主路由 import 是二维码登录
+lazy from .配对会话 import 配对会话
 if 仅类型检查:
     from .. import 远程连接
 

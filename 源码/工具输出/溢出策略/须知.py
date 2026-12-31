@@ -1,8 +1,8 @@
 '溢出须知的固定拼写，以及从持久文本里认出它'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import re
-from ...工具.输出保留 import 省略量
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import re
+lazy from ...工具.输出保留 import 省略量
 if 仅类型检查:
     from ..溢出 import 溢出引用
 

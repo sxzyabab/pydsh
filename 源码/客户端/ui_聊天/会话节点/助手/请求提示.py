@@ -1,7 +1,7 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ...异常 import 聊天错误
-from ..节点工厂 import 聊天节点工具
+lazy from collections.abc import Callable as 可调用
+lazy from ...异常 import 聊天错误
+lazy from ..节点工厂 import 聊天节点工具
 
 __all__=['系统消息会话节点','请求提示会话节点']
 

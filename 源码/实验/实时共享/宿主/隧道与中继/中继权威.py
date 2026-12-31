@@ -1,12 +1,12 @@
 '中继对一份分享的访问陈述，以及采纳它的读取'
 from __future__ import annotations
-import json
-import urllib.request
-from urllib.parse import urlencode,urlsplit,urlunsplit
-from .....基础设施.通用工具 import 当前毫秒
-from ....liveshare协议 import 身份键,键到身份,解析分享访问状态,分享访问状态
-from ..分叉.分叉策略 import 判断已过期
-from ..线路json import 是记录
+lazy import json
+lazy import urllib.request
+lazy from urllib.parse import urlencode,urlsplit,urlunsplit
+lazy from .....基础设施.通用工具 import 当前毫秒
+lazy from ....liveshare协议 import 身份工具,隧道协议工具,分享访问状态
+lazy from ..分叉.分叉策略 import 判断已过期
+lazy from ..线路json import 线路json工具
 __all__=['请求者仍准入','授予主体的身份','创建中继权威','分享访问摘要','访问选择']
 
 class 访问选择:
@@ -71,7 +71,7 @@ def 请求者仍准入(分享:object,请求者:dict)->bool:
     名单=分享.允许主体
     if len(名单)==0:
         return 分享.访问模式=='open'
-    return 请求者['subjectId'] in 名单 or 身份键(请求者) in 名单
+    return 请求者['subjectId'] in 名单 or 身份工具.身份键(请求者) in 名单
 
 def 同样字符串集(左侧:object,右侧:object)->bool:
     '两边成员一样，不管顺序'
@@ -82,7 +82,7 @@ def 同样字符串集(左侧:object,右侧:object)->bool:
 
 def 授予主体的身份(主体标识:str,所有者身份:object)->dict|None:
     '能从键解析就用键。否则用本机身份的提供方和租户配上这个主体'
-    解析=键到身份(主体标识)
+    解析=身份工具.键到身份(主体标识)
     if 解析 is not None:
         return 解析
     if 所有者身份 is None:
@@ -97,7 +97,7 @@ def 访问摘要(分享:object,名单:object,部署主体:object,所有者身份
         if 原主体.身份键 in 名单:
             选中主体[原主体.身份键]=原主体
     for 主体键 in 名单:
-        身份=键到身份(主体键)
+        身份=身份工具.键到身份(主体键)
         if 身份 is not None:
             选中主体[主体键]=访问选择(身份['providerId'],身份['tenantId'],身份['subjectId'],主体键)
             continue
@@ -105,7 +105,7 @@ def 访问摘要(分享:object,名单:object,部署主体:object,所有者身份
             continue
         回落=授予主体的身份(主体键,所有者身份)
         if 回落 is not None:
-            回落键=身份键(回落)
+            回落键=身份工具.身份键(回落)
             选中主体[回落键]=访问选择(回落['providerId'],回落['tenantId'],回落['subjectId'],回落键)
     return 分享访问摘要(
         分享.访问模式,tuple(选中主体.values()),tuple(部署主体),tuple(名单),
@@ -131,11 +131,11 @@ def 读权威快照(默认中继:str,分享:object)->dict:
         if not 应答['ok']:
             return {'ok':False}
         数据=json.loads(应答['text'])
-        if not 是记录(数据):
+        if not 线路json工具.是记录(数据):
             return {'ok':False}
         帧=dict(数据)
         帧['type']='share-access-state'
-        状态=解析分享访问状态(帧)
+        状态=隧道协议工具.解析分享访问状态(帧)
         结果={'ok':True}
         if 状态 is not None:
             结果['accessState']=状态

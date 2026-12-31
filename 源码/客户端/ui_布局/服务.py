@@ -1,12 +1,11 @@
 '根上的主面板选择与列宽偏好。状态长在服务上，变化走 context 广播'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 布局错误
-from .列宽 import (
-    取整,
-    夹紧宽度,
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 布局错误
+lazy from .列宽 import (
+    列宽工具,
     侧栏下限,
     侧栏上限,
     侧栏默认,
@@ -73,7 +72,7 @@ class 布局控制器:
         '拖拽写入夹紧后的侧栏宽'
         信息=自身.列宽
         信息.右栏瞬切=False
-        信息.侧栏宽=夹紧宽度(像素,侧栏下限,侧栏上限)
+        信息.侧栏宽=列宽工具.夹紧宽度(像素,侧栏下限,侧栏上限)
         自身.上下文.广播(布局变了)
 
     def 切换侧栏(自身):
@@ -92,7 +91,7 @@ class 布局控制器:
         '写入右栏偏好。上限由样式按帧宽的百分比夹紧'
         信息=自身.列宽
         信息.右栏瞬切=False
-        信息.右栏宽=max(右栏下限,取整(像素))
+        信息.右栏宽=max(右栏下限,列宽工具.取整(像素))
         自身.上下文.广播(布局变了)
 
     def 报告右栏呈现(自身,要轨:bool,全屏:bool):

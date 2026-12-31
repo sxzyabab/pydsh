@@ -1,30 +1,30 @@
 '代码托管提供方注册表。同一变更请求的监视方共用一条轮询'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-from ...基础设施.通用工具 import 当前毫秒
-from dataclasses import dataclass as 数据类
-from ...工具.线程调度 import 线程调度器
-from ...依赖.cordis import 服务
-from ...工具.超时 import 定时器延迟上限毫秒
-from . import (
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from dataclasses import dataclass as 数据类
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...依赖.cordis import 服务
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from . import (
     键,
     调度,
 )
-from .键 import 变更请求键
-from .调度 import (
-    下次轮询延迟,托管失败,托管要登录,托管过大,托管已变,托管找不到,
-    托管不支持,托管不可用,托管未定,托管被拒,失败码,成失败字典,成结果,对外,
+lazy from .键 import 变更请求键工具
+lazy from .调度 import (
+    托管失败工具,托管失败,托管要登录,托管过大,托管已变,托管找不到,
+    托管不支持,托管不可用,托管未定,托管被拒,
 )
 
 __all__=[
-    '变更请求键','下次轮询延迟','代码托管插件',
+    '变更请求键工具','代码托管插件',
     '托管失败','托管要登录','托管过大','托管已变','托管找不到',
     '托管不支持','托管不可用','托管未定','托管被拒',
-    '失败码','成失败字典','成结果','对外',
+    '托管失败工具',
 ]
 
 @数据类(frozen=True)
@@ -199,7 +199,7 @@ class 代码托管插件(服务):
         def 动作(提供方:dict,当前信号:object)->object:
             方法=提供方.get('submitReview')
             if 方法 is None:
-                return 成结果(托管不支持('此提供方不支持提交评审'))
+                return 托管失败工具.成结果(托管不支持('此提供方不支持提交评审'))
             return 方法(引用,请求,当前信号)
         结果=自身._调用(登记,信号,动作)
         自身.刷新(引用)
@@ -216,7 +216,7 @@ class 代码托管插件(服务):
 
     def 监视(自身,引用:dict,监听:可调用)->object:
         '第一个监视方立刻开始轮询。返回停止这一次监视的可调用对象'
-        监视键=变更请求键(引用)
+        监视键=变更请求键工具.变更请求键(引用)
         def 装()->可调用:
             '加入监听。最后一个离开时停止这条监视'
             with 自身.锁:
@@ -239,7 +239,7 @@ class 代码托管插件(服务):
 
     def 刷新(自身,引用:dict):
         '正在监视时立刻到期。已经在抓的，这一轮结束后再抓一次'
-        监视键=变更请求键(引用)
+        监视键=变更请求键工具.变更请求键(引用)
         with 自身.锁:
             监视=自身.监视表.get(监视键)
             if 监视 is None:
@@ -250,7 +250,7 @@ class 代码托管插件(服务):
     def 获取最新(自身,引用:dict)->object|None:
         '最近一次轮询结果。还没有结果或没有监视时为 None'
         with 自身.锁:
-            监视=自身.监视表.get(变更请求键(引用))
+            监视=自身.监视表.get(变更请求键工具.变更请求键(引用))
             if 监视 is None:
                 return None
             return 监视.最新
@@ -390,11 +390,20 @@ class 代码托管插件(服务):
         取到=自身._现在()
         if isinstance(结果,托管失败):
             object.__setattr__(监视,'失败次数',监视.失败次数+1)#冻结记录按身份认这一条监视
-            更新={'key':监视.监视键,'fetchedAt':取到,'failure':成失败字典(结果)}
+            更新={'key':监视.监视键,'fetchedAt':取到,'failure':托管失败工具.成失败字典(结果)}
         else:
             object.__setattr__(监视,'失败次数',0)#冻结记录按身份认这一条监视
             更新={'key':监视.监视键,'fetchedAt':取到,'snapshot':结果}
-        延迟=下次轮询延迟(结果,监视.失败次数,自身.配置)
+        if isinstance(结果,托管失败):#这一次是失败
+            延迟=min(自身.配置.最大退避毫秒,自身.配置.活跃间隔毫秒*(2**监视.失败次数))
+        elif 结果['state']=='merged':#合并后不再轮询
+            延迟=None
+        elif 结果['state']=='closed':#关闭后仍看会不会重开
+            延迟=自身.配置.空闲间隔毫秒
+        elif 结果['checksRollup']=='pending' or 结果['mergeability']=='unknown':#还在变
+            延迟=自身.配置.活跃间隔毫秒
+        else:
+            延迟=自身.配置.空闲间隔毫秒#已经安定
         with 自身.锁:
             object.__setattr__(监视,'最新',更新)
             if 刷新时刻 is not None:

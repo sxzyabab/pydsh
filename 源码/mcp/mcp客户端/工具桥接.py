@@ -1,14 +1,14 @@
 '工具桥接：发现 MCP 工具，以确定性的服务器限定公开名注册到框架工具运行时，并在服务器工具列表变化时再同步'
 from __future__ import annotations
-import re
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 紧凑json编码,摘要十六进制,严格解码base64
-from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...内核.工具 import 工具定义,外部声明,构造外部定义
-from ...类型化远程调用.协议 import 线模式校验
-from ...附件.附件 import 图像准入错误
-from .异常 import MCP错误
+lazy import re
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 紧凑json编码,摘要十六进制,严格解码base64
+lazy from ...基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from ...内核.工具 import 工具定义,外部声明,工具定义工具
+lazy from ...类型化远程调用.协议 import 线模式校验
+lazy from ...附件.附件 import 图像准入错误
+lazy from .异常 import MCP错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...附件.附件 import 附件插件
@@ -128,7 +128,7 @@ def 构建输出(原始名:str,结构化模式:object)->dict:
     def 渲染(_参数:object,结果值:dict)->list:
         '抽出文本成单个文本块'
         内容=结果值['content'] if 'content' in 结果值 else []
-        return [{'type':'text','text':抽出文本(内容,原始名)}]
+        return [{'type':'text','text':内容投影工具.抽出文本(内容,原始名)}]
     必填=['content']
     if 结构化模式 is not None:
         必填.append('structuredContent')
@@ -156,7 +156,7 @@ def 创建mcp工具定义(上下文:上下文,选项:dict)->工具定义:
         线模式校验.断言受支持(输入模式)
     线模式校验.断言受支持(输出模式)
     执行=创建执行器(上下文,选项)
-    定义=构造外部定义(
+    定义=工具定义工具.构造外部定义(
         选项['name'],
         选项['description'],
         执行,
@@ -210,14 +210,14 @@ def 创建执行器(上下文:上下文,选项:dict)->可调用:
             if 'structuredContent' in 结果 and 结果['structuredContent'] is not None:
                 规范['structuredContent']=结果['structuredContent']
             return 规范
-        文本=抽出文本(内容,原始名)
+        文本=内容投影工具.抽出文本(内容,原始名)
         if 'isError' in 结果 and 结果['isError'] is True:
             raise MCP错误(文本)
         规范={'content':内容}
         if 'structuredContent' in 结果 and 结果['structuredContent'] is not None:
             规范['structuredContent']=结果['structuredContent']
         if 含图像(内容):
-            回退=[{'type':'text','text':抽出文本(内容,原始名)}]
+            回退=[{'type':'text','text':内容投影工具.抽出文本(内容,原始名)}]
             设置内部数据(执行上下文,'工具桥接.投影',{'value':规范,'fallback':回退,'content':准备图像投影(上下文,执行上下文,内容,原始名)})
         return 规范
     return 执行
@@ -272,10 +272,64 @@ def 解析图像准入(上下文:上下文,执行:object)->附件插件:
         raise MCP错误(f'模型「{模型}」没有声明图像输入')
     return 附件
 
-def 图像诊断(图像块:dict,原因:str)->str:
-    '未准入图像块的稳定诊断文本。块为 dict'
-    媒体=图像块['mimeType'] if 'mimeType' in 图像块 and 图像块['mimeType'] is not None else '未知媒体类型'
-    return f'[图像不可用：{媒体}；{原因}；原始图像数据仍可供程序调用方使用]'
+def 默认图像投影(图像块:dict,_下标:int)->dict:
+    '未准入到耐久模型上下文的图像占位'
+    return {'type':'text','text':内容投影工具.图像诊断(图像块,'此结果未进入持久的模型上下文')}
+
+class 内容投影工具:
+    'MCP 内容到核心内容词表的投影、文本抽出与图像诊断'
+    @staticmethod
+    def 图像诊断(图像块:dict,原因:str)->str:
+        '未准入图像块的稳定诊断文本。块为 dict'
+        媒体=图像块['mimeType'] if 'mimeType' in 图像块 and 图像块['mimeType'] is not None else '未知媒体类型'
+        return f'[图像不可用：{媒体}；{原因}；原始图像数据仍可供程序调用方使用]'
+
+    @staticmethod
+    def 抽出文本(mcp内容:list,工具名:str)->str:
+        '从 MCP 内容数组抽出文本成单个字符串'
+        内容=内容投影工具.投影内容(mcp内容,工具名)
+        return '\n'.join(文本块['text'] for 文本块 in 内容)
+
+    @staticmethod
+    def 投影内容(mcp内容:list,工具名:str,图像:可调用=默认图像投影)->list:
+        '把有序 MCP 块投影到核心内容词表。文本游程按换行合并；图像在原位切开'
+        投影结果=[]
+        文本=[]
+        def 冲文本():
+            '把未冲刷的文本游程收成一块'
+            if len(文本)==0:
+                return
+            投影结果.append({'type':'text','text':'\n'.join(文本)})
+            文本.clear()
+
+        # 音频、内嵌资源和未知类型收成占位，原始数据不进模型
+        for 下标,值 in enumerate(mcp内容):
+            if not isinstance(值,dict):
+                文本.append('[unsupported MCP content block: expected an object]')
+                continue
+            类型=值['type'] if 'type' in 值 else None
+            if 类型=='text':
+                if 'text' in 值 and 值['text'] is not None:
+                    文本.append(值['text'])
+            elif 类型=='image':
+                冲文本()
+                投影结果.append(图像(值,下标))
+            elif 类型=='resource_link':
+                if 'name' not in 值 or 值['name'] is None or 'uri' not in 值 or 值['uri'] is None:
+                    文本.append('[resource link unavailable: the MCP block is missing its name or URI]')
+                else:
+                    文本.append('资源链接：'+str(值['name'])+'（'+str(值['uri'])+'）')
+            elif 类型=='audio':
+                媒体=值['mimeType'] if 'mimeType' in 值 and 值['mimeType'] is not None else '未知媒体类型'
+                文本.append('[audio result unsupported: '+str(媒体)+'; raw audio data remains available to programmatic callers]')
+            elif 类型=='resource':
+                文本.append('[embedded resource unsupported; raw resource data remains available to programmatic callers]')
+            else:
+                文本.append('[unsupported MCP content type: '+str(类型)+']')
+        冲文本()
+        if len(投影结果)>0:
+            return 投影结果
+        return [{'type':'text','text':'('+工具名+' returned no model-visible content)'}]
 
 def 准备图像投影(上下文:上下文,执行:object,内容:list,工具名:str)->list:
     '解码、预检并耐久保存一次 MCP 结果的有序图像批次。任一拒绝则全部图像投影为文本'
@@ -298,16 +352,16 @@ def 准备图像投影(上下文:上下文,执行:object,内容:list,工具名:s
         def 无效图(图像块:dict,下标:int)->dict:
             '校验失败时每张图都投影为文本'
             原因=校验错误[下标] if 下标 in 校验错误 else '同一结果中的另一张图片无效'
-            return {'type':'text','text':图像诊断(图像块,原因)}
-        return 投影内容(内容,工具名,无效图)
+            return {'type':'text','text':内容投影工具.图像诊断(图像块,原因)}
+        return 内容投影工具.投影内容(内容,工具名,无效图)
     try:
         附件=解析图像准入(上下文,执行)
     except MCP错误 as 错误:
         原因=str(错误)
         def 无准入(图像块:dict,_下标:int)->dict:
             '路由或存储未就绪时全部图像投影为文本'
-            return {'type':'text','text':图像诊断(图像块,原因)}
-        return 投影内容(内容,工具名,无准入)
+            return {'type':'text','text':内容投影工具.图像诊断(图像块,原因)}
+        return 内容投影工具.投影内容(内容,工具名,无准入)
     try:
         引用表=附件.保存图像批次(解码结果)
         按下标={}
@@ -316,7 +370,7 @@ def 准备图像投影(上下文:上下文,执行:object,内容:list,工具名:s
         def 已保存(_图像块:dict,下标:int)->dict:
             '按原位插入耐久图像引用'
             return {'type':'image','attachment':按下标[下标].转字典()}
-        return 投影内容(内容,工具名,已保存)
+        return 内容投影工具.投影内容(内容,工具名,已保存)
     except Exception as 错误:
         if isinstance(错误,图像准入错误):
             原因='图像准入拒绝了该结果：'+str(错误)
@@ -324,54 +378,5 @@ def 准备图像投影(上下文:上下文,执行:object,内容:list,工具名:s
             原因='持久图像存储拒绝了该结果'
         def 存储拒绝(图像块:dict,_下标:int)->dict:
             '耐久存储拒绝时全部图像投影为文本'
-            return {'type':'text','text':图像诊断(图像块,原因)}
-        return 投影内容(内容,工具名,存储拒绝)
-
-def 抽出文本(mcp内容:list,工具名:str)->str:
-    '从 MCP 内容数组抽出文本成单个字符串'
-    内容=投影内容(mcp内容,工具名)
-    return '\n'.join(文本块['text'] for 文本块 in 内容)
-
-def 默认图像投影(图像块:dict,_下标:int)->dict:
-    '未准入到耐久模型上下文的图像占位'
-    return {'type':'text','text':图像诊断(图像块,'此结果未进入持久的模型上下文')}
-
-def 投影内容(mcp内容:list,工具名:str,图像:可调用=默认图像投影)->list:
-    '把有序 MCP 块投影到核心内容词表。文本游程按换行合并；图像在原位切开'
-    投影结果=[]
-    文本=[]
-    def 冲文本():
-        '把未冲刷的文本游程收成一块'
-        if len(文本)==0:
-            return
-        投影结果.append({'type':'text','text':'\n'.join(文本)})
-        文本.clear()
-
-    # 音频、内嵌资源和未知类型收成占位，原始数据不进模型
-    for 下标,值 in enumerate(mcp内容):
-        if not isinstance(值,dict):
-            文本.append('[unsupported MCP content block: expected an object]')
-            continue
-        类型=值['type'] if 'type' in 值 else None
-        if 类型=='text':
-            if 'text' in 值 and 值['text'] is not None:
-                文本.append(值['text'])
-        elif 类型=='image':
-            冲文本()
-            投影结果.append(图像(值,下标))
-        elif 类型=='resource_link':
-            if 'name' not in 值 or 值['name'] is None or 'uri' not in 值 or 值['uri'] is None:
-                文本.append('[resource link unavailable: the MCP block is missing its name or URI]')
-            else:
-                文本.append('资源链接：'+str(值['name'])+'（'+str(值['uri'])+'）')
-        elif 类型=='audio':
-            媒体=值['mimeType'] if 'mimeType' in 值 and 值['mimeType'] is not None else '未知媒体类型'
-            文本.append('[audio result unsupported: '+str(媒体)+'; raw audio data remains available to programmatic callers]')
-        elif 类型=='resource':
-            文本.append('[embedded resource unsupported; raw resource data remains available to programmatic callers]')
-        else:
-            文本.append('[unsupported MCP content type: '+str(类型)+']')
-    冲文本()
-    if len(投影结果)>0:
-        return 投影结果
-    return [{'type':'text','text':'('+工具名+' returned no model-visible content)'}]
+            return {'type':'text','text':内容投影工具.图像诊断(图像块,原因)}
+        return 内容投影工具.投影内容(内容,工具名,存储拒绝)

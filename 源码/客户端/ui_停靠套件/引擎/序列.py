@@ -1,6 +1,6 @@
 '操作历史。一次意图记成一条，连续的纯焦点意图在撤销和重做时合成一步'
 from __future__ import annotations
-from .操作 import 施加操作
+lazy from .操作 import 施加操作
 
 __all__=[
     '空历史','是否焦点操作','可后退一步','可前进一步','已记操作表',

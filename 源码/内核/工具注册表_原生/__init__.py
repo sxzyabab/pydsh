@@ -4,11 +4,11 @@
 交给四站与调用方的仍按原键字典，两个转换各只出现一次。
 '''
 from __future__ import annotations
-import json
-from typing import TYPE_CHECKING as 仅类型检查
-from ...工具.值 import 解析数据类,字段,任意json
-from ...模型后端.llm import 消息工具
-from ..工具 import 工具常量工具,派发车道
+lazy import json
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...工具.值 import 解析数据类,字段,任意json
+lazy from ...模型后端.llm import 消息工具
+lazy from ..工具 import 工具常量工具,派发车道
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..工具 import 工具运行时

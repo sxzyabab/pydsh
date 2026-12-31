@@ -1,22 +1,26 @@
 '主列是对话时，把主视图那份会话的标题写进页面标题。不建节点'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import os
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
 if 仅类型检查:
     from ...内核.会话 import 会话存储
 
-__all__=['文档标题']
+__all__=['文档标题','文档标题工具']
 
 产品名变量='DSH_CLIENT_TITLE'#发行时定的产品名
 本地构建名='DSH 本地构建'#没有发行名时的退路
 
 
-def 产品名()->str:
-    '发行时定的产品名。没有就用本地构建名'
-    名字=os.environ.get(产品名变量)
-    if 名字 is None or 名字=='':
-        return 本地构建名
-    return 名字
+class 文档标题工具:
+    '页面标题用的产品名'
+
+    @staticmethod
+    def 产品名()->str:
+        '发行时定的产品名。没有就用本地构建名'
+        名字=os.environ.get(产品名变量)
+        if 名字 is None or 名字=='':
+            return 本地构建名
+        return 名字
 
 
 class 文档标题:
@@ -43,7 +47,7 @@ class 文档标题:
         if 自身.已拆:
             return
         标题=自身.取在屏标题() if 主列是对话 else None
-        名字=产品名()
+        名字=文档标题工具.产品名()
         if 标题 is None:
             文本=名字
         else:
@@ -59,5 +63,5 @@ class 文档标题:
             return
         自身.已拆=True
         if 自身.已写 is not None:
-            自身.能力.页面标题(产品名())
+            自身.能力.页面标题(文档标题工具.产品名())
         自身.已写=None

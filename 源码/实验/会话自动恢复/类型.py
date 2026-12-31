@@ -3,12 +3,12 @@
 进程内一律对象。跨线与落盘时再转成 dict，键保持上游原文
 '''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .异常 import 会话自动恢复错误
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 会话自动恢复错误
 
 __all__=[
     '策略表','候选状态表','可报告状态表','恢复候选','恢复报告条目','运行报告','恢复视图',
-    '构造候选','构造报告条目','生成初始视图',
+    '恢复候选工具',
 ]
 
 #启动时对一个被中断会话的处理：恢复并继续、列出来等人决定、直接忘掉
@@ -98,16 +98,11 @@ class 恢复视图:
             'earlierRuns':list(自身.较早运行),
         }
 
-def 构造候选(会话标识:str,标题:object,状态:str,错误:object=None,错误码:object=None)->恢复候选:
-    '一个启动候选。标题缺席时对象上留空'
-    if 状态 not in 候选状态表:
-        raise 会话自动恢复错误(f'会话自动恢复：候选状态必须是 {候选状态表} 之一，收到的是 {状态!r}')
-    return 恢复候选(会话标识,状态,标题,错误,错误码)
-
-def 构造报告条目(候选:恢复候选,状态:str,错误:object,错误码:object)->恢复报告条目:
-    '一次运行里已结束的候选。错误与错误码都缺席时对象上留空'
-    return 恢复报告条目(候选.会话标识,状态,候选.标题,错误,错误码)
-
-def 生成初始视图(选择上限:int)->恢复视图:
-    '构造完成而还没扫描过的视图。前一次运行按已稳定处理，直到存储里读出真值'
-    return 恢复视图('settled',选择上限,(),())
+class 恢复候选工具:
+    '启动候选的构造'
+    @staticmethod
+    def 构造候选(会话标识:str,标题:object,状态:str,错误:object=None,错误码:object=None)->恢复候选:
+        '一个启动候选。标题缺席时对象上留空'
+        if 状态 not in 候选状态表:
+            raise 会话自动恢复错误(f'会话自动恢复：候选状态必须是 {候选状态表} 之一，收到的是 {状态!r}')
+        return 恢复候选(会话标识,状态,标题,错误,错误码)

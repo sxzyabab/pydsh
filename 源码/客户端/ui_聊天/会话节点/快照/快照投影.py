@@ -1,9 +1,9 @@
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ..助手.事件投影 import 来源读取
-from ..节点工厂 import 聊天节点工具
-from .快照基 import 空键,快照比较
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..助手.事件投影 import 来源读取
+lazy from ..节点工厂 import 聊天节点工具
+lazy from .快照基 import 空键,快照比较
 if 仅类型检查:
     from .快照存储 import 可变节点存储
 

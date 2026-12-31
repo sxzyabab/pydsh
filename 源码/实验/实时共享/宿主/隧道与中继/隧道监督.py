@@ -1,21 +1,22 @@
 '监督隧道工人：注册、到期、欠中继的删除，以及每份凭据该出示给哪个地址'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-import secrets
-import threading
-from .....工具.线程调度 import 线程调度器
-from .....基础设施.通用工具 import 当前毫秒
-import datetime
-import urllib.request
-from urllib.parse import quote,urlencode,urlsplit,urlunsplit
-from ...所有者身份 import 获取身份主体标签
-from ...查看者通道 import 解析查看者请求
-from ...宿主网关.中继拒绝 import 中继拒绝状态
-from ..线路json import 编码base64网址
-from .中继地址 import 规范化中继地址
-from ..所有者.所有者凭据文件 import 保存所有者凭据,所有者凭据状态,报告的凭据到期,所有者凭据
-from .隧道工人 import 隧道工人,工人命令
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy import secrets
+lazy import threading
+lazy from .....工具.线程调度 import 线程调度器
+lazy from .....基础设施.通用工具 import 当前毫秒
+lazy import datetime
+lazy import urllib.request
+lazy from urllib.parse import quote,urlencode,urlsplit,urlunsplit
+lazy from ...所有者身份 import 获取身份主体标签
+lazy from ...查看者通道 import 解析查看者请求
+lazy from ...宿主网关.中继拒绝 import 中继拒绝状态
+lazy from ..线路json import 线路json工具
+lazy from .中继地址 import 中继地址工具
+lazy from .....工具.时间 import 时间文本工具
+lazy from ..所有者.所有者凭据文件 import 所有者凭据,所有者凭据工具
+lazy from .隧道工人 import 隧道工人,工人命令
 __all__=['创建隧道监督','刷新后的标题','工人命令','最长到期定时毫秒']
 
 最长到期定时毫秒=2**31-1
@@ -274,7 +275,7 @@ def 创建隧道监督(依赖:dict)->dict:
     def 可注册凭据(中继:str,凭据:object)->str|None:
         if 凭据 is None:
             return None
-        if 凭据.中继!=规范化中继地址(中继):
+        if 凭据.中继!=中继地址工具.规范化中继地址(中继):
             return None
         return 凭据.凭据
 
@@ -302,7 +303,7 @@ def 创建隧道监督(依赖:dict)->dict:
             发送({'type':'add-share','share':分享规格(分享,凭据)})
 
     def 事实(中继:str)->dict:
-        规范=规范化中继地址(中继)
+        规范=中继地址工具.规范化中继地址(中继)
         现存事实=事实表.get(规范)
         if 现存事实 is None:
             现存事实={}
@@ -310,34 +311,38 @@ def 创建隧道监督(依赖:dict)->dict:
         return 现存事实
 
     def 凭据用于中继(中继:str,凭据:object)->str|None:
-        规范=规范化中继地址(中继)
-        if 所有者凭据状态(凭据,规范,当前毫秒())=='verified':
+        规范=中继地址工具.规范化中继地址(中继)
+        if 所有者凭据工具.所有者凭据状态(凭据,规范,当前毫秒())=='verified':
             return None if 凭据 is None else 凭据.凭据
         return None
 
     def 可认领凭据(中继:str)->str|None:
-        规范=规范化中继地址(中继)
+        规范=中继地址工具.规范化中继地址(中继)
         凭据=依赖['storedCredential']()
         if 凭据 is None or 凭据.中继!=规范:
             return None
         return 凭据.凭据
 
     def 采纳期限(中继:str,出示:str,报告:object):
-        到期=报告的凭据到期(报告)
+        到期=None
+        if isinstance(报告,str) and 报告!='':
+            毫秒=所有者凭据工具.解析时刻(报告)
+            if 毫秒 is not None:
+                到期=时间文本工具.毫秒转Z结尾文本(毫秒)
         当前=依赖['storedCredential']()
-        if 到期 is None or 当前 is None or 当前.中继!=规范化中继地址(中继) or 当前.凭据!=出示:
+        if 到期 is None or 当前 is None or 当前.中继!=中继地址工具.规范化中继地址(中继) or 当前.凭据!=出示:
             return
         if 当前.到期==到期:
             return
         提交=当前.换到期(到期)
         try:
-            保存所有者凭据(依赖['ownerCredentialFile'],提交)
+            所有者凭据工具.保存所有者凭据(依赖['ownerCredentialFile'],提交)
         except Exception:
             return
         依赖['setStoredCredential'](提交)
 
     def 探测凭据支持(中继:str):
-        规范=规范化中继地址(中继)
+        规范=中继地址工具.规范化中继地址(中继)
         这份=事实(规范)
         出示=可认领凭据(规范)
         try:
@@ -365,7 +370,7 @@ def 创建隧道监督(依赖:dict)->dict:
         for 分享 in list(依赖['ownerShares'].values()):
             if 依赖['disposed']():
                 break
-            if 规范化中继地址(分享.中继)!=中继:
+            if 中继地址工具.规范化中继地址(分享.中继)!=中继:
                 continue
             try:
                 查询=quote(分享.分享标识,safe=组件安全)
@@ -388,12 +393,12 @@ def 创建隧道监督(依赖:dict)->dict:
         return {'claimed':认领,'skipped':跳过}
 
     def 所有者身份状态(中继:str,额外:dict,凭据:object)->dict:
-        规范=规范化中继地址(中继)
+        规范=中继地址工具.规范化中继地址(中继)
         这份=事实(规范)
         if 这份.get('supportsCredentials') is False:
             状态='relay-unsupported'
         else:
-            状态=所有者凭据状态(凭据,规范,当前毫秒())
+            状态=所有者凭据工具.所有者凭据状态(凭据,规范,当前毫秒())
         绑定=凭据 if 凭据 is not None and 凭据.中继==规范 else None
         认领=额外.get('claim') if isinstance(额外,dict) and 'claim' in 额外 else 这份.get('claim')
         结果={'state':状态,'relay':规范}
@@ -422,7 +427,7 @@ def 创建隧道监督(依赖:dict)->dict:
             return {'ok':False,'httpReachable':False,'blocking':True,'error':中继+': '+传输失败(错误)}
 
     def 探测发布(中继:str,规格:dict)->dict:
-        标识='test-'+编码base64网址(secrets.token_bytes(6))
+        标识='test-'+线路json工具.编码base64网址(secrets.token_bytes(6))
         等待连通=等待分享(标识,12000)
         一份=dict(规格)
         一份['shareId']=标识

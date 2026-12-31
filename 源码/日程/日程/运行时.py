@@ -1,33 +1,33 @@
 '''宿主日程的投递策略：到期扫描、目标解析、占用槽位和收件箱持久确认'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from functools import partial as 绑定参数
-from dataclasses import dataclass as 数据类
-from threading import Lock as 锁类
-from typing import TYPE_CHECKING as 仅类型检查
-from uuid import uuid4 as 新编号
-from ...基础设施.通用工具 import 当前毫秒
-from ...工具.线程调度 import 线程调度器
-from ...工具.时间 import (
+lazy from collections.abc import Callable as 可调用
+lazy from functools import partial as 绑定参数
+lazy from dataclasses import dataclass as 数据类
+lazy from threading import Lock as 锁类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from uuid import uuid4 as 新编号
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...工具.时间 import (
     到期发生,
-    解析四位年瞬间,
-    毫秒转Z结尾文本,
+    瞬间工具,
+    时间文本工具,
 )
-from .异常 import 日程日志错误,日程已停止错误,日程持久错误,日程目标已归档错误
-from .时间源 import 时间源
-from .存储 import (
+lazy from .异常 import 日程日志错误,日程已停止错误,日程持久错误,日程目标已归档错误
+lazy from .时间源 import 时间源
+lazy from .存储 import (
     已有会话目标,
     复用新会话目标,
     逐次新会话目标,
     待定投递,
     任务存储工具,
 )
-from .领域 import (
+lazy from .领域 import (
     批量提醒项,
     提醒记录,
     最短固定间隔秒,
 )
-from .投递历史 import 投递回执
+lazy from .投递历史 import 投递回执
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .存储 import 日程任务
@@ -126,9 +126,9 @@ class 日程运行时:
             间隔=自身._限额.新会话间隔毫秒
         else:
             间隔=最短投递间隔毫秒
-        发生=解析四位年瞬间(最近.预定时刻)
-        投递=解析四位年瞬间(最近.投递时刻)
-        预定=解析四位年瞬间(任务.记录.预定时刻)
+        发生=瞬间工具.解析四位年瞬间(最近.预定时刻)
+        投递=瞬间工具.解析四位年瞬间(最近.投递时刻)
+        预定=瞬间工具.解析四位年瞬间(任务.记录.预定时刻)
         if 预定-发生>=间隔:
             锚=发生
         else:
@@ -184,14 +184,14 @@ class 日程运行时:
             已确认=自身.上下文.sessions.flush(智能体.session)
             if 已确认 is not True:
                 raise 日程持久错误()
-            return 发送凭据(消息['id'],毫秒转Z结尾文本(当前毫秒()))
+            return 发送凭据(消息['id'],时间文本工具.毫秒转Z结尾文本(当前毫秒()))
         except Exception:
             自身._释放执行(占用标识表)
             raise
 
     def _已投递(自身,任务:日程任务,回执:投递回执)->日程任务:
         '把一次确认投递写进任务：目标、涉及会话、修订时刻和投递历史'
-        投递毫秒=解析四位年瞬间(回执.投递时刻)
+        投递毫秒=瞬间工具.解析四位年瞬间(回执.投递时刻)
         if isinstance(任务.目标,复用新会话目标):
             目标=已有会话目标(回执.目标会话标识)
         else:
@@ -271,7 +271,7 @@ class 日程运行时:
                 return
             标题=任务.记录.标题
             if isinstance(任务.目标,逐次新会话目标):
-                本地=任务.记录.本地时间(毫秒转Z结尾文本(当前毫秒()))
+                本地=任务.记录.本地时间(时间文本工具.毫秒转Z结尾文本(当前毫秒()))
                 标题=标题+' · '+本地[0:16].replace('T',' ')
             标题服务.重命名(智能体.session,标题)
         except Exception as 错误:
@@ -375,7 +375,7 @@ class 日程运行时:
             标识=任务.记录.标识
             if 自身._正在执行(标识):
                 continue
-            预定=解析四位年瞬间(任务.记录.预定时刻)
+            预定=瞬间工具.解析四位年瞬间(任务.记录.预定时刻)
             if 预定<=现在:
                 到期.append(任务)
         #同一可复用会话上的循环任务合批，其余单独交付
@@ -407,7 +407,7 @@ class 日程运行时:
             标识=任务.记录.标识
             if 标识 in 失败 or 自身._正在执行(标识):
                 continue
-            目标时刻=解析四位年瞬间(任务.记录.预定时刻)
+            目标时刻=瞬间工具.解析四位年瞬间(任务.记录.预定时刻)
             可准入=自身._可准入时刻(任务)
             if 可准入 is not None and 可准入>目标时刻:
                 目标时刻=可准入
@@ -437,7 +437,7 @@ class 日程运行时:
             检查时刻=当前毫秒()
             已准入=[]
             for 成员 in 候选:
-                if 解析四位年瞬间(成员.记录.预定时刻)<=检查时刻:
+                if 瞬间工具.解析四位年瞬间(成员.记录.预定时刻)<=检查时刻:
                     已准入.append(成员)
             if len(已准入)==0:
                 return []
@@ -449,7 +449,7 @@ class 日程运行时:
             交付列表=[]
             #逐条算发生。解析目标可能耗时，复查预定时刻仍已到
             for 成员 in 已准入:
-                if 解析四位年瞬间(成员.记录.预定时刻)>现在:
+                if 瞬间工具.解析四位年瞬间(成员.记录.预定时刻)>现在:
                     continue
                 if 成员.记录.是否循环():
                     发生=成员.记录.周期发生(现在)
@@ -493,7 +493,7 @@ class 日程运行时:
             )
             失败标识=[]
             for 成员 in 待处理:
-                if 解析四位年瞬间(成员.记录.预定时刻)<=失败时刻:
+                if 瞬间工具.解析四位年瞬间(成员.记录.预定时刻)<=失败时刻:
                     失败标识.append(成员.记录.标识)
             return 失败标识
 
@@ -517,7 +517,7 @@ class 日程运行时:
         目标会话,智能体=自身._解析目标(任务)
         if 自身._停止:
             raise 日程已停止错误('日程运行时已停止。')
-        发生时刻=毫秒转Z结尾文本(当前毫秒())
+        发生时刻=时间文本工具.毫秒转Z结尾文本(当前毫秒())
         占用=[任务标识] if not isinstance(任务.目标,逐次新会话目标) else []
         已发送=自身._发送(智能体,任务.记录.提醒文本(发生时刻),占用)
         已提交=set()

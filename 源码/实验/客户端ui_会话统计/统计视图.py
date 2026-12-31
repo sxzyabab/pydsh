@@ -1,25 +1,25 @@
 '统计页签：滚动表格、更早历史，以及页脚开关'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ...基础设施.通用工具 import 当前毫秒
-from pywebbridge.元素 import button,div,span,table,tbody,tfoot
-from ...客户端.ui_基础界面组件 import 图像灯箱
-from ...客户端.ui_基础界面组件 import Markdown文本
-from ...客户端.ui_基础界面组件 import 分段控件
-from ...客户端.ui_基础界面组件 import 开关
-from ...客户端.ui_基础界面组件 import 组件
-from ...工具.线程调度 import 线程调度器#秒表、图片预览与复制反馈的定时走进程内定时堆
-from .合计 import 投影合计
-from .快照构建 import 空统计快照,统计变了
-from .汇总 import 回合上下文,汇总合计
-from .用量 import 是数
-from .统计表 import (
+lazy from collections.abc import Callable as 可调用
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from pywebbridge.元素 import button,div,span,table,tbody,tfoot
+lazy from ...客户端.ui_基础界面组件 import 图像灯箱
+lazy from ...客户端.ui_基础界面组件 import Markdown文本
+lazy from ...客户端.ui_基础界面组件 import 分段控件
+lazy from ...客户端.ui_基础界面组件 import 开关
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from ...工具.线程调度 import 线程调度器#秒表、图片预览与复制反馈的定时走进程内定时堆
+lazy from .合计 import 投影合计
+lazy from .快照构建 import 空统计快照,统计变了
+lazy from .汇总 import 回合上下文,汇总合计
+lazy from .用量 import 是数
+lazy from .统计表 import (
     空步视图,图片预览延迟,复制反馈毫秒,建视图状态,默认展开,
     放轮次,放合计,步骤切片,
 )
-from .表格件 import 填表头,时间在跑,总跨度
-from .滚动分页 import 滚动分页
-from .样式_统计 import 样式模块,所有样式
+lazy from .表格件 import 填表头,时间在跑,总跨度
+lazy from .滚动分页 import 滚动分页
+lazy from .样式_统计 import 样式模块,所有样式
 
 __all__=['统计视图']
 

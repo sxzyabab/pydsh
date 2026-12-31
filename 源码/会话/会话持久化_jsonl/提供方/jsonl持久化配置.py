@@ -1,8 +1,8 @@
 'JSONL 持久化配置：根目录、压缩模式、冷读缓存与写批延迟'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...会话持久化 import 默认冷读缓存容量,默认写批最大延迟毫秒,写批延迟上限毫秒
-from ..格式.格式 import 默认压缩
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...会话持久化 import 默认冷读缓存容量,默认写批最大延迟毫秒,写批延迟上限毫秒
+lazy from ..格式.格式 import 默认压缩
 
 __all__=['jsonl持久化配置']
 

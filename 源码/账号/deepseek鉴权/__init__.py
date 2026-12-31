@@ -1,23 +1,23 @@
 'DeepSeek 请求鉴权（ctx.deepseekAuth）：按接受种类与计费选出凭证并签发请求头'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from ...凭据.凭据 import 凭证引用
-from ...工具.启动环境 import 取启动环境
-from ...模型后端.llm import 密钥工具
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from ...凭据.凭据 import 凭证工具
+lazy from ...工具.启动环境 import 启动环境工具
+lazy from ...模型后端.llm import 密钥工具
+lazy from . import (
     异常,
     类型,
 )
-from .类型 import (
+lazy from .类型 import (
     鉴权请求,
     鉴权候选,
     未解析候选,
     签发授权,
     请求头项,
 )
-from .异常 import (
+lazy from .异常 import (
     鉴权错误,
     鉴权请求非法,
     凭证非法,
@@ -39,7 +39,7 @@ __all__=[
 包名='@deepseek-ai/dsh-deepseek-auth'
 
 官方基址='https://api.deepseek.com'
-默认密钥引用=凭证引用('DEEPSEEK_API_KEY')
+默认密钥引用=凭证工具.凭证引用('DEEPSEEK_API_KEY')
 部署环境变量='DEEPSEEK_BASE_URL'
 
 ################################ 凭据引用 ################################
@@ -55,7 +55,7 @@ class 凭据引用工具:
             if 结果 is None:
                 return None
             return 结果.解析值
-        条目=取启动环境(上下文)[引用]
+        条目=启动环境工具.取启动环境(上下文)[引用]
         if 条目 is None or 条目['value'] is None or len(条目['value'])==0:
             return None
         return 条目['value']
@@ -66,7 +66,7 @@ class 凭据引用工具:
         凭据服务=上下文.get('credentials')
         if 凭据服务 is not None:
             return bool(凭据服务.描述(引用).已配置)
-        条目=取启动环境(上下文)[引用]
+        条目=启动环境工具.取启动环境(上下文)[引用]
         return 条目 is not None and 条目['value'] is not None and len(条目['value'])>0
 
     @staticmethod
@@ -167,7 +167,7 @@ class deepseek鉴权(服务):
         '无模型路由插件连接时的默认部署。账号种类的部署地址取自启动环境'
         if 种类=='api-key':
             return 类型.部署连接(官方基址)
-        条目=取启动环境(自身.ctx)[部署环境变量]
+        条目=启动环境工具.取启动环境(自身.ctx)[部署环境变量]
         if 条目 is None or 条目['value'] is None or len(条目['value'])==0:
             return 类型.部署连接(官方基址)
         try:

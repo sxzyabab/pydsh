@@ -1,9 +1,9 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 配置
-from .配置 import sdk配置
-from ..子智能体 import 工作目录工具,子智能体能力,子智能体启动请求
-from .运行 import 启动sdk运行
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 配置
+lazy from .配置 import sdk配置
+lazy from ..子智能体 import 工作目录工具,子智能体能力,子智能体启动请求
+lazy from .运行 import 启动sdk运行
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .运行 import sdk运行

@@ -1,17 +1,17 @@
 '配置档补丁编辑。配置档是可安装插件的工作目录；这里只改该目录里活动条目的 config 覆盖'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os
-from ...依赖.cordis import 服务,纤程状态
-from ...依赖.工具 import 深入比较
-from ...依赖.include import 读取配置,写出配置
-from ...依赖.loader import 是否表达式节点,表达式键
-from ...启动.app启动 import 组合条目,加载配置目录,读取配置档补丁,协调配置档补丁
-from ...工具.原子写入 import 写锁工具,原子替换工具
-from ...模型后端.llm import 调用配置工具
-from . import 异常
-from .异常 import 配置编辑错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy from ...依赖.cordis import 服务,纤程状态
+lazy from ...依赖.工具 import 深入比较
+lazy from ...依赖.include import 读取配置,写出配置
+lazy from ...依赖.loader import 是否表达式节点,表达式键
+lazy from ...启动.app启动 import 组合条目,加载配置目录,读取配置档补丁,协调配置档补丁
+lazy from ...工具.原子写入 import 写锁工具,原子替换工具
+lazy from ...模型后端.llm import 调用配置工具
+lazy from . import 异常
+lazy from .异常 import 配置编辑错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -19,14 +19,17 @@ __all__=['包名','配置编辑器']
 
 包名='@deepseek-ai/dsh-boot-config-editor'
 
-def 展平(配置行表:list)->list:
-    '展开嵌套 Include 组。行是 dict'
-    结果=[]
-    for 配置行 in 配置行表:
-        结果.append(配置行)
-        if 配置行.get('group') and isinstance(配置行.get('config'),list):
-            结果.extend(展平(配置行['config']))
-    return 结果
+class 配置行工具:
+    '配置行表的展开'
+    @staticmethod
+    def 展平(配置行表:list)->list:
+        '展开嵌套 Include 组。行是 dict'
+        结果=[]
+        for 配置行 in 配置行表:
+            结果.append(配置行)
+            if 配置行.get('group') and isinstance(配置行.get('config'),list):
+                结果.extend(配置行工具.展平(配置行['config']))
+        return 结果
 
 class 配置编辑器(服务):
     '配置档拥有的插件配置编辑'
@@ -88,7 +91,7 @@ class 配置编辑器(服务):
         配置层补丁表=[配置层['patches'] for 配置层 in 加载结果['layers']]
         配置层补丁表.append(补丁)
         命中=None
-        for 配置行 in 展平(组合条目(配置层补丁表)):
+        for 配置行 in 配置行工具.展平(组合条目(配置层补丁表)):
             if 配置行.get('id')==插件配置对象.选项['id']:
                 命中=配置行
                 break
@@ -172,7 +175,7 @@ class 配置编辑器(服务):
                     读入=[]
                 补丁=读取配置档补丁('dsh',配置档,{**加载结果,'patches':读入})
                 生效=None
-                for 配置行 in 展平(组合条目([补丁])):
+                for 配置行 in 配置行工具.展平(组合条目([补丁])):
                     if 配置行.get('id')==插件配置对象.选项['id']:
                         生效=配置行
                         break

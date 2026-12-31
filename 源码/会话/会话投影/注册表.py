@@ -1,10 +1,10 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from ...基础设施.通用工具 import 获取内部数据,设置内部数据,是否整值数
-from ...依赖.cordis import 服务
-from ...模型后端.llm import 调用配置工具#落盘前分离克隆
-from .异常 import 会话投影错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from ...基础设施.通用工具 import 获取内部数据,设置内部数据,是否整值数
+lazy from ...依赖.cordis import 服务
+lazy from ...模型后端.llm import 调用配置工具#落盘前分离克隆
+lazy from .异常 import 会话投影错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件

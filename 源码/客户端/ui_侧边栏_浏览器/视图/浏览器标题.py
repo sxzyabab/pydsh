@@ -1,11 +1,11 @@
 from __future__ import annotations
-from pywebbridge.元素 import span,text
-from ...ui_基础界面组件 import 组件
-from ...ui_基础界面组件 import 具名图标
-from ...ui_侧边栏_右侧 import 页签变了
-from ..浏览器.浏览器持久化 import 当前浏览器目标
-from ..定义 import 导航变了
-from .浏览器呈现形式 import 样式模块,所有样式
+lazy from pywebbridge.元素 import span,text
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_侧边栏_右侧 import 页签变了
+lazy from ..浏览器.浏览器持久化 import 导航工具
+lazy from ..定义 import 导航变了
+lazy from .浏览器呈现形式 import 样式模块,所有样式
 
 __all__=['浏览器标题']
 
@@ -27,7 +27,7 @@ class 浏览器标题(组件):
             按签=状态.get('byTab') if isinstance(状态,dict) else None
             if not isinstance(按签,dict):
                 return None
-            return 当前浏览器目标(按签.get(签['id']))
+            return 导航工具.当前浏览器目标(按签.get(签['id']))
 
         条目=取条目(浏览器存储.读快照()) if 浏览器存储 is not None else None
         标题=签.get('title') if isinstance(签,dict) else ''

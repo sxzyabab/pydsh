@@ -1,14 +1,14 @@
 '设置里的会话日志上传开关，以及关掉设置后仍在的保存提示'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div
-from ..ui_基础界面组件 import 开关标记
-from ..ui_基础界面组件 import 吐司
-from ..ui_基础界面组件 import 组件
-from ..ui_设置 import 设置解析值变了,设置文档变了,设置命名空间变了
-from .上传偏好 import 写入变了
-from .样式_上传行 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div
+lazy from ..ui_基础界面组件 import 开关标记
+lazy from ..ui_基础界面组件 import 吐司
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_设置 import 设置解析值变了,设置文档变了,设置命名空间变了
+lazy from .上传偏好 import 写入变了
+lazy from .样式_上传行 import 样式模块,所有样式
 
 __all__=['上传行','上传提示','样式模块','所有样式']
 
@@ -23,22 +23,26 @@ class 上传行规格:
     写入:可调用
 
 
-def 读上传行规格(属性:dict)->上传行规格:
-    '''份额里的配置表单与写入偏好只在这里读一次。
+class 上传行工具:
+    '会话日志上传行的份额读取'
 
-    配置表单 交出宿主设置描述，状态字 loading、ready、unavailable 是线协议
-    值，只有 ready 且可写时才放开开关。
-    写入偏好 交出写入进度，busy 为真时也禁用。
-    '''
-    上传=属性['配置表单'].读描述()
-    值=上传['value']
-    选中=False
-    if 值 is not None and 'enabled' in 值:#宿主没写过这个字段时就是关
-        选中=值['enabled'] is True
-    禁用=属性['写入偏好'].读快照()['busy'] is True
-    if 上传['status']!='ready' or 上传['writable'] is not True:
-        禁用=True
-    return 上传行规格(选中=选中,禁用=禁用,写入=属性['setEnabled'])
+    @staticmethod
+    def 读上传行规格(属性:dict)->上传行规格:
+        '''份额里的配置表单与写入偏好只在这里读一次。
+
+        配置表单 交出宿主设置描述，状态字 loading、ready、unavailable 是线协议
+        值，只有 ready 且可写时才放开开关。
+        写入偏好 交出写入进度，busy 为真时也禁用。
+        '''
+        上传=属性['配置表单'].读描述()
+        值=上传['value']
+        选中=False
+        if 值 is not None and 'enabled' in 值:#宿主没写过这个字段时就是关
+            选中=值['enabled'] is True
+        禁用=属性['写入偏好'].读快照()['busy'] is True
+        if 上传['status']!='ready' or 上传['writable'] is not True:
+            禁用=True
+        return 上传行规格(选中=选中,禁用=禁用,写入=属性['setEnabled'])
 
 
 class 上传行(组件):
@@ -49,7 +53,7 @@ class 上传行(组件):
 
     def 渲染(自身)->object:
         '左边标题与说明，右边开关。开关带的是这一轮的选中态'
-        规格=读上传行规格(自身.属性)
+        规格=上传行工具.读上传行规格(自身.属性)
         return div({'class':'row','data-dsh-css':样式模块},
             div({},
                 div({'class':'title','data-dsh-css':样式模块},标题),

@@ -4,13 +4,13 @@ from collections.abc import Callable as 可调用
 from dataclasses import dataclass as 数据类
 from typing import TYPE_CHECKING as 仅类型检查
 from json import loads as 解码
-from requests import request as 发送请求
+lazy from requests import request as 发送请求#线路请求的唯一发出口，别名与 文件仓 一致
 from ...llm import 语言模型错误
 from ...llm import 语言模型适配器,归属工具,适配器准备
-from ....工具.超时 import 空闲看门狗句柄,取超时
-from ..模型与定价.模型信息 import 目录模型信息,模型信息
+from ....工具.超时 import 空闲看门狗句柄,超时取值工具
+from ..模型与定价.模型信息 import 模型信息工具
 from ..文件与上传.文件仓 import 深求文件仓
-from ..模型与定价.消息接口 import 消息文件测试通道,消息工具变更测试通道,消息接口根
+from ..模型与定价.消息接口 import 消息文件测试通道,消息工具变更测试通道,消息接口工具
 from ..异常 import 文件解析失败
 from ..文件与上传.请求文件 import 请求文件
 from ..文件与上传.文件接口 import 文件连接
@@ -85,11 +85,11 @@ class 深求适配器(语言模型适配器):
         if '发现模型' in 自身.配置:
             return 自身.配置['发现模型'](提供方)
         连接=自身.选项()
-        return [目录模型信息(提供方,模型) for 模型 in 连接['models']]
+        return [模型信息工具.目录模型信息(提供方,模型) for 模型 in 连接['models']]
 
     def 解析模型(自身,提供方:str,模型:str)->dict:
         '解析精确模型'
-        return 模型信息(自身.选项(),提供方,模型)
+        return 模型信息工具.模型信息(自身.选项(),提供方,模型)
 
     def 图片请求定价(自身,提供方:str,模型:str)->dict:
         '图请求定价'
@@ -109,7 +109,7 @@ class 深求适配器(语言模型适配器):
         def 本代流(选项:dict)->object:
             '用本代连接发流'
             return 自身.生成(选项,连接)
-        return 适配器准备(模型信息(连接,提供方,模型),本代流)
+        return 适配器准备(模型信息工具.模型信息(连接,提供方,模型),本代流)
 
     def 流式(自身,选项:dict)->object:
         '流式调用'
@@ -126,9 +126,9 @@ class 深求适配器(语言模型适配器):
                     return
                 yield 下一步['value']
         except Exception as 错误:
-            if 取超时(错误,'MESSAGES_IDLE') is not None or 取超时(看门狗,'MESSAGES_IDLE') is not None:
+            if 超时取值工具.取超时原因(错误,'MESSAGES_IDLE') is not None or 超时取值工具.取超时原因(看门狗,'MESSAGES_IDLE') is not None:
                 raise 语言模型错误('DeepSeek 消息流空闲超时','TIMEOUT',{'cause':错误})
-            if 取超时(错误) is not None:
+            if 超时取值工具.取超时原因(错误) is not None:
                 raise 错误
             if isinstance(错误,语言模型错误):
                 raise 错误
@@ -251,7 +251,7 @@ class 深求适配器(语言模型适配器):
             扩展=请求扩展工具.准备(线路请求体,扩展选项,自身.配置['准备扩展'],扩展被省略,扩展未接纳)
             请求头映射=自身.组请求头(线路请求体,文件标识表,会话号,用途,文件头,鉴权)
             响应=发送请求(
-                'POST',消息接口根(连接['baseURL'])+'/messages',
+                'POST',消息接口工具.消息接口根(连接['baseURL'])+'/messages',
                 headers=请求头映射,data=扩展.载荷,stream=True,allow_redirects=False,timeout=None)
             if 响应.status_code<200 or 响应.status_code>=300:
                 文本=响应.text

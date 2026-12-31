@@ -1,18 +1,18 @@
 '撰写器上的模型座位。根菜单再钻进模型列表或推理等级'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div,span
-from ..ui_基础界面组件 import 组件
-from .目录 import 目录变了
-from .渲染 import 触发按钮,菜单层,所有样式
-from .派生 import 模型选择派生
-from .规格 import (
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div,span
+lazy from ..ui_基础界面组件 import 组件
+lazy from .目录 import 目录变了
+lazy from .渲染 import 触发按钮,菜单层,所有样式
+lazy from .派生 import 模型选择派生
+lazy from .规格 import (
     模型选择份额,
     选定失败,
     选定成功,
     选择规格,
 )
-from .样式_模型选择 import 样式模块
+lazy from .样式_模型选择 import 样式模块
 
 __all__=['模型选择']
 

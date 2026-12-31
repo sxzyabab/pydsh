@@ -1,31 +1,31 @@
 '命令解释器执行器：补全规格、拉起子进程、旁路盯退出'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import math
-import os
-import threading
-from dataclasses import replace as 替换
-from ...工具.线程调度 import 线程调度器
-from ...依赖.cordis import 服务
-from ...工具.超时 import 夹取超时
-from ...配置.配置 import 安装设置段,设置段钩子
-from ...模型后端.llm import 异常工具
-from .渲染 import 一路输出
-from ...子进程.子进程 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import math
+lazy import os
+lazy import threading
+lazy from dataclasses import replace as 替换
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...依赖.cordis import 服务
+lazy from ...工具.超时 import 超时取值工具
+lazy from ...配置.配置 import 设置段工具,设置段钩子
+lazy from ...模型后端.llm import 异常工具
+lazy from .渲染 import 一路输出
+lazy from ...子进程.子进程 import (
     溢出配置,收集模式,三路输入输出,启动规格,标准输入批,进程环境,一次读取,
 )
-from .规格 import (
+lazy from .规格 import (
     命令解释器设置命名空间,收集流,到期分类,命令请求,执行规格,进程结果,
 )
-from .外壳配置 import 外壳配置
+lazy from .外壳配置 import 外壳配置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...子进程.子进程 import 句柄
 
 __all__=[
     '命令解释器执行器','本地执行器','后台进程句柄','外壳配置',
-    '断言正有限数','空读取器','获取收集流','读取最终输出','装饰句柄结果','标记失败阶段',
+    '断言正有限数','空读取器','执行器工具',
 ]
 
 class 命令解释器执行器(服务):
@@ -52,34 +52,71 @@ def 断言正有限数(错误类型:type,前缀:str,名称:str,值:object):
     if isinstance(值,bool) or not isinstance(值,(int,float)) or not math.isfinite(值) or 值<=0:
         raise 错误类型(f'{前缀}：{名称} 必须是正的有限数')
 
-def 读取最终输出(读取器:object)->一路输出:
-    '从偏移 0 读出结算后的一路收集。子进程一次读取在这里收成一路输出'
-    读出=读取器.自偏移读取(0)
-    return 一路输出(读出.文本,读出.有损,读出.溢出路径)
+class 执行器工具:
+    '命令执行器共用的收集流读取、失败阶段标记与句柄结果装饰'
+
+    @staticmethod
+    def 读取最终输出(读取器:object)->一路输出:
+        '从偏移 0 读出结算后的一路收集。子进程一次读取在这里收成一路输出'
+        读出=读取器.自偏移读取(0)
+        return 一路输出(读出.文本,读出.有损,读出.溢出路径)
+
+    @staticmethod
+    def 获取收集流(句柄:句柄,错误类型:type)->收集流:
+        '启动规格要求的 stdout 和 stderr 必须都在'
+        已收集=句柄.收集
+        标准输出=None if 已收集 is None else 已收集.标准输出
+        标准误=None if 已收集 is None else 已收集.标准错误
+        if 标准输出 is None or 标准误 is None:
+            raise 错误类型('子进程实现丢掉了请求的收集流')
+        return 收集流(标准输出,标准误)
+
+    @staticmethod
+    def 标记失败阶段(错误:BaseException,阶段:str):
+        '把失败发生在哪一步记到异常上，工具结果与日志会带出这个阶段；已有阶段不覆盖'
+        if getattr(错误,'失败阶段',None) is not None:
+            return
+        try:
+            错误.失败阶段=阶段
+        except AttributeError:#带 __slots__ 的异常挂不上标记，诊断少一段但不改动原错误
+            return
+
+    @staticmethod
+    def 装饰句柄结果(句柄:后台进程句柄,映射:可调用,映射错误:可调用|None=None)->后台进程句柄:
+        '成功和失败都只映射一次，之后按原键再交'
+        原结果=句柄.取结局
+        盒子={}
+
+        def 读取映射结果()->object:
+            #原结果只调用一次，错误可被映射错误改写
+            if '值' in 盒子:
+                return 盒子['值']
+            if '错误' in 盒子:
+                raise 盒子['错误']
+            try:
+                值=映射(原结果())
+                盒子['值']=值
+                return 盒子['值']
+            except Exception as 错误:
+                if 映射错误 is None:
+                    盒子['错误']=错误
+                    raise
+                try:
+                    映射错误(错误)
+                except Exception as 改写后错误:
+                    盒子['错误']=改写后错误
+                    raise
+                盒子['错误']=错误
+                raise
+
+        句柄.结果=读取映射结果
+        return 句柄
 
 class 空读取器:
     '派生失败时两路收集都是空的'
     def 自偏移读取(自身,起始字节:int)->一次读取:
         '始终空'
         return 一次读取('',起始字节,False)
-
-def 获取收集流(句柄:句柄,错误类型:type)->收集流:
-    '启动规格要求的 stdout 和 stderr 必须都在'
-    已收集=句柄.收集
-    标准输出=None if 已收集 is None else 已收集.标准输出
-    标准误=None if 已收集 is None else 已收集.标准错误
-    if 标准输出 is None or 标准误 is None:
-        raise 错误类型('子进程实现丢掉了请求的收集流')
-    return 收集流(标准输出,标准误)
-
-def 标记失败阶段(错误:BaseException,阶段:str):
-    '把失败发生在哪一步记到异常上，工具结果与日志会带出这个阶段；已有阶段不覆盖'
-    if getattr(错误,'失败阶段',None) is not None:
-        return
-    try:
-        错误.失败阶段=阶段
-    except AttributeError:#带 __slots__ 的异常挂不上标记，诊断少一段但不改动原错误
-        return
 
 class 后台进程句柄:
     '一次派生的句柄。结果() 只在基础设施失败时抛出'
@@ -137,8 +174,8 @@ class 后台进程句柄:
             分类.已超时,
             分类.已中止,
             自身.规格.超时毫秒,
-            读取最终输出(自身.收集.标准输出),
-            读取最终输出(自身.收集.标准误),
+            执行器工具.读取最终输出(自身.收集.标准输出),
+            执行器工具.读取最终输出(自身.收集.标准误),
         )
         return 自身.投影
 
@@ -268,7 +305,7 @@ class 本地执行器(命令解释器执行器):
         def 设置配置源(当前:可调用):
             自身.配置源=当前
 
-        安装设置段(上下文,命令解释器设置命名空间,type(自身).Config,配置,设置段钩子(设置配置源,变更时))
+        设置段工具.安装设置段(上下文,命令解释器设置命名空间,type(自身).Config,配置,设置段钩子(设置配置源,变更时))
 
     @property
     def 配置(自身)->外壳配置:
@@ -279,7 +316,7 @@ class 本地执行器(命令解释器执行器):
         '补工作目录和超时。到期政策只有认的执行器才写入规格'
         #超时先夹取，标准输出上限缺省用配置
         当前=自身.配置
-        超时毫秒=夹取超时(
+        超时毫秒=超时取值工具.夹取超时(
             请求.超时毫秒,
             当前.超时毫秒,
             当前.最大超时毫秒,
@@ -380,7 +417,7 @@ class 本地执行器(命令解释器执行器):
                 参数表或准备=参数表或准备()
             except BaseException as 错误:
                 拆除截止()
-                标记失败阶段(错误,'准备启动参数')
+                执行器工具.标记失败阶段(错误,'准备启动参数')
                 自身.ctx.日志.警告('命令执行器：准备启动参数失败',错误)
                 raise
         if 到期=='kill' and not 已拆:
@@ -390,11 +427,11 @@ class 本地执行器(命令解释器执行器):
         try:
             运行中=自身.ctx.subprocess.启动(自身.拉起规格(规格,规格.标准输出上限,参数表或准备))
         except BaseException as 错误:
-            标记失败阶段(错误,'拉起子进程')
+            执行器工具.标记失败阶段(错误,'拉起子进程')
             自身.ctx.日志.警告('命令执行器：拉起子进程失败',错误)
             同步错误=错误
         if 运行中 is not None:
-            收集=获取收集流(运行中,自身.错误类型)
+            收集=执行器工具.获取收集流(运行中,自身.错误类型)
         else:
             空白读取=空读取器()
             收集=收集流(空白读取,空白读取)
@@ -417,32 +454,3 @@ class 本地执行器(命令解释器执行器):
         '子类在这里盖执行事实'
         return
 
-def 装饰句柄结果(句柄:后台进程句柄,映射:可调用,映射错误:可调用|None=None)->后台进程句柄:
-    '成功和失败都只映射一次，之后按原键再交'
-    原结果=句柄.取结局
-    盒子={}
-
-    def 读取映射结果()->object:
-        #原结果只调用一次，错误可被映射错误改写
-        if '值' in 盒子:
-            return 盒子['值']
-        if '错误' in 盒子:
-            raise 盒子['错误']
-        try:
-            值=映射(原结果())
-            盒子['值']=值
-            return 盒子['值']
-        except Exception as 错误:
-            if 映射错误 is None:
-                盒子['错误']=错误
-                raise
-            try:
-                映射错误(错误)
-            except Exception as 改写后错误:
-                盒子['错误']=改写后错误
-                raise
-            盒子['错误']=错误
-            raise
-
-    句柄.结果=读取映射结果
-    return 句柄

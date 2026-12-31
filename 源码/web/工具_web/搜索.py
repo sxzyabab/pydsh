@@ -1,16 +1,16 @@
 '面向模型的 `web_search` 工具：在网上发现当前信息'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from urllib.parse import urlparse
-from ...内核.工具 import 线上键
-from ..web import 搜索请求
-from .异常 import 网页工具错误,包成工具失败
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from urllib.parse import urlparse
+lazy from ...内核.工具 import 线上键
+lazy from ..web import 搜索请求
+lazy from .异常 import 网页工具错误,包成工具失败
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 __all__=[
-    '网络搜索最大结果数','应用网络搜索工具','格式化搜索输出',
-    '解析搜索参数','呈现搜索调用','呈现搜索结果','搜索元自值','搜索元自结果',
+    '网络搜索最大结果数','应用网络搜索工具','搜索输出工具',
+    '解析搜索参数','呈现搜索调用','呈现搜索结果','搜索元自结果',
 ]
 
 网络搜索最大结果数=8
@@ -55,37 +55,55 @@ def 模型来源(来源:dict)->dict:
             出['summary']=规范
     return 出
 
-def 格式化搜索输出(结果:dict)->str:
-    """把搜索结果格式化成一块面向模型的文本。
-    来源行取摘要，没有摘要才退到 snippet。
-    结果为 dict"""
-    段列表=[]
-    内容=结果['content'] if 'content' in 结果 else None#缺席不加键
-    if 内容 is not None and len(内容)>0:
-        段列表.append(内容)
-    来源列表=结果['sources'] if 'sources' in 结果 else []
-    if len(来源列表)>0:
-        行列表=[]
-        for 来源 in 来源列表:
-            标签=来源标签(来源['url'],来源['title'] if 'title' in 来源 else None)
-            元=[]
-            摘录=来源['summary'] if 'summary' in 来源 else None
-            if 摘录 is None or len(摘录)==0:
-                摘录=来源['snippet'] if 'snippet' in 来源 else None
-            if 摘录 is not None and len(摘录)>0:
-                元.append(摘录)
-            日期=来源['publishedAt'] if 'publishedAt' in 来源 else None
-            if 日期 is not None and len(日期)>0:
-                元.append('('+日期+')')
-            后缀=(' — '+' '.join(元)) if len(元)>0 else ''
-            行列表.append('- ['+标签+']('+来源['url']+')'+后缀)
-        段列表.append('来源：\n'+'\n'.join(行列表))
-    elif 内容 is None or len(内容)==0:
-        段列表.append('未找到结果。')
-    if 'truncated' in 结果 and 结果['truncated'] is True:#布尔真，不是判空
-        段列表.append('（仅显示前 '+str(len(来源列表))+' 条来源。请缩小查询以获取更多。）')
-    段列表.append('在回答中把上方相关 URL 引用为 markdown 链接。')
-    return '\n\n'.join(段列表)
+class 搜索输出工具:
+    '搜索结果到模型文本与回放 meta 的投影'
+    @staticmethod
+    def 格式化搜索输出(结果:dict)->str:
+        """把搜索结果格式化成一块面向模型的文本。
+        来源行取摘要，没有摘要才退到 snippet。
+        结果为 dict"""
+        段列表=[]
+        内容=结果['content'] if 'content' in 结果 else None#缺席不加键
+        if 内容 is not None and len(内容)>0:
+            段列表.append(内容)
+        来源列表=结果['sources'] if 'sources' in 结果 else []
+        if len(来源列表)>0:
+            行列表=[]
+            for 来源 in 来源列表:
+                标签=来源标签(来源['url'],来源['title'] if 'title' in 来源 else None)
+                元=[]
+                摘录=来源['summary'] if 'summary' in 来源 else None
+                if 摘录 is None or len(摘录)==0:
+                    摘录=来源['snippet'] if 'snippet' in 来源 else None
+                if 摘录 is not None and len(摘录)>0:
+                    元.append(摘录)
+                日期=来源['publishedAt'] if 'publishedAt' in 来源 else None
+                if 日期 is not None and len(日期)>0:
+                    元.append('('+日期+')')
+                后缀=(' — '+' '.join(元)) if len(元)>0 else ''
+                行列表.append('- ['+标签+']('+来源['url']+')'+后缀)
+            段列表.append('来源：\n'+'\n'.join(行列表))
+        elif 内容 is None or len(内容)==0:
+            段列表.append('未找到结果。')
+        if 'truncated' in 结果 and 结果['truncated'] is True:#布尔真，不是判空
+            段列表.append('（仅显示前 '+str(len(来源列表))+' 条来源。请缩小查询以获取更多。）')
+        段列表.append('在回答中把上方相关 URL 引用为 markdown 链接。')
+        return '\n\n'.join(段列表)
+
+    @staticmethod
+    def 搜索元自值(结果值:dict)->dict:
+        """把已校验的 `web_search` 输出值投影成可回放的呈现 meta。
+        值为 dict"""
+        投影列表=[]
+        for 来源 in 结果值['sources']:
+            投影列表.append(投影来源(来源))
+        出={
+            'sources':投影列表,
+            'truncated':结果值['truncated'],
+        }
+        if 'content' in 结果值:#结果里的 content 在 meta 里叫 answer
+            出['answer']=结果值['content']
+        return 出
 
 def 呈现搜索调用(查询:str)->dict:
     '进行中调用的呈现：一张以查询为标题的搜索卡片'
@@ -102,20 +120,6 @@ def 投影来源(来源:dict)->dict:
         出['snippet']=来源['snippet']
     if 'publishedAt' in 来源:
         出['publishedAt']=来源['publishedAt']
-    return 出
-
-def 搜索元自值(结果值:dict)->dict:
-    """把已校验的 `web_search` 输出值投影成可回放的呈现 meta。
-    值为 dict"""
-    投影列表=[]
-    for 来源 in 结果值['sources']:
-        投影列表.append(投影来源(来源))
-    出={
-        'sources':投影列表,
-        'truncated':结果值['truncated'],
-    }
-    if 'content' in 结果值:#结果里的 content 在 meta 里叫 answer
-        出['answer']=结果值['content']
     return 出
 
 def 是否网络来源(来源值:object)->bool:
@@ -196,10 +200,10 @@ def 应用网络搜索工具(上下文:上下文,最大结果数:int,超时毫�
     )
     def 渲染(_查询:str,结果值:dict)->list:
         '把结构化结果渲染成文本块'
-        return [{'type':'text','text':格式化搜索输出(结果值)}]
+        return [{'type':'text','text':搜索输出工具.格式化搜索输出(结果值)}]
     def 呈现元(_查询:str,结果值:dict)->dict:
         '投影可回放呈现 meta'
-        return 搜索元自值(结果值)
+        return 搜索输出工具.搜索元自值(结果值)
     def 并发安全()->bool:#提供方读取不改变父 agent 状态
         '始终可并发'
         return True

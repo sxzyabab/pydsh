@@ -1,6 +1,6 @@
 'oar 委派工具的部署配置：运行时别名表与面向模型的工具名'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
 
 __all__=['oar配置']
 

@@ -1,10 +1,10 @@
 '拥有一次激活的文件传递，并把失败提示挂到壳的覆盖层'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 文件拖拽错误
-from . import 传递,反馈
-from .传递 import 文件传递
-from .反馈 import 文件拖拽反馈,失败变了
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 文件拖拽错误
+lazy from . import 传递,反馈
+lazy from .传递 import 文件传递
+lazy from .反馈 import 文件拖拽反馈,失败变了
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..ui_入口 import 页面

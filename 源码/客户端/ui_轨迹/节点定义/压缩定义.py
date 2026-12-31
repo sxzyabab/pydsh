@@ -1,8 +1,8 @@
 '轨迹压缩定义：压缩请求与会话结束'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 轨迹错误
-from ..支撑.轨迹节点 import 压缩状态,压缩贡献,会话结束贡献,轨迹信封
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 轨迹错误
+lazy from ..支撑.轨迹节点 import 压缩状态,压缩贡献,会话结束贡献,轨迹信封
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

@@ -1,11 +1,11 @@
 '终端调用的读取。外壳调用与终端发送共用一张卡，后台与溢出不进卡'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from enum import StrEnum
-from ....工具 import 工作区路径
-from ....工具输出 import 溢出策略
-from .工具块 import 工具块读取
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from enum import StrEnum
+lazy from ....工具 import 工作区路径
+lazy from ....工具输出 import 溢出策略
+lazy from .工具块 import 工具块读取
 
 __all__=['调用种类','终端调用','终端卡片','终端读取']
 
@@ -194,7 +194,7 @@ class 终端读取:
             return 会话工作区
         if 会话工作区 is None or 会话工作区=='':
             return 类.归一化路径(视图工作区)
-        return 类.归一化路径(工作区路径.解析工作区路径(会话工作区,视图工作区))
+        return 类.归一化路径(工作区路径.工作区路径工具.解析工作区路径(会话工作区,视图工作区))
 
     ################################ 调用 ################################
 
@@ -316,7 +316,7 @@ class 终端读取:
             return None
         已结算='kind' in 块
         绝对请求=None
-        if type(调用.工作目录) is str and 工作区路径.是否绝对工作区路径(调用.工作目录):
+        if type(调用.工作目录) is str and 工作区路径.工作区路径工具.是否绝对工作区路径(调用.工作目录):
             绝对请求=类.归一化路径(调用.工作目录)
         if 已结算:
             记录=工具块读取.计算已记录路径(块.get('meta'),'cwd')

@@ -1,12 +1,12 @@
 '浮动窗格。每块浮动窗格正好一张标签，页眉是移动把手，右下角是缩放手柄'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,header
-from ...ui_基础界面组件 import 图标
-from ...ui_基础界面组件 import 组件
-from ..引擎.树 import 取标签,唯一标签标识,浮动矩形
-from .标签标题 import 标签标题
-from .渲染 import 停靠变了,类名,提示球,所有样式,样式模块
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,header
+lazy from ...ui_基础界面组件 import 图标
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..引擎.树 import 取标签,唯一标签标识,浮动矩形
+lazy from .标签标题 import 标签标题
+lazy from .渲染 import 停靠变了,类名,提示球,所有样式,样式模块
 if 仅类型检查:
     from pywebbridge import 元素,JavaScript对象
 

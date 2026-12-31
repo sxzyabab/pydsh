@@ -1,16 +1,16 @@
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span,text
-from ....样式工具 import 写剪贴板
-from .....工具.线程调度 import 线程调度器#复制定时走进程内定时堆
-from ....ui_基础界面组件 import 具名图标
-from ....ui_基础界面组件 import 组件
-from ....ui_渲染器 import 页面节点工具
-from ..卡片.消息铬 import 消息时钟
-from ..钩子.用日历日 import 本地日
-from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
-from ..样式_消息项 import 样式模块,所有样式 as 消息样式
-from ..样式_消息图标动作 import 样式模块 as 动作模块,所有样式 as 动作样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span,text
+lazy from ....样式工具 import 剪贴板工具
+lazy from .....工具.线程调度 import 线程调度器#复制定时走进程内定时堆
+lazy from ....ui_基础界面组件 import 具名图标
+lazy from ....ui_基础界面组件 import 组件
+lazy from ....ui_渲染器 import 页面节点工具
+lazy from ..卡片.消息铬 import 消息时钟
+lazy from ..钩子.用日历日 import 本地日
+lazy from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
+lazy from ..样式_消息项 import 样式模块,所有样式 as 消息样式
+lazy from ..样式_消息图标动作 import 样式模块 as 动作模块,所有样式 as 动作样式
 
 __all__=[
     '待插话泡','待提交泡','用户消息节点视图','用户消息行','所有样式',
@@ -166,7 +166,7 @@ class 用户风格泡(组件):
         '写进剪贴板后换成勾，一秒后换回'
         if 自身.已复制:
             return
-        if 写剪贴板(气泡规格读取.读气泡规格(自身.规格源()).文本) is False:
+        if 剪贴板工具.写剪贴板(气泡规格读取.读气泡规格(自身.规格源()).文本) is False:
             return
         自身.已复制=True
         自身.刷新()

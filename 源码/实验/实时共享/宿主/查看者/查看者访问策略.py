@@ -1,11 +1,11 @@
 'share-viewer 的远程访问策略。绑定在内存里同步算，等待中继的事留在查看者读取里'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .....基础设施.通用工具 import 当前毫秒
-from ....liveshare协议 import 身份键
-from ...端点分类 import 查看者端点分类,查看者转发事件,列出读者策略端点,断言相同查看者动作
-from ...查看者通道 import 只读拒绝码
-from ..分叉.分叉策略 import 判断已过期
+lazy from dataclasses import dataclass as 数据类
+lazy from .....基础设施.通用工具 import 当前毫秒
+lazy from ....liveshare协议 import 身份工具
+lazy from ...端点分类 import 查看者端点分类,查看者转发事件,列出读者策略端点,断言相同查看者动作
+lazy from ...查看者通道 import 只读拒绝码
+lazy from ..分叉.分叉策略 import 判断已过期
 __all__=['策略已决动作','判断读者写入拒绝','创建查看者访问策略','源写不可用']
 
 @数据类(frozen=True)
@@ -116,7 +116,7 @@ def 查找自己的分叉(事实:dict,查看者:dict,会话标识:str)->object:
     孩子=事实['forks'].查找孩子(会话标识)
     if 孩子 is None:
         return None
-    if 孩子.shareId==查看者['shareId'] and 身份键(孩子.creator)==身份键(查看者['actor']):
+    if 孩子.shareId==查看者['shareId'] and 身份工具.身份键(孩子.creator)==身份工具.身份键(查看者['actor']):
         return 孩子
     return None
 
@@ -167,7 +167,7 @@ def 创建查看者访问策略(事实:dict)->访问策略绑定:
         源=分享.sessionId
         孩子表=[
             孩子 for 孩子 in 事实['forks'].列出分享(查看者['shareId'])
-            if 身份键(孩子.creator)==身份键(查看者['actor'])
+            if 身份工具.身份键(孩子.creator)==身份工具.身份键(查看者['actor'])
         ]
         可见={分享.sessionId}
         for 孩子 in 孩子表:

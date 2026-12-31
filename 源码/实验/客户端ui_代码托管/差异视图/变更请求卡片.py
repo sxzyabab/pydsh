@@ -1,12 +1,12 @@
 '一张变更请求。别的界面也可以复用'
 from __future__ import annotations
-from pywebbridge.元素 import a,article,button,div,span
-from ....客户端.ui_基础界面组件 import 按钮
-from ....客户端.ui_基础界面组件 import 组件
-from ..骨架.字形 import 变更请求字形
-from ..会话与工作树.状态 import 推导色调,色调文案,生成检查摘要,选取旗标
-from .变更地址 import 生成变更地址,读取编号
-from ..样式_代码托管页 import 所有样式,样式模块
+lazy from pywebbridge.元素 import a,article,button,div,span
+lazy from ....客户端.ui_基础界面组件 import 按钮
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..骨架.字形 import 变更请求字形
+lazy from ..会话与工作树.状态 import 推导色调,色调文案,生成检查摘要,选取旗标
+lazy from .变更地址 import 生成变更地址,读取编号
+lazy from ..样式_代码托管页 import 所有样式,样式模块
 
 __all__=['变更请求卡片']
 

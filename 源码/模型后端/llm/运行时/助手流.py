@@ -1,11 +1,11 @@
 '一次模型流尝试的无损紧凑表示'
 from __future__ import annotations
-import re#非空白检测
-from collections.abc import Callable as 可调用
-from ....基础设施.通用工具 import 重载运算符
-from ..契约.消息 import 消息工具
-from .助手流校验 import 助手流校验工具
-from .组装器 import 块组装器
+lazy import re#非空白检测
+lazy from collections.abc import Callable as 可调用
+lazy from ....基础设施.通用工具 import 重载运算符
+lazy from ..契约.消息 import 消息工具
+lazy from .助手流校验 import 助手流校验工具
+lazy from .组装器 import 块组装器
 
 __all__=(#仅中文公开名
     '助手流累积器',

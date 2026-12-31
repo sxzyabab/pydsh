@@ -1,12 +1,12 @@
 '工作区文件搜索索引，供 `@file` 补全使用。索引在条目预算内收集相对路径，查询按前缀优先于子串截断'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import os,threading
-from ...基础设施.通用工具 import 路径转正斜杠,相对正斜杠路径
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os,threading
+lazy from ...基础设施.通用工具 import 路径转正斜杠,相对正斜杠路径
 
-from concurrent.futures import Future as 并发未来
-from ..文件引用 import 光标处活动令牌,格式化文件提及,文件引用候选
-from .异常 import 文件引用本地错误
+lazy from concurrent.futures import Future as 并发未来
+lazy from ..文件引用 import 光标处活动令牌,文件提及工具,文件引用候选
+lazy from .异常 import 文件引用本地错误
 if 仅类型检查:
     from . import 本地文件引用配置
 
@@ -20,7 +20,7 @@ if 仅类型检查:
 __all__=[
     '默认最大结果数','默认最大条目数','默认排除目录',
     '工作区文件搜索','文件引用本地错误',
-    '光标处活动令牌','格式化文件提及',
+    '光标处活动令牌','文件提及工具',
 ]
 
 def 规范化查询(查询:object)->str:

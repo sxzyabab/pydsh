@@ -1,11 +1,11 @@
 '经发行版元数据读取插件展示信息：名称、摘要与长描述，不求值插件代码'
 from __future__ import annotations
-import os
-from ....基础设施.通用工具 import 构造dataurl
-from .包路由 import 裸包名
-from ..配置档.模块回退 import 原生包目录,venv模块目录,配置档venv,模块所属发行版,发行版目录
-from ..异常 import 启动错误
-import importlib.metadata as 元数据
+lazy import os
+lazy from ....基础设施.通用工具 import 构造dataurl
+lazy from .包路由 import 裸包名
+lazy from ..配置档.模块回退 import 原生包目录,venv模块目录,配置档venv,模块所属发行版,发行版目录
+lazy from ..异常 import 启动错误
+lazy import importlib.metadata as 元数据
 
 __all__=['解析插件资源','读取插件展示信息']
 

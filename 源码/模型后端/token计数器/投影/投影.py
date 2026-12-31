@@ -1,6 +1,6 @@
 '给客户端读的 token 投影词表。三个视图都是线路载荷，按原键保留 dict'
 
-from typing import NotRequired, TypedDict
+lazy from typing import NotRequired, TypedDict
 
 __all__ = ['用量投影', '压力投影', '分解投影']
 

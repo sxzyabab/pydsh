@@ -1,27 +1,27 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ....依赖.cordis import 服务
-from ....工具.时间 import 规范化客户端时区#浏览器时区
-from ....内核.作用域 import 作用域载体
-from ....类型化远程调用.协议 import 远程错误 as 线远程错误
-from ..异常 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ....依赖.cordis import 服务
+lazy from ....工具.时间 import 时区工具#浏览器时区
+lazy from ....内核.作用域 import 作用域载体
+lazy from ....类型化远程调用.协议 import 远程错误 as 线远程错误
+lazy from ..异常 import (
     子智能体能力不足,子智能体无权,子智能体提供方重复,
     子智能体无提供方,子智能体续跑不可用,子智能体描述符错误,
 )
-from ..派生.深度 import 委托深度工具
-from .生命周期 import 生命周期发出器, 激活观察者
-from .管理器 import 激活宿主,子智能体管理器
-from ..控制面.内部 import 投递子智能体提示键
-from ..控制面.列举子体 import 列举子体,列举后代
-from ..控制面.投影 import 子智能体计时投影定义,子智能体身份投影定义#sessionProjections 单元
-from ..描述符.名录 import 子智能体名录投影定义
-from ..描述符.归档准入 import 安装子智能体归档准入
-from ..控制面.控制 import 校验控制请求,拒绝提示
-from ..类型.类型 import 子智能体激活规格
-from ..类型.控制类型 import 子智能体提示请求,子智能体提示回执
-from ..类型.类型 import 子智能体启动请求,可续运行创建请求,子智能体激活回执
+lazy from ..派生.深度 import 委托深度工具
+lazy from .生命周期 import 生命周期发出器, 激活观察者
+lazy from .管理器 import 激活宿主,子智能体管理器
+lazy from ..控制面.内部 import 投递子智能体提示键
+lazy from ..控制面.列举子体 import 列举工具,列举后代
+lazy from ..控制面.投影 import 子智能体计时投影定义,子智能体身份投影定义#sessionProjections 单元
+lazy from ..描述符.名录 import 子智能体名录投影定义
+lazy from ..描述符.归档准入 import 安装子智能体归档准入
+lazy from ..控制面.控制 import 校验控制请求,拒绝提示
+lazy from ..类型.类型 import 子智能体激活规格
+lazy from ..类型.控制类型 import 子智能体提示请求,子智能体提示回执
+lazy from ..类型.类型 import 子智能体启动请求,可续运行创建请求,子智能体激活回执
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -161,7 +161,7 @@ class 子智能体运行时(服务):
         子会话标识=提示请求.子会话标识
         客户端时区=提示请求.客户端时区
         投递=提示请求.投递
-        规范时区=None if 客户端时区 is None else 规范化客户端时区(客户端时区)
+        规范时区=None if 客户端时区 is None else 时区工具.规范化客户端时区(客户端时区)
         if 客户端时区 is not None and 规范时区 is None:
             raise 线远程错误(
                 'subagent/invalid-time-zone',
@@ -203,7 +203,7 @@ class 子智能体运行时(服务):
 
     def 列出子体(自身,父会话标识:str,信号:object=None)->list:
         '枚举父的直接有会话子智能体，不加载或恢复 Agent'
-        return 列举子体(自身.ctx,父会话标识,信号)
+        return 列举工具.列举子体(自身.ctx,父会话标识,信号)
 
     def 列出后代(自身,根会话标识:str,信号:object=None)->list:
         '从一份活优先语料以稳定前序枚举根的完整有会话子智能体树'

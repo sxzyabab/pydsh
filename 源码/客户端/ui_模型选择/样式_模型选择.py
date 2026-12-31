@@ -1,5 +1,5 @@
 '模型选择的样式。选择器写成成品，自带 data-dsh-css 前缀，不经编译'
-from pywebbridge.样式 import 样式,css变量 as 变量,像素,毫秒
+lazy from pywebbridge.样式 import 样式,css变量 as 变量,像素,毫秒
 
 __all__=['样式模块','所有样式']
 
@@ -168,6 +168,12 @@ __all__=['样式模块','所有样式']
 {前缀}.modelName{{ {样式({
     '溢出':'hidden','颜色':'inherit','字号':f'13{像素}','行高':f'18{像素}',
     '字重':400,'文本溢出':'ellipsis','空白':'nowrap',
+})} }}
+
+{前缀}.modelMetrics{{ {样式({
+    '溢出':'hidden','颜色':变量('dsw-alias-label-tertiary'),
+    '字号':f'11{像素}','行高':f'16{像素}',
+    '文本溢出':'ellipsis','空白':'nowrap',
 })} }}
 
 {前缀}.check{{ {样式({

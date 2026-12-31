@@ -1,10 +1,10 @@
 '本连接智能体的同意应答：无人值守直接批准，或向 MCP 客户端征询'
 from __future__ import annotations
-import json
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...交互.用户提问 import 用户取消提问
-from .异常 import 计算机操作协议错误
+lazy import json
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...交互.用户提问 import 用户取消提问
+lazy from .异常 import 计算机操作协议错误
 if 仅类型检查:
     from .服务器 import 协议服务器
 

@@ -1,31 +1,31 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类,field as 字段
-from typing import TYPE_CHECKING as 仅类型检查
-from ...客户端.ui_入口 import 发起页
-from ..ui_渲染器 import 挂载工具
-from ...工具.工作区路径 import 文件地址为
-from .聊天设置 import (
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...客户端.ui_入口 import 发起页
+lazy from ..ui_渲染器 import 挂载工具
+lazy from ...工具.工作区路径 import 工作区路径工具
+lazy from .聊天设置 import (
     聊天设置命名空间,
     聊天设置配置,
     默认链接打开,
     默认转录视图模式,
 )
-from .异常 import 聊天错误
-from .转录视图 import 转录视图策略
-from .呈现策略 import 呈现策略源
-from .性能用量 import 性能用量策略
-from .会话节点 import 会话节点登记
-from .聊天.视图与流程.登记节点渲染器 import 节点渲染器登记
-from .聊天.视图与流程.聊天视图组件 import 聊天视图
-from .聊天.视图与流程.聊天流程 import 聊天流程
-from .聊天.行与项.用户内容 import 用户内容
-from .聊天.行与项.统计行 import 活动胶囊,用量胶囊
-from .聊天.视图与流程.配额须知宿主 import 配额须知宿主
-from .聊天.卡片.审批命令 import 审批命令
-from .设置.转录视图行 import 转录视图行
-from .设置.链接打开行 import 链接打开行
-from .设置.性能用量行 import 性能用量行
+lazy from .异常 import 聊天错误
+lazy from .转录视图 import 转录视图策略
+lazy from .呈现策略 import 呈现策略源
+lazy from .性能用量 import 性能用量策略
+lazy from .会话节点 import 会话节点登记
+lazy from .聊天.视图与流程.登记节点渲染器 import 节点渲染器登记
+lazy from .聊天.视图与流程.聊天视图组件 import 聊天视图
+lazy from .聊天.视图与流程.聊天流程 import 聊天流程
+lazy from .聊天.行与项.用户内容 import 用户内容
+lazy from .聊天.行与项.统计行 import 活动胶囊,用量胶囊
+lazy from .聊天.视图与流程.配额须知宿主 import 配额须知宿主
+lazy from .聊天.卡片.审批命令 import 审批命令
+lazy from .设置.转录视图行 import 转录视图行
+lazy from .设置.链接打开行 import 链接打开行
+lazy from .设置.性能用量行 import 性能用量行
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..ui_入口 import 页面
@@ -427,7 +427,7 @@ class 聊天界面插件:
                     按标识=列表.get('byId') if isinstance(列表,dict) else {}
                     记录=按标识.get(会话标识) if isinstance(按标识,dict) else None
                     工作目录=记录.get('cwd') if isinstance(记录,dict) else None
-                    地址=文件地址为(会话标识,工作目录,路径)
+                    地址=工作区路径工具.文件地址为(会话标识,工作目录,路径)
                     if not isinstance(选项,dict) or 选项.get('line') is None:
                         上下文.sidebarRight.openResource(地址)
                     else:

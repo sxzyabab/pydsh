@@ -1,10 +1,10 @@
 '已安装提供方的配置面默认值。不执行认证'
 from __future__ import annotations
-from .提供方数据_生成 import 提供方数据
+lazy from .提供方数据_生成 import 提供方数据
 
 __all__=('提供方数据工具',)#仅中文公开名
 
-缺席=object()#区分没有 oauth 和 oauth 值为 None
+缺席=sentinel('缺席')#区分没有 oauth 和 oauth 值为 None
 
 class 提供方数据工具:
     '从生成的提供方表回答配置面要的默认端点与本地认证。生成数据本身是落盘副本，保持 dict'

@@ -1,8 +1,8 @@
 '子智能体管理器的数据形态、门闩与读取工具'
 from __future__ import annotations
-from concurrent.futures import Future as 未来,wait as 等待未来,FIRST_COMPLETED as 先完成一扇
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
+lazy from concurrent.futures import Future as 未来,wait as 等待未来,FIRST_COMPLETED as 先完成一扇
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
 if 仅类型检查:
     from ....内核.会话 import 会话
 

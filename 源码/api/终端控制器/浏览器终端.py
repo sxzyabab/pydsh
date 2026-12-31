@@ -1,18 +1,18 @@
 '一路 PTY、有界屏幕和可拆开的浏览器跟随者'
 from __future__ import annotations
-import codecs
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import re
-import threading
-from threading import Event as 事件
-from threading import Condition as 条件变量
-from threading import RLock as 可重入锁
-from collections import deque
-from ...基础设施.通用工具 import utf8字节数,重载运算符,是否整值数
-from .异常 import 终端控制拒绝,取终端控制器错误
-from .输出跟随 import 终端跟随
-from .保持 import 终端保持,等到结果
+lazy import codecs
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import re
+lazy import threading
+lazy from threading import Event as 事件
+lazy from threading import Condition as 条件变量
+lazy from threading import RLock as 可重入锁
+lazy from collections import deque
+lazy from ...基础设施.通用工具 import utf8字节数,重载运算符,是否整值数
+lazy from .异常 import 终端控制拒绝,终端控制器错误工具
+lazy from .输出跟随 import 终端跟随
+lazy from .保持 import 终端保持,终端时钟工具
 if 仅类型检查:
     from ...子进程.子进程 import 句柄
 
@@ -318,14 +318,14 @@ class 浏览器终端:
                             raise RuntimeError('终端输入超过配置上限')
                         if 自身._保持器 is not None:
                             自身._保持器.作废()#输入打断空闲
-                        等到结果(自身.句柄.写入(命令['data']))
+                        终端时钟工具.等到结果(自身.句柄.写入(命令['data']))
                     elif 命令['type']=='resize':
                         列数=命令['cols']
                         行数=命令['rows']
                         if (isinstance(列数,bool) or not isinstance(列数,int) or 列数<2 or 列数>限额['maxCols']
                                 or isinstance(行数,bool) or not isinstance(行数,int) or 行数<1 or 行数>限额['maxRows']):
                             raise RuntimeError('终端尺寸超过配置上限')
-                        等到结果(自身.句柄.调整尺寸(列数,行数))
+                        终端时钟工具.等到结果(自身.句柄.调整尺寸(列数,行数))
                         自身.屏幕.改尺寸(列数,行数)
                         自身.info={**自身.info,'cols':列数,'rows':行数}
                         自身._广播状态()
@@ -337,7 +337,7 @@ class 浏览器终端:
                     自身._排入(执行)
                     跟随者 << {'type':'ack','sequence':序号}
                 except BaseException as 错误:
-                    拒绝=取终端控制器错误(错误)
+                    拒绝=终端控制器错误工具.取终端控制器错误(错误)
                     if isinstance(拒绝,终端控制拒绝):
                         跟随者 << {'type':'ack','sequence':序号,'refusal':拒绝.原因}
                     elif 自身._已退出:

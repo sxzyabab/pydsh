@@ -1,14 +1,14 @@
 '模型列表编辑器的渲染块：目录行与候选对话框'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,input,label,li,p,section,span,ul
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,input,label,li,p,section,span,ul
 if 仅类型检查:
     from .模型列表编辑器组件 import 模型列表编辑
     from .模型设置规格 import 模型列表规格
-from ..ui_基础界面组件 import 图标
-from .模型表行 import 模型行
-from .编辑器页脚 import 样式模块
+lazy from ..ui_基础界面组件 import 图标
+lazy from .模型表行 import 模型行
+lazy from .编辑器页脚 import 样式模块
 
 __all__=['模型列表','候选对话框','候选空态','候选清单']
 

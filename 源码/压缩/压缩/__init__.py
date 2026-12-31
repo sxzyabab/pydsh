@@ -1,11 +1,11 @@
 '抽象压缩服务'
-from . import (
+lazy from . import (
     异常,
     工具配对,
     检查点,
     压缩,
 )
-from .异常 import (
+lazy from .异常 import (
     压缩错误,
     手动压缩错误,
     压缩正忙,
@@ -14,13 +14,13 @@ from .异常 import (
     压缩提交失败,
     压缩未能保存,
 )
-from .工具配对 import (
+lazy from .工具配对 import (
     平衡缓存,
 )
-from .检查点 import (
+lazy from .检查点 import (
     检查点来源工具,
 )
-from .压缩 import (
+lazy from .压缩 import (
     压缩触发,
     压缩引擎,
 )

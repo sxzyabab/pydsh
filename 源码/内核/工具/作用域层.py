@@ -1,8 +1,8 @@
 '一个作用域的完整工具注册表贡献，以及它持有的一条已编译限制'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ..作用域 import 匿名条目,具名条目
-from .异常 import 工具错误
+lazy from dataclasses import dataclass as 数据类
+lazy from ..作用域 import 匿名条目,具名条目
+lazy from .异常 import 工具错误
 
 __all__=['工具限制','工具层']
 

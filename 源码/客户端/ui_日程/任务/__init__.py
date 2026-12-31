@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     任务详情规则,
     任务详情面板,
     任务详情控制器,
@@ -10,10 +10,10 @@ from . import (
     任务标签目标,
     任务标签绑定,
 )
-from .任务详情面板 import 任务详情
-from .任务详情规则 import 规则草稿,保存请求
-from .任务时刻 import 时刻草稿
-from .任务菜单 import 菜单项,菜单分隔,菜单标题
+lazy from .任务详情面板 import 任务详情
+lazy from .任务详情规则 import 规则草稿,保存请求
+lazy from .任务时刻 import 时刻草稿
+lazy from .任务菜单 import 菜单项,菜单分隔,菜单标题
 
 __all__=[
     '任务详情','任务详情面板','任务详情规则','任务详情控制器','任务菜单','任务定时','任务时刻',

@@ -1,14 +1,14 @@
 '模型可见表面的规范折叠：nodes/contentGeneration/replaceGeneration 是与上游 SessionSurface 对齐的实例字段名，不是英文方法别名'
 from __future__ import annotations
-from typing import NamedTuple
-from ....基础设施.通用工具 import 是否整值数,重载运算符
-from ....工具.值 import 深相等json
-from ..异常 import 表面错误
-from .类型 import 会话词表工具
-from .信封 import 会话事件
-from .已知事件类型 import 已知会话事件类型,消息投影事件类型
-from .表面 import 表面查询工具
-from .校验 import 事件校验工具
+lazy from typing import NamedTuple
+lazy from ....基础设施.通用工具 import 是否整值数,重载运算符
+lazy from ....工具.值 import json值工具
+lazy from ..异常 import 表面错误
+lazy from .类型 import 会话词表工具
+lazy from .信封 import 会话事件
+lazy from .已知事件类型 import 已知会话事件类型,消息投影事件类型
+lazy from .表面 import 表面查询工具
+lazy from .校验 import 事件校验工具
 
 __all__=['表面校验工具','表面视图','表面折叠状态']
 
@@ -190,7 +190,7 @@ class 表面校验工具:
             新块['content']=None
             新消息['content']=[新块]
             新载荷['message']=新消息
-            if not 深相等json(原载荷,新载荷):
+            if not json值工具.深相等json(原载荷,新载荷):
                 raise 表面错误('tool/result 表面替换只许改 content')
 
     @staticmethod

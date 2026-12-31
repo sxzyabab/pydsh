@@ -1,7 +1,7 @@
 '面向第一版按行发布的流式终端控制清洗器'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import utf8字节数,重载运算符
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import utf8字节数,重载运算符
 
 @数据类(frozen=True)
 class 清洗分片:

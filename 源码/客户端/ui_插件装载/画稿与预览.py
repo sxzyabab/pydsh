@@ -1,8 +1,8 @@
 '包与行的画稿、详情页的功能预览，以及元信息诊断'
 from __future__ import annotations
-from pywebbridge.元素 import img,p,元素
-from ..ui_基础界面组件 import 插件画稿子智能体,插件画稿默认
-from .常量 import 卡片画稿尺寸,行画稿尺寸,样式模块
+lazy from pywebbridge.元素 import img,p,元素
+lazy from ..ui_基础界面组件 import 插件画稿子智能体,插件画稿默认
+lazy from .常量 import 卡片画稿尺寸,行画稿尺寸,样式模块
 
 __all__=['包画稿','包预览','元数据错误']
 

@@ -1,8 +1,8 @@
 '按标签记住缩放偏好'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类,field as 字段
-from typing import TYPE_CHECKING as 仅类型检查
-from .类型 import 适应宽度
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .类型 import 适应宽度
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

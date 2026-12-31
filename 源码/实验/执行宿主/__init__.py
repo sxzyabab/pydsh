@@ -3,10 +3,10 @@
 本版把「执行宿主」收敛为进程内可运行的一层：提供方登记一个传输实现，
 注册表负责函数定义、参数与结果的消息上限、取消与错误语义。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 服务
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 服务
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

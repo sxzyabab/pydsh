@@ -1,6 +1,6 @@
 '向导类型的第一段登记：它是什么'
 from __future__ import annotations
-from ..约定.种子 import 向导种类
+lazy from ..约定.种子 import 向导种类
 
 __all__=['向导标识','向导定义']
 

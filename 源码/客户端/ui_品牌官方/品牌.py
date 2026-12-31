@@ -1,8 +1,8 @@
 '侧栏官方标志和名称。外层不生成盒子，画稿在基础组件里'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ..ui_基础界面组件 import 鱼形画稿,默认尺寸#官方鱼形
-from ..ui_基础界面组件 import 字标画稿#字标，可去掉左侧的鱼
+lazy from pywebbridge.元素 import span
+lazy from ..ui_基础界面组件 import 鱼形画稿,默认尺寸#官方鱼形
+lazy from ..ui_基础界面组件 import 字标画稿#字标，可去掉左侧的鱼
 
 __all__=['官方品牌标志','官方品牌名称']
 

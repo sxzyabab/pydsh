@@ -1,7 +1,7 @@
 '布局树上的纯读取和纯替换。缺标识是调用方的错，按上游抛出'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ..异常 import 停靠错误
+lazy from collections.abc import Callable as 可调用
+lazy from ..异常 import 停靠错误
 
 __all__=[
     '盖上','条目表','取节点','取窗格','取分割','取标签',

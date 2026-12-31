@@ -1,9 +1,9 @@
 '输出保留按预算截留。条目保留器数逻辑单元，文本保留器按字节留前缀、后缀或两端。省略量分 exact、unknown 或 none，页脚英文子句不翻译'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 重载运算符
-from . import 异常
-from .异常 import 输出保留错误
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from . import 异常
+lazy from .异常 import 输出保留错误
 __all__=[#仅中文公开名
     '条目保留器',
     '文本保留器','省略量','输出保留错误',

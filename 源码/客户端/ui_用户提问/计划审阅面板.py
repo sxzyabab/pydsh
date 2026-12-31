@@ -1,15 +1,15 @@
 '计划待审卡片。正文留在侧栏，这里只做决定'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div,h3,p,section,text
-from ..ui_基础界面组件 import 具名图标#要求修改
-from ..ui_基础界面组件 import 文本抽取器#标题和摘要
-from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
-from ..ui_基础界面组件 import 状态点标记,状态点所有样式 as 状态点样式
-from ..ui_基础界面组件 import 组件
-from ..ui_渲染器 import 页面节点工具
-from .约定.槽位 import 计划审阅,计划审阅于
-from .样式_计划审阅面板 import 样式模块,所有样式 as 面板样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div,h3,p,section,text
+lazy from ..ui_基础界面组件 import 具名图标#要求修改
+lazy from ..ui_基础界面组件 import 文本抽取器#标题和摘要
+lazy from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
+lazy from ..ui_基础界面组件 import 状态点标记,状态点所有样式 as 状态点样式
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_渲染器 import 页面节点工具
+lazy from .约定.槽位 import 计划审阅,计划审阅于
+lazy from .样式_计划审阅面板 import 样式模块,所有样式 as 面板样式
 
 __all__=['计划审阅面板','所有样式']
 

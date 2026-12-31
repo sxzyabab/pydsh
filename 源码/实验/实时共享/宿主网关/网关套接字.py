@@ -1,13 +1,13 @@
 '网关工人用的文本帧 WebSocket 客户端'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import base64
-import hashlib
-import os
-import socket
-import ssl
-import threading
-from urllib.parse import urlsplit
+lazy from collections.abc import Callable as 可调用
+lazy import base64
+lazy import hashlib
+lazy import os
+lazy import socket
+lazy import ssl
+lazy import threading
+lazy from urllib.parse import urlsplit
 
 __all__=[]
 

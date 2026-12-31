@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     按钮,
     分段控制,
     状态与动效,

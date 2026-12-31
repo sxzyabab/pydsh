@@ -1,7 +1,7 @@
 '跨进程写所有权锁，覆盖一个会话产物目录的整个写句柄生命周期'
 from __future__ import annotations
-import os,sys
-from ..异常 import 会话已有写主错误
+lazy import os,sys
+lazy from ..异常 import 会话已有写主错误
 
 __all__=['租约文件名','会话写租约']
 

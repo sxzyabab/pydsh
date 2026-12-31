@@ -1,12 +1,12 @@
 '单条文件引用自己画出引用方框，打开失败时在原处画一份提示对话框'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div,span
-from ..ui_基础界面组件 import 模态规格
-from ..ui_基础界面组件 import 引用方框
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 模态样式模块
-from ..ui_基础界面组件 import 组件
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div,span
+lazy from ..ui_基础界面组件 import 模态规格
+lazy from ..ui_基础界面组件 import 引用方框
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 模态样式模块
+lazy from ..ui_基础界面组件 import 组件
 
 __all__=['文件引用','文件夹引用']
 

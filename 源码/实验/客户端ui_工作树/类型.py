@@ -1,7 +1,7 @@
 '''工作树界面取值：状态、基线、命名规则与错误。'''
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
+lazy import re
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['工作树界面状态','工作树界面错误','工作树基线','命名规则','检出原因']
 

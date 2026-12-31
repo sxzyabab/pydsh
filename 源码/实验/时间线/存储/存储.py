@@ -1,28 +1,28 @@
 '时间线的写入口。同一会话的变更串行刷盘。连接服务上的 RPC 不在这里重建'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import hashlib,json,threading
-from ....依赖.cordis import 服务
-from ....内核.会话 import 插件记录工具
-from ....基础设施.通用工具 import 当前毫秒
-from ....工具.时间 import 毫秒转Z结尾文本
-from ....模型后端.llm import 消息工具
-from ..异常 import 时间线错误,时间线持久化不可用,记录无效
-from ..记录.记录 import 记录工具,检查点字节
-from ..记录.校验任务 import 任务校验工具
-from ..记录.校验视图 import 视图校验工具
-from ..记录.校验批注 import 报告目标,任务目标,时间线批注
-from ..记录.校验记录 import 记录校验工具
-from ..记录.协议 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import hashlib,json,threading
+lazy from ....依赖.cordis import 服务
+lazy from ....内核.会话 import 插件记录工具
+lazy from ....基础设施.通用工具 import 当前毫秒
+lazy from ....工具.时间 import 时间文本工具
+lazy from ....模型后端.llm import 消息工具
+lazy from ..异常 import 时间线错误,时间线持久化不可用,记录无效
+lazy from ..记录.记录 import 记录工具,检查点字节
+lazy from ..记录.校验任务 import 任务校验工具
+lazy from ..记录.校验视图 import 视图校验工具
+lazy from ..记录.校验批注 import 报告目标,任务目标,时间线批注
+lazy from ..记录.校验记录 import 记录校验工具
+lazy from ..记录.协议 import (
     编辑请求工具,导入请求,移除请求,控制请求,送达请求,讨论请求,优先级请求,
 )
-from ..策略.策略 import 批注上限
-from ..任务.检查点 import 检查点
-from ..任务.进度 import 任务进度工具
-from ..任务.优先级 import 任务优先级工具
-from ..协作.控制 import 控制工具
-from .投影.投影 import 时间线投影
+lazy from ..策略.策略 import 批注上限
+lazy from ..任务.检查点 import 检查点
+lazy from ..任务.进度 import 任务进度工具
+lazy from ..任务.优先级 import 任务优先级工具
+lazy from ..协作.控制 import 控制工具
+lazy from .投影.投影 import 时间线投影
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话
@@ -499,8 +499,8 @@ class 时间线存储(服务):
                 盒子['context']={
                     'kind':'report',
                     'report':报告.标识,
-                    'start':毫秒转Z结尾文本(报告.起点),
-                    'end':毫秒转Z结尾文本(报告.终点),
+                    'start':时间文本工具.毫秒转Z结尾文本(报告.起点),
+                    'end':时间文本工具.毫秒转Z结尾文本(报告.终点),
                     'level':报告.层级,
                     'summary':报告.摘要.转字典(),
                 }

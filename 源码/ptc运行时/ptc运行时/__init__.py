@@ -1,11 +1,11 @@
 '''编程式工具调用运行时：登记一份 ptcRuntime 实现。程序、预算与基底失败落在运行结果，仅约定误用才拒绝。'''
 from __future__ import annotations
-import re
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from . import 异常,类型
-from .异常 import 编程式工具调用运行时错误
-from .类型 import (
+lazy import re
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from . import 异常,类型
+lazy from .异常 import 编程式工具调用运行时错误
+lazy from .类型 import (
     绑定错误类,绑定命名空间,运行请求,运行规格,
     运行沙箱,运行失败,运行结果,运行失败种类,
 )

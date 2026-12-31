@@ -1,10 +1,10 @@
 '所有者授权的宿主这一半。校验值不出进程，浏览器只带回一次性代码'
 from __future__ import annotations
-import hashlib
-import secrets
-from urllib.parse import urlencode,urlsplit,urlunsplit
-from .....基础设施.通用工具 import 当前毫秒
-from ..线路json import 编码base64网址
+lazy import hashlib
+lazy import secrets
+lazy from urllib.parse import urlencode,urlsplit,urlunsplit
+lazy from .....基础设施.通用工具 import 当前毫秒
+lazy from ..线路json import 线路json工具
 __all__=['所有者授权','所有者授权网址','事务不认识','授权过期','来源不符','中继已变','实例已变']
 
 class 授权失败:
@@ -57,10 +57,10 @@ class 所有者授权:
     def 开始(自身,输入:dict)->dict:
         '校验值留在这里，只把 S256 挑战交出去'
         自身._清扫()
-        验证器=编码base64网址(secrets.token_bytes(32))
-        挑战=编码base64网址(hashlib.sha256(验证器.encode('utf-8')).digest())
+        验证器=线路json工具.编码base64网址(secrets.token_bytes(32))
+        挑战=线路json工具.编码base64网址(hashlib.sha256(验证器.encode('utf-8')).digest())
         事务={
-            'state':编码base64网址(secrets.token_bytes(16)),
+            'state':线路json工具.编码base64网址(secrets.token_bytes(16)),
             'verifier':验证器,
             'challenge':挑战,
             'relay':输入['relay'],

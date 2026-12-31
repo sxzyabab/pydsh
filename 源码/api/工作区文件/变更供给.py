@@ -1,12 +1,12 @@
 '同一会话和路径共用一条宿主 changes 流，再扇出给打开的文件'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-import json,threading
-from collections import deque
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 路径转正斜杠
-from .远程 import 解析工作区文件作用域
+lazy from dataclasses import dataclass as 数据类
+lazy import json,threading
+lazy from collections import deque
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 路径转正斜杠
+lazy from .远程 import 工作区文件远程工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -134,7 +134,7 @@ class 会话供给:
             #等前任卸完。没有作用域就没有流
             if 自身._前任 is not None:
                 自身._前任.wait()
-            作用域=解析工作区文件作用域(自身._上下文,自身._会话标识)
+            作用域=工作区文件远程工具.解析工作区文件作用域(自身._上下文,自身._会话标识)
             if 作用域 is None:
                 return
             for 帧 in 自身._上下文.获取服务('workspaceFiles').跟随变更(作用域,自身._路径,None):

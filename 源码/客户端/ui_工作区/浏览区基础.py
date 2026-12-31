@@ -1,20 +1,20 @@
 '浏览区共用的水位、查询净化、骨架、视图选项菜单与空会话'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span
-from ..ui_基础界面组件 import 菜单
-from ..ui_基础界面组件 import 图标
-from ..ui_基础界面组件 import 组件
-from .存储 import 浏览状态变了
-from .样式_浏览区 import 样式模块,所有样式
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span
+lazy from ..ui_基础界面组件 import 菜单
+lazy from ..ui_基础界面组件 import 图标
+lazy from ..ui_基础界面组件 import 组件
+lazy from .存储 import 浏览状态变了
+lazy from .样式_浏览区 import 样式模块,所有样式
 if 仅类型检查:
     from pywebbridge import JavaScript对象
     from pywebbridge.元素 import 元素
 
 __all__=[
     '搜索等待毫秒','搜索上限码元','水位基数','水位自动上限',
-    '净化查询','水位行','所需水位','会话拖顺序','一列骨架',
+    '查询净化工具',
     '视图选项菜单','空会话',
 ]
 
@@ -55,105 +55,22 @@ class 会话拖状态:
     ('only','仅显示已归档','archive-20'))
 
 
-def 净化查询(值:str)->str:
-    '去掉空字符，并按 UTF-16 码元截到协议上限'
-    文=值.replace('\0','')
-    if len(文)<=搜索上限码元:
-        return 文
-    尾=搜索上限码元
-    末=ord(文[尾-1])
-    下=ord(文[尾]) if 尾<len(文) else 0
-    if 0xD800<=末<=0xDBFF and 0xDC00<=下<=0xDFFF:
-        尾=尾-1
-    return 文[:尾]
+class 查询净化工具:
+    '浏览区搜索词的净化'
 
+    @staticmethod
+    def 净化查询(值:str)->str:
+        '去掉空字符，并按 UTF-16 码元截到协议上限'
+        文=值.replace('\0','')
+        if len(文)<=搜索上限码元:
+            return 文
+        尾=搜索上限码元
+        末=ord(文[尾-1])
+        下=ord(文[尾]) if 尾<len(文) else 0
+        if 0xD800<=末<=0xDBFF and 0xDC00<=下<=0xDFFF:
+            尾=尾-1
+        return 文[:尾]
 
-def 水位行(会话列:list,水位:int|float)->水位切片:
-    '空白都留，非空白只留水位条'
-    计数=0
-    行=[]
-    for 会话 in 会话列:
-        if 会话.get('blank') is True:
-            行.append(会话)
-            continue
-        计数=计数+1
-        if 计数<=水位:
-            行.append(会话)
-    return 水位切片(可见行=行,隐藏数=len(会话列)-len(行))
-
-
-def 所需水位(会话列:list,当前:object,揭示号:object)->int:
-    '进行中、有待处理、完成未读、当前或要揭示的行，把水位抬到它'
-    下标=0
-    需要=0
-    for 会话 in 会话列:
-        if 会话.get('blank') is True:
-            continue
-        下标=下标+1
-        注目=下标<=水位自动上限 and (
-            会话['running'] or 会话['runningSubagentCount']>0
-            or 会话.get('pendingInteraction') is not None
-            or 会话['completed'] or 会话['id']==当前
-        )
-        if 注目 or 会话['id']==揭示号:
-            需要=下标
-    return 需要
-
-
-def 会话拖顺序(顺序:list,行列表:list,拖:会话拖状态,落在:拖落点)->list|None:
-    '在完整账本里移动，藏着的成员留在原位。不能落就返回 None'
-    # 找到源和落点，空白、置顶不同或账本里没有就放弃
-    源=None
-    目标=None
-    for 行 in 行列表:
-        if 行['id']==拖.会话标识:
-            源=行
-        if 行['id']==落在.标识:
-            目标=行
-    if 源 is None or 目标 is None or 源['blank'] is True:
-        return None
-    if 源['pinned']!=拖.置顶 or 目标['pinned']!=拖.置顶:
-        return None
-    if 源['id']==目标['id'] or 源['id'] not in 顺序 or 目标['id'] not in 顺序:
-        return None
-    # 只在同一置顶段里算插入位置
-    段=[行 for 行 in 行列表 if 行['pinned']==拖.置顶]
-    源下标=None
-    for 序,行 in enumerate(段):
-        if 行['id']==源['id']:
-            源下标=序
-            break
-    if 源下标 is None:
-        return None
-    去掉=[行 for 行 in 段 if 行['id']!=源['id']]
-    插入=None
-    for 序,行 in enumerate(去掉):
-        if 行['id']==目标['id']:
-            插入=序+(1 if 落在.半边=='after' else 0)
-            break
-    if 插入 is None or 插入==源下标:
-        return None
-    # 按落点半边插回账本
-    下一=[标识 for 标识 in 顺序 if 标识!=源['id']]
-    目标下标=下一.index(目标['id'])
-    下一.insert(目标下标+(1 if 落在.半边=='after' else 0),源['id'])
-    return 下一
-
-
-def 骨架行()->元素:
-    '一行骨架：圆点和两条灰条。整行一次描述'
-    return div({'class':'skeletonRow','data-dsh-css':样式模块,'aria-hidden':'true'},
-        span({'data-dsh-css':样式模块,'class':'skeletonDot'}),
-        span({'data-dsh-css':样式模块,'class':'skeletonBars'},
-            span({'data-dsh-css':样式模块,'class':'skeletonBar'}),
-            span({'data-dsh-css':样式模块,'class':'skeletonBar skeletonBarWide'}),
-        ),
-    )
-
-
-def 一列骨架(条数:int)->list:
-    '若干行骨架'
-    return [骨架行() for _ in range(条数)]
 
 
 class 视图选项菜单(组件):

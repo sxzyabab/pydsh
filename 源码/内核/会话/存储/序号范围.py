@@ -1,6 +1,6 @@
 'sourceEventSeqs 的存储形态解码。编码侧只有旧格式迁移用，各迁移包自带，内核不需要'
 from __future__ import annotations
-from ....基础设施.通用工具 import 是否整值数
+lazy from ....基础设施.通用工具 import 是否整值数
 
 __all__=['序号范围工具']
 

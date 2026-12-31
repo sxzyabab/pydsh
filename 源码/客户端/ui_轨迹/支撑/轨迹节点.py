@@ -1,12 +1,12 @@
 '轨迹目标的值对象：消息节点、助手节点、工具块与调用树、请求头、快照与贡献，以及目标信封'
 from __future__ import annotations
-import json
-from dataclasses import dataclass as 数据类
-from ..异常 import 轨迹错误
-from .轨迹记录 import (
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from ..异常 import 轨迹错误
+lazy from .轨迹记录 import (
     助手指标,轨迹用量,请求记录,结果摘要,内容块列,轨迹时长工具,账本格,
 )
-from ....工具.值 import 部分参数#PTC 分派的流式参数视图
+lazy from ....工具.值 import 部分参数#PTC 分派的流式参数视图
 
 __all__=[
     '用户消息','转向消息','上下文消息','助手节点','助手流式','工具块','调用树','请求头',

@@ -1,16 +1,16 @@
 '查看页的侧栏品牌。标记仍是鱼标，名称链回分享目录'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import re
-from pywebbridge.元素 import a,span
-from ....客户端.ui_基础界面组件 import 鱼形画稿 as 鱼标
-from ....客户端.ui_基础界面组件 import 组件
-from ..查看者通道 import 查看者全局名
-from ..所有者身份 import 获取身份主体标签
-from ..分享选项 import 获取文案
-from .查看者状态 import 查看者变了
-from .样式_查看者品牌 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import re
+lazy from pywebbridge.元素 import a,span
+lazy from ....客户端.ui_基础界面组件 import 鱼形画稿 as 鱼标
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..查看者通道 import 查看者全局名
+lazy from ..所有者身份 import 获取身份主体标签
+lazy from ..分享选项 import 分享选项工具
+lazy from .查看者状态 import 查看者变了
+lazy from .样式_查看者品牌 import 样式模块,所有样式
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -101,34 +101,34 @@ class 查看者品牌名称(组件):
         if 事实.get('owner') is not None:
             所有者=事实['owner']
         elif 事实.get('ownerSubjectId') is None:
-            所有者=获取文案(译函数,'viewer.picker.ownerUnknown')
+            所有者=分享选项工具.获取文案(译函数,'viewer.picker.ownerUnknown')
         else:
-            所有者=获取文案(译函数,'viewer.picker.subjectLabel',{'label':获取身份主体标签(事实['ownerSubjectId'])})
-        所有者行=获取文案(译函数,'viewer.sharedByShort',{'owner':所有者})
+            所有者=分享选项工具.获取文案(译函数,'viewer.picker.subjectLabel',{'label':获取身份主体标签(事实['ownerSubjectId'])})
+        所有者行=分享选项工具.获取文案(译函数,'viewer.sharedByShort',{'owner':所有者})
 
         #版本和中继收进提示
         版本=None
         if 事实.get('dshVersion') is not None:
             短版本=版本尾.sub('',事实['dshVersion'])
-            版本=获取文案(译函数,'viewer.picker.version')+' '+短版本
+            版本=分享选项工具.获取文案(译函数,'viewer.picker.version')+' '+短版本
         中继=None
         if 事实.get('relay') is not None:
-            中继=获取文案(译函数,'viewer.relayVersion',{'release':事实['relay']})
+            中继=分享选项工具.获取文案(译函数,'viewer.relayVersion',{'release':事实['relay']})
         提示=[所有者行]
         if 事实.get('dshVersion') is not None:
-            提示.append(获取文案(译函数,'viewer.picker.version')+' '+事实['dshVersion'])
+            提示.append(分享选项工具.获取文案(译函数,'viewer.picker.version')+' '+事实['dshVersion'])
         if 中继 is not None:
             提示.append(中继)
 
         #链回分享目录
-        品牌=获取文案(译函数,'viewer.brand')
+        品牌=分享选项工具.获取文案(译函数,'viewer.brand')
         上排=[span({'class':'wordmark','data-dsh-css':样式模块},品牌)]
         if 版本 is not None:
             上排.append(span({'class':'version','data-dsh-css':样式模块},版本))
         return a({
             'class':'brand','data-dsh-css':样式模块,
             'href':基路径+'/',
-            'aria-label':获取文案(译函数,'viewer.home'),
+            'aria-label':分享选项工具.获取文案(译函数,'viewer.home'),
             'title':' · '.join(提示),
         },
             span({'class':'top','data-dsh-css':样式模块},*上排),

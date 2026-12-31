@@ -3,9 +3,9 @@
 缺省的那一类是改调用或改内容就能过，工具结果记 TIMELINE_INVALID_ARGUMENT。
 持久化不可用和插件冲突是另外两种处置，码只在工具边界从类型映射'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...模型后端.llm import harness错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...模型后端.llm import harness错误
 if 仅类型检查:
     from ...内核.工具 import 工具执行
 

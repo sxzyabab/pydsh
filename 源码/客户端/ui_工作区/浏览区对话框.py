@@ -1,13 +1,13 @@
 '工作区改名与删除确认。挂在浮层槽上，一次只开一份对话框'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,input,span
-from ..ui_基础界面组件 import 模态
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 组件
-from .存储 import 工作区动作变了,工作区列表变了
-from .样式_浏览区 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,input,span
+lazy from ..ui_基础界面组件 import 模态
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 组件
+lazy from .存储 import 工作区动作变了,工作区列表变了
+lazy from .样式_浏览区 import 样式模块,所有样式
 if 仅类型检查:
     from pywebbridge import JavaScript对象
     from pywebbridge.元素 import 元素

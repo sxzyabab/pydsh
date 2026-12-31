@@ -1,6 +1,6 @@
 '''本机与已注册执行宿主的名称。'''
 from __future__ import annotations
-from .选择 import 本机, 允许主机, 主机不允许错误
+lazy from .选择 import 本机, 允许主机, 主机不允许错误
 
 __all__=['执行宿主别名']
 

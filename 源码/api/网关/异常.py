@@ -1,6 +1,6 @@
 '网关分发失败与远程流载体失败'
 from __future__ import annotations
-from ...类型化远程调用.协议 import 远程错误
+lazy from ...类型化远程调用.协议 import 远程错误
 
 __all__=['网关异常','网关错误','远程流载体错误']
 

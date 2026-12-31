@@ -1,10 +1,10 @@
 '按连续事件窗增量组装业务上下文，并物化已登记视图快照'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .位置索引 import 会话位置索引
-from .组装上下文 import 上下文重放,上下文工具
-from .组装重放 import 重放
-from .组装视图 import 视图记录,视图物化
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .位置索引 import 会话位置索引
+lazy from .组装上下文 import 上下文重放,上下文工具
+lazy from .组装重放 import 重放
+lazy from .组装视图 import 视图记录,视图物化
 if 仅类型检查:
     from ..事件注册表 import 会话事件注册表
     from ..视图注册表 import 会话视图注册表

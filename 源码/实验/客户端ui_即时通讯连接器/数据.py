@@ -2,11 +2,11 @@
 视图与派发都是只读值对象；外部 dict 只在入口和出口各转换一次
 '''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...工具.值 import 解析数据类,字段
-from .异常 import 即时通讯绑定界面错误
-from .链接 import 页面链接工具
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...工具.值 import 解析数据类,字段
+lazy from .异常 import 即时通讯绑定界面错误
+lazy from .链接 import 页面链接工具
 if 仅类型检查:
     from ..即时通讯连接器 import 即时通讯连接器
 

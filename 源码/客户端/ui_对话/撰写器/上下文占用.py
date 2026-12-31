@@ -1,6 +1,6 @@
 '会话和聊天状态面上的上下文占用'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['上下文占用']
 

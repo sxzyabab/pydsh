@@ -1,11 +1,11 @@
 '轨迹助手定义：步开始、流式、定稿、尝试、重试与步结束，以及回合结束'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 轨迹错误
-from ..支撑.轨迹节点 import 助手节点,助手流式,助手贡献,回合结束贡献,轨迹信封
-from ..支撑.轨迹记录 import 助手指标,轨迹用量,请求记录,运行态
-from .助手状态 import 助手状态,边界判定
-from .轨迹表投影 import 轨迹投影工具
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 轨迹错误
+lazy from ..支撑.轨迹节点 import 助手节点,助手流式,助手贡献,回合结束贡献,轨迹信封
+lazy from ..支撑.轨迹记录 import 助手指标,轨迹用量,请求记录,运行态
+lazy from .助手状态 import 助手状态,边界判定
+lazy from .轨迹表投影 import 轨迹投影工具
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

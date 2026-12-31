@@ -1,6 +1,6 @@
 '触发检测和菜单归约的类型。实现在同目录的菜单归约，以及客户端里的控制器'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=[
     '触发命中','菜单状态','菜单事件','检测触发形','菜单归约形','精确匹配形',

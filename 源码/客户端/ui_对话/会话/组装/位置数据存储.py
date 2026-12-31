@@ -1,8 +1,8 @@
 '一份回合或步骤上、按键存放的位置数据'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from ...异常 import 对话错误
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from ...异常 import 对话错误
 
 __all__=['可变位置数据存储','位置数据项']
 

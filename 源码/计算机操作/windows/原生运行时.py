@@ -1,11 +1,11 @@
 '一个提供方持有共享辅助进程。每个智能体只拥有自己的管道'
 from __future__ import annotations
-import hashlib,json,os,threading,uuid
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ..cua import 原生错误,字节流
-from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
+lazy import hashlib,json,os,threading,uuid
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..cua import 原生错误,字节流
+lazy from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..cua import 原生运行配置

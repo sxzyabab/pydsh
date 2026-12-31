@@ -1,27 +1,25 @@
 '面向模型的 web_search 与 web_fetch 工具'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from . import 异常,搜索,抓取
-from .异常 import 网页工具错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from . import 异常,搜索,抓取
+lazy from .异常 import 网页工具错误
 
-from .搜索 import (
+lazy from .搜索 import (
     网络搜索最大结果数,
     应用网络搜索工具,
-    格式化搜索输出,
+    搜索输出工具,
     解析搜索参数,
     呈现搜索调用,
     呈现搜索结果,
-    搜索元自值,
     搜索元自结果,
 )
-from .抓取 import (
+lazy from .抓取 import (
     应用网络抓取工具,
-    格式化抓取输出,
+    抓取输出工具,
     解析抓取参数,
     呈现抓取调用,
     呈现抓取结果,
-    抓取元自值,
     抓取元自结果,
 )
 if 仅类型检查:
@@ -30,10 +28,10 @@ if 仅类型检查:
 __all__=[
     '包名','tool_web插件','网络工具配置',
     '网页工具错误',
-    '网络搜索最大结果数','应用网络搜索工具','格式化搜索输出',
-    '解析搜索参数','呈现搜索调用','呈现搜索结果','搜索元自值','搜索元自结果',
-    '应用网络抓取工具','格式化抓取输出','解析抓取参数',
-    '呈现抓取调用','呈现抓取结果','抓取元自值','抓取元自结果',
+    '网络搜索最大结果数','应用网络搜索工具','搜索输出工具',
+    '解析搜索参数','呈现搜索调用','呈现搜索结果','搜索元自结果',
+    '应用网络抓取工具','抓取输出工具','解析抓取参数',
+    '呈现抓取调用','呈现抓取结果','抓取元自结果',
 ]
 
 包名='@deepseek-ai/dsh-tool-web'

@@ -1,10 +1,10 @@
 '持久提供方报告 token 用量与上下文占用的纯折叠'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...llm import 助手流工具
-from ..异常 import 计量错误
-from .表面投影 import 表面投影工具
-from ....会话.会话投影 import 投影定义
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...llm import 助手流工具
+lazy from ..异常 import 计量错误
+lazy from .表面投影 import 表面投影工具
+lazy from ....会话.会话投影 import 投影定义
 if 仅类型检查:
     from ....内核.会话 import 会话事件
 

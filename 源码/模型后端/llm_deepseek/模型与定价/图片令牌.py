@@ -1,8 +1,8 @@
 'DeepSeek 视觉 token 记账：按公布的 v41 配置原样移植'
 from __future__ import annotations
-from math import floor,sqrt,trunc
-from dataclasses import dataclass as 数据类
-from ....附件.附件 import 长边尺寸,投影尺寸
+lazy from math import floor,sqrt,trunc
+lazy from dataclasses import dataclass as 数据类
+lazy from ....附件.附件 import 请求投影工具,投影尺寸
 
 __all__=['深求请求图尺寸','深求图片令牌']
 
@@ -105,7 +105,7 @@ def 深求请求图尺寸(图宽:int,图高:int)->投影尺寸:
         return 投影尺寸(图宽,图高)
     求解=缩放网格.求解(图高,图宽,最大图令牌)
     长边=求解.最佳宽 if 图宽>=图高 else 求解.最佳高
-    return 长边尺寸(图宽,图高,长边)
+    return 请求投影工具.长边尺寸(图宽,图高,长边)
 
 def 深求图片令牌(图宽:int,图高:int)->int:
     '给定请求图尺寸时 DeepSeek 收取的视觉 token，至多 1024'

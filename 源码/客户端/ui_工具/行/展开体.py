@@ -1,21 +1,21 @@
 '一张展开出来的卡。要安放的报卡件与份额，行内自己画的交出描述'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,span
-from ...ui_基础界面组件 import 终端块,差异块,检索块,网页块,读块,代码块规格
-from ..模型.差异 import 聊天差异最大行数,差异卡
-from ..模型.读取 import 聊天读取最大行数,读取卡片
-from ..模型.检索 import 聊天检索最大行数,检索材料
-from ..模型.终端 import 终端读取,终端卡片
-from ..模型.工具行材料 import 工具行材料读取
-from ..模型.提问 import 提问解析
-from ..模型.详情形状 import 详情卡
-from ..模型.图像 import 图像材料
-from ..模型.网页 import 网页材料
-from .卡片 import 提问卡节点,详情卡节点
-from .样式_工具行 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,span
+lazy from ...ui_基础界面组件 import 终端块,差异块,检索块,网页块,读块,代码块规格
+lazy from ..模型.差异 import 聊天差异最大行数,差异卡
+lazy from ..模型.读取 import 聊天读取最大行数,读取卡片
+lazy from ..模型.检索 import 聊天检索最大行数,检索材料
+lazy from ..模型.终端 import 终端读取,终端卡片
+lazy from ..模型.工具行材料 import 工具行材料读取
+lazy from ..模型.提问 import 提问解析
+lazy from ..模型.详情形状 import 详情卡
+lazy from ..模型.图像 import 图像材料
+lazy from ..模型.网页 import 网页材料
+lazy from .卡片 import 提问卡节点,详情卡节点
+lazy from .样式_工具行 import 样式模块
 if 仅类型检查:
     from .工具行 import 工具行
 

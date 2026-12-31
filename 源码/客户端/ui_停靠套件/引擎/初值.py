@@ -1,6 +1,6 @@
 '初始状态，以及每条操作用的标识铸造。铸造在施加之外，记录才能回放出同一棵树'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
 __all__=['创建标识铸造','创建初始状态']
 

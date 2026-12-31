@@ -1,8 +1,8 @@
 '智能体预设注册表的取值形态：声明、名册、组合清单与作用域绑定'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .挂载 import 预设挂载
-from .异常 import 预设注册表错误
+lazy from dataclasses import dataclass as 数据类
+lazy from .挂载 import 预设挂载
+lazy from .异常 import 预设注册表错误
 
 __all__=[
     '预设声明','注册表配置','智能体预设信息','预设名册行','预设名册','预设文档',

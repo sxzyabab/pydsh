@@ -1,9 +1,9 @@
 '用 div 与 span 画有界屏幕。整棵描述每轮重算，滚动位置归零是已认的代价'
 from __future__ import annotations
-from pywebbridge.元素 import div,span,textarea#屏幕、片段、隐藏输入
-from ..ui_基础界面组件 import ansi解析器#一行切成带样式的片段
-from .转义解析 import 屏幕缓冲,按键序列,样式键表#行缓冲、键序列、样式键
-from .样式_终端体 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div,span,textarea#屏幕、片段、隐藏输入
+lazy from ..ui_基础界面组件 import ansi解析器#一行切成带样式的片段
+lazy from .转义解析 import 屏幕缓冲,样式键表,命令键表,控制键表#行缓冲、键表、样式键
+lazy from .样式_终端体 import 样式模块,所有样式
 
 __all__=['终端屏幕','所有样式','样式模块']
 
@@ -122,7 +122,27 @@ class 终端屏幕:
 
     def 按下按键(自身,事件:object):
         '固定键和 Ctrl 组合直接发序列，可打印键留给输入事件'
-        序列=按键序列(事件)
+        if 事件.isComposing or 事件.keyCode==229:#229 是输入法组合占用的键码
+            序列=None
+        else:
+            键名=事件.key
+            if 键名 in 命令键表:
+                序列=命令键表[键名]
+            elif 事件.metaKey and not 事件.ctrlKey:#Command 留给页面快捷键
+                序列=None
+            elif 事件.ctrlKey:
+                if 键名=='':
+                    小写=''
+                else:
+                    小写=键名.lower()
+                if 事件.shiftKey and 小写 in ('c','v'):#留给浏览器复制粘贴
+                    序列=None
+                elif 小写 in 控制键表:
+                    序列=控制键表[小写]
+                else:
+                    序列=None
+            else:
+                序列=None
         if 序列 is None:
             return
         事件.preventDefault()

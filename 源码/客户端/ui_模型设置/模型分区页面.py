@@ -1,16 +1,16 @@
 '模型设置页：提供方行、一次一张编辑卡、添加和删除确认'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..ui_基础界面组件 import 组件
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..ui_基础界面组件 import 组件
 if 仅类型检查:
     from .存储 import 模型设置状态,提供方行规格,提供方条目,命名空间视图
-from .模型设置规格 import 模型分区规格,编辑目标
-from .存储 import 模型设置变了,失败阶段,就绪阶段,空闲阶段
-from .提供方编辑器组件 import 提供方编辑器
-from .自定义提供方卡片 import 自定义提供方卡片
-from .模型分区渲染 import 模型分区渲染
-from .模型分区交互 import 模型分区交互
-from .编辑器页脚 import 模型分区样式
+lazy from .模型设置规格 import 模型分区规格,编辑目标
+lazy from .存储 import 模型设置变了,失败阶段,就绪阶段,空闲阶段
+lazy from .提供方编辑器组件 import 提供方编辑器
+lazy from .自定义提供方卡片 import 自定义提供方卡片
+lazy from .模型分区渲染 import 模型分区渲染
+lazy from .模型分区交互 import 模型分区交互
+lazy from .编辑器页脚 import 模型分区样式
 __all__=['模型分区']
 
 

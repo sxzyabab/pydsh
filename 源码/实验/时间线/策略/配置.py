@@ -1,12 +1,12 @@
 '时间线配置。报告周期在整份对象上再查一次'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import Literal
-from pydantic import BaseModel,ConfigDict,Field,model_validator
-from .策略 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import Literal
+lazy from pydantic import BaseModel,ConfigDict,Field,model_validator
+lazy from .策略 import (
     分钟毫秒,提示上限,语言选项,进度精度选项,默认报告节奏间隔毫秒,默认报告节奏因子,策略工具)
-from .周期 import 报告节奏,一天毫秒
-from .默认 import 默认文案
+lazy from .周期 import 报告节奏,一天毫秒
+lazy from .默认 import 默认文案
 
 __all__=['时间线配置','配置','实时配置']
 

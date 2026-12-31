@@ -1,9 +1,9 @@
 '报头槽位：面包屑上的谱系切换，以及没有打开动作时的下级数量'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ..ui_基础界面组件 import 组件
-from .样式_子智能体报头谱系 import 所有样式
-from .名录下拉 import 名录下拉,会话变了,会话列表变了
+lazy from pywebbridge.元素 import span
+lazy from ..ui_基础界面组件 import 组件
+lazy from .样式_子智能体报头谱系 import 所有样式
+lazy from .名录下拉 import 名录下拉,会话变了,会话列表变了
 
 __all__=['子智能体名录动作','子智能体报头谱系']
 

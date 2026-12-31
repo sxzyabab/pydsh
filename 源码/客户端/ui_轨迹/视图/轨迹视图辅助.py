@@ -1,12 +1,12 @@
 '历史分页、搜索索引节流与请求编号'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass
-from typing import TYPE_CHECKING as 仅类型检查
-from ..支撑.轨迹记录 import 请求行,运行态
-from ..支撑.轨迹节点 import 助手节点
-from ....工具.线程调度 import 线程调度器#搜索节流走进程内定时堆
-from .视图投影 import 视图投影#用量累计
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..支撑.轨迹记录 import 请求行,运行态
+lazy from ..支撑.轨迹节点 import 助手节点
+lazy from ....工具.线程调度 import 线程调度器#搜索节流走进程内定时堆
+lazy from .视图投影 import 视图投影#用量累计
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ..支撑.轨迹记录 import 请求记录,轨迹用量

@@ -1,36 +1,16 @@
 '把终端页签、快捷键和三个侧栏席位登记进这一棵树'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .终端图标 import 终端图形#引导卡片上的终端图形
-from .终端引导 import 终端引导
-from .终端标题 import 终端标题
-from .按页终端体 import 按页终端体#正文挂上之后才建，并按页留下
-from ..ui_侧边栏_右侧 import 页签变了
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .终端图标 import 终端图形#引导卡片上的终端图形
+lazy from .终端引导 import 终端引导
+lazy from .终端标题 import 终端标题
+lazy from .按页终端体 import 按页终端体#正文挂上之后才建，并按页留下
+lazy from ..ui_侧边栏_右侧 import 页签变了
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .终端视图.模型 import 终端视图
 
 __all__=['侧边栏终端界面插件']
-
-
-def 快捷键名称()->str:
-    '命令面板里显示的名字'
-    return '新建终端'
-
-
-def 页签类型名()->str:
-    '侧栏这一类页签显示出来的名字'
-    return '终端'
-
-
-def 向导标题()->str:
-    '引导卡片上的标题'
-    return '新建终端'
-
-
-def 向导说明()->str:
-    '引导卡片上的一行说明'
-    return '在会话工作区运行命令'
 
 
 class 侧边栏终端界面插件:
@@ -44,8 +24,13 @@ class 侧边栏终端界面插件:
 
     def 初始化(自身):
         上下文=自身.上下文
-        from .终端视图 import 装上终端视图#插件生效时再装模型，避免包导入阶段互相拉起
-        装上终端视图(上下文)
+        from .终端视图 import 客户端终端,本树终端调用#插件生效时再装模型，避免包导入阶段互相拉起
+        客户端终端(上下文,本树终端调用(上下文))
+        def 装页面接入():
+            '每页到达时读这一页的存储'
+            from ..ui_渲染器 import 挂载工具
+            挂载工具.挂接上页面(上下文,上下文.webTerminals.接上页面,'ui-sidebar-terminal: 页面接上')
+        装页面接入()
 
         def 保住打开的终端()->object:
             '订阅打开的页签，只把终端留给模型'
@@ -116,6 +101,10 @@ class 侧边栏终端界面插件:
 
                 return {'status':'handled','run':打开终端页签}
 
+            def 快捷键名称()->str:
+                '命令面板里显示的名字'
+                return '新建终端'
+
             return 上下文.shortcuts.register({
                 'id':'terminal.new',
                 'label':快捷键名称,
@@ -135,6 +124,18 @@ class 侧边栏终端界面插件:
 
         def 登记终端页签类型()->object:
             'terminal 可以多开'
+            def 页签类型名()->str:
+                '侧栏这一类页签显示出来的名字'
+                return '终端'
+
+            def 向导标题()->str:
+                '引导卡片上的标题'
+                return '新建终端'
+
+            def 向导说明()->str:
+                '引导卡片上的一行说明'
+                return '在会话工作区运行命令'
+
             return 上下文.sidebarRightTabs.登记(
                 包标识,
                 'terminal',

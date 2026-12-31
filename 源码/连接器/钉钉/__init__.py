@@ -1,15 +1,15 @@
 '登记钉钉 dws 账号，并挂打包入口技能根'
 from __future__ import annotations
-import os
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...工具.超时 import 定时器延迟上限毫秒
-from ...技能 import 技能_文件系统
-from ...连接器.命令行账号 import 账号登记,命令行描述
-from .发行 import 程序名,可执行文件名,dws发行
-from .账号 import 绑定执行
-from .展示 import 钉钉包名,操作表,展示账号,钉钉账号
-from . import 发行,账号,展示
+lazy import os
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from ...技能 import 技能_文件系统
+lazy from ...连接器.命令行账号 import 账号登记,命令行描述
+lazy from .发行 import 程序名,钉钉发行工具,dws发行
+lazy from .账号 import 绑定执行
+lazy from .展示 import 钉钉包名,操作表,展示账号,钉钉账号
+lazy from . import 发行,账号,展示
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -63,7 +63,7 @@ class 钉钉插件:
             'releaseTimeoutMs':部署.超时毫秒,
             'profile':配置档,
         },日志)
-        可执行=os.path.join(发行实例.目录,可执行文件名())
+        可执行=os.path.join(发行实例.目录,钉钉发行工具.可执行文件名())
         句柄=上下文.cliAccounts.登记(账号登记(
             'dingtalk',钉钉包名,
             命令行描述('DingTalk',程序名,可执行,True,发行实例.已安装),

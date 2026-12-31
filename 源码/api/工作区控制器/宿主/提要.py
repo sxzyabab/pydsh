@@ -1,15 +1,15 @@
 '重连安全的工作区基线与增量。replace 帧只由访问过滤发出，提要本身不产它'
 from __future__ import annotations
-import queue
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ....工作区.工作区 import 工作区记录,工作区域状态
+lazy import queue
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....工作区.工作区 import 工作区记录,工作区域状态
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
 __all__=[
-    '工作区视图','工作区基线','投影工作区',
+    '工作区视图','工作区基线','工作区投影工具',
     '基线帧','更新帧','移除帧','顺序帧','归档帧','钉住帧','替换帧',
     '工作区提要',
 ]
@@ -184,12 +184,15 @@ class 替换帧:
         return {'type':'replace','value':自身.基线.转字典()}
 
 
-def 投影工作区(工作区:object)->工作区视图:
-    '把注册表实体投影成进程内视图。工作区是注册表实体'
-    return 工作区视图(
-        工作区.标识,工作区.路径,工作区.标题,
-        tuple(工作区.会话标识列),工作区.创建时刻,工作区.最近变更,
-    )
+class 工作区投影工具:
+    '把注册表实体投影成进程内视图'
+    @staticmethod
+    def 投影工作区(工作区:object)->工作区视图:
+        '把注册表实体投影成进程内视图。工作区是注册表实体'
+        return 工作区视图(
+            工作区.标识,工作区.路径,工作区.标题,
+            tuple(工作区.会话标识列),工作区.创建时刻,工作区.最近变更,
+        )
 
 
 class 工作区关注者:
@@ -252,7 +255,7 @@ class 工作区提要:
         '同步读完整投影：工作区、归档会话、钉住会话'
         行=[]
         for 工作区 in 自身.ctx.workspaceRegistry.列出():
-            行.append(投影工作区(工作区))
+            行.append(工作区投影工具.投影工作区(工作区))
         return 工作区基线(
             tuple(行),
             tuple(自身.ctx.workspaceRegistry.归档会话标识列),
@@ -315,7 +318,7 @@ class 工作区提要:
             if 工作区 is None:#顺序指向缺失记录
                 raise RuntimeError(f'已提交的工作区注册表引用了缺失的工作区 "{标识}"')
             自身.见过的标识.add(str(标识))
-            自身.发布(更新帧(投影工作区(工作区)))
+            自身.发布(更新帧(工作区投影工具.投影工作区(工作区)))
         #顺序、归档、钉住变了才发对应帧
         if 自身.顺序!=下一顺序:
             自身.顺序=下一顺序

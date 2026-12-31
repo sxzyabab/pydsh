@@ -1,13 +1,13 @@
 '悬停卡里最多两条活动任务。时间在挂上时取一次，指针停着不走'
 from __future__ import annotations
-from pywebbridge.元素 import div,span,time,元素
-from ...ui_基础界面组件 import 组件
-from .会话日程状态 import 用会话日程事实
-from .日程格式 import 日程记录,日程格式工具
-from ..任务.任务管理图标 import 时钟图标
-from ..选择器.相对时钟 import 现在毫秒
-from ..选择器.目录源 import 目录变了
-from ..样式_会话日程标记 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div,span,time,元素
+lazy from ...ui_基础界面组件 import 组件
+lazy from .会话日程状态 import 用会话日程事实
+lazy from .日程格式 import 日程记录,日程格式工具
+lazy from ..任务.任务管理图标 import 时钟图标
+lazy from ..选择器.相对时钟 import 现在毫秒
+lazy from ..选择器.目录源 import 目录变了
+lazy from ..样式_会话日程标记 import 样式模块,所有样式
 
 __all__=['会话日程悬停','悬停任务上限','样式模块','所有样式']
 

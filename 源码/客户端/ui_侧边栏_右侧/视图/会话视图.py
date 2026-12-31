@@ -1,8 +1,8 @@
 '一份侧栏视图自己的会话引用、保留的正文，以及已经挂上的次数'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from threading import Thread as 线程类
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from threading import Thread as 线程类
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话存储

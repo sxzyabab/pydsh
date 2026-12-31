@@ -1,8 +1,8 @@
 '队列停靠的登记条目'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 对话错误
-from .队列停靠 import 队列停靠
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 对话错误
+lazy from .队列停靠 import 队列停靠
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

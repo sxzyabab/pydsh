@@ -1,9 +1,9 @@
 '私有可执行引导：一次分发已打包的 SSH 辅助'
 from __future__ import annotations
-import os,sys
-from ..ssh import 主入口
-from . import 异常
-from .异常 import ssh助手运行时错误
+lazy import os,sys
+lazy from ..ssh import 入口工具
+lazy from . import 异常
+lazy from .异常 import ssh助手运行时错误
 
 __all__=['ssh助手运行时错误','运行ssh助手运行时']
 
@@ -14,4 +14,4 @@ def 运行ssh助手运行时():
     选择=os.environ.pop('DSH_SUBPROCESS_RUNNER',None)#读后删掉，缺席就是没有选择
     if 选择 is not None:
         raise ssh助手运行时错误('SSH 助手运行时没有子进程运行器入口')
-    主入口()
+    入口工具.主入口()

@@ -10,18 +10,18 @@
 渲染是原子的：算完描述立即生效，没有中间态，也没有队列与脏标记。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div#整页故障面的标签
-from pywebbridge.异常 import 桥接服务异常#连接断开要整页销毁
-from ..ui_基础界面组件 import 组件,输入模态工具#描述式组件；页面挂上后才听指针和按键
-from ..ui_入口 import 登记页面,注销页面,页面装备时执行,进入挂载,退出挂载#页级登记与装配期
-from ..样式工具 import 页面会话#这一页的窗口、文档与样式册
-from .异常 import 槽组装错误#容器没有页面
-from .登记表 import 槽登记表#槽登记服务
-from .出口 import 根包裹#根包裹
-from .子槽 import 槽内容渲染工具#根条目渲染
-from .页面节点 import 故障面,页面节点工具
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div#整页故障面的标签
+lazy from pywebbridge.异常 import 桥接服务异常#连接断开要整页销毁
+lazy from ..ui_基础界面组件 import 组件,输入模态工具#描述式组件；页面挂上后才听指针和按键
+lazy from ..ui_入口 import 登记页面,注销页面,页面装备时执行,进入挂载,退出挂载#页级登记与装配期
+lazy from ..样式工具 import 页面会话#这一页的窗口、文档与样式册
+lazy from .异常 import 槽组装错误#容器没有页面
+lazy from .登记表 import 槽登记表#槽登记服务
+lazy from .出口 import 根包裹#根包裹
+lazy from .子槽 import 槽内容渲染工具#根条目渲染
+lazy from .页面节点 import 故障面,页面节点工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..ui_入口 import 页面

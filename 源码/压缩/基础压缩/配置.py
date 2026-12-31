@@ -1,32 +1,16 @@
-'compaction-basic 的加载时校验与路由模型政策解析'
+'compaction-basic 的配置解析与路由模型政策合并'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from dataclasses import replace as 替换
-from ...工具.值 import 解析数据类,字段
-from ...基础设施.通用工具 import 是否有限数,是否整值数
-from .异常 import 基础压缩错误,目标压力配置错误
+lazy from dataclasses import dataclass as 数据类
+lazy from dataclasses import replace as 替换
+lazy from ...工具.值 import 解析数据类,字段
+lazy from ...基础设施.通用工具 import 是否整值数
+lazy from .异常 import 基础压缩错误,目标压力配置错误
 
 默认阈值比例=0.8#每个路由模型的默认请求压力比例
 默认保留比例=0.16#每个路由模型的默认逐字尾部比例
 默认引用比例=0.16#检查点引用近期对话的窗口比例
 默认引用令牌=32768#检查点引用近期对话的绝对上限
 
-政策配置键=(#顶层默认值与精确目标覆盖共用的字段
-    'thresholdRatio',#压力阈值比例
-    'headroomTokens',#压缩余量 token
-    'retainTail',#在检查点后保留原始消息尾部
-    'retainRatio',#保留比例
-    'retainTokens',#绝对保留 token
-    'quoteRatio',#引用近期对话的窗口比例
-    'quoteTokens',#引用近期对话的绝对 token
-    'summarizationProvider',#摘要提供方
-    'summarizationModel',#摘要模型
-    'maxTokens',#生成上限
-    'maxOverflowRetries',#溢出重试
-)
-
-基础压缩配置键集合=frozenset(政策配置键+('modelPolicies','auto'))
-模型政策键集合=frozenset(('provider','model')+政策配置键)
 
 @数据类(frozen=True)
 class 路由目标:
@@ -96,27 +80,10 @@ class 模型政策配置:
     @classmethod
     def 从原始(类,原始条目:object,名称:str)->模型政策配置:
         '校验一条不受信任的精确目标覆盖并收成冻结值'
-        if not isinstance(原始条目,dict):
-            raise 基础压缩错误(名称+' 必须是对象')
-        配置解析工具.校验键集(原始条目,模型政策键集合,名称)
-        配置解析工具.校验非空字符串(名称+'.provider',原始条目['provider'] if 'provider' in 原始条目 else None)
-        配置解析工具.校验非空字符串(名称+'.model',原始条目['model'] if 'model' in 原始条目 else None)
-        配置解析工具.校验政策(原始条目,名称)
-        return 类(
-            原始条目['provider'],
-            原始条目['model'],
-            原始条目['thresholdRatio'] if 'thresholdRatio' in 原始条目 else None,
-            原始条目['headroomTokens'] if 'headroomTokens' in 原始条目 else None,
-            原始条目['retainTail'] if 'retainTail' in 原始条目 else None,
-            原始条目['retainRatio'] if 'retainRatio' in 原始条目 else None,
-            原始条目['retainTokens'] if 'retainTokens' in 原始条目 else None,
-            原始条目['quoteRatio'] if 'quoteRatio' in 原始条目 else None,
-            原始条目['quoteTokens'] if 'quoteTokens' in 原始条目 else None,
-            原始条目['summarizationProvider'] if 'summarizationProvider' in 原始条目 else None,
-            原始条目['summarizationModel'] if 'summarizationModel' in 原始条目 else None,
-            原始条目['maxTokens'] if 'maxTokens' in 原始条目 else None,
-            原始条目['maxOverflowRetries'] if 'maxOverflowRetries' in 原始条目 else None,
-        )
+        try:
+            return 类.解析(原始条目)
+        except 基础压缩错误 as 错误:
+            raise 基础压缩错误(名称+'：'+str(错误)) from None
 
     @classmethod
     def 解析表(类,已配置:object)->tuple:
@@ -158,17 +125,12 @@ class 压缩配置:
 
     @classmethod
     def 解析配置(类,配置:dict|None=None)->压缩配置:
-        '解析并校验服务级默认值与精确目标覆盖；外来配置字典只在这里读一次'
+        '解析服务级默认值与精确目标覆盖；单字段约束由加载时的 pydantic 声明负责'
         if 配置 is None:
             配置={}
-        配置解析工具.校验键集(配置,基础压缩配置键集合,'BasicCompactionConfig')
-        配置解析工具.校验政策(配置,'BasicCompactionConfig')
         自动=配置['auto'] if 'auto' in 配置 else None
-        if 自动 is not None and (not isinstance(自动,bool)):
-            raise 基础压缩错误('BasicCompactionConfig：auto 必须是布尔')
         余量令牌=65536 if ('headroomTokens' not in 配置 or 配置['headroomTokens'] is None) else 配置['headroomTokens']
         最大令牌=余量令牌 if ('maxTokens' not in 配置 or 配置['maxTokens'] is None) else 配置['maxTokens']
-        配置解析工具.校验正整数('BasicCompactionConfig.maxTokens（显式给出，或来自 headroomTokens）',最大令牌)
         阈值比例=默认阈值比例 if ('thresholdRatio' not in 配置 or 配置['thresholdRatio'] is None) else 配置['thresholdRatio']
         保留尾部=bool(配置['retainTail']) if ('retainTail' in 配置 and 配置['retainTail'] is not None) else False
         保留=配置解析工具.选择保留(
@@ -186,12 +148,6 @@ class 压缩配置:
         for 下标,政策条目 in enumerate(模型政策配置.解析表(配置['modelPolicies'] if 'modelPolicies' in 配置 else None)):
             if 政策条目.最大令牌 is None and (not 最大令牌显式) and 政策条目.余量令牌 is not None:
                 政策条目=替换(政策条目,最大令牌=政策条目.余量令牌)
-            覆盖上限=政策条目.最大令牌 if 政策条目.最大令牌 is not None else 最大令牌
-            配置解析工具.校验正整数(
-                'BasicCompactionConfig：modelPolicies['+str(下标)
-                +'].maxTokens（显式给出，或来自 headroomTokens）',
-                覆盖上限,
-            )
             if 政策条目.保留尾部 if 政策条目.保留尾部 is not None else 保留尾部:
                 覆盖阈值=阈值比例 if 政策条目.阈值比例 is None else 政策条目.阈值比例
                 配置解析工具.校验比例保留(
@@ -377,89 +333,10 @@ class 压缩规格:
         return 令牌总数>=自身.阈值令牌
 
 class 配置解析工具:
-    '加载时校验字段与外来配置字典的读取工具'
-    @staticmethod
-    def 校验非空字符串(名称:str,字段值:object):
-        '字段须为非空字符串'
-        if (not isinstance(字段值,str)) or len(字段值)==0:
-            raise 基础压缩错误(名称+' 必须是非空字符串')
+    '''跨字段关系的判定：保留形态选择与「比例保留不得压过阈值」。
 
-    @staticmethod
-    def 校验正整数(名称:str,字段值:object):
-        '字段须为正整数'
-        if (not 是否整值数(字段值)) or 字段值<=0:
-            raise 基础压缩错误(名称+'（'+str(字段值)+'）必须是正整数')
-
-    @staticmethod
-    def 校验非负整数(名称:str,字段值:object):
-        '字段须为非负整数'
-        if (not 是否整值数(字段值)) or 字段值<0:
-            raise 基础压缩错误(名称+'（'+str(字段值)+'）必须是非负整数')
-
-    @staticmethod
-    def 校验比例(名称:str,字段值:object):
-        '字段须为 (0, 1] 内的有限数'
-        if (not 是否有限数(字段值)) or 字段值<=0 or 字段值>1:
-            raise 基础压缩错误(名称+'（'+str(字段值)+'）必须是 (0, 1] 内的数')
-
-    @staticmethod
-    def 校验键集(配置:dict,键集合:object,名称:str):
-        '拒绝未知键'
-        for 配置键 in 配置:
-            if 配置键 not in 键集合:
-                raise 基础压缩错误(名称+': unknown key "'+str(配置键)+'"')
-
-    @staticmethod
-    def 校验摘要成对(配置:dict,名称:str):
-        '摘要提供方与模型须同为空或同为非空'
-        提供方=配置['summarizationProvider'] if 'summarizationProvider' in 配置 else None
-        模型=配置['summarizationModel'] if 'summarizationModel' in 配置 else None
-        if 提供方 is not None and (not isinstance(提供方,str)):
-            raise 基础压缩错误(名称+'.summarizationProvider 必须是字符串')
-        if 模型 is not None and (not isinstance(模型,str)):
-            raise 基础压缩错误(名称+'.summarizationModel 必须是字符串')
-        if 提供方 is None and 模型 is None:#两边都没写，留给上层继承
-            return
-        if 提供方 is None or 模型 is None or ((len(提供方)==0)!=(len(模型)==0)):
-            raise 基础压缩错误(
-                名称+'：summarizationProvider 与 summarizationModel 必须成对设置，'
-                +'同为空或同为非空'
-            )
-
-    @staticmethod
-    def 校验政策(配置:dict,名称:str):
-        '校验政策字段类型与互斥保留'
-        阈值比例=配置['thresholdRatio'] if 'thresholdRatio' in 配置 else None
-        余量令牌=配置['headroomTokens'] if 'headroomTokens' in 配置 else None
-        保留尾部=配置['retainTail'] if 'retainTail' in 配置 else None
-        保留比例=配置['retainRatio'] if 'retainRatio' in 配置 else None
-        保留令牌=配置['retainTokens'] if 'retainTokens' in 配置 else None
-        引用比例=配置['quoteRatio'] if 'quoteRatio' in 配置 else None
-        引用令牌=配置['quoteTokens'] if 'quoteTokens' in 配置 else None
-        最大令牌=配置['maxTokens'] if 'maxTokens' in 配置 else None
-        溢出重试=配置['maxOverflowRetries'] if 'maxOverflowRetries' in 配置 else None
-        if 阈值比例 is not None:
-            配置解析工具.校验比例(名称+'.thresholdRatio',阈值比例)
-        if 余量令牌 is not None:
-            配置解析工具.校验非负整数(名称+'.headroomTokens',余量令牌)
-        if 保留尾部 is not None and not isinstance(保留尾部,bool):
-            raise 基础压缩错误(名称+'.retainTail（'+str(保留尾部)+'）必须是布尔')
-        if 保留比例 is not None:
-            配置解析工具.校验比例(名称+'.retainRatio',保留比例)
-        if 保留令牌 is not None:
-            配置解析工具.校验非负整数(名称+'.retainTokens',保留令牌)
-        if 保留比例 is not None and 保留令牌 is not None:
-            raise 基础压缩错误(名称+'：retainRatio 与 retainTokens 互斥')
-        if 引用比例 is not None:
-            配置解析工具.校验比例(名称+'.quoteRatio',引用比例)
-        if 引用令牌 is not None:
-            配置解析工具.校验非负整数(名称+'.quoteTokens',引用令牌)
-        if 最大令牌 is not None:
-            配置解析工具.校验正整数(名称+'.maxTokens',最大令牌)
-        if 溢出重试 is not None:
-            配置解析工具.校验非负整数(名称+'.maxOverflowRetries',溢出重试)
-        配置解析工具.校验摘要成对(配置,名称)
-
+    单字段的类型与范围由 基础压缩配置 的 pydantic 声明与 模型政策配置 的字段行给出，
+    这里不重复。'''
     @staticmethod
     def 选择保留(保留令牌:object,保留比例:object,回退:比例保留|令牌保留)->比例保留|令牌保留:
         '显式保留形态优先于继承的回退形态'

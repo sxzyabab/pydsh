@@ -1,29 +1,32 @@
 '工作区文件：只读预览、工作区目录列举，以及按目标的文件观察流'
 from __future__ import annotations
-import ntpath,posixpath,re
-from typing import TYPE_CHECKING as 仅类型检查
-from urllib.parse import unquote as 百分号解码,urlparse as 解析网址
-from pydantic import BaseModel,ConfigDict,Field
-from ...基础设施.通用工具 import utf8字节数
-from ...依赖.cordis import 服务
-from ...文件系统.文件系统 import 文件过大,不是文本,解析选项,字节窗口
-from .异常 import 远程错误
-from .变更 import 工作区变更供给
+lazy import ntpath,posixpath,re
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from urllib.parse import unquote as 百分号解码,urlparse as 解析网址
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...基础设施.通用工具 import utf8字节数
+lazy from ...依赖.cordis import 服务
+lazy from ...文件系统.文件系统 import 文件过大,不是文本,解析选项,字节窗口
+lazy from .异常 import 远程错误
+lazy from .变更 import 工作区变更供给
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...文件系统.文件系统 import 目录子项,文件元数据,文件系统目标
 
-__all__=['工作区文件','工作区文件配置','至少整数','目录条目']
+__all__=['工作区文件','工作区文件配置','至少整数工具','目录条目']
 
 空字节=chr(0)#页里出现就视为二进制
 方案模式=re.compile(r'^[a-z][a-z\d+.-]*:',re.IGNORECASE)#带方案的路径
 
 
-def 至少整数(数值:object,最小:int,字段名:str)->int:
+class 至少整数工具:
     '校验线协议给出的至少为最小值的整数'
-    if isinstance(数值,bool) or not isinstance(数值,int) or 数值<最小:#布尔是 int 的子类
-        raise 远程错误('gateway/bad-request',f'{字段名} 必须是至少 {最小} 的整数',{})
-    return 数值
+    @staticmethod
+    def 至少整数(数值:object,最小:int,字段名:str)->int:
+        '校验线协议给出的至少为最小值的整数'
+        if isinstance(数值,bool) or not isinstance(数值,int) or 数值<最小:#布尔是 int 的子类
+            raise 远程错误('gateway/bad-request',f'{字段名} 必须是至少 {最小} 的整数',{})
+        return 数值
 
 
 def 目录条目(子项:目录子项)->dict:
@@ -173,11 +176,11 @@ class 工作区文件(服务):
     def _解析页(自身,范围:dict)->dict:
         '补上页的缺省，并拒绝超过 maxLines 的请求'
         if 'offset' in 范围:
-            偏移=至少整数(范围['offset'],1,'offset')
+            偏移=至少整数工具.至少整数(范围['offset'],1,'offset')
         else:
             偏移=1
         if 'limit' in 范围:
-            限额=至少整数(范围['limit'],1,'limit')
+            限额=至少整数工具.至少整数(范围['limit'],1,'limit')
         else:
             限额=自身._配置.行数上限
         if 限额>自身._配置.行数上限:
@@ -187,11 +190,11 @@ class 工作区文件(服务):
     def _解析窗(自身,范围:dict,路径:str)->dict:
         '补上字节窗的缺省。超过 maxBytes 的窗口拒绝，不截短'
         if 'offset' in 范围:
-            偏移=至少整数(范围['offset'],0,'offset')#可以为 0
+            偏移=至少整数工具.至少整数(范围['offset'],0,'offset')#可以为 0
         else:
             偏移=0
         if 'length' in 范围:
-            长度=至少整数(范围['length'],1,'length')
+            长度=至少整数工具.至少整数(范围['length'],1,'length')
         else:
             长度=自身._配置.页字节上限
         if 长度>自身._配置.页字节上限:

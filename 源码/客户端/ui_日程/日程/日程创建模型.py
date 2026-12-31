@@ -1,8 +1,8 @@
 '从 schedule_create 的结果 JSON 取出任务。坏数据返回空，不抛'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from json import loads as 解码
-from .日程格式 import 日程记录
+lazy from dataclasses import dataclass as 数据类
+lazy from json import loads as 解码
+lazy from .日程格式 import 日程记录
 
 __all__=['日程创建卡模型','创建卡内容']
 

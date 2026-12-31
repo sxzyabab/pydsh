@@ -1,9 +1,9 @@
 '浏览器的资源模型。宿主插件体不向宿主树贡献任何东西'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 资源,异常
-from .资源 import 资源地址存储
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 资源,异常
+lazy from .资源 import 资源地址存储
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

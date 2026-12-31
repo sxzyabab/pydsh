@@ -1,30 +1,30 @@
 '''设置提供方负责登记、解析和串行写入，子类负责加载文档和持久化用户节。解析叠层是模式缺省，再叠基线，再叠用户节。'''
 from __future__ import annotations
-import copy
-import math
-import re
-import pydantic#pydantic 模型类在设置页与配置投影里各认一次
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from threading import RLock as 可重入锁类#同一线程里的观察者回写不能把自己锁死
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from ...依赖.cordis import 纤程状态
-from . import (
+lazy import copy
+lazy import math
+lazy import re
+lazy import pydantic#pydantic 模型类在设置页与配置投影里各认一次
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from threading import RLock as 可重入锁类#同一线程里的观察者回写不能把自己锁死
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from ...依赖.cordis import 纤程状态
+lazy from . import (
     异常,
     标记,
     脱敏,
     数据架构,
 )
-from .异常 import 设置错误,设置冲突错误
-from .标记 import 密钥,易变
-from .脱敏 import 脱敏密钥,计算脱敏
-from .数据架构 import 转成朴素配置,提取易变表单,投影表单,是否易变路径
+lazy from .异常 import 设置错误,设置冲突错误
+lazy from .标记 import 密钥,易变
+lazy from .脱敏 import 脱敏密钥,脱敏工具
+lazy from .数据架构 import 转成朴素配置,提取易变表单,投影表单,是否易变路径
 if 仅类型检查:
     from ...依赖.cordis import 上下文,纤程
 
 __all__=[
-    '设置提供方','设置命名空间','json深度相等','安装设置段',
+    '设置提供方','设置命名空间工具','json工具','设置段工具',
     '命名空间变化事件','命名空间描述','设置段钩子','页面策略',
     '脱敏密钥','转成朴素配置','提取易变表单','投影表单','是否易变路径',
     '密钥','易变','标记',
@@ -36,7 +36,7 @@ __all__=[
 命名空间变化事件='settings/namespaces-changed'#登记或摘掉命名空间时发，载荷是命名空间名
 纤程已拆除=纤程状态.已拆除
 纤程卸载中=纤程状态.卸载中
-_未写=object()#可选键没写时的标记，成字典时不带这个键
+_未写=sentinel('_未写')#可选键没写时的标记，成字典时不带这个键
 
 @数据类
 class 命名空间登记:
@@ -92,139 +92,68 @@ class 命名空间描述:
             结果['secrets']=[一项.转字典() for 一项 in 自身.密钥]
         return 结果
 
-def 设置命名空间(短名:str)->str:
-    '设置命名空间必须是小写短名，和插件短名同一套'
-    if not isinstance(短名,str) or 命名空间模式.fullmatch(短名) is None:
-        raise 设置错误(f'设置命名空间 "{短名}" 必须是小写字母开头，后面只含小写字母、数字或连字符')
-    return 短名
+class 设置命名空间工具:
+    '校验并交出设置命名空间短名'
 
-def json深度相等(左份:object,右份:object)->bool:
-    'JSON 数据的深等。标量还要比类型，所以 1 和 1.0 不相等'
-    if 左份 is 右份:
-        return True
-    if 左份==右份 and type(左份) is type(右份) and not isinstance(左份,(dict,list)):
-        return True
-    if isinstance(左份,list) or isinstance(右份,list):
-        if not isinstance(左份,list) or not isinstance(右份,list) or len(左份)!=len(右份):
+    @staticmethod
+    def 设置命名空间(短名:str)->str:
+        '设置命名空间必须是小写短名，和插件短名同一套'
+        if not isinstance(短名,str) or 命名空间模式.fullmatch(短名) is None:
+            raise 设置错误(f'设置命名空间 "{短名}" 必须是小写字母开头，后面只含小写字母、数字或连字符')
+        return 短名
+
+
+class json工具:
+    'JSON 对象与深等'
+
+    @staticmethod
+    def json深度相等(左份:object,右份:object)->bool:
+        'JSON 数据的深等。标量还要比类型，所以 1 和 1.0 不相等'
+        if 左份 is 右份:
+            return True
+        if 左份==右份 and type(左份) is type(右份) and not isinstance(左份,(dict,list)):
+            return True
+        if isinstance(左份,list) or isinstance(右份,list):
+            if not isinstance(左份,list) or not isinstance(右份,list) or len(左份)!=len(右份):
+                return False
+            for 左项,右项 in zip(左份,右份):
+                if not json工具.json深度相等(左项,右项):
+                    return False
+            return True
+        if not isinstance(左份,dict) or not isinstance(右份,dict) or len(左份)!=len(右份):
             return False
-        for 左项,右项 in zip(左份,右份):
-            if not json深度相等(左项,右项):
+        for 字段键 in 左份:
+            if 字段键 not in 右份 or not json工具.json深度相等(左份[字段键],右份[字段键]):
                 return False
         return True
-    if not isinstance(左份,dict) or not isinstance(右份,dict) or len(左份)!=len(右份):
-        return False
-    for 字段键 in 左份:
-        if 字段键 not in 右份 or not json深度相等(左份[字段键],右份[字段键]):
-            return False
-    return True
 
-def 是否普通对象(输入值:object)->bool:
-    '纯 dict。列表、子类实例和 None 都不是'
-    return type(输入值) is dict
+    @staticmethod
+    def 是否普通对象(输入值:object)->bool:
+        '纯 dict。列表、子类实例和 None 都不是'
+        return type(输入值) is dict
 
-def 应用路径操作(段落:dict,操作:dict)->dict:
-    '在一份已经分开的节上做一次 set 或 unset，返回新节'
-    路径=操作['path'] if 'path' in 操作 else None
-    动词=操作['op']
-    if 路径 is None or len(路径)==0:
-        if 动词=='unset':
-            return {}
-        根值=操作['value'] if 'value' in 操作 else None
-        if not 是否普通对象(根值):
-            raise 设置错误('改写整节时，新的根必须是普通对象')
-        return dict(根值)
-    路径首段=路径[0]
-    其余=路径[1:]
-    if len(其余)==0:
-        if 动词=='set':
-            下一=dict(段落)
-            下一[路径首段]=操作['value'] if 'value' in 操作 else None
-            return 下一
-        return {字段键:条目 for 字段键,条目 in 段落.items() if 字段键!=路径首段}
-    孩子=段落[路径首段] if 路径首段 in 段落 else None
-    if not 是否普通对象(孩子):
-        if 动词=='unset':
-            return 段落
-        下一=dict(段落)
-        下一[路径首段]=应用路径操作({},{'op':动词,'path':其余,'value':操作['value'] if 'value' in 操作 else None})
-        return 下一
-    下一=dict(段落)
-    下一[路径首段]=应用路径操作(孩子,{'op':动词,'path':其余,'value':操作['value'] if 'value' in 操作 else None})
-    return 下一
-
-def 描述拒绝(输入值:object)->str:
-    '写进错误说明的类型名'
-    if type(输入值) is dict or type(输入值) is list:
-        return '非纯对象'
-    return type(输入值).__name__
-
-def 克隆JSON形(根:object,拒绝:可调用)->object:
-    '拷贝一份可持久化的 JSON。环、非有限数和其他类型在入口拒绝'
-    访问中=set()
-
-    def 克隆值(节点值:object,路径:str)->object:
-        if 节点值 is None or isinstance(节点值,str) or isinstance(节点值,bool):
-            return 节点值
-        if isinstance(节点值,(int,float)) and not isinstance(节点值,bool):
-            if not math.isfinite(节点值):
-                raise 拒绝('非有限数',路径)
-            return 节点值
-        if isinstance(节点值,list):
-            标识=id(节点值)
-            if 标识 in 访问中:
-                raise 拒绝('循环引用',路径)
-            访问中.add(标识)
-            try:
-                return [克隆值(条目,路径+'['+str(下标)+']') for 下标,条目 in enumerate(节点值)]
-            finally:
-                访问中.discard(标识)
-        if 是否普通对象(节点值):
-            标识=id(节点值)
-            if 标识 in 访问中:
-                raise 拒绝('循环引用',路径)
-            访问中.add(标识)
-            try:
-                return {字段键:克隆值(条目,路径+'.'+字段键) for 字段键,条目 in 节点值.items()}
-            finally:
-                访问中.discard(标识)
-        raise 拒绝(描述拒绝(节点值),路径)
-
-    return 克隆值(根,'$')
-
-def 合并对象(下层:dict,上层:dict)->dict:
-    '两边都是普通对象时逐键合并。数组和其他值整段换成上层'
-    合并=dict(下层)
-    for 字段键,上层值 in 上层.items():
-        下层值=合并[字段键] if 字段键 in 合并 else None
-        if 字段键 in 合并 and 是否普通对象(下层值) and 是否普通对象(上层值):
-            合并[字段键]=合并对象(下层值,上层值)
-        else:
-            合并[字段键]=上层值
-    return 合并
-
-def 叠层(基线:object,段落:object)->object:
-    '没有用户节就留下基线。有用户节时，基线不是普通对象就整段换成用户节'
-    if 段落 is None:
-        return 基线
-    if 基线 is None or not 是否普通对象(基线) or not 是否普通对象(段落):
-        return 段落
-    return 合并对象(基线,段落)
-
-def 是否卸载中(上下文:上下文)->bool:
-    '消费方自己的纤程正在拆，或已经拆完'
-    状态=上下文.纤程.状态
-    return 状态==纤程卸载中 or 状态==纤程已拆除
+    @staticmethod
+    def 合并对象(下层:dict,上层:dict)->dict:
+        '两边都是普通对象时逐键合并。数组和其他值整段换成上层'
+        合并=dict(下层)
+        for 字段键,上层值 in 上层.items():
+            下层值=合并[字段键] if 字段键 in 合并 else None
+            if 字段键 in 合并 and json工具.是否普通对象(下层值) and json工具.是否普通对象(上层值):
+                合并[字段键]=json工具.合并对象(下层值,上层值)
+            else:
+                合并[字段键]=上层值
+        return 合并
 
 
-def 模式json模式(模式对象:object)->dict:
-    '设置页读的 JSON Schema。pydantic 模型按 schema 直出'
-    模式=模式对象.model_json_schema(ref_template='#/$defs/{model}')
-    定义=dict(模式.pop('$defs',{}))
-    模式.pop('title',None)
-    模式['additionalProperties']=False
-    if len(定义)>0:
-        模式['$defs']=定义
-    return 模式
+class 纤程工具:
+    '读消费方纤程是否正在拆除'
+
+    @staticmethod
+    def 是否卸载中(上下文:上下文)->bool:
+        '消费方自己的纤程正在拆，或已经拆完'
+        状态=上下文.纤程.状态
+        return 状态==纤程卸载中 or 状态==纤程已拆除
+
 
 class 设置作用域:
     '一个已登记命名空间的所有者句柄'
@@ -385,17 +314,23 @@ class 设置提供方(服务):
             if 要脱敏:
                 #redactSecrets 为真时按模式剥掉密钥
                 模式对象=登记.模式
-                脱敏值=计算脱敏(模式对象,登记.解析值)
+                脱敏值=脱敏工具.计算脱敏(模式对象,登记.解析值)
                 值=脱敏值.保留值
                 if 基线 is not None:
-                    基线出=计算脱敏(模式对象,基线).保留值
+                    基线出=脱敏工具.计算脱敏(模式对象,基线).保留值
                 if 分离用户 is not None:
-                    用户出=计算脱敏(模式对象,分离用户).保留值
+                    用户出=脱敏工具.计算脱敏(模式对象,分离用户).保留值
                 密钥出=脱敏值.密钥
+            模式=登记.模式.model_json_schema(ref_template='#/$defs/{model}')
+            定义=dict(模式.pop('$defs',{}))
+            模式.pop('title',None)
+            模式['additionalProperties']=False
+            if len(定义)>0:
+                模式['$defs']=定义
             结果.append(命名空间描述(
                 登记.命名空间,
                 自身.自动生成页(登记),
-                模式json模式(登记.模式),
+                模式,
                 值,
                 登记.修订,
                 登记.生效,
@@ -425,7 +360,7 @@ class 设置提供方(服务):
         if not isinstance(操作列表,list):
             raise 设置错误(f'设置改写 "{命名空间}" 必须是路径操作列表')
         for 操作 in 操作列表:
-            if (not 是否普通对象(操作)) or (操作.get('op')!='set' and 操作.get('op')!='unset'):
+            if (not json工具.是否普通对象(操作)) or (操作.get('op')!='set' and 操作.get('op')!='unset'):
                 raise 设置错误(f'设置改写 "{命名空间}" 的每一项必须是 set 或 unset')
             路径=操作['path'] if 'path' in 操作 else None
             if (not isinstance(路径,list)) or any(not isinstance(路径段,str) for 路径段 in 路径):
@@ -451,12 +386,49 @@ class 设置提供方(服务):
         if 模式=='mutate':
             载荷={'ops':输入}
         else:
-            if not 是否普通对象(输入):
+            if not json工具.是否普通对象(输入):
                 raise 设置错误(f'设置 {动词} "{命名空间}" 必须是普通对象')
             载荷=输入
         #环、非有限数和其他类型在克隆入口拒绝
         def 拒绝(标签:str,路径:str)->设置错误:
             return 设置错误(f'设置 {动词} "{命名空间}" 只能包含 JSON 数据（在 {路径} 发现{标签}）')
+
+        def 克隆JSON形(根:object,拒绝:可调用)->object:
+            '拷贝一份可持久化的 JSON。环、非有限数和其他类型在入口拒绝'
+            访问中=set()
+
+            def 克隆值(节点值:object,路径:str)->object:
+                if 节点值 is None or isinstance(节点值,str) or isinstance(节点值,bool):
+                    return 节点值
+                if isinstance(节点值,(int,float)) and not isinstance(节点值,bool):
+                    if not math.isfinite(节点值):
+                        raise 拒绝('非有限数',路径)
+                    return 节点值
+                if isinstance(节点值,list):
+                    标识=id(节点值)
+                    if 标识 in 访问中:
+                        raise 拒绝('循环引用',路径)
+                    访问中.add(标识)
+                    try:
+                        return [克隆值(条目,路径+'['+str(下标)+']') for 下标,条目 in enumerate(节点值)]
+                    finally:
+                        访问中.discard(标识)
+                if json工具.是否普通对象(节点值):
+                    标识=id(节点值)
+                    if 标识 in 访问中:
+                        raise 拒绝('循环引用',路径)
+                    访问中.add(标识)
+                    try:
+                        return {字段键:克隆值(条目,路径+'.'+字段键) for 字段键,条目 in 节点值.items()}
+                    finally:
+                        访问中.discard(标识)
+                if type(节点值) is dict or type(节点值) is list:
+                    拒绝名='非纯对象'
+                else:
+                    拒绝名=type(节点值).__name__
+                raise 拒绝(拒绝名,路径)
+
+            return 克隆值(根,'$')
 
         快照=克隆JSON形(载荷,拒绝)
         #锁内再查登记是否还在，然后合并、整节替换或按路径改写并提交
@@ -471,11 +443,40 @@ class 设置提供方(服务):
             if 期望修订 is not None and 期望修订!=登记.修订:
                 raise 设置冲突错误(命名空间,期望修订,登记.修订)
             if 模式=='merge':
-                段落=合并对象(当前,快照)
+                段落=json工具.合并对象(当前,快照)
             elif 模式=='replace':
                 段落=快照
             else:
                 段落=当前
+                def 应用路径操作(段落:dict,操作:dict)->dict:
+                    '在一份已经分开的节上做一次 set 或 unset，返回新节'
+                    路径=操作['path'] if 'path' in 操作 else None
+                    动词=操作['op']
+                    if 路径 is None or len(路径)==0:
+                        if 动词=='unset':
+                            return {}
+                        根值=操作['value'] if 'value' in 操作 else None
+                        if not json工具.是否普通对象(根值):
+                            raise 设置错误('改写整节时，新的根必须是普通对象')
+                        return dict(根值)
+                    路径首段=路径[0]
+                    其余=路径[1:]
+                    if len(其余)==0:
+                        if 动词=='set':
+                            下一=dict(段落)
+                            下一[路径首段]=操作['value'] if 'value' in 操作 else None
+                            return 下一
+                        return {字段键:条目 for 字段键,条目 in 段落.items() if 字段键!=路径首段}
+                    孩子=段落[路径首段] if 路径首段 in 段落 else None
+                    if not json工具.是否普通对象(孩子):
+                        if 动词=='unset':
+                            return 段落
+                        下一=dict(段落)
+                        下一[路径首段]=应用路径操作({},{'op':动词,'path':其余,'value':操作['value'] if 'value' in 操作 else None})
+                        return 下一
+                    下一=dict(段落)
+                    下一[路径首段]=应用路径操作(孩子,{'op':动词,'path':其余,'value':操作['value'] if 'value' in 操作 else None})
+                    return 下一
                 for 操作 in 快照['ops']:
                     段落=应用路径操作(段落,操作)
             下一=自身.解析叠层(登记.模式,登记.基线,段落,登记.校验)
@@ -510,13 +511,18 @@ class 设置提供方(服务):
         if 命名空间 not in 自身._文档:
             return None
         段落=自身._文档[命名空间]
-        if not 是否普通对象(段落):
+        if not json工具.是否普通对象(段落):
             raise 设置错误(f'设置节 "{命名空间}" 必须是普通对象')
         return 段落
 
     def 解析叠层(自身,模式对象:object,基线:object,段落:object,校验:可调用|None=None)->object:
         '模式缺省，然后基线，然后用户层。校验通过才交出叠好的值'
-        叠成=叠层(基线,段落)
+        if 段落 is None:
+            叠成=基线
+        elif 基线 is None or not json工具.是否普通对象(基线) or not json工具.是否普通对象(段落):
+            叠成=段落
+        else:
+            叠成=json工具.合并对象(基线,段落)
         模式对象.model_validate(叠成)
         if 校验 is not None:
             校验(叠成)
@@ -524,7 +530,7 @@ class 设置提供方(服务):
 
     def 推进修订(自身,登记:命名空间登记,之前:object,之后:object):
         '原始节变了才把修订加一，并广播 document-updated'
-        if json深度相等(之前,之后):
+        if json工具.json深度相等(之前,之后):
             return
         登记.修订=登记.修订+1
         自身.ctx.广播('settings/document-updated',登记.命名空间,登记.修订)
@@ -532,7 +538,7 @@ class 设置提供方(服务):
     def 提交解析值(自身,登记:命名空间登记,下一:object,上一:object,来源:str):
         '解析值变了才替换、通知观察者，并广播 settings/updated'
         上一=登记.解析值
-        if json深度相等(下一,上一):
+        if json工具.json深度相等(下一,上一):
             return
         登记.解析值=下一
         for 观察者 in list(登记.观察者列表):
@@ -557,42 +563,47 @@ class 设置段钩子:
     校验:object=None
 
 
-def 安装设置段(上下文:上下文,命名空间:str,模式对象:object,入口:object,钩子:设置段钩子):
-    '有 settings 时用组合入口当基线登记，并把读取源指到作用域。服务卸下就回到入口'
-    def 读取入口()->object:
-        return 入口
+class 设置段工具:
+    '把组合入口接到 settings 命名空间'
 
-    def 拆除():
-        if 是否卸载中(上下文):
-            return
-        钩子.设读取源(读取入口)
-        钩子.变更时()
+    @staticmethod
+    def 安装设置段(上下文:上下文,命名空间:str,模式对象:object,入口:object,钩子:设置段钩子):
+        '有 settings 时用组合入口当基线登记，并把读取源指到作用域。服务卸下就回到入口'
+        def 读取入口()->object:
+            return 入口
 
-    def 返回拆除器()->可调用:
-        return 拆除
-
-    def 接线(子上下文:上下文):
-        选项={'base':入口,'owner':上下文.纤程}
-        if 钩子.校验 is not None:
-            选项['validate']=钩子.校验
-        作用域=子上下文.settings.登记命名空间(命名空间,模式对象,选项)
-
-        def 读取作用域值()->object:
-            '设置层内部一律按字典存；pydantic 模式在交出去这一处收成模型实例'
-            值=作用域.获取解析值()
-            return 模式对象.model_validate(值)
-
-        钩子.设读取源(读取作用域值)
-        子上下文.副作用(返回拆除器)
-        钩子.变更时()
-
-        def 响应变更(下一:object|None=None,上一:object|None=None):
-            if 是否卸载中(上下文):
+        def 拆除():
+            if 纤程工具.是否卸载中(上下文):
                 return
+            钩子.设读取源(读取入口)
             钩子.变更时()
 
-        作用域.观察解析值(响应变更)
+        def 返回拆除器()->可调用:
+            return 拆除
 
-    上下文.依赖启动(['settings'],接线)
+        def 接线(子上下文:上下文):
+            选项={'base':入口,'owner':上下文.纤程}
+            if 钩子.校验 is not None:
+                选项['validate']=钩子.校验
+            作用域=子上下文.settings.登记命名空间(命名空间,模式对象,选项)
+
+            def 读取作用域值()->object:
+                '设置层内部一律按字典存；pydantic 模式在交出去这一处收成模型实例'
+                值=作用域.获取解析值()
+                return 模式对象.model_validate(值)
+
+            钩子.设读取源(读取作用域值)
+            子上下文.副作用(返回拆除器)
+            钩子.变更时()
+
+            def 响应变更(下一:object|None=None,上一:object|None=None):
+                if 纤程工具.是否卸载中(上下文):
+                    return
+                钩子.变更时()
+
+            作用域.观察解析值(响应变更)
+
+        上下文.依赖启动(['settings'],接线)
+
 
 default=设置提供方

@@ -1,14 +1,14 @@
 '本页常量与样式表'
-import re
-from ..ui_基础界面组件 import (
+lazy import re
+lazy from ..ui_基础界面组件 import (
     插件画稿子智能体,
     插件画稿搜索,
     插件画稿循环,
     插件画稿终端,
     插件画稿默认,
 )
-from .样式_插件装载页 import 样式模块,所有样式
-from ...工具.官方组合包 import (
+lazy from .样式_插件装载页 import 样式模块,所有样式
+lazy from ...工具.官方组合包 import (
     隐藏组合包 as 内置档组合包,
     扩展组合包 as 始终展示,
     更多组合包 as 更多包,

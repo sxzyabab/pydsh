@@ -1,9 +1,9 @@
 '控制类工具的结果卡。实体列表、操作回执与位置列表都从这里读'
 from __future__ import annotations
-import re
-from dataclasses import replace as 替换
-from .工具块 import 工具块读取
-from .详情形状 import (
+lazy import re
+lazy from dataclasses import replace as 替换
+lazy from .工具块 import 工具块读取
+lazy from .详情形状 import (
     详情卡,详情字段,详情徽章,详情分组,详情位置,详情项,代码段,
 )
 

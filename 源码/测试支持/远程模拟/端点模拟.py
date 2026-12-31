@@ -1,14 +1,14 @@
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from ...基础设施.通用工具 import 重载运算符
-from .调用日志 import 调用日志库
-from .命名空间代理 import 创建远程代理
-from .流脚本 import (
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from .调用日志 import 调用日志库
+lazy from .命名空间代理 import 远程代理
+lazy from .流脚本 import (
     模拟流,
-    转错误,
+    远程模拟错误工具,
 )
-from .异常 import 远程模拟错误
+lazy from .异常 import 远程模拟错误
 
 事件端点='$events'#Gateway 事件端点
 
@@ -158,7 +158,7 @@ class 远程模拟:
             if 自身.取模式(端点)=='stream':
                 return 自身._流间谍(端点)
             return 自身._一元间谍(端点)
-        自身._代理=创建远程代理(选取)
+        自身._代理=远程代理(选取)
         自身.远程=自身._代理
         自身.日志=自身.日志库
         自身.活流=活流控制(自身)
@@ -235,7 +235,7 @@ class 远程模拟:
             记录.结果=错误
             raise 错误
         except BaseException as 错误:
-            包装=转错误(错误)
+            包装=远程模拟错误工具.转错误(错误)
             记录=自身.日志库.记调用(端点,参数)
             记录.状态='failed'
             记录.结果=包装
@@ -276,7 +276,7 @@ class 远程模拟:
             自身.日志库.记漏配(端点,'unary')
             raise 远程模拟错误(自身._无规则文案(端点),'missing-unary')
         规则=自身.一元默认[端点]
-        if 是规则函数(规则):
+        if callable(规则):
             return 规则(*参数)
         return 规则
 
@@ -353,23 +353,23 @@ class 远程模拟:
 
     def _载体调用(自身,_通道:object,端点:str,载荷:object,信号:object=None)->object:
         '载体 call：分发'
-        参数=载荷参数(端点,载荷)
+        参数=远程模拟载荷工具.载荷参数(端点,载荷)
         return 自身.分发(端点,参数)
 
     def _载体打开(自身,_通道:object,端点:str,载荷:object,信号:object=None)->object:
         '载体 open：打开脚本流'
-        return 自身.打开(端点,载荷参数(端点,载荷),信号)
+        return 自身.打开(端点,远程模拟载荷工具.载荷参数(端点,载荷),信号)
 
-def 是规则函数(规则:object)->bool:
-    '规则是否为位置处理函数'
-    return callable(规则)
+class 远程模拟载荷工具:
+    '从载体载荷取出位置参数'
 
-def 载荷参数(端点:str,载荷:object)->list:
-    '从载体载荷取出位置参数：整机代理发送的数组，或 Gateway 自身端点发送的那一个对象'
-    if isinstance(载荷,dict) and 'args' in 载荷:
-        参数=载荷['args']
-        if isinstance(参数,(list,tuple)):
-            return list(参数)
-        if isinstance(参数,dict):
-            return [参数]
-    raise 远程模拟错误(f'remote-mock：{端点} 的载荷必须是 {{ args: unknown[] | object }}')
+    @staticmethod
+    def 载荷参数(端点:str,载荷:object)->list:
+        '从载体载荷取出位置参数：整机代理发送的数组，或 Gateway 自身端点发送的那一个对象'
+        if isinstance(载荷,dict) and 'args' in 载荷:
+            参数=载荷['args']
+            if isinstance(参数,(list,tuple)):
+                return list(参数)
+            if isinstance(参数,dict):
+                return [参数]
+        raise 远程模拟错误(f'remote-mock：{端点} 的载荷必须是 {{ args: unknown[] | object }}')

@@ -1,14 +1,14 @@
 '发现页共用描述助手，以及列表骨架、空态、条目卡片与条目动作'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,img,li,p,span,ul,元素
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 按钮,只读标签
-from ...ui_基础界面组件 import 状态点标记
-from ...ui_基础界面组件 import 摆位规格
-from ...ui_基础界面组件 import 插件画稿默认
-from .呈现 import 可安装,格式日期,取中文文本,呈现版本,条目标题
-from .样式_发现区 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,img,li,p,span,ul,元素
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 按钮,只读标签
+lazy from ...ui_基础界面组件 import 状态点标记
+lazy from ...ui_基础界面组件 import 摆位规格
+lazy from ...ui_基础界面组件 import 插件画稿默认
+lazy from .呈现 import 可安装,格式日期,取中文文本,呈现版本,条目标题
+lazy from .样式_发现区 import 样式模块
 
 __all__=[
     '样式模块','文本延迟秒','图标边',

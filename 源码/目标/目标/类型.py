@@ -1,9 +1,9 @@
 '目标域的值对象。线上键与校验都挂在字段声明上'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from ...工具.值 import 解析数据类,字段
-from .异常 import 目标折叠错误,目标错误
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from ...工具.值 import 解析数据类,字段
+lazy from .异常 import 目标折叠错误,目标错误
 
 阻塞码模式=re.compile(r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\Z',re.ASCII)#阻塞分类码：小写短横线
 

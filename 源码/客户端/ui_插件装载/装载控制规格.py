@@ -1,16 +1,16 @@
 '装载页规格、规格读取与装载控制的只读查询'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...启动.插件装载 import 官方PyPI索引,PyPI镜像索引
-from ..ui_槽位 import 解析槽标签
-from .异常 import 远程应答错误
-from .装载存储 import (
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...启动.插件装载 import 官方PyPI索引,PyPI镜像索引
+lazy from ..ui_槽位 import 登记表工具
+lazy from .异常 import 远程应答错误
+lazy from .装载存储 import (
     运行记录,注册表组,组合包快照,注册表尝试,官方注册表选择,自填注册表选择,
     注册表工具,服务结果工具,变化事件,覆盖提示,取消提示,重启用提示,刷新失败提示,安装结果提示,
 )
-from .常量 import 始终展示,更多包
+lazy from .常量 import 始终展示,更多包
 if 仅类型检查:
     from ..ui_设置 import 配置表单
     from .装载存储 import 装载快照,注册表选择,注册表读取
@@ -59,7 +59,7 @@ class 槽位账本工具:
         for 条目 in 槽位.读条目('plugins.item'):
             选项=条目['options']
             身份=选项['id'] if 选项.get('id') is not None else ''
-            标签=解析槽标签(选项.get('label'))
+            标签=登记表工具.解析槽标签(选项.get('label'))
             条目列.append(插件配置项(标识=身份,标签='' if 标签 is None else 标签))
         return 插件配置账本(
             条目=tuple(条目列),
@@ -74,7 +74,7 @@ class 槽位账本工具:
         for 条目 in 槽位.读条目(插件标签槽):
             选项=条目['options']
             身份=选项['id'] if 选项.get('id') is not None else ''
-            标签=解析槽标签(选项.get('label'))
+            标签=登记表工具.解析槽标签(选项.get('label'))
             列.append(插件配置项(标识=身份,标签='' if 标签 is None else 标签))
         return tuple(列)
 

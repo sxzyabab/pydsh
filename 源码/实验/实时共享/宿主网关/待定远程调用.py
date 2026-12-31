@@ -1,7 +1,7 @@
 '用工人签发的令牌关联进程间请求。中继重连后复用数字 id 也不会撞上'
 from __future__ import annotations
-import uuid
-from ....基础设施.通用工具 import 当前毫秒
+lazy import uuid
+lazy from ....基础设施.通用工具 import 当前毫秒
 __all__=['待定远程调用']
 
 class 待定远程调用:

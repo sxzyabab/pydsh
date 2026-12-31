@@ -1,11 +1,11 @@
 '停靠分割树。份额用 flex，分割条可以拖。拖动时只改格子样式，松手才记一条'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div
-from ...ui_基础界面组件 import 组件
-from .窗格 import 标签面板
-from .渲染 import 停靠变了,类名,所有样式,样式模块
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div
+lazy from ...ui_基础界面组件 import 组件
+lazy from .窗格 import 标签面板
+lazy from .渲染 import 停靠变了,类名,所有样式,样式模块
 if 仅类型检查:
     from pywebbridge import 元素,JavaScript对象
 

@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json
+lazy import json
 
 class 任务状态错误(Exception):
     '作业状态不在闭合集合里'

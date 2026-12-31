@@ -1,12 +1,12 @@
 '''泛型命令卡：命令摘要。多行结果才展开正文'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,pre,span,text
-from ....ui_基础界面组件 import 具名图标
-from ....ui_基础界面组件 import 组件
-from ....ui_基础界面组件 import 披露行样式模块 as 披露模块,披露行样式表 as 披露样式
-from ..样式_无障碍 import 样式模块 as 无障碍模块,所有样式 as 无障碍样式
-from ..样式_泛型命令卡 import 样式模块,所有样式 as 命令卡样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,pre,span,text
+lazy from ....ui_基础界面组件 import 具名图标
+lazy from ....ui_基础界面组件 import 组件
+lazy from ....ui_基础界面组件 import 披露行样式模块 as 披露模块,披露行样式表 as 披露样式
+lazy from ..样式_无障碍 import 样式模块 as 无障碍模块,所有样式 as 无障碍样式
+lazy from ..样式_泛型命令卡 import 样式模块,所有样式 as 命令卡样式
 
 __all__=[
     '泛型命令卡','命令卡规格','命令卡规格读取','命令态判定','所有样式',

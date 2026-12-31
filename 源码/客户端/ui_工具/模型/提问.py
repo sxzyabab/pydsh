@@ -4,8 +4,8 @@
 调用方拿到 dataclass 直接读字段。转录卡与只读面板记录是跨组件的协议载荷，保持 dict。
 '''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .工具块 import 工具块读取
+lazy from dataclasses import dataclass as 数据类
+lazy from .工具块 import 工具块读取
 
 __all__=[
     '选项','问题','答案','问答对','作答呈现','提问卡','提问解析',

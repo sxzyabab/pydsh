@@ -1,15 +1,15 @@
 'Office 拥有源加载、转换失败与缺字体提示，环绕共享 PDF 视图'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div
-from ...ui_基础界面组件 import 文件类型字形
-from ...ui_基础界面组件 import 组件
-from ...ui_侧边栏_右侧 import 页签变了
-from .存储 import 办公存储变了
-from ..服务.远程过程调用 import 宿主文件
-from ..面板.加载指示器 import 加载描述
-from .字体提示 import 字体提示,字体提示条
-from .样式_办公正文 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div
+lazy from ...ui_基础界面组件 import 文件类型字形
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_侧边栏_右侧 import 页签变了
+lazy from .存储 import 办公存储变了
+lazy from ..服务.远程过程调用 import 宿主文件
+lazy from ..面板.加载指示器 import 加载描述
+lazy from .字体提示 import 字体提示,字体提示条
+lazy from .样式_办公正文 import 样式模块,所有样式
 
 __all__=['Office正文','办公正文','新建办公正文','样式模块','所有样式']
 

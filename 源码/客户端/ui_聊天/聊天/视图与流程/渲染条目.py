@@ -1,8 +1,8 @@
 '渲染条目的身份。与呈现模式无关，只认节点键、组键与组内部分'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .....基础设施.通用工具 import 紧凑json编码
-from .....工具.值 import 带值弱映射
+lazy from dataclasses import dataclass as 数据类
+lazy from .....基础设施.通用工具 import 紧凑json编码
+lazy from .....工具.值 import 带值弱映射
 
 __all__=[
     '渲染条目','渲染条目读取',

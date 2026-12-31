@@ -1,10 +1,10 @@
 '与提供方无关的逻辑会话与事件文本纯谓词'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import re
-from ....基础设施.通用工具 import 是否有限数
-from ....工具.值 import 解析数据类,字段,任意json
-from ..异常 import 会话查询过滤非法
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import re
+lazy from ....基础设施.通用工具 import 是否有限数
+lazy from ....工具.值 import 解析数据类,字段,任意json
+lazy from ..异常 import 会话查询过滤非法
 if 仅类型检查:
     from ..读取.语料库 import 语料记录
     from ..读取.文档 import 搜索文档

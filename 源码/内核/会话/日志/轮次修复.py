@@ -1,10 +1,10 @@
 '会话修复：中断与分叉时，为打开轮次补出确定性的关闭事件与未完成工具结果'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ....模型后端.llm import 标识构造工具
-from ....模型后端.llm import 消息工具
-from ....工具.值 import 解析数据类,字段
-from ..事件.信封 import 会话事件
+lazy from dataclasses import dataclass as 数据类
+lazy from ....模型后端.llm import 标识构造工具
+lazy from ....模型后端.llm import 消息工具
+lazy from ....工具.值 import 解析数据类,字段
+lazy from ..事件.信封 import 会话事件
 
 __all__=['工具未启动','工具结局未知','轮次修复工具','轮次关闭起因','未完成调用']
 

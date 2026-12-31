@@ -1,13 +1,13 @@
 '对展示中的思考内容做机器翻译'
 from __future__ import annotations
-from typing import Any
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...依赖.cordis import 服务#服务基类
-from ...配置.配置 import 页面策略
-from ..机器翻译 import 翻译错误,翻译会话未激活,翻译工具#翻译失败类型与文本工具
-from .偏好 import 翻译偏好#已接受提供方与目标语言
-from .翻译 import 翻译请求#一次翻译请求的值对象
-from . import (
+lazy from typing import Any
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...依赖.cordis import 服务#服务基类
+lazy from ...配置.配置 import 页面策略
+lazy from ..机器翻译 import 翻译错误,翻译会话未激活,翻译工具#翻译失败类型与文本工具
+lazy from .偏好 import 翻译偏好#已接受提供方与目标语言
+lazy from .翻译 import 翻译请求#一次翻译请求的值对象
+lazy from . import (
     偏好,
     偏好表单,
     客户端插件,

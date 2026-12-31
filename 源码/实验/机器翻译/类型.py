@@ -1,11 +1,11 @@
 '机器翻译共用的只读值类型与值处理工具'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 紧凑json编码
-from ...内核.会话 import 会话词表工具
-from ...工具.值 import 解析数据类,字段
-from .异常 import 翻译错误
-from .配置 import 翻译配置
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...内核.会话 import 会话词表工具
+lazy from ...工具.值 import 解析数据类,字段
+lazy from .异常 import 翻译错误
+lazy from .配置 import 翻译配置
 
 __all__=['翻译请求','谷歌翻译规格','必应翻译规格','深求账号翻译规格','深求官方翻译规格','翻译身份','翻译结果记录','匿名请求报文','翻译工具']
 

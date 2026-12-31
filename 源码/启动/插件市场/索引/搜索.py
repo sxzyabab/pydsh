@@ -1,8 +1,8 @@
 '对一份已校验索引做过滤、模糊匹配和排序'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-import time,unicodedata,threading
-from ....基础设施.通用工具 import 紧凑json编码
+lazy from dataclasses import dataclass as 数据类
+lazy import time,unicodedata,threading
+lazy from ....基础设施.通用工具 import 紧凑json编码
 
 __all__=['市场搜索']
 
@@ -14,98 +14,68 @@ class 搜索命中:
     序号:int
     分数:int
 
-def 是词字符(字符:str)->bool:
-    '字母、组合记号或数字'
-    类别=unicodedata.category(字符)
-    return 类别[:1] in ('L','M','N')
-
-def 是汉字系(字符:str)->bool:
-    '汉字、假名、谚文，以及不空格分词的共用记号'
-    码位=ord(字符)
-    if 0x1100<=码位<=0x11FF or 0x2E80<=码位<=0x2FDF:#谚文字母或部首
-        return True
-    if 码位 in (0x3005,0x3006,0x3007,0x303B) or 0x3040<=码位<=0x30FF:#々〆〇与假名，含ー
-        return True
-    if 0x31F0<=码位<=0x31FF or 0x3400<=码位<=0x4DBF or 0x4E00<=码位<=0x9FFF:#小假名与汉字
-        return True
-    if 0xAC00<=码位<=0xD7AF or 0xF900<=码位<=0xFAFF or 0xFF66<=码位<=0xFF9D:#谚文音节、兼容汉字、半角片假名
-        return True
-    if 0x20000<=码位<=0x3FFFF:#扩展区
-        return True
-    return False
-
-def 搜索词(文本:str)->list:
-    'NFKC 后拆成词。汉字系连续段变成二字组并保留末字，其余连续段整段为一个词'
-    规范=unicodedata.normalize('NFKC',文本)
-    词表=[]
-    缓冲=[]
-    缓冲是汉字=None
-
-    def 收下():
-        '把当前段收成词'
-        nonlocal 缓冲是汉字
-        if len(缓冲)==0:
-            return
-        一段=''.join(缓冲)
-        缓冲.clear()
-        if not 缓冲是汉字:
-            词表.append(一段)
-        else:
-            字符表=list(一段)
-            for 位置 in range(1,len(字符表)):
-                词表.append(字符表[位置-1]+字符表[位置])
-            词表.append(字符表[-1])
+class 搜索词工具:
+    '把查询或字段文本拆成搜索词'
+    @staticmethod
+    def 搜索词(文本:str)->list:
+        'NFKC 后拆成词。汉字系连续段变成二字组并保留末字，其余连续段整段为一个词'
+        规范=unicodedata.normalize('NFKC',文本)
+        词表=[]
+        缓冲=[]
         缓冲是汉字=None
 
-    for 字符 in 规范:
-        if not 是词字符(字符):
-            收下()
-            continue
-        汉字=是汉字系(字符)
-        if len(缓冲)>0 and 汉字!=缓冲是汉字:
-            收下()
-        缓冲.append(字符)
-        缓冲是汉字=汉字
-    收下()
-    return 词表#尚未小写，匹配时再降
+        def 收下():
+            '把当前段收成词'
+            nonlocal 缓冲是汉字
+            if len(缓冲)==0:
+                return
+            一段=''.join(缓冲)
+            缓冲.clear()
+            if not 缓冲是汉字:
+                词表.append(一段)
+            else:
+                字符表=list(一段)
+                for 位置 in range(1,len(字符表)):
+                    词表.append(字符表[位置-1]+字符表[位置])
+                词表.append(字符表[-1])
+            缓冲是汉字=None
 
-def 变体(文本:object)->list:
-    '本地化文本的每一种语言'
-    if 文本 is None:
+        for 字符 in 规范:
+            类别=unicodedata.category(字符)
+            if 类别[:1] not in ('L','M','N'):
+                收下()
+                continue
+            码位=ord(字符)
+            汉字=False
+            if 0x1100<=码位<=0x11FF or 0x2E80<=码位<=0x2FDF:#谚文字母或部首
+                汉字=True
+            elif 码位 in (0x3005,0x3006,0x3007,0x303B) or 0x3040<=码位<=0x30FF:#々〆〇与假名，含ー
+                汉字=True
+            elif 0x31F0<=码位<=0x31FF or 0x3400<=码位<=0x4DBF or 0x4E00<=码位<=0x9FFF:#小假名与汉字
+                汉字=True
+            elif 0xAC00<=码位<=0xD7AF or 0xF900<=码位<=0xFAFF or 0xFF66<=码位<=0xFF9D:#谚文音节、兼容汉字、半角片假名
+                汉字=True
+            elif 0x20000<=码位<=0x3FFFF:#扩展区
+                汉字=True
+            if len(缓冲)>0 and 汉字!=缓冲是汉字:
+                收下()
+            缓冲.append(字符)
+            缓冲是汉字=汉字
+        收下()
+        return 词表#尚未小写，匹配时再降
+
+class 本地化文本工具:
+    '本地化字段的语言变体'
+    @staticmethod
+    def 变体(文本:object)->list:
+        '本地化文本的每一种语言'
+        if 文本 is None:
+            return []
+        if isinstance(文本,str):
+            return [文本]
+        if isinstance(文本,dict):
+            return [值 for 值 in 文本.values() if isinstance(值,str)]
         return []
-    if isinstance(文本,str):
-        return [文本]
-    if isinstance(文本,dict):
-        return [值 for 值 in 文本.values() if isinstance(值,str)]
-    return []
-
-def 编辑距离(左词:str,右词:str,上限:int)->int:
-    '有上限的增删改次数；超过上限则返回上限加一'
-    if abs(len(左词)-len(右词))>上限:
-        return 上限+1
-    上一行=list(range(len(右词)+1))
-    for 左字序号,左字 in enumerate(左词):
-        本行=[左字序号+1]
-        行最小=左字序号+1
-        for 右字序号,右字 in enumerate(右词):
-            替换代价=0 if 左字==右字 else 1
-            距离=min(上一行[右字序号+1]+替换代价,上一行[右字序号]+1,本行[右字序号]+1)#替换、插入、删除
-            本行.append(距离)
-            if 距离<行最小:
-                行最小=距离
-        if 行最小>上限:
-            return 上限+1
-        上一行=本行
-    return 上一行[-1]
-
-def 词可匹配(查询词:str,索引词:str)->bool:
-    '前缀，或查询词至少四字时有界编辑距离'
-    if 索引词.startswith(查询词):
-        return True
-    if len(查询词)<4:
-        return False
-    距离上限=min(2,round(0.2*len(查询词)))#五分之一，最多 2；至少四字时不会是 0
-    return 编辑距离(查询词,索引词,距离上限)<=距离上限
 
 class 市场搜索:
     '对一份索引匹配查询。第一次带文本的查询才建词表'
@@ -120,7 +90,7 @@ class 市场搜索:
         插件表=自身.索引['plugins']
         文本=选择条件.get('text') or ''
         得分={}
-        if len(搜索词(文本))==0:
+        if len(搜索词工具.搜索词(文本))==0:
             位置表=list(range(len(插件表)))
         else:
             for 命中 in 自身.搜索(文本):
@@ -145,12 +115,39 @@ class 市场搜索:
             with 自身.构建锁:
                 if 自身.引擎 is None:
                     自身.引擎=自身.构建()
-        查询词表=[词.lower() for 词 in 搜索词(文本)]
+        查询词表=[词.lower() for 词 in 搜索词工具.搜索词(文本)]
         每词=[]
         for 查询词 in 查询词表:
             本次={}
             for 索引词,出现表 in 自身.引擎.items():
-                if not 词可匹配(查询词,索引词):
+                if 索引词.startswith(查询词):
+                    可匹配=True
+                elif len(查询词)<4:
+                    可匹配=False
+                else:
+                    距离上限=min(2,round(0.2*len(查询词)))#五分之一，最多 2；至少四字时不会是 0
+                    if abs(len(查询词)-len(索引词))>距离上限:
+                        距离=距离上限+1
+                    else:
+                        上一行=list(range(len(索引词)+1))
+                        距离=距离上限+1
+                        for 左字序号,左字 in enumerate(查询词):
+                            本行=[左字序号+1]
+                            行最小=左字序号+1
+                            for 右字序号,右字 in enumerate(索引词):
+                                替换代价=0 if 左字==右字 else 1
+                                本距=min(上一行[右字序号+1]+替换代价,上一行[右字序号]+1,本行[右字序号]+1)#替换、插入、删除
+                                本行.append(本距)
+                                if 本距<行最小:
+                                    行最小=本距
+                            if 行最小>距离上限:
+                                距离=距离上限+1
+                                break
+                            上一行=本行
+                        else:
+                            距离=上一行[-1]
+                    可匹配=距离<=距离上限
+                if not 可匹配:
                     continue
                 for 序号,权重 in 出现表:
                     本次[序号]=本次.get(序号,0)+权重
@@ -189,20 +186,20 @@ class 市场搜索:
         for 序号,插件 in enumerate(自身.索引['plugins']):
             插件元=插件['metadata']
             分类标识=插件元.get('category')
-            分类标题=[] if 分类标识 is None else 变体((分类表.get(分类标识) or {}).get('title'))
+            分类标题=[] if 分类标识 is None else 本地化文本工具.变体((分类表.get(分类标识) or {}).get('title'))
             标签标题=[]
             for 标签 in 插件元.get('labels') or []:
-                标签标题.extend(变体((标签声明.get(标签) or {}).get('title')))
+                标签标题.extend(本地化文本工具.变体((标签声明.get(标签) or {}).get('title')))
             字段={
                 'name':(插件.get('name') or '',3),
-                'title':('\n'.join(变体(插件.get('title'))),3),
+                'title':('\n'.join(本地化文本工具.变体(插件.get('title'))),3),
                 'keywords':('\n'.join(关键词 for 关键词 in (插件元.get('keywords') or []) if isinstance(关键词,str)),2),
-                'description':('\n'.join(变体(插件.get('description'))),1),
+                'description':('\n'.join(本地化文本工具.变体(插件.get('description'))),1),
                 'author':(插件.get('author') if isinstance(插件.get('author'),str) else '',1),
                 'taxonomy':('\n'.join(分类标题+标签标题),1),
             }
             for 文本,权重 in 字段.values():
-                for 词语 in 搜索词(文本):
+                for 词语 in 搜索词工具.搜索词(文本):
                     放入(词语,序号,权重)
             if (序号+1)%构建块==0:#让出，避免建词表占住调用线程
                 time.sleep(0)

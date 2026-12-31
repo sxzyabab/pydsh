@@ -1,32 +1,14 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from urllib.parse import quote as 百分编码
-from . import 只读撰写器
-from . import 报头谱系 as 子智能体报头谱系
-from . import 侧栏聊天
-from .异常 import 子智能体错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from urllib.parse import quote as 百分编码
+lazy from . import 只读撰写器
+lazy from . import 报头谱系 as 子智能体报头谱系
+lazy from . import 侧栏聊天
+lazy from .异常 import 子智能体错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['只读撰写器','子智能体报头谱系','侧栏聊天','子智能体界面插件','选择只读子智能体']
-
-def 选择只读子智能体(属主:object)->dict|None:
-    '一次性历史、未知模式，或父会话离线且子会话已停时认领编写器'
-    会话=属主['session'] if isinstance(属主,dict) and 'session' in 属主 else None
-    if 会话 == None:
-        return None
-    子=会话.子智能体
-    if 子 is None:
-        return None
-    if 子['address']['mode']=='unknown':
-        return {'reason':'unknown'}
-    if 子['address']['mode']=='one-shot':
-        return {'reason':'one-shot'}
-    if 子.get('parentAvailable') is not False:
-        return None
-    if 会话.正在运行 is True:
-        return None
-    return {'reason':'parent-unavailable'}
+__all__=['只读撰写器','子智能体报头谱系','侧栏聊天','子智能体界面插件']
 
 class 子智能体界面插件:
     '登记子智能体目录、侧栏聊天和只读编写器'
@@ -46,7 +28,7 @@ class 子智能体界面插件:
                 '打开时持留子会话'
                 def 打开(资源地址:object,选项:object):
                     '持留这一子会话。坏地址直接抛出'
-                    地址=侧栏聊天.解析子智能体聊天地址(资源地址)
+                    地址=侧栏聊天.侧栏聊天地址工具.解析子智能体聊天地址(资源地址)
                     if 地址 is None:
                         raise RuntimeError('ui-subagent: invalid chat resource address "'+str(资源地址)+'"')
                     引用=子上下文.sessions.retain(地址,{'source':'sidebarChat','signal':None})
@@ -59,11 +41,11 @@ class 子智能体界面插件:
 
             def 可打开(地址:object)->bool:
                 '地址能解析才打开'
-                return 侧栏聊天.解析子智能体聊天地址(地址) is not None
+                return 侧栏聊天.侧栏聊天地址工具.解析子智能体聊天地址(地址) is not None
 
             def 标题(地址:object)->str:
                 '没有子会话时用聊天，否则用投影标签或子标识'
-                解析=侧栏聊天.解析子智能体聊天地址(地址)
+                解析=侧栏聊天.侧栏聊天地址工具.解析子智能体聊天地址(地址)
                 if 解析 is None:
                     return '聊天'
                 子=解析['childSessionId']
@@ -174,6 +156,24 @@ class 子智能体界面插件:
                 'inject':目录动作面,
             },子智能体报头谱系.子智能体名录动作)
         上下文.slots.inject('conversation.session.header.actions',登记目录)
+
+        def 选择只读子智能体(属主:object)->dict|None:
+            '一次性历史、未知模式，或父会话离线且子会话已停时认领编写器'
+            会话=属主['session'] if isinstance(属主,dict) and 'session' in 属主 else None
+            if 会话 == None:
+                return None
+            子=会话.子智能体
+            if 子 is None:
+                return None
+            if 子['address']['mode']=='unknown':
+                return {'reason':'unknown'}
+            if 子['address']['mode']=='one-shot':
+                return {'reason':'one-shot'}
+            if 子.get('parentAvailable') is not False:
+                return None
+            if 会话.正在运行 is True:
+                return None
+            return {'reason':'parent-unavailable'}
 
         def 登记只读()->object:
             '只读编写器'

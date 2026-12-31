@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     助手内容,
     快照,
     组树,

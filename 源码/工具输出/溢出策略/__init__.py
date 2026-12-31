@@ -1,18 +1,18 @@
 '按 token 预算留下工具内容的头尾。文本可以切开，图像整块保留，全文可以再取回来'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-from ...内核.工具 import 工具执行
-from pydantic import BaseModel,ConfigDict,Field
-from ...模型后端.token计数器 import 计价工具
-from ...模型后端.llm import 消息工具,附件引用工具
-from . import 持留,须知,异常
-from .持留 import 持留内容,持留结果
-from .须知 import 格式化溢出须知,含溢出须知
-from .异常 import 溢出策略错误
-from ..溢出 import 保存请求,溢出来源
-from ...工具.输出保留 import 省略量
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy from ...内核.工具 import 工具执行
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...模型后端.token计数器 import 计价工具
+lazy from ...模型后端.llm import 消息工具,附件引用工具
+lazy from . import 持留,须知,异常
+lazy from .持留 import 持留内容,持留结果
+lazy from .须知 import 格式化溢出须知,含溢出须知
+lazy from .异常 import 溢出策略错误
+lazy from ..溢出 import 保存请求,溢出来源
+lazy from ...工具.输出保留 import 省略量
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行

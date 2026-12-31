@@ -1,12 +1,12 @@
 'per-record 布局：单元是目录，每条记录一个文档。目录是权威，本对象不留记录缓存'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import json,os,re,time
-from ..存储 import 介质格式错误,状态未知错误
-from ..存储 import 键值单元
-from .格式 import 单元状态,序列化记录,解析记录
-from .原子 import 原子写,同步目录
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import json,os,re,time
+lazy from ..存储 import 介质格式错误,状态未知错误
+lazy from ..存储 import 键值单元
+lazy from .格式 import 单元状态,按记录文档工具,解析记录
+lazy from ...工具.原子写入 import 原子发布工具,耐久档_同步目录
 if 仅类型检查:
     from ..存储 import 键值单元描述符,单元快照
 __all__=['按记录Json单元']
@@ -14,21 +14,27 @@ __all__=['按记录Json单元']
 #键会变成路径段，这个集合在各系统上都安全
 安全键正则=re.compile(r'^[a-zA-Z0-9_-]+\Z',re.ASCII)
 
-def _断言安全键(单元名:str,键:str):
-    '不安全的键在任何删除或写入之前拒绝'
-    if 安全键正则.fullmatch(键) is None:
-        raise 介质格式错误(
-            f"单元 '{单元名}' 的按记录键 '{键}' 不能作为路径段",
-        )
+class 按记录读写工具:
+    '按记录布局下校验路径键，并读一条带版本戳的文档'
 
-def _读取记录(路径:str,版本表:tuple)->tuple:
-    '读一条文档。读不到或不是本单元接受的版本时，第一项为 False'
-    try:
-        with open(路径,'r',encoding='utf-8') as 文件:
-            文本=文件.read()
-    except OSError:
-        return False,None
-    return 解析记录(文本,版本表)
+    @staticmethod
+    def 断言安全键(单元名:str,键:str):
+        '不安全的键在任何删除或写入之前拒绝'
+        if 安全键正则.fullmatch(键) is None:
+            raise 介质格式错误(
+                f"单元 '{单元名}' 的按记录键 '{键}' 不能作为路径段",
+            )
+
+    @staticmethod
+    def 读取记录(路径:str,版本表:tuple)->tuple:
+        '读一条文档。读不到或不是本单元接受的版本时，第一项为 False'
+        try:
+            with open(路径,'r',encoding='utf-8') as 文件:
+                文本=文件.read()
+        except OSError:
+            return False,None
+        return 解析记录(文本,版本表)
+
 
 def _加载表记录(记录映射:dict,版本表:tuple,目录:str):
     '把一张表目录里能认的文档放进记录映射。坏文件和过期版本当作没有这条记录'
@@ -44,7 +50,7 @@ def _加载表记录(记录映射:dict,版本表:tuple,目录:str):
             键=名[:-5]
             if 安全键正则.fullmatch(键) is None:
                 continue
-            有效,值=_读取记录(项.path,版本表)
+            有效,值=按记录读写工具.读取记录(项.path,版本表)
             if 有效:
                 记录映射[键]=值
 
@@ -80,7 +86,7 @@ def _引导遗留单元(描述符:键值单元描述符,目录:str,状态:单元
             if 安全键正则.fullmatch(键) is None:
                 continue
             路径=os.path.join(目录,表名,键+'.json')
-            原子写(路径,序列化记录(描述符.版本,值))
+            原子写(路径,按记录文档工具.序列化记录(描述符.版本,值))
             目标[键]=值
 
 def _加载按记录状态(描述符:键值单元描述符,目录:str)->单元状态:
@@ -99,7 +105,7 @@ def _加载按记录状态(描述符:键值单元描述符,目录:str)->单元�
                     _加载表记录(状态.记录映射[项.name],版本表,项.path)
                     有新树=True
                 elif 项.name=='global.json' and 描述符.有全局:
-                    有效,值=_读取记录(项.path,版本表)
+                    有效,值=按记录读写工具.读取记录(项.path,版本表)
                     if 有效:
                         状态.全局值=值
                     有新树=True
@@ -122,22 +128,22 @@ class 按记录Json单元(键值单元):
     def 写记录(自身,表:str,键:str,值:object):
         '原子替换这一条记录自己的文档'
         自身._断言打开()
-        _断言安全键(自身.描述符.名称,键)
+        按记录读写工具.断言安全键(自身.描述符.名称,键)
         路径=os.path.join(自身._表目录(表),键+'.json')
-        原子写(路径,序列化记录(自身.描述符.版本,值))
+        原子发布工具.发布(路径,按记录文档工具.序列化记录(自身.描述符.版本,值),耐久档_同步目录)
 
     def 删记录(自身,表:str,键列表:list):
         '一批记录先改名为 .deleting，目录同步成功后再删掉暂存文件。空批次不碰介质'
         自身._断言打开()
         唯一=list(dict.fromkeys(键列表))
         for 键 in 唯一:
-            _断言安全键(自身.描述符.名称,键)
+            按记录读写工具.断言安全键(自身.描述符.名称,键)
         自身._删除一批(自身._表目录(表),唯一)
 
     def 备份记录(自身,表:str,键:str)->str:
         '把文档改名为不再以 .json 结尾的备份，之后的读取会把它当缺席。返回备份路径'
         自身._断言打开()
-        _断言安全键(自身.描述符.名称,键)
+        按记录读写工具.断言安全键(自身.描述符.名称,键)
         路径=os.path.join(自身._表目录(表),键+'.json')
         本地=time.localtime()#同一分钟再次备份会覆盖上一份
         移到=路径+f'.bak.{本地.tm_year:04d}{本地.tm_mon:02d}{本地.tm_mday:02d}{本地.tm_hour:02d}{本地.tm_min:02d}'
@@ -149,7 +155,7 @@ class 按记录Json单元(键值单元):
         自身._断言打开()
         if not 自身.描述符.有全局:
             raise 介质格式错误(f"单元 '{自身.描述符.名称}' 未声明全局槽")
-        原子写(os.path.join(自身._目录,'global.json'),序列化记录(自身.描述符.版本,值))
+        原子发布工具.发布(os.path.join(自身._目录,'global.json'),按记录文档工具.序列化记录(自身.描述符.版本,值),耐久档_同步目录)
 
     def _表目录(自身,表:str)->str:
         if 表 not in 自身.描述符.表名:
@@ -170,7 +176,7 @@ class 按记录Json单元(键值单元):
                     continue
                 暂存名单.append((源,目标))
             if len(暂存名单)>0:
-                同步目录(目录)
+                原子发布工具.同步目录(目录)
         except Exception as 错误:
             恢复失败=[]
             for 源,目标 in 暂存名单:
@@ -180,7 +186,7 @@ class 按记录Json单元(键值单元):
                     恢复失败.append(恢复错误)
             if len(暂存名单)>0:
                 try:
-                    同步目录(目录)
+                    原子发布工具.同步目录(目录)
                 except Exception as 恢复错误:
                     恢复失败.append(恢复错误)
             if len(恢复失败)==0:

@@ -1,9 +1,8 @@
 '页面字段在包内传递。线上键是 slot、customLocation、bundleName、application、initialContent'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from dataclasses import field as 字段默认
+lazy from dataclasses import dataclass as 数据类
 
-__all__=['页面字段','校验问题','校验结果','页面卡片']
+__all__=['页面字段','页面卡片']
 
 槽位=('sidebar-right','page','sidebar-left')
 应用态=('applied','restart-required','overridden','failed','cancelled')
@@ -42,25 +41,6 @@ class 页面字段:
         if 自身.初始内容 is not None:
             数据['initialContent']=自身.初始内容
         return 数据
-
-
-@数据类(frozen=True)
-class 校验问题:
-    '一条校验失败。路径是字段名序列'
-    路径:tuple
-    消息:str
-
-    def 转字典(自身)->dict:
-        '操作卡片读 path 与 message'
-        return {'path':list(自身.路径),'message':自身.消息}
-
-
-@数据类
-class 校验结果:
-    '通过时数据是页面字段。失败时只有问题'
-    通过:bool
-    数据:object=None
-    问题:tuple=()
 
 
 @数据类

@@ -1,8 +1,8 @@
 '企业微信插件页展示与固定中文文案'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...连接器.命令行账号 import (
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...连接器.命令行账号 import (
     页面操作,页面确认,页面按钮,页面注释,页面失败,展示块,
 )
 if 仅类型检查:

@@ -1,8 +1,8 @@
 'Windows 进程表：用 tasklist 枚举，用 taskkill 收树。没有 POSIX 进程组'
 from __future__ import annotations
-from subprocess import run as 同步跑,DEVNULL
-from .进程检查 import 进程身份,Posix进程快照,进程状态
-from .异常 import 本地子进程错误
+lazy from subprocess import run as 同步跑,DEVNULL
+lazy from .进程检查 import 进程身份,Posix进程快照,进程状态
+lazy from .异常 import 本地子进程错误
 
 def 读取Windows进程表()->list:
     '一次 tasklist 快照。失败则抛'

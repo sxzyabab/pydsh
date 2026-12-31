@@ -1,7 +1,7 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import (
     主题呈现,
     列宽,
     帧部件,
@@ -11,7 +11,7 @@ from . import (
     异常,
     样式_应用帧,
 )
-from .服务 import 布局变了
+lazy from .服务 import 布局变了
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

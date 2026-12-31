@@ -2,9 +2,9 @@
 
 一个会话的所有跟随方共用一个观察对象，最后一个跟随方离开时结束。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-import os
-from .类型 import 工作树界面状态
+lazy from dataclasses import dataclass as 数据类
+lazy import os
+lazy from .类型 import 工作树界面状态
 
 __all__=['会话观察','观察表']
 

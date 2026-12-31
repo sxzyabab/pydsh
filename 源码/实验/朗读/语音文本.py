@@ -5,9 +5,9 @@
 上游用 mdast 解析器，本仓库没有 Markdown 语法后端，所以这里是对同一套规则的直译。
 '''
 from __future__ import annotations
-import re
+lazy import re
 
-__all__=['语音文本']
+__all__=['语音文本工具']
 
 内联公式上限=20#超过这么多码元的行内公式不读，只读短的
 块公式=re.compile(r'(?<!\\)\$\$[\s\S]+?(?<!\\)\$\$')#$$ 之间整段是块公式
@@ -33,100 +33,76 @@ __all__=['语音文本']
 空白行内=re.compile(r'[ \t]+')#同一行里的多个空白压成一个
 
 
-def _切代码(行:str)->list:
-    '一行里的行内代码切成「是代码」与「不是代码」两种片段'
-    片段=[]
-    上次=0
-    for 匹配 in 行内代码.finditer(行):
-        片段.append((False,行[上次:匹配.start()]))
-        片段.append((True,匹配.group(2)))
-        上次=匹配.end()
-    片段.append((False,行[上次:]))
-    return 片段
-
-
-def _读公式(匹配:object)->str:
-    '短的行内公式按字面读，长的与块公式都不读'
-    内容=匹配.group(1)
-    if 内容 is None or len(内容)>内联公式上限:
-        return ''
-    return 内容
-
-
-def _去标记(片段:str)->str:
-    '一段非代码文字里，去掉一切不读出声的标记'
-    文本=图片.sub('',片段)
-    文本=行内公式.sub(_读公式,文本)
-    文本=脚注引用.sub('',文本)
-    文本=链接.sub(r'\1',文本)
-    文本=引用式链接.sub(r'\1',文本)
-    文本=强调符.sub('',文本)
-    文本=单星号.sub('',文本)
-    文本=转义字面.sub(r'\1',文本)
-    return 空白行内.sub(' ',文本)
-
-
-def _成行(行:str)->str:
-    '一行 Markdown 收成一句可读的话；行内代码里的标记原样留着'
-    出=[]
-    for 是代码,片段 in _切代码(行):
-        if 是代码:
-            出.append(' '.join(片段.split()))
-        else:
-            出.append(_去标记(片段))
-    return ''.join(出).strip()
-
-
-def _去围栏(行表:list)->list:
-    '围栏代码块整块丢掉，围栏行本身也不读'
-    结果=[]
-    围栏=None#围栏用的字符，None 表示不在围栏里
-    for 行 in 行表:
-        匹配=围栏行.match(行)
-        if 围栏 is None:
-            if 匹配 is not None:
-                围栏=匹配.group(1)[0]
-            else:
-                结果.append(行)
-        elif 匹配 is not None and 匹配.group(1)[0]==围栏:
-            围栏=None
-    return 结果
-
-
-def _去表格(行表:list)->list:
-    '表格整块丢掉：表头、分隔行与随后的竖线行'
-    结果=[]
-    序号=0
-    while 序号<len(行表):
-        行=行表[序号]
-        下一=行表[序号+1] if 序号+1<len(行表) else ''
-        if 表格分隔行.match(下一) is not None:
-            if len(结果)>0:
-                结果.pop()#表头紧在分隔行之前，一并丢掉
-            序号=序号+1
-            while 序号<len(行表) and 表格行.match(行表[序号]) is not None:
+class 语音文本工具:
+    '把回复 Markdown 压成能读出声的纯文本'
+    @staticmethod
+    def 语音文本(markdown:object)->str:
+        '把回复 Markdown 压成一行一块的纯文本；没有可读正文时是空串'
+        源='' if markdown is None else str(markdown)
+        去公式=块公式.sub('',源).split('\n')
+        去围栏=[]
+        围栏=None#围栏用的字符，None 表示不在围栏里
+        for 行 in 去公式:
+            匹配=围栏行.match(行)
+            if 围栏 is None:
+                if 匹配 is not None:
+                    围栏=匹配.group(1)[0]
+                else:
+                    去围栏.append(行)
+            elif 匹配 is not None and 匹配.group(1)[0]==围栏:
+                围栏=None
+        行表=[]
+        序号=0
+        while 序号<len(去围栏):
+            行=去围栏[序号]
+            下一=去围栏[序号+1] if 序号+1<len(去围栏) else ''
+            if 表格分隔行.match(下一) is not None:
+                if len(行表)>0:
+                    行表.pop()#表头紧在分隔行之前，一并丢掉
                 序号=序号+1
-            continue
-        结果.append(行)
-        序号=序号+1
-    return 结果
-
-
-def 语音文本(markdown:object)->str:
-    '把回复 Markdown 压成一行一块的纯文本；没有可读正文时是空串'
-    源='' if markdown is None else str(markdown)
-    行表=_去围栏(块公式.sub('',源).split('\n'))
-    结果=[]
-    for 行 in _去表格(行表):
-        if 脚注定义.match(行) is not None or 链接定义.match(行) is not None:
-            continue
-        if 分隔线.match(行) is not None:
-            continue
-        文本=标题行.sub('',行)
-        文本=引用行.sub('',文本)
-        文本=无序项.sub('',文本)
-        文本=有序项.sub('',文本)
-        文本=_成行(文本)
-        if 文本!='':
-            结果.append(文本)
-    return '\n'.join(结果).strip()
+                while 序号<len(去围栏) and 表格行.match(去围栏[序号]) is not None:
+                    序号=序号+1
+                continue
+            行表.append(行)
+            序号=序号+1
+        结果=[]
+        for 行 in 行表:
+            if 脚注定义.match(行) is not None or 链接定义.match(行) is not None:
+                continue
+            if 分隔线.match(行) is not None:
+                continue
+            文本=标题行.sub('',行)
+            文本=引用行.sub('',文本)
+            文本=无序项.sub('',文本)
+            文本=有序项.sub('',文本)
+            出=[]
+            片段=[]
+            上次=0
+            for 匹配 in 行内代码.finditer(文本):
+                片段.append((False,文本[上次:匹配.start()]))
+                片段.append((True,匹配.group(2)))
+                上次=匹配.end()
+            片段.append((False,文本[上次:]))
+            for 是代码,片段文本 in 片段:
+                if 是代码:
+                    出.append(' '.join(片段文本.split()))
+                else:
+                    去图=图片.sub('',片段文本)
+                    def 读公式(匹配:object)->str:
+                        '短的行内公式按字面读，长的与块公式都不读'
+                        内容=匹配.group(1)
+                        if 内容 is None or len(内容)>内联公式上限:
+                            return ''
+                        return 内容
+                    去公式文本=行内公式.sub(读公式,去图)
+                    去脚注=脚注引用.sub('',去公式文本)
+                    去链接=链接.sub(r'\1',去脚注)
+                    去引用链接=引用式链接.sub(r'\1',去链接)
+                    去强调=强调符.sub('',去引用链接)
+                    去斜体=单星号.sub('',去强调)
+                    去转义=转义字面.sub(r'\1',去斜体)
+                    出.append(空白行内.sub(' ',去转义))
+            文本=''.join(出).strip()
+            if 文本!='':
+                结果.append(文本)
+        return '\n'.join(结果).strip()

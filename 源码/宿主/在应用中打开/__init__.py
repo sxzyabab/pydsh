@@ -1,32 +1,24 @@
 '在应用中打开：本树直接列出已解析应用、取图标并启动。页面由 pywebbridge 画'
 from __future__ import annotations
-import json,os,shutil,tempfile
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from ...工具.启动环境 import 取启动环境,经ssh拉起
-from pydantic import BaseModel,ConfigDict,Field
-from ...工具.原生命令 import 桌面应用程序图标
-from . import (
+lazy import json,os,shutil
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from ...工具.启动环境 import 启动环境工具
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...工具.原生命令 import 桌面条目工具
+lazy from ...存储.临时目录 import 临时目录工具
+lazy from . import (
     异常,
     共享,#浏览器包仍按这些路径常量导入
     内部缝,
     目录,
     解析器,
 )
-from .内部缝 import 内部#生产默认是空表
-from .目录 import 在应用中打开目录#菜单顺序的白名单
-from .共享 import 图标前缀,应用列表路由,打开路由
-from .解析器 import (
-    补全内部事实,
-    经注册表解析,
-    注册表视图一次,
-    启动已解析,
-    读取命令输出,
-    平台规格于,
-    查找桌面条目,
-    xdg数据目录,
-)
+lazy from .内部缝 import 内部#生产默认是空表
+lazy from .目录 import 在应用中打开目录#菜单顺序的白名单
+lazy from .共享 import 图标前缀,应用列表路由,打开路由
+lazy from .解析器 import 解析工具,注册表视图一次
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -90,7 +82,7 @@ class 在应用中打开服务(服务):
         '以 openInApp 登记。解析表和图标缓存在这一生里只建一次'
         super().__init__(上下文,'openInApp')
         自身.配置值=配置值#三个期限
-        自身.ssh=经ssh拉起(取启动环境(上下文))#只看进程层的 SSH 标记
+        自身.ssh=启动环境工具.经ssh拉起(启动环境工具.取启动环境(上下文))#只看进程层的 SSH 标记
         自身.解析映射=None#这一生只解析一次
         自身.图标缓存={}#标识 → 图标或 None。None 表示已经判定没有
 
@@ -109,14 +101,14 @@ class 在应用中打开服务(服务):
     def 可用性(自身)->dict:
         '第一次需要目录时解析整表。SSH 拉起不探测，交回空表'
         if 自身.解析映射 is None:#还没解析
-            事实=补全内部事实(自身.目录内部())#补齐这一次
+            事实=解析工具.补全内部事实(自身.目录内部())#补齐这一次
             if 事实.远程拉起:#远程拉起没有本地界面程序
                 自身.解析映射={}
             else:
                 注册表=注册表视图一次(自身.配置值.探测超时毫秒,事实)#整表共用一次注册表
                 映射={}#标识 → 已验证启动。按目录顺序写入
                 for 应用条目 in 在应用中打开目录:#菜单顺序，逐条同步解析
-                    结果=经注册表解析(应用条目,自身.配置值.探测超时毫秒,注册表,事实)
+                    结果=解析工具.经注册表解析(应用条目,自身.配置值.探测超时毫秒,注册表,事实)
                     if 结果 is not None:#本机确实有
                         映射[应用条目.标识]=结果
                 自身.解析映射=映射#之后的点击和刷新都用这张表
@@ -143,16 +135,16 @@ class 在应用中打开服务(服务):
         if 可用性记录 is None:
             return 无图标()
         if 应用条目.标识 not in 自身.图标缓存:
-            完成=补全内部事实(自身.目录内部())
+            完成=解析工具.补全内部事实(自身.目录内部())
             结果=None
             if 完成.平台=='linux':#图标来自 desktop 的 Icon=
-                规格=平台规格于(应用条目,完成.平台)
+                规格=解析工具.平台规格于(应用条目,完成.平台)
                 桌面标识=None if 规格 is None else 规格.桌面标识
                 if 桌面标识 is not None:
-                    条目文本=查找桌面条目(桌面标识,完成)
+                    条目文本=解析工具.查找桌面条目(桌面标识,完成)
                     图标名=None if 条目文本 is None else 条目文本.图标
                     if 图标名 is not None and 图标名!='':
-                        结果=桌面应用程序图标(图标名,xdg数据目录(完成))
+                        结果=桌面条目工具.桌面应用程序图标(图标名,解析工具.xdg数据目录(完成))
             elif 可用性记录.图标 is None:
                 结果=None
             #macOS：声明的 icns 用 sips -Z 128 转成 PNG，没有声明就扫 Resources
@@ -160,7 +152,7 @@ class 在应用中打开服务(服务):
                 包路径=可用性记录.图标.路径
                 资源目录=os.path.join(包路径,'Contents','Resources')
                 图标文件=None
-                plist文本=读取命令输出(
+                plist文本=解析工具.读取命令输出(
                     'plutil',
                     ['-convert','json','-o','-',os.path.join(包路径,'Contents','Info.plist')],
                     自身.配置值.图标超时毫秒,
@@ -190,10 +182,10 @@ class 在应用中打开服务(服务):
                     except OSError as 错误:#plist 写了不存在的图标
                         有文件=False
                     if 有文件:
-                        工作目录=tempfile.mkdtemp(prefix='dsh-open-in-app-')
+                        工作目录=临时目录工具.开临时目录('open-in-app')
                         try:
                             输出png=os.path.join(工作目录,'icon.png')
-                            跑过=读取命令输出(
+                            跑过=解析工具.读取命令输出(
                                 'sips',
                                 ['-s','format','png','-Z','128',icns路径,'--out',输出png],
                                 自身.配置值.图标超时毫秒,
@@ -211,7 +203,7 @@ class 在应用中打开服务(服务):
             #Windows：抽出可执行文件的关联图标，存成 PNG
             else:
                 可执行路径=可用性记录.图标.路径
-                工作目录=tempfile.mkdtemp(prefix='dsh-open-in-app-')
+                工作目录=临时目录工具.开临时目录('open-in-app')
                 try:
                     脚本路径=os.path.join(工作目录,'extract-icon.ps1')
                     输出png=os.path.join(工作目录,'icon.png')
@@ -227,7 +219,7 @@ class 在应用中打开服务(服务):
                     ])
                     with open(脚本路径,'w',encoding='utf-8',newline='\n') as 脚本文件:
                         脚本文件.write(提取图标脚本)
-                    跑过=读取命令输出('powershell.exe',[
+                    跑过=解析工具.读取命令输出('powershell.exe',[
                         '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass',
                         '-File',脚本路径,可执行路径,输出png,
                     ],自身.配置值.图标超时毫秒,完成)
@@ -267,15 +259,15 @@ class 在应用中打开服务(服务):
             是目录=False
         if not 是目录:
             return 打开结局(False,'not-found','目录不存在')
-        结局=启动已解析(可用性记录,路径,自身.配置值.启动观察毫秒,自身.目录内部())
+        结局=解析工具.启动已解析(可用性记录,路径,自身.配置值.启动观察毫秒,自身.目录内部())
         #启动器文件已经不在时重解析这一条。远程拉起不会再有本地启动器
         if 结局=='missing':
             映射=自身.可用性()
-            事实=补全内部事实(自身.目录内部())
+            事实=解析工具.补全内部事实(自身.目录内部())
             if 事实.远程拉起:
                 新=None
             else:
-                新=经注册表解析(
+                新=解析工具.经注册表解析(
                     应用条目,
                     自身.配置值.探测超时毫秒,
                     注册表视图一次(自身.配置值.探测超时毫秒,事实),
@@ -287,7 +279,7 @@ class 在应用中打开服务(服务):
                 结局='failed'
             else:
                 映射[应用条目.标识]=新
-                结局=启动已解析(新,路径,自身.配置值.启动观察毫秒,自身.目录内部())
+                结局=解析工具.启动已解析(新,路径,自身.配置值.启动观察毫秒,自身.目录内部())
         if 结局=='launched':
             return 打开结局(True)
         return 打开结局(False,'launch-failed','failed to launch '+应用条目.标识)

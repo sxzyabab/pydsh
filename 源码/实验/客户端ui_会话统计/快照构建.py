@@ -1,9 +1,9 @@
 '把已发布节点收成轮次行，交给统计页签'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from .定义 import 目标名
-from .汇总 import 汇总轮次
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .定义 import 目标名
+lazy from .汇总 import 汇总轮次
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

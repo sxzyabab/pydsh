@@ -1,11 +1,11 @@
 '一条预设声明：把子插件列表交给注册表，不接管正在用旧修订的智能体'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from typing import Any
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.loader import 标记为组插件
-from ...预设.智能体预设注册表 import 预设声明
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import Any
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.loader import 标记为组插件
+lazy from ...预设.智能体预设注册表 import 预设声明
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

@@ -1,15 +1,15 @@
 '回合尾节点。回合本地动作和功能尾，助手放在哪不影响这里'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div
-from ....ui_基础界面组件 import 组件
-from ....ui_渲染器 import 页面节点工具
-from ...约定.助手内容 import 助手内容
-from ..行与项.回合助手 import 回合助手文本
-from ..卡片.回合用量面板 import 回合用量面板
-from ..卡片.消息图标动作 import 消息图标动作
-from .渲染条目 import 聊天变了,会话变了,投影变了
-from ..样式_回合尾节点视图 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div
+lazy from ....ui_基础界面组件 import 组件
+lazy from ....ui_渲染器 import 页面节点工具
+lazy from ...约定.助手内容 import 助手内容
+lazy from ..行与项.回合助手 import 回合助手文本
+lazy from ..卡片.回合用量面板 import 回合用量面板
+lazy from ..卡片.消息图标动作 import 消息图标动作
+lazy from .渲染条目 import 聊天变了,会话变了,投影变了
+lazy from ..样式_回合尾节点视图 import 样式模块,所有样式
 
 __all__=['回合尾节点视图','所有样式']
 

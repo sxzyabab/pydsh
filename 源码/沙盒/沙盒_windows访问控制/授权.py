@@ -1,9 +1,9 @@
 '服务端写入授权物化'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.工具 import 聚合错误
-from .acl import 授予写入,撤销写入
-from .ffi import 分配指针槽,解码指针,是否空指针,抛上次错误,同步解析绑定
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.工具 import 聚合错误
+lazy from .acl import ACL工具
+lazy from .ffi import Win32指针工具
 if 仅类型检查:
     from .ffi import Win32绑定表
 
@@ -22,19 +22,19 @@ class ACL写入授权:
         """解析 SID 字符串并打开绑定表。
         失败即关闭
         """
-        绑定=接口 if 接口 is not None else 同步解析绑定()
-        sid槽=分配指针槽()
+        绑定=接口 if 接口 is not None else Win32指针工具.同步解析绑定()
+        sid槽=Win32指针工具.分配指针槽()
         if 绑定.convertStringSidToSidW(写入SID,sid槽)==0:
-            抛上次错误(绑定,'ConvertStringSidToSidW',写入SID)
-        sid指针=解码指针(sid槽)
+            Win32指针工具.抛上次错误(绑定,'ConvertStringSidToSidW',写入SID)
+        sid指针=Win32指针工具.解码指针(sid槽)
         if sid指针 is None:
-            抛上次错误(绑定,'ConvertStringSidToSidW','空 SID：'+写入SID)
+            Win32指针工具.抛上次错误(绑定,'ConvertStringSidToSidW','空 SID：'+写入SID)
         return ACL写入授权(绑定,sid指针,写入SID)
 
     def 添加(自身,路径:str,常驻:bool=False):
         '在一个目录上授予写入 ACE，并记下路径供拆除使用'
         (自身._standingPaths if 常驻 else 自身._revocablePaths).append(路径)#先记下，失败后仍能撤
-        授予写入(自身.api,路径,自身._sidPtr)
+        ACL工具.授予写入(自身.api,路径,自身._sidPtr)
 
     @property
     def paths(自身)->list:
@@ -46,13 +46,13 @@ class ACL写入授权:
         失败列表=[]
         for 路径 in 自身._revocablePaths:
             try:
-                撤销写入(自身.api,路径,自身._sidPtr)
+                ACL工具.撤销写入(自身.api,路径,自身._sidPtr)
             except BaseException as 错误:
                 失败列表.append(错误)#这一条失败不打断其余路径
         try:
             释放=自身.api.localFree(自身._sidPtr)
-            if not 是否空指针(释放):#LocalFree 成功才返回空
-                抛上次错误(自身.api,'LocalFree','write SID')
+            if not Win32指针工具.是否空指针(释放):#LocalFree 成功才返回空
+                Win32指针工具.抛上次错误(自身.api,'LocalFree','write SID')
         except BaseException as 错误:
             失败列表.append(错误)
         if len(失败列表)>0:

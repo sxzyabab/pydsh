@@ -1,14 +1,14 @@
 '''一场会话的反馈对话框，以及记下之后和失败时的轻提示'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span,text,textarea
-from ..ui_基础界面组件 import 模态规格,模态样式模块 as 模态模块,模态样式表
-from ..ui_基础界面组件 import 吐司
-from ..ui_基础界面组件 import 描边图标工具
-from ..ui_基础界面组件 import 组件
-from .对话框 import 对话框变了,对话框状态
-from .样式_反馈对话框 import 样式模块,所有样式 as 反馈样式表
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span,text,textarea
+lazy from ..ui_基础界面组件 import 模态规格,模态样式模块 as 模态模块,模态样式表
+lazy from ..ui_基础界面组件 import 吐司
+lazy from ..ui_基础界面组件 import 描边图标工具
+lazy from ..ui_基础界面组件 import 组件
+lazy from .对话框 import 对话框变了,对话框状态
+lazy from .样式_反馈对话框 import 样式模块,所有样式 as 反馈样式表
 
 __all__=['反馈对话框','反馈对话框规格','读对话框规格','所有样式']
 

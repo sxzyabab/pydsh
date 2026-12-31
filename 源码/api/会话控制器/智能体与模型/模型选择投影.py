@@ -1,9 +1,9 @@
 '持久模型选择意图与请求使用投影'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ....工具.值 import 解析数据类,字段
-from ..异常 import 会话控制器错误
-from ....会话.会话投影 import 投影定义
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....工具.值 import 解析数据类,字段
+lazy from ..异常 import 会话控制器错误
+lazy from ....会话.会话投影 import 投影定义
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话事件

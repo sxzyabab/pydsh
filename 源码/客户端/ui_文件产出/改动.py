@@ -1,9 +1,9 @@
 '校验跨宿主路由的工作区改动记录，并寻址其摘要、对比与原生打开'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from urllib.parse import quote,unquote,urlencode
-from ...基础设施.通用工具 import 是否整值数
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.parse import quote,unquote,urlencode
+lazy from ...基础设施.通用工具 import 是否整值数
 
 __all__=[
     '已改文件路径','改动对比路径','改动打开路径',

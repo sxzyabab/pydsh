@@ -1,13 +1,13 @@
 'Markdown 文本：增量切分、定稿与流式渲染、打开委托栈'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,元素
-from ...组件 import 组件
-from ..样式_Markdown文本 import 样式模块,所有样式
-from .渲染节点 import (
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,元素
+lazy from ...组件 import 组件
+lazy from ..样式_Markdown文本 import 样式模块,所有样式
+lazy from .渲染节点 import (
     文法后端,引用目标,渲染上下文,渲染管线,渲染工具,
 )
-from .纯文本 import 视图描述器#结构树→元素描述
+lazy from .纯文本 import 视图描述器#结构树→元素描述
 
 __all__=[#仅中文公开名
     '未稳定尾部块数','增量Markdown解析器','块键工具',

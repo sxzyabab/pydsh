@@ -1,11 +1,11 @@
 '一张签在布局之外还带着导航和自己能做的动作'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from uuid import uuid4 as 随机标识
-from ...ui_停靠套件 import 查找标签窗格
-from ..异常 import 右侧侧栏错误
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from uuid import uuid4 as 随机标识
+lazy from ...ui_停靠套件 import 查找标签窗格
+lazy from ..异常 import 右侧侧栏错误
 if 仅类型检查:
     from ..装配.服务 import 右侧侧栏控制器
 

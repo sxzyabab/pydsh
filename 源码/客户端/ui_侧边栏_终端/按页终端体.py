@@ -1,10 +1,10 @@
 '正文挂上之后才把这一页的终端体建出来，并且按页签留下'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import span
-from ..ui_基础界面组件 import 组件
-from ..ui_侧边栏_右侧 import 页签变了
-from .终端体 import 终端体
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import span
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_侧边栏_右侧 import 页签变了
+lazy from .终端体 import 终端体
 
 __all__=['按页终端体','按页终端体规格','读按页终端体规格','新建按页终端体']
 

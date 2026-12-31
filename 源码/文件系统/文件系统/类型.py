@@ -1,6 +1,6 @@
 '''文件系统的目标、元数据、写意图与结局。进程内只传这些对象，线路键只出现在从原始与转字典。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=[
     '身份工具','文件系统目标','文件元数据','路径元数据','目录子项','解析选项',

@@ -1,9 +1,9 @@
 from __future__ import annotations
-from pywebbridge.元素 import span,text
-from ...ui_渲染器 import 页面节点工具
-from ...ui_基础界面组件 import 组件
-from ..组件共用 import 组件身份工具
-from .样式_用户文本 import 样式模块,所有样式
+lazy from pywebbridge.元素 import span,text
+lazy from ...ui_渲染器 import 页面节点工具
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..组件共用 import 组件身份工具
+lazy from .样式_用户文本 import 样式模块,所有样式
 __all__=['用户文本','纯文本','会话引用','所有样式']
 
 定义变了='conversation/definitions-changed'#用户文本规则注册表广播

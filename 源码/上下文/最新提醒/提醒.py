@@ -1,9 +1,9 @@
 '模型可见的提醒行：八种语言的星期名与语言自称、区域标签到语言的选择、按瞬间渲染一行'
 from __future__ import annotations
-from datetime import datetime as 日期时间,timezone as 时区类,timedelta as 时间差
-from zoneinfo import ZoneInfo as 区时,ZoneInfoNotFoundError as 时区未找到
-from ...基础设施.通用工具 import 紧凑json编码
-from .异常 import 最新提醒错误
+lazy from datetime import datetime as 日期时间,timezone as 时区类,timedelta as 时间差
+lazy from zoneinfo import ZoneInfo as 区时,ZoneInfoNotFoundError as 时区未找到
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from .异常 import 最新提醒错误
 
 ################################ 固定词与词汇表 ################################
 平台名='Web'#上游对自家移动端写 App，其余客户端一律 Web；本仓客户端只有 Web
@@ -38,13 +38,17 @@ def 解析语言(语言:object)->str:
         raise 最新提醒错误(消息)
     return 语言
 
-def 解析时区(时区名:str)->object:
-    'IANA 时区名对应的时区对象；系统不接受这个名字时抛，不退回任何默认时区'
-    try:
-        return 区时(时区名)
-    except (时区未找到,ValueError,KeyError) as 错误:
-        消息='latest-reminder：非法的 IANA timeZone '+紧凑json编码(时区名)
-        raise 最新提醒错误(消息) from 错误
+class 最新提醒工具:
+    '围绕提醒时区名解析的操作'
+
+    @staticmethod
+    def 解析时区(时区名:str)->object:
+        'IANA 时区名对应的时区对象；系统不接受这个名字时抛，不退回任何默认时区'
+        try:
+            return 区时(时区名)
+        except (时区未找到,ValueError,KeyError) as 错误:
+            消息='latest-reminder：非法的 IANA timeZone '+紧凑json编码(时区名)
+            raise 最新提醒错误(消息) from 错误
 
 ################################ 渲染 ################################
 def 渲染提醒(此刻毫秒:int,时区:object,语言:str)->str:

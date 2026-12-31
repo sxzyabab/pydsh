@@ -1,16 +1,16 @@
 '首提示词模型标题提供方。强调包装是包住整行的星号；长度目标是词数或字数'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import re
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 紧凑json编码,utf8字节数
-from ...工具.超时 import 定时器延迟上限毫秒
-from pydantic import BaseModel,ConfigDict,Field
-from ...模型后端.llm import 正常停止,工具调用停止,达到令牌上限
-from ..会话标题 import 归一化会话标题
-from ..会话标题_llm import 会话标题模型策略,标题预备
-from ..会话标题_llm import 会话标题模型配置,会话标题模型错误
-from ...模型后端.辅助模型 import 绑定槽位,任务声明
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 紧凑json编码,utf8字节数
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...模型后端.llm import 正常停止,工具调用停止,达到令牌上限
+lazy from ..会话标题 import 标题文本工具
+lazy from ..会话标题_llm import 会话标题模型策略,标题预备
+lazy from ..会话标题_llm import 会话标题模型配置,会话标题模型错误
+lazy from ...模型后端.辅助模型 import 辅助模型工具,任务声明
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...模型后端.llm import 已解析模型信息
@@ -98,7 +98,7 @@ class 首提示词标题工具:
                 raise 会话标题模型错误('session-title-llm：标题输出只能包含文本')
         文本=' '.join(内容块['text'] for 内容块 in 响应.块列表 if 'type' in 内容块 and 内容块['type']=='text')
         提取标题=首提示词标题工具.从输出获取标题(文本)
-        标题=归一化会话标题(提取标题,max(1,utf8字节数(提取标题)))
+        标题=标题文本工具.归一化会话标题(提取标题,max(1,utf8字节数(提取标题)))
         if len(标题)==0:
             raise 会话标题模型错误('session-title-llm：标题模型没有产生文本')
         return 标题
@@ -119,7 +119,7 @@ class 会话标题_首提示词_llm插件:
         配置值=自身.配置值
         提供方名='session-title-first-prompt-llm'
         标题配置=配置值.转配置值()
-        槽位=绑定槽位(上下文,任务声明(
+        槽位=辅助模型工具.绑定槽位(上下文,任务声明(
             'session-title','会话标题','auxiliary','lowest',
             'auxiliary-model-session-title',
         ))

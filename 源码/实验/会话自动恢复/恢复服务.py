@@ -1,27 +1,27 @@
 '恢复被上一次宿主进程中断的会话，并把进度留给界面读。标记表示回合打开过或被拆除取消；启动按稳定标志套策略，真正恢复时才看投影'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
-import uuid
-from concurrent.futures import Future as 完成凭证
-from dataclasses import dataclass as 数据类
-from enum import Enum as 枚举
-from ...依赖.cordis import 服务
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...工具.线程调度 import 线程调度器
-from ...存储.存储域 import 域错误
-from ...存储.存储 import 存储错误
-from ...模型后端.llm import 消息工具
-from ...基础设施.通用工具 import 当前毫秒
-from ...工具.超时 import 定时器延迟上限毫秒
-from ...api.会话控制器 import 远程错误
-from .异常 import 会话自动恢复错误,会话已不存在,写者占用
-from .类型 import 可报告状态表,策略表,构造候选,构造报告条目,生成初始视图,恢复视图,运行报告
-from .领域 import 未落盘码,继续文本,自动恢复域,轮次投影定义,是否被打断
+lazy import uuid
+lazy from concurrent.futures import Future as 完成凭证
+lazy from dataclasses import dataclass as 数据类
+lazy from enum import Enum as 枚举
+lazy from ...依赖.cordis import 服务
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...存储.存储域 import 域错误
+lazy from ...存储.存储 import 存储错误
+lazy from ...模型后端.llm import 消息工具
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from ...api.会话控制器 import 远程错误
+lazy from .异常 import 会话自动恢复错误,会话已不存在,写者占用
+lazy from .类型 import 可报告状态表,策略表,恢复候选工具,恢复报告条目,恢复视图,运行报告
+lazy from .领域 import 未落盘码,继续文本,自动恢复域,轮次投影定义
 
 __all__=[
     '会话自动恢复服务','恢复结局','自动恢复配置','恢复等待毫秒',
@@ -58,37 +58,37 @@ class 自动恢复配置(BaseModel):
             raise ValueError(f'必须是 resume、ask 或 off，收到的是 {待验!r}')
         return 待验
 
-def 收成控制器失败(错误:object)->object:
-    '会话控制器的远程错误按码收成恢复处置。码是线协议字段，只在这里读'
-    if isinstance(错误,远程错误) and 错误.code=='session/not-found':
-        收成=会话已不存在(str(错误))
-        收成.__cause__=错误
-        return 收成
-    if isinstance(错误,远程错误) and 错误.code=='session/writer-held':
-        收成=写者占用(str(错误))
-        收成.__cause__=错误
-        return 收成
-    return 错误
+class 恢复服务工具:
+    '恢复服务里对控制器失败、全局槽与运行标记的处理'
+    @staticmethod
+    def 收成控制器失败(错误:object)->object:
+        '会话控制器的远程错误按码收成恢复处置。码是线协议字段，只在这里读'
+        if isinstance(错误,远程错误) and 错误.code=='session/not-found':
+            收成=会话已不存在(str(错误))
+            收成.__cause__=错误
+            return 收成
+        if isinstance(错误,远程错误) and 错误.code=='session/writer-held':
+            收成=写者占用(str(错误))
+            收成.__cause__=错误
+            return 收成
+        return 错误
 
-def 取错误码(错误:object)->str|None:
-    '卡片要显示的线上码。没有就不写。不拿它做分支'
-    if 'code' in 错误.__dict__ and isinstance(错误.code,str) and len(错误.code)>0:
-        return 错误.code
-    return None
+    @staticmethod
+    def 取全局槽(域:object)->object:
+        '域实现把全局槽挂在 global 这个名字下。global 是 Python 关键字，点号写不出来，只能按名字取'
+        return getattr(域,'global')
 
-def 取全局槽(域:object)->object:
-    '域实现把全局槽挂在 global 这个名字下。global 是 Python 关键字，点号写不出来，只能按名字取'
-    return getattr(域,'global')
+    @staticmethod
+    def 带标题标记(标题:object)->dict:
+        '有标题就带标题，没有就是空标记。标记是跨包 dict，键保持上游原文'
+        if 标题 is None:
+            return {}
+        return {'title':标题}
 
-def 带标题标记(标题:object)->dict:
-    '有标题就带标题，没有就是空标记。标记是跨包 dict，键保持上游原文'
-    if 标题 is None:
-        return {}
-    return {'title':标题}
-
-def 清除标记(当前:object):
-    '下一标记为空，写入时就是删掉这一行'
-    return None
+    @staticmethod
+    def 清除标记(当前:object):
+        '下一标记为空，写入时就是删掉这一行'
+        return None
 
 @数据类
 class 在途恢复:
@@ -115,7 +115,7 @@ class 会话自动恢复服务(服务):
         自身.订阅者=set()
         自身.已继续=set()
         自身.前次报告={}
-        自身.视图=生成初始视图(自身.配置.选择上限)
+        自身.视图=恢复视图('settled',自身.配置.选择上限,(),())
         自身.稳定取消=None
         自身.停止中=False
         自身.域=None
@@ -127,9 +127,9 @@ class 会话自动恢复服务(服务):
         自身.登记寿命()
         上下文.sessionProjections.登记(轮次投影定义)
         自身.域=上下文.storageDomain.open(自动恢复域)
-        前次运行='settled' if 取全局槽(自身.域).get()['settled'] else 'unsettled'
+        前次运行='settled' if 恢复服务工具.取全局槽(自身.域).get()['settled'] else 'unsettled'
         #先写下未稳定再开始任何恢复：这之后进程若停掉，下一次启动看到的就是未稳定
-        {'settled':False} >> 取全局槽(自身.域)
+        {'settled':False} >> 恢复服务工具.取全局槽(自身.域)
         for 运行标识,报告 in 自身.域.runs.entries():
             自身.前次报告[运行标识]=运行报告.从原始(报告)
         自身.视图=恢复视图(前次运行,自身.视图.选择上限,自身.视图.条目,自身.视图.较早运行)
@@ -212,8 +212,13 @@ class 会话自动恢复服务(服务):
                     条目=自身.条目.get(会话标识)
                     if 条目 is None or 条目.状态!='awaiting-decision':
                         continue
-                    自身.条目[会话标识]=构造候选(会话标识,条目.标题,'queued')
+                    自身.条目[会话标识]=恢复候选工具.构造候选(会话标识,条目.标题,'queued')
                     自身.队列.append(会话标识)
+                def 保留当前标题(当前:object)->dict:
+                    '把标记重写成只带当前标题的形态，与上游 titled() 一致：没有标记时给空标记'
+                    if 当前 is None:
+                        return {}
+                    return 恢复服务工具.带标题标记(当前.get('title'))
                 自身.标记(会话标识,保留当前标题)
         #待决定的连标记忘掉，已结束的从本次报告拿掉
         放弃=决定.get('dismiss')
@@ -242,11 +247,11 @@ class 会话自动恢复服务(服务):
             #被智能体拆除取消的回合保留标记，那是下一条启动要续跑的
             原因=事件.数据.get('reason')
             if not isinstance(原因,dict):
-                自身.标记(会话.id,清除标记)
+                自身.标记(会话.id,恢复服务工具.清除标记)
                 return
             已放弃=原因.get('kind')=='aborted' and 原因.get('reason',{}).get('kind')=='disposed'
             if not 已放弃:
-                自身.标记(会话.id,清除标记)
+                自身.标记(会话.id,恢复服务工具.清除标记)
         elif 类型名=='session/title':
             自身.标记为标题(会话.id,事件.数据['title'])
 
@@ -268,7 +273,7 @@ class 会话自动恢复服务(服务):
         投影=自身.上下文.sessionProjections.状态(会话,'sessionAutoResumeTurn')
         标题=None if 投影 is None else 投影['title']
         def 回合标记(当前:object)->dict:
-            return 带标题标记(标题)
+            return 恢复服务工具.带标题标记(标题)
         自身.标记(会话.id,回合标记)
 
     def 标记为标题(自身,会话标识:str,标题:str):
@@ -298,14 +303,22 @@ class 会话自动恢复服务(服务):
             if 标记.get('awaitingDecision') is True and 选中=='resume':
                 策略='ask'
             if 策略=='off':
-                自身.标记(会话标识,清除标记)
+                自身.标记(会话标识,恢复服务工具.清除标记)
                 continue
             状态='awaiting-decision' if 策略=='ask' else 'queued'
             with 自身.锁:
-                自身.条目[会话标识]=构造候选(会话标识,标记.get('title'),状态)
+                自身.条目[会话标识]=恢复候选工具.构造候选(会话标识,标记.get('title'),状态)
                 if 策略=='resume':
                     自身.队列.append(会话标识)
             if 策略=='ask':
+                def 标记等人决定(当前:object)->dict|None:
+                    '改成等人决定并保留已有标题。本来没有标记时什么都不写'
+                    if 当前 is None:
+                        return None
+                    标记={'awaitingDecision':True}
+                    if 当前.get('title') is not None:
+                        标记['title']=当前['title']
+                    return 标记
                 自身.标记(会话标识,标记等人决定)
 
     def 泵(自身):
@@ -334,7 +347,7 @@ class 会话自动恢复服务(服务):
         except BaseException as 错误:
             #线程入口是唯一允许收全量异常的位置：没人接住它，凭证就永远不结算
             自身.上下文.日志.警告(f'会话自动恢复：恢复线程异常退出（会话 {一条.会话标识}）')
-            自身.记录失败(一条.会话标识,收成控制器失败(错误))
+            自身.记录失败(一条.会话标识,恢复服务工具.收成控制器失败(错误))
         finally:
             if not 一条.完成.done():
                 一条.完成.set_result(None)
@@ -353,14 +366,14 @@ class 会话自动恢复服务(服务):
             条目=自身.条目.get(会话标识)
             if 条目 is None or 条目.状态!='queued':
                 return
-            自身.条目[会话标识]=构造候选(会话标识,条目.标题,'resuming')
+            自身.条目[会话标识]=恢复候选工具.构造候选(会话标识,条目.标题,'resuming')
         自身.发布()
         def 一次恢复()->恢复结局:
             return 自身.执行一次恢复(会话标识)
         try:
             结局=自身.上下文.agents.无发起方(一次恢复)
         except 恢复失败类型 as 错误:
-            自身.记录失败(会话标识,收成控制器失败(错误))
+            自身.记录失败(会话标识,恢复服务工具.收成控制器失败(错误))
             return
         finally:
             #这一轮已经结束，下一轮恢复不该再看见上一轮留下的痕迹
@@ -377,7 +390,7 @@ class 会话自动恢复服务(服务):
         if 自身.被取代(会话标识,智能体):
             return 恢复结局.被取代
         状态=自身.上下文.sessionProjections.状态(智能体.session,'sessionAutoResumeTurn')
-        if not 是否被打断(状态):
+        if 状态 is None or not (状态['latestTurn']=='open' or 状态['latestTurn']=='interrupted'):
             return 恢复结局.已结束
         #继续消息若把宿主搞崩，下一次启动必须看到未稳定，所以先把这个状态存下去
         已武装=自身.武装稳定()
@@ -439,8 +452,11 @@ class 会话自动恢复服务(服务):
             #另一个进程持有该会话的写入权，标记留给它
             错误码='session/writer-held'
         else:
-            自身.标记(会话标识,清除标记)
-            错误码=取错误码(错误)
+            自身.标记(会话标识,恢复服务工具.清除标记)
+            if 'code' in 错误.__dict__ and isinstance(错误.code,str) and len(错误.code)>0:
+                错误码=错误.code
+            else:
+                错误码=None
         说明=str(错误) if len(str(错误))>0 else type(错误).__name__
         自身.更新条目(会话标识,'failed',说明,错误码)
 
@@ -451,11 +467,11 @@ class 会话自动恢复服务(服务):
         '''
         def 写未稳定(域:object):
             '这一次运行还没稳住'
-            {'settled':False} >> 取全局槽(域)
+            {'settled':False} >> 恢复服务工具.取全局槽(域)
         存储结果=True
         if 自身.稳定取消 is not None:
             自身.稳定取消()
-            if 取全局槽(自身.域).get()['settled']:
+            if 恢复服务工具.取全局槽(自身.域).get()['settled']:
                 存储结果=自身.写入(写未稳定)
         自身.稳定取消=线程调度器.排期(自身.配置.稳定毫秒,自身.标记稳定)
         return 存储结果
@@ -465,7 +481,7 @@ class 会话自动恢复服务(服务):
         自身.稳定取消=None
         def 写稳定(域:object):
             '这一次运行已经稳住了'
-            {'settled':True} >> 取全局槽(域)
+            {'settled':True} >> 恢复服务工具.取全局槽(域)
         自身.写入(写稳定)
 
     def 更新条目(自身,会话标识:str,状态:str,错误:object,错误码:object):
@@ -473,14 +489,14 @@ class 会话自动恢复服务(服务):
         with 自身.锁:
             条目=自身.条目.get(会话标识)
             标题=None if 条目 is None else 条目.标题
-            自身.条目[会话标识]=构造候选(会话标识,标题,状态,错误,错误码)
+            自身.条目[会话标识]=恢复候选工具.构造候选(会话标识,标题,状态,错误,错误码)
         自身.保存报告()
         自身.发布()
 
     def 保存报告(自身):
         '把本次运行已结束的条目存成报告；一条不剩就把报告删掉'
         with 自身.锁:
-            条目列表=[构造报告条目(条目,条目.状态,条目.错误,条目.错误码)
+            条目列表=[恢复报告条目(条目.会话标识,条目.状态,条目.标题,条目.错误,条目.错误码)
                 for 条目 in 自身.条目.values() if 条目.状态 in 可报告状态表]
         def 写报告(域:object):
             表=域.runs
@@ -501,7 +517,7 @@ class 会话自动恢复服务(服务):
         '从视图里摘掉候选，并把它在存储里的标记删掉'
         with 自身.锁:
             自身.条目.pop(会话标识,None)
-        自身.标记(会话标识,清除标记)
+        自身.标记(会话标识,恢复服务工具.清除标记)
 
     def 标记(自身,会话标识:str,下一标记:可调用):
         '按下一标记写入或删除；内容没变的标记不落盘。下一标记在写入时才按当前值算'
@@ -557,17 +573,3 @@ class 会话自动恢复服务(服务):
         for 通知 in 订阅者:
             通知()
 
-def 标记等人决定(当前:object)->dict|None:
-    '改成等人决定并保留已有标题。本来没有标记时什么都不写'
-    if 当前 is None:
-        return None
-    标记={'awaitingDecision':True}
-    if 当前.get('title') is not None:
-        标记['title']=当前['title']
-    return 标记
-
-def 保留当前标题(当前:object)->dict:
-    '把标记重写成只带当前标题的形态，与上游 titled() 一致：没有标记时给空标记'
-    if 当前 is None:
-        return {}
-    return 带标题标记(当前.get('title'))

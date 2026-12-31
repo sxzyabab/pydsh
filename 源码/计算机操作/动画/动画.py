@@ -5,13 +5,13 @@
 「文件不存在就什么都不挂」那一条：计算机操作照常可用，只是没有边框和指针。
 本包不提供占位构建脚本。'''
 from __future__ import annotations
-import os,sys,threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...工具.线程调度 import 线程调度器,线程调度错误
-from .动画师 import 动画师,动画师可执行路径,原生架构
-from .异常 import 动画错误
+lazy import os,sys,threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...工具.线程调度 import 线程调度器,线程调度错误
+lazy from .动画师 import 动画师,动画师可执行路径,原生架构
+lazy from .异常 import 动画错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件 as 会话事件类
@@ -39,7 +39,16 @@ class 动画插件:
         '可执行文件不存在就什么都不挂。这是有意的：没编译过原生件就不画'
         上下文=自身.上下文
         包根=os.path.dirname(os.path.abspath(__file__))
-        可执行文件=动画师可执行路径(包根,sys.platform,原生架构())
+        机器=platform.machine().lower()
+        if 机器 in ('arm64','aarch64'):
+            架构='arm64'
+        elif 机器 in ('x86_64','amd64','x64'):
+            架构='x64'
+        else:
+            架构=机器
+        名称='dsh-cua-animator.exe' if sys.platform=='win32' else 'dsh-cua-animator'
+        路径=os.path.join(包根,'native','bin',sys.platform+'-'+架构,名称)
+        可执行文件=解包目录.sub(r'\1app.asar.unpacked',路径)
         if not os.path.exists(可执行文件):
             return
         宽限毫秒=自身.配置值.超时毫秒

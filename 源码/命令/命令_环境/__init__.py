@@ -1,15 +1,15 @@
 '外壳环境注册表。每次工具执行前注入受信任的 DSH_* 快照，贡献方不能占用家目录、外壳标记和会话身份'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-import re
-from operator import attrgetter as 取属性,itemgetter as 获取项
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from ...工具.主目录路径 import 解析主目录,主目录环境键
-from ..命令 import 托管环境前缀
-from .异常 import 命令解释器环境错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy import re
+lazy from operator import attrgetter as 取属性,itemgetter as 获取项
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from ...工具.主目录路径 import 主目录路径工具,主目录环境键
+lazy from ..命令 import 托管环境前缀
+lazy from .异常 import 命令解释器环境错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
@@ -33,9 +33,13 @@ class 命令环境配置(BaseModel):
 保留环境键=set((主目录环境键,命令解释器键,会话ID键))
 环境键后缀模式=re.compile(r'^[A-Z][A-Z0-9_]*\Z',re.ASCII)
 
-def 拒绝环境登记(说明:str):
+class 环境登记工具:
     '登记或收集不合法时抛本包异常'
-    raise 命令解释器环境错误(说明)
+
+    @staticmethod
+    def 拒绝环境登记(说明:str):
+        '登记或收集不合法时抛本包异常'
+        raise 命令解释器环境错误(说明)
 
 @数据类(frozen=True)
 class 环境贡献:
@@ -55,29 +59,29 @@ class 命令解释器环境注册表(服务):
         super().__init__(上下文,'shellEnv')
         自身.贡献方表={}
         自身.键拥有者={}
-        自身.家目录=解析主目录(配置值.家目录)
+        自身.家目录=主目录路径工具.解析主目录(配置值.家目录)
 
     def 登记(自身,名字:str,变量表:dict,解析:可调用)->object:
         '名字和键都要唯一。随当前纤程拆除'
         def 挂上贡献方()->可调用:
             #名字必须非空，且不能与已登记的贡献方重名
             if not isinstance(名字,str) or len(名字.strip())==0:
-                拒绝环境登记('命令环境：贡献方名称不能为空')
+                环境登记工具.拒绝环境登记('命令环境：贡献方名称不能为空')
             if 名字 in 自身.贡献方表:
-                拒绝环境登记(f'命令环境：贡献方 "{名字}" 已经登记')
+                环境登记工具.拒绝环境登记(f'命令环境：贡献方 "{名字}" 已经登记')
             #键须带托管前缀且后缀合法，不能占用保留键或别人的键
             键项列表=list(变量表.items())
             for 环境键,变量声明 in 键项列表:
                 后缀=环境键[len(托管环境前缀):] if isinstance(环境键,str) and 环境键.startswith(托管环境前缀) else None
                 if 后缀 is None or 环境键后缀模式.fullmatch(后缀) is None:
-                    拒绝环境登记(f'命令环境：贡献方 "{名字}" 声明了非法键 "{环境键}"')
+                    环境登记工具.拒绝环境登记(f'命令环境：贡献方 "{名字}" 声明了非法键 "{环境键}"')
                 if 环境键 in 保留环境键:
-                    拒绝环境登记(f'命令环境：贡献方 "{名字}" 不能占用保留键 "{环境键}"')
+                    环境登记工具.拒绝环境登记(f'命令环境：贡献方 "{名字}" 不能占用保留键 "{环境键}"')
                 描述=变量声明['description'] if 'description' in 变量声明 else None
                 if not isinstance(描述,str) or len(描述.strip())==0:
-                    拒绝环境登记(f'命令环境：贡献方 "{名字}" 必须说明 "{环境键}"')
+                    环境登记工具.拒绝环境登记(f'命令环境：贡献方 "{名字}" 必须说明 "{环境键}"')
                 if 环境键 in 自身.键拥有者:
-                    拒绝环境登记(f'命令环境：键 "{环境键}" 已由 "{自身.键拥有者[环境键]}" 占用，"{名字}" 不能再占用')
+                    环境登记工具.拒绝环境登记(f'命令环境：键 "{环境键}" 已由 "{自身.键拥有者[环境键]}" 占用，"{名字}" 不能再占用')
             #写入贡献方表和键拥有者，拆除函数负责摘掉
             自身.贡献方表[名字]=环境贡献(名字,变量表,解析)
             for 环境键,_变量声明 in 键项列表:
@@ -111,9 +115,9 @@ class 命令解释器环境注册表(服务):
             变量表=贡献方.变量表
             for 环境键,环境值 in 解析结果.items():
                 if 环境键 not in 变量表:
-                    拒绝环境登记(f'命令环境：贡献方 "{名字}" 返回了未声明的键 "{环境键}"')
+                    环境登记工具.拒绝环境登记(f'命令环境：贡献方 "{名字}" 返回了未声明的键 "{环境键}"')
                 if not isinstance(环境值,str):
-                    拒绝环境登记(f'命令环境：贡献方 "{名字}" 给 "{环境键}" 的值不是字符串')
+                    环境登记工具.拒绝环境登记(f'命令环境：贡献方 "{名字}" 给 "{环境键}" 的值不是字符串')
                 环境值表[环境键]=环境值
         #键名排序，让同一次快照顺序稳定
         return dict(sorted(环境值表.items(),key=获取项(0)))

@@ -1,6 +1,6 @@
 '一条消息反馈。评注和类别可以缺席'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 __all__=['消息反馈评价','消息反馈项']
 
 消息反馈评价=('positive','negative')

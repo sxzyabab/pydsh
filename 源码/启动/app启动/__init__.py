@@ -2,10 +2,10 @@
 from .配置档 import *#目录、清单、组合包、模块回退、补丁层与已装组合包
 from .装配 import *#环境、补丁、诊断、转储、版本门槛与启动流程
 from .异常 import *
-from .包解析.包查找服务 import 插件包表#服务包另有读包，不在入口公开
-from .包解析.插件展示信息 import 读取插件展示信息
-from .配置模式 import 创建配置投影器,装载器表达式模式,是否pydantic模式,生成配置模式
-from . import 包解析,配置模式
+lazy from .包解析.包查找服务 import 插件包表#服务包另有读包，不在入口公开
+lazy from .包解析.插件展示信息 import 读取插件展示信息
+lazy from .配置模式 import 创建配置投影器,装载器表达式模式,是否pydantic模式,生成配置模式
+lazy from . import 包解析,配置模式
 
 __all__=[#仅中文公开名
     '解析配置路径','加载环境','加载分层环境','加载可选补丁','加载覆盖补丁',

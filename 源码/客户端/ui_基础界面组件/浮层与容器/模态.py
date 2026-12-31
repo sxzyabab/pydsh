@@ -1,16 +1,16 @@
 '受控打开的对话框与风险确认。整棵描述重建，Escape 与焦点交给模态层'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from dataclasses import replace as 替换
-from pywebbridge import JavaScript对象
-from pywebbridge.元素 import button,div,span,元素
-from ..组件 import 组件
-from ..原语控件.按钮 import 按钮
-from ..原语控件.状态与动效 import 复选框标记
-from ..品牌与图标.图标与画稿 import 材料图标
-from ..样式_模态 import 样式模块,所有样式 as 模态样式表
-from ..样式_风险确认 import 样式模块 as 风险样式模块,所有样式 as 风险样式表
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from dataclasses import replace as 替换
+lazy from pywebbridge import JavaScript对象
+lazy from pywebbridge.元素 import button,div,span,元素
+lazy from ..组件 import 组件
+lazy from ..原语控件.按钮 import 按钮
+lazy from ..原语控件.状态与动效 import 复选框标记
+lazy from ..品牌与图标.图标与画稿 import 材料图标
+lazy from ..样式_模态 import 样式模块,所有样式 as 模态样式表
+lazy from ..样式_风险确认 import 样式模块 as 风险样式模块,所有样式 as 风险样式表
 
 __all__=[
     '模态',

@@ -1,11 +1,11 @@
 '当前保留表面的启发式构成。状态只留幸存系统提示词和合计，不随消息数增长'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ....基础设施.通用工具 import 是否整值数
-from ....内核.会话 import 请求头工具, 表面查询工具
-from ..异常 import 计量错误
-from ..计价.计价 import 计价工具
-from ....会话.会话投影 import 投影定义
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....基础设施.通用工具 import 是否整值数
+lazy from ....内核.会话 import 请求头工具, 表面查询工具
+lazy from ..异常 import 计量错误
+lazy from ..计价.计价 import 计价工具
+lazy from ....会话.会话投影 import 投影定义
 if 仅类型检查:
     from ....内核.会话 import 会话事件
 

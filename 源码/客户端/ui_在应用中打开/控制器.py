@@ -1,12 +1,12 @@
 '页面上的已安装应用、上次选择，以及打开工作区目录的请求。'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-from dataclasses import dataclass as 数据类,field as 字段
-from ...宿主.在应用中打开 import 应用列表路由,打开路由
-from .应用列表 import 应用标签键
-from .异常 import 在应用中打开错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from ...宿主.在应用中打开 import 应用列表路由,打开路由
+lazy from .应用列表 import 应用标签键
+lazy from .异常 import 在应用中打开错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

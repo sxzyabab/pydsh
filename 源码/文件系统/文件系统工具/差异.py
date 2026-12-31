@@ -1,7 +1,7 @@
 '写与编辑的结果时上下文 diff 呈现'
 from __future__ import annotations
-import difflib
-from dataclasses import dataclass as 数据类
+lazy import difflib
+lazy from dataclasses import dataclass as 数据类
 
 @数据类(frozen=True)
 class 文件差异:

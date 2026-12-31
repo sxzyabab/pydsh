@@ -1,7 +1,7 @@
 '输入触发。内核归约与浏览器菜单视图分两处，入口在 服务'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import (
     异常,
     类型,
     内核,
@@ -14,9 +14,9 @@ from . import (
     菜单视图,
     样式_菜单视图,
 )
-from .服务 import 触发服务
-from .菜单视图 import 菜单视图 as 菜单视图组件
-from .异常 import 输入触发错误
+lazy from .服务 import 触发服务
+lazy from .菜单视图 import 菜单视图 as 菜单视图组件
+lazy from .异常 import 输入触发错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

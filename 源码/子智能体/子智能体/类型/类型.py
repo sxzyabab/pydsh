@@ -1,6 +1,6 @@
 '子智能体对外契约：提供方接口、激活规格与生命周期载荷。进程内只传这些对象'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=[
     '子智能体停止原因',

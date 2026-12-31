@@ -1,40 +1,44 @@
 '普通槽、可复用工厂和活拓扑的登记表'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ...工具.线程调度 import 线程调度器#零延迟复用唯一排程，本包不自建队列
-from .异常 import 槽位错误#登记与声明失败
+lazy from collections.abc import Callable as 可调用
+lazy from ...工具.线程调度 import 线程调度器#零延迟复用唯一排程，本包不自建队列
+lazy from .异常 import 槽位错误#登记与声明失败
 
 空条目=tuple()#未声明和塌缩后必须仍是同一份空台账
 
 
-def 解析槽标签(标签:object)->object:
-    '读取时解析列表标签。函数则调用，其余原样返回'
-    if callable(标签):
-        return 标签()
-    return 标签
+class 登记表工具:
+    '槽位登记时的标签、优先级与可选字段'
 
+    @staticmethod
+    def 解析槽标签(标签:object)->object:
+        '读取时解析列表标签。函数则调用，其余原样返回'
+        if callable(标签):
+            return 标签()
+        return 标签
 
-def 读取优先级(字段表:dict)->object:
-    '缺省按 0。0 能占一格，不是未填写'
-    if 'priority' in 字段表 and 字段表['priority'] is not None:
-        return 字段表['priority']
-    return 0
+    @staticmethod
+    def 读取优先级(字段表:dict)->object:
+        '缺省按 0。0 能占一格，不是未填写'
+        if 'priority' in 字段表 and 字段表['priority'] is not None:
+            return 字段表['priority']
+        return 0
 
+    @staticmethod
+    def 登记方后缀(选项:dict)->str:
+        '空登记方不写进声明者句子。句子格式跟上游诊断文本一致'
+        if 'registrant' not in 选项:
+            return ''
+        登记方=选项['registrant']
+        if 登记方 is None or 登记方=='':
+            return ''
+        return f' ({登记方})'
 
-def 登记方后缀(选项:dict)->str:
-    '空登记方不写进声明者句子。句子格式跟上游诊断文本一致'
-    if 'registrant' not in 选项:
-        return ''
-    登记方=选项['registrant']
-    if 登记方 is None or 登记方=='':
-        return ''
-    return f' ({登记方})'
-
-
-def 写入有值字段(来源:dict,键:str,目标:dict):
-    '缺键或值为 None 时不写。上游缺省字段不出现在记录里'
-    if 键 in 来源 and 来源[键] is not None:
-        目标[键]=来源[键]
+    @staticmethod
+    def 写入有值字段(来源:dict,键:str,目标:dict):
+        '缺键或值为 None 时不写。上游缺省字段不出现在记录里'
+        if 键 in 来源 and 来源[键] is not None:
+            目标[键]=来源[键]
 
 
 class 槽位登记表:
@@ -68,13 +72,13 @@ class 槽位登记表:
         定义={'name':名称,'component':组件,'scope':作用域}
         if 子表 is not None:
             定义['children']=子表
-        写入有值字段(选项,'inject',定义)
-        写入有值字段(选项,'slots',定义)
-        写入有值字段(选项,'registrant',定义)
-        写入有值字段(选项,'存储',定义)
+        登记表工具.写入有值字段(选项,'inject',定义)
+        登记表工具.写入有值字段(选项,'slots',定义)
+        登记表工具.写入有值字段(选项,'registrant',定义)
+        登记表工具.写入有值字段(选项,'存储',定义)
         记录['definition']=定义
         自身.排工厂定义通知(记录)
-        自身.提交子槽声明(子表,f'工厂"{名称}"{登记方后缀(选项)}',f'factory:{名称}')
+        自身.提交子槽声明(子表,f'工厂"{名称}"{登记表工具.登记方后缀(选项)}',f'factory:{名称}')
 
         def 拆除():
             '幂等。定义已换或已拆则空操作'
@@ -146,7 +150,7 @@ class 槽位登记表:
         if 记录 is None or 记录['spec'] is None:
             raise 槽位错误(f'槽"{名称}"未声明（必须由上级条目的子槽声明表声明）')
         规格=记录['spec']
-        优先级=读取优先级(选项)
+        优先级=登记表工具.读取优先级(选项)
 
         def 占用提示(占用者:dict)->str:
             '点名这一格上的优先级和占用者'
@@ -161,7 +165,7 @@ class 槽位登记表:
         台账=list(记录['entries'])
         if 种类=='single':
             for 已有条目 in 台账:
-                if 读取优先级(已有条目['options'])==优先级:
+                if 登记表工具.读取优先级(已有条目['options'])==优先级:
                     raise 槽位错误(f'单值槽"{名称}"已经有一条登记 {占用提示(已有条目)}')
         elif 种类=='keyed':
             if 'key' not in 选项 or 选项['key'] is None:
@@ -173,7 +177,7 @@ class 槽位登记表:
                     已有键=已有形状['key']
                 else:
                     已有键=None
-                if 已有键==键值 and 读取优先级(已有形状)==优先级:
+                if 已有键==键值 and 登记表工具.读取优先级(已有形状)==优先级:
                     raise 槽位错误(f'按键槽"{名称}"中键为"{键值}"的条目已经有一条登记 {占用提示(已有条目)}')
         elif 种类=='list':
             if 'id' not in 选项 or 选项['id'] is None:
@@ -185,7 +189,7 @@ class 槽位登记表:
                     已有标识=已有形状['id']
                 else:
                     已有标识=None
-                if 已有标识==标识值 and 读取优先级(已有形状)==优先级:
+                if 已有标识==标识值 and 登记表工具.读取优先级(已有形状)==优先级:
                     raise 槽位错误(f'列表槽"{名称}"中 id 为"{标识值}"的条目已经有一条登记 {占用提示(已有条目)}')
         elif 种类=='chain':
             #链在绘制时用选择器选举，登记阶段不按格子判冲突
@@ -197,18 +201,18 @@ class 槽位登记表:
             子表=None
         自身.拒绝已被声明的子槽(子表)
         形状={}
-        写入有值字段(选项,'key',形状)
-        写入有值字段(选项,'id',形状)
-        写入有值字段(选项,'order',形状)
-        写入有值字段(选项,'label',形状)
-        写入有值字段(选项,'priority',形状)
+        登记表工具.写入有值字段(选项,'key',形状)
+        登记表工具.写入有值字段(选项,'id',形状)
+        登记表工具.写入有值字段(选项,'order',形状)
+        登记表工具.写入有值字段(选项,'label',形状)
+        登记表工具.写入有值字段(选项,'priority',形状)
         条目={'component':组件,'options':形状}
-        写入有值字段(选项,'select',条目)
-        写入有值字段(选项,'inject',条目)
+        登记表工具.写入有值字段(选项,'select',条目)
+        登记表工具.写入有值字段(选项,'inject',条目)
         if 子表 is not None:
             条目['children']=子表
-        写入有值字段(选项,'registrant',条目)
-        写入有值字段(选项,'存储',条目)
+        登记表工具.写入有值字段(选项,'registrant',条目)
+        登记表工具.写入有值字段(选项,'存储',条目)
         下一批=台账+[条目]
 
         def 列表键(一条:dict)->tuple:
@@ -218,12 +222,12 @@ class 槽位登记表:
                 一条顺序=一条形状['order']
             else:
                 一条顺序=0
-            return (读取优先级(一条形状),一条顺序)
+            return (登记表工具.读取优先级(一条形状),一条顺序)
 
         def 优先级键(一条:dict)->object:
             '非列表只按优先级。同优先级保持登记先后，因为排序是稳定的'
             一条形状=一条['options']
-            return 读取优先级(一条形状)
+            return 登记表工具.读取优先级(一条形状)
 
         if 种类=='list':
             下一批.sort(key=列表键)
@@ -231,7 +235,7 @@ class 槽位登记表:
             下一批.sort(key=优先级键)
         记录['entries']=tuple(下一批)
         自身.记下登记变更(名称,记录)
-        自身.提交子槽声明(子表,f'槽"{名称}"里的一条{登记方后缀(选项)}',名称)
+        自身.提交子槽声明(子表,f'槽"{名称}"里的一条{登记表工具.登记方后缀(选项)}',名称)
 
         def 拆除():
             '幂等。级联拆掉之后再调是空操作'

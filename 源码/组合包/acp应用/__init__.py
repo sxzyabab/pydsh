@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     启动,
     命令行,
     异常,

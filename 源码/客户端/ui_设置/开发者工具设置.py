@@ -1,5 +1,5 @@
 'ui-settings 命名空间的用户字段'
-from pydantic import BaseModel,ConfigDict,Field
+lazy from pydantic import BaseModel,ConfigDict,Field
 
 __all__=['开发者工具命名空间','开发者工具设置']
 

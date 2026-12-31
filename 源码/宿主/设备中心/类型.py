@@ -1,8 +1,8 @@
 '''目录里的身份、在线状态、目录行与列表。进程内只传这些对象，线路键只出现在从原始与转字典。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from .异常 import 设备身份非法错误
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 设备身份非法错误
 
 __all__=[
     '来源_网关','来源_准入','来源保留名',
@@ -113,10 +113,10 @@ class 设备身份:
 
     def 合并(自身,上报:设备身份)->设备身份:
         '把新报的身份合进旧身份。平台换了，属于旧平台的型号与版本就不再保留'
-        from .浏览器详情 import 同一平台
+        from .浏览器详情 import 详情合并工具
         平台=上报.平台 if 上报.平台 is not None else 自身.平台
         浏览器=上报.浏览器 if 上报.浏览器 is not None else 自身.浏览器
-        同平台=同一平台(平台,自身.平台)
+        同平台=详情合并工具.同一平台(平台,自身.平台)
         型号=上报.型号
         if 型号 is None and 同平台:
             型号=自身.型号

@@ -1,14 +1,14 @@
 '非所有者访问判定要碰到的资源。在查找和 Context 解析之前，从已校验参数读出'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ...类型化远程调用.注册表 import 类型化远程调用注册表
 
 __all__=['全局资源','访问资源工具']
 
 全局资源=({'kind':'global'},)#没有具体资源时只碰到全局
-无效资源=object()#读取器返回空或抛错时的内部标记
+无效资源=sentinel('无效资源')#读取器返回空或抛错时的内部标记
 
 class 访问资源工具:
     '按描述符和方法读取一次调用或一条转发事件触及的资源'

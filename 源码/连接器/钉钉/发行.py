@@ -1,21 +1,45 @@
 '钉住的 dws 发行：可执行文件与上游技能'
 from __future__ import annotations
-import hashlib,io,os,re,sys,tarfile,uuid,zipfile
-from collections.abc import Callable as 可调用
-from urllib.request import urlopen
-from ...工具.主目录路径 import 缓存路径
+lazy import hashlib,io,os,re,sys,tarfile,uuid,zipfile
+lazy from collections.abc import Callable as 可调用
+lazy from urllib.request import urlopen
+lazy from ...工具.主目录路径 import 主目录路径工具
 
-__all__=['程序名','可执行文件名','钉住发行','dws发行']
+__all__=['程序名','钉钉发行工具','钉住发行','dws发行']
 
 程序名='dws'
 技能文件=re.compile(r'^(?:multi/.+|LICENSE|NOTICE)$')
 已发布=re.compile(r'^(?:dws|skill)-')
 入口路径=os.path.join(os.path.dirname(__file__),'技能','dingtalk','SKILL.md')
 
-def 可执行文件名(平台:str|None=None)->str:
-    if 平台 is None:
-        平台=sys.platform
-    return 程序名+('.exe' if 平台=='win32' else '')
+class 钉钉发行工具:
+    '钉住发行的可执行文件名与目录删除'
+
+    @staticmethod
+    def 可执行文件名(平台:str|None=None)->str:
+        '按平台给出 dws 可执行文件名'
+        if 平台 is None:
+            平台=sys.platform
+        return 程序名+('.exe' if 平台=='win32' else '')
+
+    @staticmethod
+    def _删树(路径:str):
+        '删掉文件或整棵目录。路径不存在时什么也不做'
+        if not os.path.exists(路径):
+            return
+        if os.path.isfile(路径) or os.path.islink(路径):
+            os.remove(路径)
+            return
+        for 根,目录表,文件表 in os.walk(路径,topdown=False):
+            for 名 in 文件表:
+                os.remove(os.path.join(根,名))
+            for 名 in 目录表:
+                子=os.path.join(根,名)
+                if os.path.islink(子):
+                    os.remove(子)
+                else:
+                    os.rmdir(子)
+        os.rmdir(路径)
 
 钉住发行=frozendict({
     'version':'1.0.64',
@@ -29,7 +53,7 @@ def 可执行文件名(平台:str|None=None)->str:
     'skills':frozendict({'name':'dws-skills.zip','bytes':3260967,'sha256':'106999fc60c713aabbcf67fc183553d62feae210bf650a148ed38670468389de'}),
 })
 
-文件=可执行文件名()
+文件=钉钉发行工具.可执行文件名()
 
 class dws发行:
     '定位或安装 dws 与入口技能根'
@@ -47,11 +71,11 @@ class dws发行:
         配置档=选项.get('profile')
         if 配置档 is None:
             自身.自有=None
-            缓存=缓存路径('dingtalk')
+            缓存=主目录路径工具.缓存路径('dingtalk')
         else:
             家=配置档['home'] if isinstance(配置档,dict) else 配置档.home
             名=配置档['name'] if isinstance(配置档,dict) else 配置档.name
-            自身.自有=缓存路径({'dshHome':家},'dingtalk',名)
+            自身.自有=主目录路径工具.缓存路径({'dshHome':家},'dingtalk',名)
             缓存=自身.自有
         #没给 binDir 就按平台选归档，否则目录里必须已有可执行文件
         if 选项.get('binDir') is None:
@@ -102,7 +126,7 @@ class dws发行:
             for 名 in os.listdir(自身.自有):
                 路径=os.path.join(自身.自有,名)
                 if 已发布.match(名) and os.path.abspath(路径) not in 使用:
-                    _删树(路径)
+                    钉钉发行工具._删树(路径)
         except Exception as 错误:
             if 自身.日志 is not None:
                 try:
@@ -147,14 +171,14 @@ class dws发行:
         try:
             填充(暂存,目标)
             if not 已有():
-                _删树(目录)
+                钉钉发行工具._删树(目录)
                 try:
                     os.rename(目标,目录)
                 except OSError:
                     if not 已有():
                         raise
         finally:
-            _删树(暂存)
+            钉钉发行工具._删树(暂存)
 
     def _组装(自身):
         if 自身._已发布():
@@ -169,14 +193,14 @@ class dws发行:
                 os.symlink(自身.指南,链,target_is_directory=True)
             except OSError as 错误:
                 raise RuntimeError('dingtalk：无法在 '+链+' 建立指南链接；请启用符号链接权限，或把 skillsDir 设在可写缓存旁') from 错误
-            _删树(自身.技能根)
+            钉钉发行工具._删树(自身.技能根)
             try:
                 os.rename(暂存,自身.技能根)
             except OSError:
                 if not 自身._已发布():
                     raise
         finally:
-            _删树(暂存)
+            钉钉发行工具._删树(暂存)
 
     def _下载(自身,归档:dict)->bytes:
         失败=None
@@ -217,23 +241,6 @@ def _架构()->str:
     if 机 in ('aarch64','arm64'):
         return 'arm64'
     return 机
-
-def _删树(路径:str):
-    if not os.path.exists(路径):
-        return
-    if os.path.isfile(路径) or os.path.islink(路径):
-        os.remove(路径)
-        return
-    for 根,目录表,文件表 in os.walk(路径,topdown=False):
-        for 名 in 文件表:
-            os.remove(os.path.join(根,名))
-        for 名 in 目录表:
-            子=os.path.join(根,名)
-            if os.path.islink(子):
-                os.remove(子)
-            else:
-                os.rmdir(子)
-    os.rmdir(路径)
 
 def _解压可执行(数据:bytes,目标:str):
     with zipfile.ZipFile(io.BytesIO(数据)) as 档:

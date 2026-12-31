@@ -1,11 +1,11 @@
 '配置档里已装的依赖与组合包：读、写、对账，以及恢复前的重置'
 from __future__ import annotations
-import os
-import importlib.metadata as 元数据
-from ....基础设施.通用工具 import 当前毫秒
-from .目录与清单 import 配置补丁路径,读取配置清单,写配置清单,配置档清单
-from .组合包 import 解析组合包目录,读取组合包补丁声明
-from .模块回退 import venv模块目录,配置档venv,模块所属发行版,发行版目录
+lazy import os
+lazy import importlib.metadata as 元数据
+lazy from ....基础设施.通用工具 import 当前毫秒
+lazy from .目录与清单 import 配置补丁路径,读取配置清单,写配置清单,配置档清单
+lazy from .组合包 import 解析组合包目录,读取组合包补丁声明
+lazy from .模块回退 import venv模块目录,配置档venv,模块所属发行版,发行版目录
 
 __all__=['读取已装依赖','写入配置组合包','对账组合包','重置配置档']#仅中文公开名
 

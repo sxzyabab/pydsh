@@ -1,10 +1,10 @@
 'subagent 命名空间的限额草稿与投影。模型是共享数据，读写都在本文件的存储类上'
 from __future__ import annotations
-from dataclasses import dataclass,replace as 替换字段
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 是否整值数
-from ..ui_基础界面组件 import (
+lazy from dataclasses import dataclass,replace as 替换字段
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 是否整值数
+lazy from ..ui_基础界面组件 import (
     设置表单模型,字段规格,
 )
 if 仅类型检查:

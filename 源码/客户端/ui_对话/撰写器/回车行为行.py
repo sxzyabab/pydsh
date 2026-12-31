@@ -1,11 +1,11 @@
 '繁忙时 Enter 与发送钮的行为偏好'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,span,text
-from ...ui_基础界面组件 import 组件
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 摆位规格,锚名工具
-from .样式_回车行为行 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,span,text
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 摆位规格,锚名工具
+lazy from .样式_回车行为行 import 样式模块,所有样式
 
 __all__=['回车行为行','所有样式']
 

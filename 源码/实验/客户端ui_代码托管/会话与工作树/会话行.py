@@ -1,12 +1,12 @@
 '会话行时间后面的工作树图标和变更请求状态图标'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ....客户端.ui_基础界面组件 import 组件
-from .会话列表 import 提取会话事实
-from ..骨架.字形 import 变更请求字形
-from .状态 import 色调文案
-from ..样式_会话列表 import 所有样式,样式模块
-from .来源 import 变更状态变了
+lazy from pywebbridge.元素 import span
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from .会话列表 import 提取会话事实
+lazy from ..骨架.字形 import 变更请求字形
+lazy from .状态 import 色调文案
+lazy from ..样式_会话列表 import 所有样式,样式模块
+lazy from .来源 import 变更状态变了
 
 __all__=['会话行']
 

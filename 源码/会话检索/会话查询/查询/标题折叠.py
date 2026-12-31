@@ -1,7 +1,7 @@
 '从事件日志折叠最新标题'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
 if 仅类型检查:
     from ....内核.会话 import 会话事件
 

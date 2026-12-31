@@ -1,26 +1,30 @@
 '选择输入设备，并在页面还开着时预览电平'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import math
-from pywebbridge.元素 import div,label,option,select,span
-from ...客户端.ui_基础界面组件 import 组件
-from ...工具.线程调度 import 线程调度器#点亮与回页刷新走进程内定时堆
-from .异常 import 录制错误
-from .麦克风设备 import 麦克风设备,麦克风变了
-from .音频 import 逐项
-from .故障文本 import 失败文本
-from .样式_语音输入 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy import math
+lazy from pywebbridge.元素 import div,label,option,select,span
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from ...工具.线程调度 import 线程调度器#点亮与回页刷新走进程内定时堆
+lazy from .异常 import 录制错误
+lazy from .麦克风设备 import 麦克风设备,麦克风变了
+lazy from .音频 import 音频工具
+lazy from .故障文本 import 失败文本工具
+lazy from .样式_语音输入 import 样式模块,所有样式
 
 __all__=['麦克风选择器','输入电平']
 
 
-def 读取字段(对象:object,字段名:str,默认:object=None)->object:
-    '字典用键，对象用同名属性'
-    if 对象 is None:
-        return 默认
-    if isinstance(对象,dict):
-        return 对象[字段名] if 字段名 in 对象 else 默认
-    return getattr(对象,字段名,默认)
+class 字段工具:
+    '从字典或对象上读同名字段'
+
+    @staticmethod
+    def 读取字段(对象:object,字段名:str,默认:object=None)->object:
+        '字典用键，对象用同名属性'
+        if 对象 is None:
+            return 默认
+        if isinstance(对象,dict):
+            return 对象[字段名] if 字段名 in 对象 else 默认
+        return getattr(对象,字段名,默认)
 
 
 class 设备选项(option):
@@ -208,7 +212,7 @@ class 麦克风选择器(组件):
         if 自身.错误 != None:#预览失败
             条子.append(span({
                 'class':'deviceError','data-dsh-css':样式模块,'role':'alert',
-            },失败文本(自身.错误.get('failure'))))
+            },失败文本工具.失败文本(自身.错误.get('failure'))))
         return div({
             'class':'deviceRow','data-dsh-css':样式模块,
             'data-voice-input-device':'',
@@ -291,15 +295,15 @@ class 麦克风选择器(组件):
             if 自身.媒体 == None:
                 raise 录制错误('当前浏览器不支持录音，请使用支持麦克风的浏览器。')
             输入=[]
-            for 设备 in 逐项(自身.媒体.enumerateDevices()):
-                if 读取字段(设备,'kind')=='audioinput':
+            for 设备 in 音频工具.逐项(自身.媒体.enumerateDevices()):
+                if 字段工具.读取字段(设备,'kind')=='audioinput':
                     输入.append(设备)
             if 请求!=自身.枚举:#过期
                 return
             已知=len(输入)==0#一台都没有也算已知
             if 已知 is False:
                 for 设备 in 输入:
-                    if 读取字段(设备,'label') not in ('',None):#已经授权
+                    if 字段工具.读取字段(设备,'label') not in ('',None):#已经授权
                         已知=True
                         break
             设备缺失=False
@@ -308,39 +312,39 @@ class 麦克风选择器(组件):
             elif 已知:
                 还在=False
                 for 设备 in 输入:
-                    if 读取字段(设备,'deviceId')==标识:
+                    if 字段工具.读取字段(设备,'deviceId')==标识:
                         还在=True
                         break
                 设备缺失=还在 is False
             系统=None#default 那条
             for 设备 in 输入:
-                if 读取字段(设备,'deviceId')=='default':
+                if 字段工具.读取字段(设备,'deviceId')=='default':
                     系统=设备
                     break
             活动默认=None#正在预览的系统设备
             if 标识=='' and 自身.采集 is not None:
                 活动默认=自身.采集.设备信息()
-            设备组=读取字段(活动默认,'groupId') or 读取字段(系统,'groupId')
+            设备组=字段工具.读取字段(活动默认,'groupId') or 字段工具.读取字段(系统,'groupId')
             物理=None#组里真正的麦克风
             if 设备组:
                 for 设备 in 输入:
-                    设备标识=读取字段(设备,'deviceId')
-                    if (读取字段(设备,'groupId')==设备组 and
+                    设备标识=字段工具.读取字段(设备,'deviceId')
+                    if (字段工具.读取字段(设备,'groupId')==设备组 and
                             设备标识!='default' and
                             设备标识!='communications'):
                         物理=设备
                         break
-            默认标签=(读取字段(物理,'label') or 读取字段(活动默认,'label') or
-                读取字段(系统,'label') or '')
+            默认标签=(字段工具.读取字段(物理,'label') or 字段工具.读取字段(活动默认,'label') or
+                字段工具.读取字段(系统,'label') or '')
             选项=[{
                 'id':'','label':默认标签,'unavailable':len(输入)==0,
             }]#系统默认永远在第一行
             for 设备 in 输入:
-                设备标识=读取字段(设备,'deviceId')
+                设备标识=字段工具.读取字段(设备,'deviceId')
                 if 设备标识 not in ('',None,'default'):
                     选项.append({
                         'id':设备标识,
-                        'label':读取字段(设备,'label') or '',
+                        'label':字段工具.读取字段(设备,'label') or '',
                     })
 
             def 合并(先前:list)->list:
@@ -401,7 +405,7 @@ class 麦克风选择器(组件):
         '按当前设备和工厂开始列举、预览。设备插拔与页面可见性都挂在页面上'
         自身.拆效果()
         自身.已选=已选
-        自身.已挂标识=读取字段(已选,'id') or ''
+        自身.已挂标识=字段工具.读取字段(已选,'id') or ''
         自身.已挂创建=创建
         自身.媒体=自身.窗口().navigator.mediaDevices
         自身.枚举=0
@@ -430,8 +434,8 @@ class 麦克风选择器(组件):
 
     def 改设备(自身,事件:object):
         '把选中的 id 和标签交给偏好'
-        目标=读取字段(事件,'target')
-        所选标识=读取字段(目标,'value')
+        目标=字段工具.读取字段(事件,'target')
+        所选标识=字段工具.读取字段(目标,'value')
         if 所选标识 is None:
             所选标识=''
         设备=None

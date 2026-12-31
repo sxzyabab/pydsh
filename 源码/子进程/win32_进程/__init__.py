@@ -1,10 +1,10 @@
 '''Win32 进程原语。本文件不绑 kernel32：管道、等待、排空走标准库 subprocess 与 os。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import os,time
-from subprocess import Popen,PIPE,DEVNULL
-from .异常 import Win32错误
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy import os,time
+lazy from subprocess import Popen,PIPE,DEVNULL
+lazy from .异常 import Win32错误
+lazy from . import (
     异常,
     控制标准流,
 )
@@ -44,22 +44,56 @@ __all__=[
 缓存绑定=None
 缓存进程表=None
 
-def 是否空指针(指针值:object)->bool:
-    '指针是否为 null、未定义或地址零'
-    return 指针值 is None or 指针值==0
+class Win32进程工具:
+    'Win32 进程原语里被多处使用的辅助'
+
+    @staticmethod
+    def 是否空指针(指针值:object)->bool:
+        '指针是否为 null、未定义或地址零'
+        return 指针值 is None or 指针值==0
+
+    @staticmethod
+    def 绑定()->dict:
+        '获取缓存的绑定表'
+        global 缓存绑定
+        if 缓存绑定 is None:
+            缓存绑定=获取绑定()
+        return 缓存绑定
+
+    @staticmethod
+    def 引用参数(参数:str)->str:
+        '按 CommandLineToArgvW 规则引用一个 argv 项'
+        if 参数=='':
+            return '""'
+        if not any(字符 in 参数 for 字符 in ' \t\n\r"'):
+            return 参数
+        引用='"'
+        索引=0
+        while 索引<len(参数):
+            反斜杠=0
+            while 索引<len(参数) and 参数[索引]=='\\':
+                反斜杠+=1
+                索引+=1
+            if 索引==len(参数):
+                引用+='\\'*(反斜杠*2)
+            elif 参数[索引]=='"':
+                引用+='\\'*(反斜杠*2+1)+'"'
+                索引+=1
+            else:
+                引用+='\\'*反斜杠+参数[索引]
+                索引+=1
+        return 引用+'"'
+
+    @staticmethod
+    def 写入整数(缓冲:bytearray,偏移:int,宽度:int,值:int):
+        '按小端把整数写进缓冲'
+        缓冲[偏移:偏移+宽度]=int(值).to_bytes(宽度,'little')
 
 def 获取绑定()->dict:
     '本实现不加载 kernel32。非 Windows 当场拒绝'
     if os.name!='nt':
         raise Win32错误('platform',0,'win32-process 需要 Windows')
     return {'kernel32':None,'advapi32':None}
-
-def 绑定()->dict:
-    '获取缓存的绑定表'
-    global 缓存绑定
-    if 缓存绑定 is None:
-        缓存绑定=获取绑定()
-    return 缓存绑定
 
 def 分配指针槽()->list:
     '分配一个指针槽。本实现用单元素列表承载'
@@ -75,7 +109,7 @@ def 解码指针(输出槽:object)->object|None:
         指针值=输出槽[0]
     else:
         指针值=输出槽
-    return None if 是否空指针(指针值) else 指针值
+    return None if Win32进程工具.是否空指针(指针值) else 指针值
 
 def 解码uint32(输出槽:object)->int:
     '解码 uint32 槽'
@@ -100,49 +134,26 @@ def 进程绑定()->dict:
     global 缓存进程表
     if 缓存进程表 is not None:
         return 缓存进程表
-    绑定()
+    Win32进程工具.绑定()
     缓存进程表={}
     return 缓存进程表
 
 def 扩展win32进程绑定(创建扩展:可调用)->dict:
     '用调用方拥有的扩展合并绑定表'
     进程表=dict(进程绑定())
-    进程表.update(创建扩展(绑定()))
+    进程表.update(创建扩展(Win32进程工具.绑定()))
     return 进程表
-
-def 引用参数(参数:str)->str:
-    '按 CommandLineToArgvW 规则引用一个 argv 项'
-    if 参数=='':
-        return '""'
-    if not any(字符 in 参数 for 字符 in ' \t\n\r"'):
-        return 参数
-    引用='"'
-    索引=0
-    while 索引<len(参数):
-        反斜杠=0
-        while 索引<len(参数) and 参数[索引]=='\\':
-            反斜杠+=1
-            索引+=1
-        if 索引==len(参数):
-            引用+='\\'*(反斜杠*2)
-        elif 参数[索引]=='"':
-            引用+='\\'*(反斜杠*2+1)+'"'
-            索引+=1
-        else:
-            引用+='\\'*反斜杠+参数[索引]
-            索引+=1
-    return 引用+'"'
 
 def 构建命令行(程序:str,参数列表:list)->str:
     '构建 CreateProcess 可接受的命令行'
-    段=[引用参数(程序)]
+    段=[Win32进程工具.引用参数(程序)]
     for 参数项 in 参数列表:
-        段.append(引用参数(参数项))
+        段.append(Win32进程工具.引用参数(参数项))
     return ' '.join(段)
 
 def 尽力关闭(接口表:dict,句柄:object):
     '尽力关闭句柄或流，忽略空句柄'
-    if 是否空指针(句柄):
+    if Win32进程工具.是否空指针(句柄):
         return
     if hasattr(句柄,'close'):
         句柄.close()
@@ -154,29 +165,25 @@ def 创建管道(接口表:dict,拥有:set)->dict:
     拥有.add(写端)
     return {'read':读端,'write':写端}
 
-def 写入整数(缓冲:bytearray,偏移:int,宽度:int,值:int):
-    '按小端把整数写进缓冲'
-    缓冲[偏移:偏移+宽度]=int(值).to_bytes(宽度,'little')
-
 def 编码启动信息(标准输入:object,标准输出:object,标准错误:object,保留2长度:int|None=None,保留2指针:object=None)->bytearray:
     '编码带 stdio 的 x64 STARTUPINFOW；可选 CRT 保留描述符表；隐藏控制台窗口'
     缓冲=bytearray(启动信息w大小)
-    写入整数(缓冲,0,4,启动信息w大小)
-    写入整数(缓冲,启动旗标偏移,4,使用标准句柄|使用显示窗口)
-    写入整数(缓冲,显示窗口偏移,2,隐藏窗口)
-    写入整数(缓冲,标准输入句柄偏移,8,int(标准输入) if 标准输入 is not None else 0)
-    写入整数(缓冲,标准输出句柄偏移,8,int(标准输出) if 标准输出 is not None else 0)
-    写入整数(缓冲,标准错误句柄偏移,8,int(标准错误) if 标准错误 is not None else 0)
+    Win32进程工具.写入整数(缓冲,0,4,启动信息w大小)
+    Win32进程工具.写入整数(缓冲,启动旗标偏移,4,使用标准句柄|使用显示窗口)
+    Win32进程工具.写入整数(缓冲,显示窗口偏移,2,隐藏窗口)
+    Win32进程工具.写入整数(缓冲,标准输入句柄偏移,8,int(标准输入) if 标准输入 is not None else 0)
+    Win32进程工具.写入整数(缓冲,标准输出句柄偏移,8,int(标准输出) if 标准输出 is not None else 0)
+    Win32进程工具.写入整数(缓冲,标准错误句柄偏移,8,int(标准错误) if 标准错误 is not None else 0)
     if 保留2长度 is not None:
-        写入整数(缓冲,保留2计数偏移,2,保留2长度)
-        写入整数(缓冲,保留2指针偏移,8,int(保留2指针) if 保留2指针 is not None else 0)
+        Win32进程工具.写入整数(缓冲,保留2计数偏移,2,保留2长度)
+        Win32进程工具.写入整数(缓冲,保留2指针偏移,8,int(保留2指针) if 保留2指针 is not None else 0)
     return 缓冲
 
 def 描述符句柄(描述符:int,标签:str)->int:
     '把 CRT 描述符换成 OS 句柄'
     import msvcrt
     句柄=msvcrt.get_osfhandle(描述符)
-    if 是否空指针(句柄) or 句柄==无效句柄值 or 句柄==无效描述符值 or 句柄==-1:
+    if Win32进程工具.是否空指针(句柄) or 句柄==无效句柄值 or 句柄==无效描述符值 or 句柄==-1:
         raise Win32错误('uv_get_osfhandle',0,f'uv_get_osfhandle 为目标 {标签} 的 fd {描述符} 返回了无效句柄')
     return 句柄
 

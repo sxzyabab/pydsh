@@ -2,11 +2,11 @@
 
 分组按调用方给的组名，不排序；过滤先看标签再看说明，fuzzy-label 在组内按名称排。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ..ui_基础界面组件 import 名次匹配
-from .约定 import 选定选项,选定选项组
+lazy from dataclasses import dataclass as 数据类
+lazy from ..ui_基础界面组件 import 名次匹配
+lazy from .约定 import 选定选项,选定选项组
 
-__all__=['选项分组','选项表工具','分组选项']
+__all__=['选项分组','选项表工具']
 
 
 @数据类(frozen=True)
@@ -65,7 +65,3 @@ class 选项表工具:
             if 行.命中(查询):
                 留下.append(行)
         return tuple(留下)
-
-def 分组选项(选项表:tuple|list)->tuple:
-    '按调用方的组名分组，不排序。没有组的行占第一次出现的那一块'
-    return 选项表工具.分组(选项表)

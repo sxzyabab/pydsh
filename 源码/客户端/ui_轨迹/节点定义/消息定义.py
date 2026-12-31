@@ -1,9 +1,9 @@
 '轨迹消息定义：收件箱拼接、用户消息、插话与上下文'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 轨迹错误
-from ..支撑.轨迹节点 import 用户消息,转向消息,上下文消息,消息贡献,轨迹信封
-from .轨迹表投影 import 轨迹投影工具,空待处理
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 轨迹错误
+lazy from ..支撑.轨迹节点 import 用户消息,转向消息,上下文消息,消息贡献,轨迹信封
+lazy from .轨迹表投影 import 轨迹投影工具,空待处理
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

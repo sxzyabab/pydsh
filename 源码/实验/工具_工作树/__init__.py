@@ -1,11 +1,11 @@
 '面向模型的工具：经工作树服务创建并进入新的 Git 工作树'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 紧凑json编码
-from ...模型后端.llm import harness错误
-from ...内核.工具 import 线上键
-from ..工作树 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...模型后端.llm import harness错误
+lazy from ...内核.工具 import 线上键
+lazy from ..工作树 import (
     工作树错误,工作树配置非法,工作树已存在,工作树命令失败,工作树输出过大,工作树已拆除,
 )
 if 仅类型检查:
@@ -32,14 +32,6 @@ class 工作树工具错误(harness错误):
         自身.message=消息#工具错误读取的说明
 
 
-def 收成工作树失败(错误:BaseException):
-    '执行函数出口'
-    for 类型,码 in _失败码表:
-        if isinstance(错误,类型):
-            raise 工作树工具错误(str(错误),码) from 错误
-    raise 错误
-
-
 @数据类(frozen=True)
 class 工作树出参:
     'create_worktree 的输出'
@@ -58,21 +50,6 @@ class 工作树出参:
         }
 
 
-def 渲染(_参数:object,结果值:工作树出参)->list:
-    '把结果交给模型'
-    return [{'type':'text','text':紧凑json编码(结果值.转字典())}]
-
-
-def 呈现调用(名称:str|None,起点:str|None)->dict:
-    '通用调用卡片'
-    原始={}
-    if 名称 is not None:
-        原始['name']=名称
-    if 起点 is not None:
-        原始['from']=起点
-    return {'card':'generic','title':'create_worktree','rawInput':原始}#标题保持工具名
-
-
 class 工具_工作树插件:
     '登记 create_worktree。执行只调用工作树服务'
     依赖=['tools','worktrees']
@@ -85,6 +62,19 @@ class 工具_工作树插件:
     def 初始化(自身):
         '启动时登记 create_worktree'
         上下文=自身.上下文
+
+        def 渲染(_参数:object,结果值:工作树出参)->list:
+            '把结果交给模型'
+            return [{'type':'text','text':紧凑json编码(结果值.转字典())}]
+
+        def 呈现调用(名称:str|None,起点:str|None)->dict:
+            '通用调用卡片'
+            原始={}
+            if 名称 is not None:
+                原始['name']=名称
+            if 起点 is not None:
+                原始['from']=起点
+            return {'card':'generic','title':'create_worktree','rawInput':原始}#标题保持工具名
 
         @上下文.tools.登记(
             名称='worktree_create',
@@ -115,7 +105,10 @@ class 工具_工作树插件:
             try:
                 结果=上下文.worktrees.创建(智能体,原始)
             except 工作树错误 as 错误:
-                收成工作树失败(错误)
+                for 类型,码 in _失败码表:
+                    if isinstance(错误,类型):
+                        raise 工作树工具错误(str(错误),码) from 错误
+                raise 错误
             字典=结果.转字典()
             return 工作树出参(字典['path'],字典['branch'],字典['baseCommit'],字典['repositoryRoot'])
 

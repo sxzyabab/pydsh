@@ -3,8 +3,8 @@
 领域失败没有码。工具结果要记 name 与 code，只在离开执行函数时从类型映射产生。
 参数和组合不合法走 ToolArgsError，文件状态走 FsError'''
 from __future__ import annotations
-from ...模型后端.llm import harness错误
-from ..文件系统 import 文件系统错误,失败码表,尚未观察,版本过期
+lazy from ...模型后端.llm import harness错误
+lazy from ..文件系统 import 文件系统错误,失败码表,尚未观察,版本过期
 
 __all__=['工具文件系统错误','文件系统工具失败','失败收成工具']
 

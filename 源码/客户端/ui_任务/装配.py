@@ -1,6 +1,6 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .任务列表界面 import 任务列表动作
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .任务列表界面 import 任务列表动作
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

@@ -6,15 +6,15 @@
 单条失败只换它自己那一格，不牵连同槽其余条目。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from weakref import WeakKeyDictionary as 弱键字典#子实例表按父实例弱引用
-from pywebbridge.元素 import span#坑：不占布局的挂载点
-from pywebbridge.异常 import 桥接服务异常#页面断了要整页收尾
-from ..ui_基础界面组件 import 组件工具
-from .异常 import 槽组装错误#缺份额与装配失败
-from .页面节点 import 故障面
-from .出口 import 槽位包裹
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from weakref import WeakKeyDictionary as 弱键字典#子实例表按父实例弱引用
+lazy from pywebbridge.元素 import span#坑：不占布局的挂载点
+lazy from pywebbridge.异常 import 桥接服务异常#页面断了要整页收尾
+lazy from ..ui_基础界面组件 import 组件工具
+lazy from .异常 import 槽组装错误#缺份额与装配失败
+lazy from .页面节点 import 故障面
+lazy from .出口 import 槽位包裹
 if 仅类型检查:
     from ..ui_基础界面组件 import 组件
     from ..样式工具 import 页面会话

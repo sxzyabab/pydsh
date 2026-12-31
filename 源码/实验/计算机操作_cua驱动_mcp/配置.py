@@ -1,6 +1,6 @@
 'Cua 驱动 MCP 的部署配置：命令、参数、重连策略与工具调用超时'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field
+lazy from pydantic import BaseModel,ConfigDict,Field
 
 __all__=['驱动mcp配置','重连配置']
 

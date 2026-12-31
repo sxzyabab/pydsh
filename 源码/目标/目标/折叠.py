@@ -1,8 +1,8 @@
 '持久目标变更的回放。日志里的载荷保持字典，回放过程用累加器对象'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .类型 import 目标投影,目标投影状态,活跃阶段,完成阶段
-from .域 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .类型 import 目标投影,目标投影状态,活跃阶段,完成阶段
+lazy from .域 import (
     目标变更,
     清除变更,
     创建目标操作,
@@ -11,7 +11,7 @@ from .域 import (
     目标消息来源,
     目标折叠结果,
 )
-from .异常 import 目标折叠错误
+lazy from .异常 import 目标折叠错误
 if 仅类型检查:
     from ...内核.会话 import 会话事件
     from .类型 import 目标快照

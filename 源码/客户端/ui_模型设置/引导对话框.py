@@ -1,19 +1,19 @@
 '还没有任何可用提供方时，请用户配置官方 DeepSeek 密钥'
 from __future__ import annotations
-from dataclasses import dataclass
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from .存储 import 模型设置状态,提供方行规格,模型设置存储
-from pywebbridge.元素 import p,span
-from ..ui_基础界面组件 import 组件
-from .存储 import (
+lazy from pywebbridge.元素 import p,span
+lazy from ..ui_基础界面组件 import 组件
+lazy from .存储 import (
     操作集,设置模式,模型设置变了,命名空间表,
     模型设置阶段,空闲阶段,加载中阶段,失败阶段,
 )
-from .提供方编辑器组件 import 提供方编辑器
-from .引导模态 import 引导模态,所有样式 as 引导样式
-from ..ui_基础界面组件 import 模态样式表
-from .样式_官方引导 import 样式模块,所有样式 as 官方样式
+lazy from .提供方编辑器组件 import 提供方编辑器
+lazy from .引导模态 import 引导模态,所有样式 as 引导样式
+lazy from ..ui_基础界面组件 import 模态样式表
+lazy from .样式_官方引导 import 样式模块,所有样式 as 官方样式
 
 __all__=[
     '官方引导对话框','引导快照','就绪度','加载中就绪','提供方就绪',

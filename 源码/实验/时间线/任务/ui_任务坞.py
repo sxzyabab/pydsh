@@ -1,12 +1,12 @@
 '输入栏上的进度条。第一棵树出现时由父级决定要不要打开侧栏'
 from __future__ import annotations
-from pywebbridge.元素 import button,div,span
-from ....客户端.ui_基础界面组件 import 组件
-from ..动作.视图 import 查看状态变了,投影变了
-from ..外观.ui_图标 import 时间线图标
-from ..外观.ui_进度 import 进度视图
-from ..记录.校验视图 import 视图校验工具
-from ..样式_时间线 import 样式模块,所有样式
+lazy from pywebbridge.元素 import button,div,span
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..动作.视图 import 查看状态变了,投影变了
+lazy from ..外观.ui_图标 import 时间线图标
+lazy from ..外观.ui_进度 import 进度视图
+lazy from ..记录.校验视图 import 视图校验工具
+lazy from ..样式_时间线 import 样式模块,所有样式
 
 __all__=['任务坞']
 

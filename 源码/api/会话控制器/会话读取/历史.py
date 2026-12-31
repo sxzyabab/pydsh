@@ -1,15 +1,15 @@
 '冷会话历史分页与 live 事件源'
 from __future__ import annotations
-import threading
-from collections import deque
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ....内核.会话 import 表面查询工具
-from ....基础设施.通用工具 import 是否整值数
-from ....会话检索.会话查询 import 会话不存在
-from ..异常 import 远程错误
-from .助手流 import 会话助手流累加器
+lazy import threading
+lazy from collections import deque
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....内核.会话 import 表面查询工具
+lazy from ....基础设施.通用工具 import 是否整值数
+lazy from ....会话检索.会话查询 import 会话不存在
+lazy from ..异常 import 远程错误
+lazy from .助手流 import 会话助手流累加器
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话,会话事件

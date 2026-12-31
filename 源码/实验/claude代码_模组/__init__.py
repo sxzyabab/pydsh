@@ -1,5 +1,5 @@
 '实验桥：把 Claude Code 模组的钩子接到宿主扩展点。模组经 定义模组 挂上，由本服务的 添加 登记'
-from . import (
+lazy from . import (
     值,
     元素,
     接口,
@@ -16,15 +16,15 @@ from . import (
     提示改写,
     桥,
 )
-from .链 import 改写被拒错误
-from .引擎 import 模组引擎
-from .宿主操作 import 创建宿主操作,工具调用结果来自,模组接口版本
-from .表面 import 表面表
-from .工具名 import 创建工具名别名,默认工具别名
-from .匹配器 import 已知事件
-from .定义模组 import 定义模组,模组配置
-from .桥 import 宿主引发事件,桥配置,克劳德代码模组,claude代码_模组插件
-from .类型 import (
+lazy from .链 import 改写被拒错误
+lazy from .引擎 import 模组引擎
+lazy from .宿主操作 import 创建宿主操作,模组接口版本
+lazy from .表面 import 表面表
+lazy from .工具名 import 工具名工具,默认工具别名
+lazy from .匹配器 import 已知事件
+lazy from .定义模组 import 定义模组,模组配置
+lazy from .桥 import 宿主引发事件,桥配置,克劳德代码模组,claude代码_模组插件
+lazy from .类型 import (
     钩子来源,钩子失败,钩子预算,模组定义,
     序列化元素,表面快照,
     界面绘制输入,会话开始输入,会话开始结果,会话结束输入,会话结束结果,

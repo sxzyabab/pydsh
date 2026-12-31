@@ -1,12 +1,12 @@
 'SQLite 后端的会话句柄。句柄只做读写与租约，已落盘条数由协调器唯一持有'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from ..会话持久化 import 会话持久化修订
-from ..会话持久化 import 会话只读错误,会话句柄已关闭错误
-from ..会话持久化 import 存储契约工具
-from ..会话持久化_jsonl import jsonl写者登记#写者登记与物理介质无关，直接复用
-from ...基础设施.通用工具 import 重载运算符
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from ..会话持久化 import 修订工具
+lazy from ..会话持久化 import 会话只读错误,会话句柄已关闭错误
+lazy from ..会话持久化 import 存储契约工具
+lazy from ..会话持久化_jsonl import jsonl写者登记#写者登记与物理介质无关，直接复用
+lazy from ...基础设施.通用工具 import 重载运算符
 if 仅类型检查:
     from ..会话持久化_jsonl import 会话写租约
 

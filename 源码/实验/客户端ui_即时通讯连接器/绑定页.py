@@ -2,9 +2,9 @@
 渲染 只读控制器与对话框状态，交出整棵描述；回调在这一轮按位造好，不碰节点
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import (
     button,
     div,
     img,
@@ -14,30 +14,30 @@ from pywebbridge.元素 import (
     span,
     ul,
 )
-from ...客户端.ui_基础界面组件 import 按钮,按钮所有样式
-from ...客户端.ui_基础界面组件 import 模态样式表
-from ...客户端.ui_基础界面组件 import 吐司,吐司样式表
-from ...客户端.ui_基础界面组件 import 状态点标记 as 基础状态点,状态点所有样式
-from ...客户端.ui_基础界面组件 import 具名图标
-from ...客户端.ui_基础界面组件 import 组件
-from .文案 import 文案工具
-from .对话框 import 对话框动作,对话框状态,对话框工具
-from .控制器 import (
+lazy from ...客户端.ui_基础界面组件 import 按钮,按钮所有样式
+lazy from ...客户端.ui_基础界面组件 import 模态样式表
+lazy from ...客户端.ui_基础界面组件 import 吐司,吐司样式表
+lazy from ...客户端.ui_基础界面组件 import 状态点标记 as 基础状态点,状态点所有样式
+lazy from ...客户端.ui_基础界面组件 import 具名图标
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from .文案 import 文案工具
+lazy from .对话框 import 对话框动作,对话框状态,对话框工具
+lazy from .控制器 import (
     绑定状态变了,
     提示变了,
     检查变了,
     结果变了,
 )
-from .数据 import (
+lazy from .数据 import (
     派发草稿,
     快照加载中,
     快照读取失败,
     快照就绪,
 )
-from .图标 import 图标工具
-from .异常 import 即时通讯绑定界面错误
-from .样式_绑定页 import 样式模块,所有样式 as 页样式表
-from .样式_对话框 import 所有样式 as 对话框样式表
+lazy from .图标 import 图标工具
+lazy from .异常 import 即时通讯绑定界面错误
+lazy from .样式_绑定页 import 样式模块,所有样式 as 页样式表
+lazy from .样式_对话框 import 所有样式 as 对话框样式表
 if 仅类型检查:
     from .数据 import 准入方案,机器人视图,连接器快照
     from .控制器 import 绑定控制器,提示记录

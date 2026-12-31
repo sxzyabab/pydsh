@@ -2,12 +2,12 @@
 页面只读快照；动作与网络在 D4 线程上跑，结局经事实广播回页面
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from dataclasses import dataclass as 数据类
-from ...工具.线程调度 import 线程调度器
-from .数据 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from dataclasses import dataclass as 数据类
+lazy from ...工具.线程调度 import 线程调度器
+lazy from .数据 import (
     创建请求,
     开通请求,
     就绪报告,
@@ -15,9 +15,9 @@ from .数据 import (
     机器人视图,
     连接器快照,
 )
-from .链接 import 页面链接工具
-from .文案 import 失败简报
-from .异常 import 即时通讯绑定界面错误
+lazy from .链接 import 页面链接工具
+lazy from .文案 import 失败简报
+lazy from .异常 import 即时通讯绑定界面错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..即时通讯连接器 import 即时通讯连接器

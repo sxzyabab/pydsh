@@ -1,18 +1,18 @@
 '会话本体：一条只追加的事件日志，带增量折叠出的请求头、请求上下文、派生消息与工具历史。snapshotEvents/ownEvents/surface/events/seq/id 与上游 core/session 的 Session 接口同名，是外部协议层，不可改'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from collections.abc import Sequence
-from threading import RLock as 重入锁
-from ....基础设施.通用工具 import 当前毫秒,是否整值数,重载运算符
-from .事件发表 import 附着表,事件发表工具
-from ..头.会话头 import 会话头工具
-from .插件记录 import 插件记录工具
-from ..事件.信封 import 会话事件
-from ..事件.校验 import 事件校验工具
-from ..异常 import 会话错误
-from ..事件.表面折叠 import 表面视图,表面校验工具
-from ..头.请求头 import 请求头工具
-from .工具历史 import 工具历史投影
+lazy from collections.abc import Callable as 可调用
+lazy from collections.abc import Sequence
+lazy from threading import RLock as 重入锁
+lazy from ....基础设施.通用工具 import 当前毫秒,是否整值数,重载运算符
+lazy from .事件发表 import 附着表,事件发表工具
+lazy from ..头.会话头 import 会话头工具
+lazy from .插件记录 import 插件记录工具
+lazy from ..事件.信封 import 会话事件
+lazy from ..事件.校验 import 事件校验工具
+lazy from ..异常 import 会话错误
+lazy from ..事件.表面折叠 import 表面视图,表面校验工具
+lazy from ..头.请求头 import 请求头工具
+lazy from .工具历史 import 工具历史投影
 
 __all__=['会话','会话事件工具','增量折叠']
 

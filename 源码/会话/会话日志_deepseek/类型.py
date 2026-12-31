@@ -1,5 +1,5 @@
 'DeepSeek 会话日志无损增量上传的线路类型约定'
-from typing import Literal,NotRequired,TypedDict#字面量、可选字段与结构类型
+lazy from typing import Literal,NotRequired,TypedDict#字面量、可选字段与结构类型
 
 class 深度求索会话日志线路头(TypedDict):
     version:int#头版本

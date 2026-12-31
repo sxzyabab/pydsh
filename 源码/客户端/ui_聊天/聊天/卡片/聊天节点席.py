@@ -1,17 +1,17 @@
 '''聊天节点席：订阅一个稳定键，套上回合过程显隐，再交给槽位渲染'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div
-from ....ui_基础界面组件 import 结构化块
-from ....ui_基础界面组件 import 组件
-from ....ui_渲染器 import 页面节点工具
-from ...存储 import 展开记录查询
-from ...约定.回合过程 import 回合过程契约
-from ...约定.组树 import 组树位置
-from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
-from ..样式_聊天视图 import 样式模块,所有样式
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div
+lazy from ....ui_基础界面组件 import 结构化块
+lazy from ....ui_基础界面组件 import 组件
+lazy from ....ui_渲染器 import 页面节点工具
+lazy from ...存储 import 展开记录查询
+lazy from ...约定.回合过程 import 回合过程契约
+lazy from ...约定.组树 import 组树位置
+lazy from ..视图与流程.渲染条目 import 聊天变了,会话变了,投影变了
+lazy from ..样式_聊天视图 import 样式模块,所有样式
 if 仅类型检查:
     from ...应用 import 聊天状态
 

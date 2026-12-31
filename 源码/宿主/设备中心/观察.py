@@ -4,11 +4,11 @@
 一次目录操作里的多条改动先进队列，操作结束后按队列顺序交付。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from ...依赖.cordis import 纤程状态
-from .类型 import 设备观察移除,设备观察更新
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from ...依赖.cordis import 纤程状态
+lazy from .类型 import 设备观察移除,设备观察更新
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

@@ -1,8 +1,8 @@
 '任务页和详情共用的相对时间时钟。用进程内的定时堆，不碰页面的 setInterval'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import time
-from ....工具.线程调度 import 线程调度器
+lazy from collections.abc import Callable as 可调用
+lazy import time
+lazy from ....工具.线程调度 import 线程调度器
 
 __all__=['相对时钟周期毫秒','现在毫秒','安装相对时钟']
 

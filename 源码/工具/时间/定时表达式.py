@@ -1,11 +1,11 @@
 '''五字段定时表达式。日与星期同时受限时取或，任一以星号开头时取且。'''
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
+lazy import re
+lazy from dataclasses import dataclass as 数据类
 
-from .异常 import 规则时区错误,规则语法错误,发生计算错误,时区非法错误
-from .周期 import 到期发生,到期决策工具
-from .瞬间 import (
+lazy from .异常 import 规则时区错误,规则语法错误,发生计算错误,时区非法错误
+lazy from .周期 import 到期发生,到期决策工具
+lazy from .瞬间 import (
     四位年下界毫秒,
     四位年上界毫秒,
     本地日历时刻,

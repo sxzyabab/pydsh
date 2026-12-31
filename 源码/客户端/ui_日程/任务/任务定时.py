@@ -1,9 +1,9 @@
 '五字段 cron 的解析与中文句子'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from ....工具.时间 import 月名
-from ..异常 import 定时不变式错误
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from ....工具.时间 import 月名
+lazy from ..异常 import 定时不变式错误
 __all__=['定时解析','定时字段规格','定时字段命中','日程日句','日程时刻句','字段规格','时刻列举上限']
 
 

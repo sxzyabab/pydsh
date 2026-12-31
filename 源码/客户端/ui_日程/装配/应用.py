@@ -1,23 +1,23 @@
 '宿主插件入口：登记任务页、页眉目录、右栏详情、回合卡、行标记和删除横幅'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..选择器.目录源 import 创建目录源
-from ..任务.任务标签绑定 import 任务标签绑定
-from ..任务.任务管理页 import 任务管理页
-from ..任务.任务管理图标 import 任务管理图标
-from ..日程.日程格式 import 日程记录
-from ..日程.日程回合 import 日程回合定义
-from ..日程.日程回合卡 import 日程回合卡
-from ..日程.日程任务标签 import 日程任务标签
-from ..日程.日程任务标签标题 import 日程任务标签标题
-from ..日程.会话日程标记 import 会话日程标记
-from ..日程.会话日程悬停 import 会话日程悬停
-from .定义 import 任务标识,任务种类
-from .删除提示 import 删除提示,横幅状态,提示变了
-from .会话链接 import 会话链接状态
-from .日程目录动作 import 日程目录动作
-from ..任务.任务详情规则 import 保存请求
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..选择器.目录源 import 创建目录源
+lazy from ..任务.任务标签绑定 import 任务标签绑定
+lazy from ..任务.任务管理页 import 任务管理页
+lazy from ..任务.任务管理图标 import 任务管理图标
+lazy from ..日程.日程格式 import 日程记录
+lazy from ..日程.日程回合 import 日程回合定义
+lazy from ..日程.日程回合卡 import 日程回合卡
+lazy from ..日程.日程任务标签 import 日程任务标签
+lazy from ..日程.日程任务标签标题 import 日程任务标签标题
+lazy from ..日程.会话日程标记 import 会话日程标记
+lazy from ..日程.会话日程悬停 import 会话日程悬停
+lazy from .定义 import 任务标识,任务种类
+lazy from .删除提示 import 删除提示,横幅状态,提示变了
+lazy from .会话链接 import 会话链接状态
+lazy from .日程目录动作 import 日程目录动作
+lazy from ..任务.任务详情规则 import 保存请求
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....日程.日程 import 日程插件

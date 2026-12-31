@@ -1,17 +1,17 @@
 '把读者请求分到所有者自己的 Connection 和网关。资源记在查看者生命周期上'
 from __future__ import annotations
-import json
-import os
-import sys
-from .....基础设施.通用工具 import 当前毫秒
-from dataclasses import dataclass as 数据类
-from urllib.parse import unquote,urlsplit,urlunsplit
-from ...查看者通道 import 构造只读拒绝回答,获取查看者请求目标
-from ...读取预算 import 流批量上限
-from ..分叉.分叉策略 import 分叉决定
-from ..线路json import 是记录
-from .查看者生命周期 import 同一行动者
-from .查看者访问策略 import 源写不可用
+lazy import json
+lazy import os
+lazy import sys
+lazy from .....基础设施.通用工具 import 当前毫秒
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.parse import unquote,urlsplit,urlunsplit
+lazy from ...查看者通道 import 构造只读拒绝回答,获取查看者请求目标
+lazy from ...读取预算 import 流批量上限
+lazy from ..分叉.分叉策略 import 分叉决定
+lazy from ..线路json import 线路json工具
+lazy from .查看者生命周期 import 同一行动者
+lazy from .查看者访问策略 import 源写不可用
 
 __all__=['请求的操作标识','请求的关联标识','请求的边界','请求的会话标识','请求的地址会话','创建查看者派发']
 
@@ -47,7 +47,7 @@ def 请求的操作标识(信封:object)->str|None:
     显式=None if 请求 is None else 请求.get('operationId')
     if isinstance(显式,str) and 显式!='':
         return 显式
-    if not 是记录(信封):
+    if not 线路json工具.是记录(信封):
         return None
     关联=信封.get('rpcId')
     if isinstance(关联,str) and 关联!='':
@@ -55,7 +55,7 @@ def 请求的操作标识(信封:object)->str|None:
     return None
 
 def 请求的关联标识(信封:object)->str|None:
-    if not 是记录(信封):
+    if not 线路json工具.是记录(信封):
         return None
     关联=信封.get('rpcId')
     if isinstance(关联,str) and 关联!='':
@@ -82,7 +82,7 @@ def 请求的会话标识(信封:object)->str|None:
 def 请求的地址会话(信封:object)->str|None:
     请求=获取查看者请求目标(信封)
     地址=None if 请求 is None else 请求.get('address')
-    if not 是记录(地址) or 地址.get('kind')!='session':
+    if not 线路json工具.是记录(地址) or 地址.get('kind')!='session':
         return None
     会话=地址.get('sessionId')
     if isinstance(会话,str) and 会话!='':
@@ -121,7 +121,7 @@ def 是页面资源(路径:str)->bool:
 
 def 去掉清单链接(回答:dict)->dict:
     体=回答.get('body')
-    if 回答['status']!=200 or not 是记录(体) or not isinstance(体.get('base64'),str):
+    if 回答['status']!=200 or not 线路json工具.是记录(体) or not isinstance(体.get('base64'),str):
         return 回答
     import base64
     try:

@@ -1,7 +1,7 @@
 '按预算留下开头和结尾：文本可以切开，图像必须整块留下'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
 
 @数据类(frozen=True)
 class 持留结果:

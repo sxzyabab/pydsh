@@ -1,6 +1,6 @@
 from __future__ import annotations
-import time as 时间模块#墙钟
-from datetime import datetime as 日期时间,timedelta as 时间增量#本地午夜
+lazy import time as 时间模块#墙钟
+lazy from datetime import datetime as 日期时间,timedelta as 时间增量#本地午夜
 
 __all__=['本地日','日历日席位']#仅中文公开名
 

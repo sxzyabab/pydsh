@@ -1,8 +1,8 @@
 '账本布局的展开：把助手节点、工具结果与子调用摊成格'
 from __future__ import annotations
-from ..支撑.轨迹记录 import 账本格,轨迹时长工具,助手指标
-from ..支撑.轨迹节点 import 助手节点,工具块,轨迹快照
-from .布局 import (
+lazy from ..支撑.轨迹记录 import 账本格,轨迹时长工具,助手指标
+lazy from ..支撑.轨迹节点 import 助手节点,工具块,轨迹快照
+lazy from .布局 import (
     系统条目,节点条目,压缩条目,请求条目,已铺格,布局条目工具,
 )
 

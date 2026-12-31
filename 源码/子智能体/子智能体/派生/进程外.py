@@ -1,10 +1,10 @@
 '''进程外提供方共用的界限校验、工作目录解析、诊断裁剪与跑结果结算'''
 from __future__ import annotations
-import math,os#有限数判定与路径
-from collections.abc import Callable as 可调用
-from ..异常 import 子智能体超时非法,子智能体目录非法,子智能体没有目录
+lazy import math,os#有限数判定与路径
+lazy from collections.abc import Callable as 可调用
+lazy from ..异常 import 子智能体超时非法,子智能体目录非法,子智能体没有目录
 
-from ..类型.类型 import 子智能体能力,子智能体结果
+lazy from ..类型.类型 import 子智能体能力,子智能体结果
 
 无启动能力=子智能体能力(False,False,False,False)
 诊断字节上限=4096#按 UTF-8 字节计

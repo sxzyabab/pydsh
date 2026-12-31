@@ -1,7 +1,7 @@
 'Markdown 源到有界单行预览的抽取'
 from __future__ import annotations
-import re
-from ...ui_基础界面组件 import 文本抽取器#去掉标记
+lazy import re
+lazy from ...ui_基础界面组件 import 文本抽取器#去掉标记
 
 __all__=['轨迹预览']
 

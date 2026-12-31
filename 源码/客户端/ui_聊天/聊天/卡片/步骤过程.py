@@ -1,6 +1,6 @@
 '''过程组的闭合标题。摘要来自组数据，形状由 读步骤摘要规格 收窄'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['完成标签','步骤摘要规格','步骤摘要读取']
 

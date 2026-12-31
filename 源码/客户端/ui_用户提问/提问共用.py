@@ -1,19 +1,19 @@
 '提问卡共用的草稿形状、存储读取与描述渲染'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import re
-from dataclasses import dataclass
-from pywebbridge.元素 import button,div,footer,h2,header,p,span,text,textarea
-from ..ui_基础界面组件 import (
+lazy from collections.abc import Callable as 可调用
+lazy import re
+lazy from dataclasses import dataclass
+lazy from pywebbridge.元素 import button,div,footer,h2,header,p,span,text,textarea
+lazy from ..ui_基础界面组件 import (
     描边图标集,
     具名图标,
 )
-from ..ui_基础界面组件 import 样式_Markdown文本
-from ..ui_基础界面组件 import 定稿渲染器
-from ..ui_基础界面组件 import 视图描述器
-from ..ui_基础界面组件 import 按钮
-from .样式_提问撰写器 import 样式模块
-from .约定.槽位 import 倒计时,提问问题
+lazy from ..ui_基础界面组件 import 样式_Markdown文本
+lazy from ..ui_基础界面组件 import 定稿渲染器
+lazy from ..ui_基础界面组件 import 视图描述器
+lazy from ..ui_基础界面组件 import 按钮
+lazy from .样式_提问撰写器 import 样式模块
+lazy from .约定.槽位 import 倒计时,提问问题
 
 __all__=[
     '标签展示','草稿项','存储进度','提问图标按钮',

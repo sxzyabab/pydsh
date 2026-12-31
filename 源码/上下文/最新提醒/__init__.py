@@ -1,12 +1,12 @@
 '在每一步放进用户消息之后追加一行日期、星期、平台、语言的提醒，作为持久的用户消息写进会话。这一行是给模型看的固定措辞，字面量照上游，不译成中文'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...基础设施.通用工具 import 当前毫秒
-from ...模型后端.llm import 消息工具
-from ..智能体命令 import 渲染#外层框复用该包的 系统提醒开 与 系统提醒闭，不另写字面量
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...模型后端.llm import 消息工具
+lazy from ..智能体命令 import 渲染#外层框复用该包的 系统提醒开 与 系统提醒闭，不另写字面量
+lazy from . import (
     异常,
     提醒,
     进程,
@@ -60,7 +60,7 @@ class 最新提醒插件:
         else:
             语言=进程.进程语言()
         时区名=进程.进程时区名() if 配置.时区名 is None else 配置.时区名
-        回退时区=提醒.解析时区(时区名)#加载期解析一次，非法时区在这里失败，不退回任何默认
+        回退时区=提醒.最新提醒工具.解析时区(时区名)#加载期解析一次，非法时区在这里失败，不退回任何默认
 
         def 监听预步骤(派发对象:作用域载体,载荷:dict,下一步:可调用)->dict:
             '先让后续监听器决定。进入时在本步最后一条本人消息后面追加一行提醒'
@@ -79,7 +79,7 @@ class 最新提醒插件:
             if 本人消息 is None:
                 return 决策
             报出时区=报出的浏览器时区(本人消息)
-            时区=回退时区 if 报出时区 is None else 提醒.解析时区(报出时区)
+            时区=回退时区 if 报出时区 is None else 提醒.最新提醒工具.解析时区(报出时区)
             文本=提醒.渲染提醒(当前毫秒(),时区,语言)
             结果=dict(决策)
             结果['messages']=list(进入消息)+[组装提醒消息(文本)]

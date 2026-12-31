@@ -1,22 +1,22 @@
 '把一段导出的 DeepSeek 对话树变成一份会话的种子日志'
 from __future__ import annotations
-import json
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...会话.会话标题 import 归一化会话标题
-from .格式 import (
+lazy import json
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...会话.会话标题 import 标题文本工具
+lazy from .格式 import (
     导出格式工具,请求片段,回复片段,模板片段,思考片段,
     搜索片段,打开片段,链接片段,文件片段,
 )
-from .工具片段 import 工具片段工具
-from .图像 import 已存图片表
-from .异常 import 导出对话错误
+lazy from .工具片段 import 工具片段工具
+lazy from .图像 import 已存图片表
+lazy from .异常 import 导出对话错误
 if 仅类型检查:
     from .格式 import 导出消息,对话文件
     from .工具片段 import 待写入调用
 __all__=[
     '图片引用','分支消息','对话分支','转换结果','转换选项',
-    '选择分支','转换对话',
+    '对话工具',
 ]
 
 导入模型来源={'provider':'deepseek-chat-export','model':'deepseek-chat-export'}
@@ -387,74 +387,78 @@ class 日志建造:
         return 步骤,模板
 
 
-def 选择分支(文件:对话文件)->对话分支:
-    '从根走到 current_message_id。这个字段空着或对不上时走到标识最大的那条；片段在这里解析一次'
-    按消息标识={}
-    最新=None
-    for 消息 in 文件.消息:
-        if 消息.标识 in 按消息标识:
-            raise 导出对话错误(f'消息标识 {消息.标识} 重复')
-        按消息标识[消息.标识]=消息
-        if 最新 is None or 消息.标识>最新.标识:
-            最新=消息
-    if 最新 is None:
-        raise 导出对话错误('对话里没有消息')
-    选中=None
-    if 文件.当前消息标识 is not None and 文件.当前消息标识 in 按消息标识:
-        选中=按消息标识[文件.当前消息标识]
-    消息链=[]
-    消息=选中 if 选中 is not None else 最新
-    while True:
-        if len(消息链)==len(按消息标识):
-            raise 导出对话错误(f'消息 {消息.标识} 处在父节点环里')
-        消息链.append(消息)
-        if 消息.父标识 is None:
-            消息链.reverse()
-            return 对话分支(
-                文件.标题,
-                tuple(分支消息.从导出消息(分支项) for 分支项 in 消息链),
-            )
-        if 消息.父标识 not in 按消息标识:
-            raise 导出对话错误(f'消息的父节点 {消息.父标识} 不存在')
-        消息=按消息标识[消息.父标识]
+class 对话工具:
+    '从导出对话树选出分支，并换成会话种子'
 
+    @staticmethod
+    def 选择分支(文件:对话文件)->对话分支:
+        '从根走到 current_message_id。这个字段空着或对不上时走到标识最大的那条；片段在这里解析一次'
+        按消息标识={}
+        最新=None
+        for 消息 in 文件.消息:
+            if 消息.标识 in 按消息标识:
+                raise 导出对话错误(f'消息标识 {消息.标识} 重复')
+            按消息标识[消息.标识]=消息
+            if 最新 is None or 消息.标识>最新.标识:
+                最新=消息
+        if 最新 is None:
+            raise 导出对话错误('对话里没有消息')
+        选中=None
+        if 文件.当前消息标识 is not None and 文件.当前消息标识 in 按消息标识:
+            选中=按消息标识[文件.当前消息标识]
+        消息链=[]
+        消息=选中 if 选中 is not None else 最新
+        while True:
+            if len(消息链)==len(按消息标识):
+                raise 导出对话错误(f'消息 {消息.标识} 处在父节点环里')
+            消息链.append(消息)
+            if 消息.父标识 is None:
+                消息链.reverse()
+                return 对话分支(
+                    文件.标题,
+                    tuple(分支消息.从导出消息(分支项) for 分支项 in 消息链),
+                )
+            if 消息.父标识 not in 按消息标识:
+                raise 导出对话错误(f'消息的父节点 {消息.父标识} 不存在')
+            消息=按消息标识[消息.父标识]
 
-def 转换对话(分支:对话分支,选项:转换选项)->转换结果:
-    '把一条已选中的对话分支换成会话种子。内容过滤撤回的问答整段不写入'
-    消息链=分支.消息列表
-    日志=日志建造(选项)
-    原文='' if 分支.标题 is None else 分支.标题
-    归一=归一化会话标题(原文,选项.最大标题字节)
-    标题=None if len(归一)==0 else 归一
-    轮次=0
-    撤回=0
-    下标=0
-    #沿链走一问一答。只有紧跟在 USER 后面的 ASSISTANT 才算这一问的回复
-    while 下标<len(消息链):
-        用户=消息链[下标]
-        if 用户.角色!='USER':
+    @staticmethod
+    def 转换对话(分支:对话分支,选项:转换选项)->转换结果:
+        '把一条已选中的对话分支换成会话种子。内容过滤撤回的问答整段不写入'
+        消息链=分支.消息列表
+        日志=日志建造(选项)
+        原文='' if 分支.标题 is None else 分支.标题
+        归一=标题文本工具.归一化会话标题(原文,选项.最大标题字节)
+        标题=None if len(归一)==0 else 归一
+        轮次=0
+        撤回=0
+        下标=0
+        #沿链走一问一答。只有紧跟在 USER 后面的 ASSISTANT 才算这一问的回复
+        while 下标<len(消息链):
+            用户=消息链[下标]
+            if 用户.角色!='USER':
+                下标=下标+1
+                continue
+            回复=None
+            if 下标+1<len(消息链) and 消息链[下标+1].角色=='ASSISTANT':
+                回复=消息链[下标+1]
+                下标=下标+1
+            if 回复 is not None and 回复.状态=='CONTENT_FILTER':
+                撤回=撤回+1
+                下标=下标+1
+                continue
+            轮次=轮次+1
+            日志.追加一轮(轮次,用户,回复)
+            #标题跟第一轮一起写，写在第一轮的事件之后
+            if 轮次==1 and 标题 is not None:
+                日志.追加事件({
+                    'type':'session/title',
+                    'data':{'title':标题,'messageSeqs':[],'source':{'kind':'user'}},
+                })
             下标=下标+1
-            continue
-        回复=None
-        if 下标+1<len(消息链) and 消息链[下标+1].角色=='ASSISTANT':
-            回复=消息链[下标+1]
-            下标=下标+1
-        if 回复 is not None and 回复.状态=='CONTENT_FILTER':
-            撤回=撤回+1
-            下标=下标+1
-            continue
-        轮次=轮次+1
-        日志.追加一轮(轮次,用户,回复)
-        #标题跟第一轮一起写，写在第一轮的事件之后
-        if 轮次==1 and 标题 is not None:
-            日志.追加事件({
-                'type':'session/title',
-                'data':{'title':标题,'messageSeqs':[],'source':{'kind':'user'}},
-            })
-        下标=下标+1
-    #一轮都没有：没人说话，或每一问都被内容过滤撤回
-    if 轮次==0:
-        if 撤回==0:
-            raise 导出对话错误('对话里没有用户消息')
-        raise 导出对话错误('这段对话的每个问题都被内容过滤撤回了')
-    return 转换结果(标题,日志.事件列表[0]['time'],tuple(日志.事件列表))
+        #一轮都没有：没人说话，或每一问都被内容过滤撤回
+        if 轮次==0:
+            if 撤回==0:
+                raise 导出对话错误('对话里没有用户消息')
+            raise 导出对话错误('这段对话的每个问题都被内容过滤撤回了')
+        return 转换结果(标题,日志.事件列表[0]['time'],tuple(日志.事件列表))

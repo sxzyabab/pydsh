@@ -1,10 +1,10 @@
 '报告时间轴。每一层一列，块的位置按墙钟'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div
-from .ui_时间刻度 import 时间刻度
-from ..策略.周期 import 周期工具
-from ..样式_时间线 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div
+lazy from .ui_时间刻度 import 时间刻度
+lazy from ..策略.周期 import 周期工具
+lazy from ..样式_时间线 import 样式模块
 
 __all__=['日程视图']
 

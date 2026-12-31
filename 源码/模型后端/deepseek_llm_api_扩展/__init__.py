@@ -1,13 +1,13 @@
 '官方 DeepSeek 请求的顶层扩展字段注册表。提供方按字段准备一份值，接纳是请求被接受后要跑的回调'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from copy import deepcopy as 深复制
-from json import dumps as 编码json
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from ...依赖.工具 import 聚合错误
-from .异常 import 扩展错误
-from ..llm_deepseek import 扩展准备结果
+lazy from collections.abc import Callable as 可调用
+lazy from copy import deepcopy as 深复制
+lazy from json import dumps as 编码json
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from ...依赖.工具 import 聚合错误
+lazy from .异常 import 扩展错误
+lazy from ..llm_deepseek import 扩展准备结果
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

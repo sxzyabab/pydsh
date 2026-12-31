@@ -1,7 +1,7 @@
 '代码托管会话的部署配置：一次分支查找的截止'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field
-from ...工具.超时 import 定时器延迟上限毫秒
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...工具.超时 import 定时器延迟上限毫秒
 
 __all__=['会话发现配置','默认发现超时毫秒']
 

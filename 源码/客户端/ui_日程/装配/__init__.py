@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     定义,
     删除提示,
     投递历史,
@@ -6,9 +6,9 @@ from . import (
     日历图标,
     日程目录动作,
 )
-from .会话链接 import 会话标签值
-from .删除提示 import 横幅通知
-from .投递历史 import 运行记录页,投递摘要
+lazy from .会话链接 import 会话标签值
+lazy from .删除提示 import 横幅通知
+lazy from .投递历史 import 运行记录页,投递摘要
 
 __all__=[
     '定义','删除提示','投递历史','会话链接','日历图标','日程目录动作',

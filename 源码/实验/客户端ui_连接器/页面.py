@@ -2,18 +2,18 @@
 
 服务器表单与导入对话框是子组件，各自占一个坑；本页只管列表与两处入口。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,h3,li,p,span,ul
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,h3,li,p,span,ul
 
-from ...客户端.ui_基础界面组件 import 组件
-from ...客户端.ui_基础界面组件 import 插件画稿默认
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from ...客户端.ui_基础界面组件 import 插件画稿默认
 
-from .控制 import 连接器变了
-from .目录 import 官方连接器清单
-from .表单页 import 服务器表单
-from .导入对话框 import 导入对话框
-from .样式_连接器 import 样式模块,所有样式
+lazy from .控制 import 连接器变了
+lazy from .目录 import 官方连接器清单
+lazy from .表单页 import 服务器表单
+lazy from .导入对话框 import 导入对话框
+lazy from .样式_连接器 import 样式模块,所有样式
 if 仅类型检查:
     from .控制 import 连接器控制,服务器条目
     from .目录 import 目录条目

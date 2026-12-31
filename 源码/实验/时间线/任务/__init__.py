@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     进度,
     任务,
     历史,

@@ -1,7 +1,7 @@
 'DeepSeek 云端语音转写的部署配置。providerId 是登记名，其余四项是一次请求的上限'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field
-from ...工具.超时 import 定时器延迟上限毫秒
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...工具.超时 import 定时器延迟上限毫秒
 
 __all__=['转写配置']
 

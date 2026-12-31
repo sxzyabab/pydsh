@@ -1,8 +1,8 @@
 '存储枢纽的具名后端注册表。多个后端并排挂着，谁用哪一个由调用方决定'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from .异常 import 后端重复注册错误,后端未找到错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from .异常 import 后端重复注册错误,后端未找到错误
 if 仅类型检查:
     from .后端 import 存储后端
 __all__=['后端注册表']

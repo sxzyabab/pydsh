@@ -2,20 +2,20 @@
 审查结果决定放行、拒绝，或在审批策略允许时改问用户。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import json,re,threading
-from dataclasses import dataclass as 数据类#冻结决策值对象
-from ...内核.工具 import 运行代码名#内置 PTC 传输工具名
-from ...模型后端.llm import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json,re,threading
+lazy from dataclasses import dataclass as 数据类#冻结决策值对象
+lazy from ...内核.工具 import 运行代码名#内置 PTC 传输工具名
+lazy from ...模型后端.llm import (
     块组装器,
     结束原因,
     正常停止,
     错误结束,
     中止结束,
 )
-from .异常 import 审查错误#审查协议错误
-from .快照 import 审查快照#冻结待审调用
+lazy from .异常 import 审查错误#审查协议错误
+lazy from .快照 import 审查快照#冻结待审调用
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行

@@ -1,5 +1,5 @@
 '模组面向的结构。字段名保持 Claude Code 原文，好让未改过的模组对得上'
-from typing import Literal,NotRequired,TypedDict
+lazy from typing import Literal,NotRequired,TypedDict
 
 __all__=[
     '钩子来源','钩子失败','钩子预算','模组定义',

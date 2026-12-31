@@ -1,11 +1,11 @@
 '进程内包路由：把裸模块请求导向世代表选定的目录'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import os,sys,threading
-from dataclasses import dataclass as 数据类
-from ....基础设施.通用工具 import 路径转正斜杠,紧凑json编码
-from ..配置档.模块回退 import 原生包目录,模块所属发行版
-from ..异常 import 启动错误
+lazy from collections.abc import Callable as 可调用
+lazy import os,sys,threading
+lazy from dataclasses import dataclass as 数据类
+lazy from ....基础设施.通用工具 import 路径转正斜杠,紧凑json编码
+lazy from ..配置档.模块回退 import 原生包目录,模块所属发行版
+lazy from ..异常 import 启动错误
 __all__=[#仅中文公开名
     '裸包名','安装包路由','登记工作线程路由','取工作线程登记',
 ]

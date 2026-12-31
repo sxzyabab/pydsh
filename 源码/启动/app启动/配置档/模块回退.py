@@ -1,10 +1,10 @@
 '配置档的模块回退：配置档自带 venv 的 site-packages、按导入名建表与解析世代'
 from __future__ import annotations
-import os,sys,re
-import importlib.metadata as 元数据
-from ....工具.主目录路径 import 解析主目录
-from ..异常 import 启动错误
-from .目录与清单 import 配置目录名,读取配置清单
+lazy import os,sys,re
+lazy import importlib.metadata as 元数据
+lazy from ....工具.主目录路径 import 主目录路径工具
+lazy from ..异常 import 启动错误
+lazy from .目录与清单 import 配置目录名,读取配置清单
 
 __all__=[#仅中文公开名
     '愈合模块回退','创建配置解析世代','愈合隔离配置模块回退','拆开配置模块回退',
@@ -203,7 +203,7 @@ def _收条目(模块目录:str,范围:str,跳过名:set)->list:
 def 愈合模块回退(安装锚点:str,主目录:str|None=None,物化:bool=True)->dict:
     '计算安装级条目：跑 pydsh 的解释器 site-packages 里的发行版，按导入名展开'
     if 主目录 is None:
-        主目录=解析主目录()
+        主目录=主目录路径工具.解析主目录()
     配置根=os.path.join(主目录,配置目录名)
     if 物化:
         os.makedirs(配置根,exist_ok=True)

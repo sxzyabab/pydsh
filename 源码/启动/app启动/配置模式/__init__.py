@@ -1,13 +1,13 @@
 '配置档模式生成：组合诊断、运行时解析与无启动发现'
 from __future__ import annotations
-from ....基础设施.通用工具 import 紧凑json编码
-from ..配置档.目录与清单 import 读取配置清单
-from ..配置档.组合包 import 组合条目
-from ..配置档.模块回退 import 创建配置解析世代
-from .模式收集 import 收集配置模式
-from .模式识别 import 是否pydantic模式,装载器表达式模式
-from .模式投影 import 创建配置投影器
-from . import (
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ..配置档.目录与清单 import 读取配置清单
+lazy from ..配置档.组合包 import 组合条目
+lazy from ..配置档.模块回退 import 创建配置解析世代
+lazy from .模式收集 import 收集配置模式
+lazy from .模式识别 import 是否pydantic模式,装载器表达式模式
+lazy from .模式投影 import 创建配置投影器
+lazy from . import (
     模式识别,
     模式工具,
     模式投影,

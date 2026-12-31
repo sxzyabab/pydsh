@@ -1,8 +1,8 @@
 '插件记录：非内核事件类型（plugin: 前缀）的写入与读取。读者不认识时按 ignorable 保留并跳过'
 from __future__ import annotations
-import re
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 会话错误
+lazy import re
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 会话错误
 if 仅类型检查:
     from ..事件.信封 import 会话事件
     from .会话 import 会话

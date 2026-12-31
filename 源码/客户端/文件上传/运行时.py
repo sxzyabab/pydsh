@@ -1,36 +1,45 @@
 '后台浏览器上传。Blob、页面字节流和页面字节留在页面直接传，只有本进程字节编码后在进程内交给上传服务'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 文件上传错误
-import base64
-import json
-import threading
-import weakref
-from urllib.parse import urlencode as 编码查询#与 URLSearchParams 相同的查询编码
-from pywebbridge import JavaScript对象
-from ...依赖.cordis import 服务
-from ..ui_入口 import 发起页,页面拆除时执行#上传属于发起的那一页
-from .协议 import 文件上传路由#文档相对上传路径
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 文件上传错误
+lazy import base64
+lazy import json
+lazy import threading
+lazy import weakref
+lazy from urllib.parse import urlencode as 编码查询#与 URLSearchParams 相同的查询编码
+lazy from pywebbridge import JavaScript对象
+lazy from ...依赖.cordis import 服务
+lazy from ..ui_入口 import 发起页,页面拆除时执行#上传属于发起的那一页
+lazy from .协议 import 文件上传路由#文档相对上传路径
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..ui_入口 import 页面
 
-def 浏览器类名(值:object)->str|None:
-    '页面对象的 constructor.name。普通 Python 值没有'
-    if type(值) is not JavaScript对象:#不是页面对象。桥对象的 isinstance 会读 __class__，那是一次远程往返
-        return None
-    构造=getattr(值,'constructor',None)
-    if 构造 == None:#桥上缺属性时是 undefined，不是 None
-        return None
-    名称=getattr(构造,'name',None)
-    if 名称 == None:
-        return None
-    return 名称
+class 浏览器对象工具:
+    '读页面对象上的构造名'
 
-def 是否记录(值:object)->bool:
-    '非空且不是数组的对象'
-    return isinstance(值,dict)
+    @staticmethod
+    def 浏览器类名(值:object)->str|None:
+        '页面对象的 constructor.name。普通 Python 值没有'
+        if type(值) is not JavaScript对象:#不是页面对象。桥对象的 isinstance 会读 __class__，那是一次远程往返
+            return None
+        构造=getattr(值,'constructor',None)
+        if 构造 == None:#桥上缺属性时是 undefined，不是 None
+            return None
+        名称=getattr(构造,'name',None)
+        if 名称 == None:
+            return None
+        return 名称
+
+
+class 记录工具:
+    '判断一个值是不是记录对象'
+
+    @staticmethod
+    def 是否记录(值:object)->bool:
+        '非空且不是数组的对象'
+        return isinstance(值,dict)
 
 _工作体脚本=(
     'function fileUploadWorker(scope=self,createXhr=()=>new XMLHttpRequest(),'
@@ -169,7 +178,7 @@ class 文件上传运行时(服务):
                 工作者.onmessage=收到
                 工作者.onerror=工作失败
                 消息={'url':窗口.URL(请求['path'],窗口.document.baseURI).href,'body':请求['body'],'headers':请求['headers'] if 'headers' in 请求 and 请求['headers'] is not None else {}}#Worker 的地址必须是绝对的
-                if 浏览器类名(请求['body'])=='ReadableStream':
+                if 浏览器对象工具.浏览器类名(请求['body'])=='ReadableStream':
                     工作者.postMessage(消息,[请求['body']])
                 else:
                     工作者.postMessage(消息)
@@ -187,7 +196,7 @@ class 文件上传运行时(服务):
                 初始化={'method':'POST','body':请求['body']}
                 if 'headers' in 请求 and 请求['headers'] is not None:
                     初始化['headers']=请求['headers']
-                if 浏览器类名(请求['body'])=='ReadableStream':
+                if 浏览器对象工具.浏览器类名(请求['body'])=='ReadableStream':
                     初始化['duplex']='half'#fetch 收流式正文时要声明 duplex
                 响应=自定义fetch(请求['path'],初始化)#文档相对地址，由钩子自己解析。不把取消信号交给 fetch
                 文本=响应.text()
@@ -218,19 +227,19 @@ class 文件上传运行时(服务):
             if 响应['status']!=200:
                 raise RuntimeError('文件上传传输失败，HTTP '+str(响应['status']))
             值=json.loads(响应['body'])
-            if not 是否记录(值) or not isinstance(值.get('ok'),bool):
+            if not 记录工具.是否记录(值) or not isinstance(值.get('ok'),bool):
                 raise TypeError('文件上传传输返回了无效结果')
             if not 值['ok']:
                 错误=值.get('error')
-                if (not 是否记录(错误) or not isinstance(错误.get('code'),str)
-                        or not isinstance(错误.get('message'),str) or not 是否记录(错误.get('details'))):
+                if (not 记录工具.是否记录(错误) or not isinstance(错误.get('code'),str)
+                        or not isinstance(错误.get('message'),str) or not 记录工具.是否记录(错误.get('details'))):
                     raise TypeError('文件上传传输返回了无效失败')
                 return {'ok':False,'error':{'code':错误['code'],'message':错误['message'],'details':错误['details']}}
             结果值=值.get('value')
-            文件=结果值.get('file') if 是否记录(结果值) else None
-            字节数=文件.get('bytes') if 是否记录(文件) else None
-            凭证=结果值.get('receiptId') if 是否记录(结果值) else None
-            if (not 是否记录(结果值) or not isinstance(凭证,str) or not 是否记录(文件)
+            文件=结果值.get('file') if 记录工具.是否记录(结果值) else None
+            字节数=文件.get('bytes') if 记录工具.是否记录(文件) else None
+            凭证=结果值.get('receiptId') if 记录工具.是否记录(结果值) else None
+            if (not 记录工具.是否记录(结果值) or not isinstance(凭证,str) or not 记录工具.是否记录(文件)
                     or not isinstance(文件.get('attachmentId'),str) or not isinstance(文件.get('name'),str)
                     or isinstance(字节数,bool) or not isinstance(字节数,int) or 字节数<0):
                 raise TypeError('文件上传传输返回了无效回执')

@@ -1,7 +1,7 @@
 '程序子调用并发上限。挂载与直接构造共用这一份校验，缺省沿用工具服务的默认值'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field
-from ..工具 import 工具常量工具
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ..工具 import 工具常量工具
 
 __all__=('执行器配置',)#英文槽 Config 不进此表
 

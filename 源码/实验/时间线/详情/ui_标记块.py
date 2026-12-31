@@ -1,7 +1,7 @@
 '把详情里的文本按空行拆成段。代码围栏保持原样'
 from __future__ import annotations
-from pywebbridge.元素 import div,p,pre
-from ..样式_时间线 import 样式模块
+lazy from pywebbridge.元素 import div,p,pre
+lazy from ..样式_时间线 import 样式模块
 
 __all__=['标记块视图']
 

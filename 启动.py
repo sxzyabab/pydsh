@@ -141,13 +141,13 @@ class harness:
 
     def _建树(自身):
         '按参数建根上下文并装两层条目'
-        from .源码.工具.主目录路径 import 解析主目录
+        from .源码.工具.主目录路径 import 主目录路径工具
         from .源码.组合包.嵌入式.入口 import 建根上下文
         from .源码.组合包.嵌入式.装配 import 装上条目
         from .源码.组合包.web应用 import 网页条目表
         from .源码.启动.app启动.装配.诊断 import 必需启动条目标识
         参数=自身.参数
-        主目录=参数.主目录 if 参数.主目录 is not None else 解析主目录()
+        主目录=参数.主目录 if 参数.主目录 is not None else 主目录路径工具.解析主目录()
         工作根=参数.工作根 if 参数.工作根 is not None else os.getcwd()
         监听配置={'host':参数.主机,'port':参数.端口}
         if 参数.传输安全 is not None:

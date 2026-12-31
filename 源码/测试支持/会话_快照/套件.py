@@ -1,29 +1,29 @@
 '把场景表注册为可运行用例表，并在回放/录制/刷新时做全部比较'
 from __future__ import annotations
-import json,os,re
-from .测试架 import 运行场景
-from .清单 import 解析快照清单,写入当前会话夹具
-from .身份 import 脱敏会话快照标识
-from .工作区 import 捕获期望工作区快照
-from .会话文件 import 会话夹具文件名,会话头版本
-from .归一化 import (
+lazy import json,os,re
+lazy from .测试架 import 运行场景
+lazy from .清单 import 解析快照清单,写入当前会话夹具
+lazy from .身份 import 脱敏会话快照标识
+lazy from .工作区 import 捕获期望工作区快照
+lazy from .会话文件 import 会话夹具文件名,会话头版本
+lazy from .归一化 import (
     归一化会话快照列表,归一化标准输出,
     擦除会话快照,擦除系统提示词,擦除工具模式,令牌化会话夹具工作目录,
 )
-from .套件断言 import (
+lazy from .套件断言 import (
     系统提示词快照,工具模式快照,视窗标准输出快照,
     子工具模式快照,子系统提示词快照,
     断言相等,断言真,断言大于,读取文本,写入文本,
     场景是否跳过,标准输出期望变体,主张共享快照,断言唯一快照内容,
     列出会话夹具,夹具上下文,
 )
-from .套件快照 import (
+lazy from .套件快照 import (
     钉住头载荷,从头取工具模式,归一化头事件,归一化系统提示词,归一化工具模式,
     系统提示词先于请求,格式化工具模式快照,解析工具模式快照,恢复钉住工具模式,
     格式化系统提示词快照,解析系统提示词快照,初始系统提示词快照,断言子系统提示词快照,头变更计数,
 )
-from .套件刷新 import 未知工具调用标识,刷新夹具替换,稳定夹具消息标识,稳定刷新日志
-from .异常 import 会话快照错误
+lazy from .套件刷新 import 未知工具调用标识,刷新夹具替换,稳定夹具消息标识,稳定刷新日志
+lazy from .异常 import 会话快照错误
 
 __all__=['定义ACP快照套件','类名']
 

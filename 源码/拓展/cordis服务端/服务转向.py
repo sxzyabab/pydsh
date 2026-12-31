@@ -1,9 +1,9 @@
 '把运行结局、渲染失败与门面拒绝转向所属会话，并注入用户上下文'
 from __future__ import annotations
-from ...模型后端.llm import 消息工具
-from ...基础设施.通用工具 import 紧凑json编码
-from .异常 import 运行被拒绝
-from .服务常量 import 格式化错误详情
+lazy from ...模型后端.llm import 消息工具
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from .异常 import 运行被拒绝
+lazy from .服务常量 import 宿主运行工具
 
 __all__=['转向面']
 
@@ -12,8 +12,8 @@ class 转向面:
 
     def _宣布已结算(自身,请求标识:object,决议:object,覆盖:str|None=None):
         '广播请求已离开可作答状态'
-        from .异常 import 解析决议
-        决议=解析决议(决议)
+        from .异常 import 决议工具
+        决议=决议工具.解析决议(决议)
         if 覆盖 is not None:
             结局=覆盖
         elif type(决议) is dict and 'ok' in 决议 and 决议['ok']:
@@ -53,7 +53,7 @@ class 转向面:
             下一=插件.下一包标识 if 插件 is not None and 插件.下一包标识 is not None else 待决.包标识
             文本=(
                 f"Cordis {待决.模式} {身份} 在运行器返回 {运行器状态} 之后失败："
-                f"{结算结果['reason']}\n{格式化错误详情(结算结果)}\n"
+                f"{结算结果['reason']}\n{宿主运行工具.格式化错误详情(结算结果)}\n"
                 f'currentPackageId: {当前}\n'
                 f'nextPackageId: {下一}\n'
                 '请把失败告知用户；定义可通过 Cordis 面板管理。'
@@ -71,7 +71,7 @@ class 转向面:
                 'text':(
                     f"Cordis 客户端 UI {插件.插件标识}/{定义.包标识} ({运行标识}) "
                     f"在激活后渲染槽 \"{失败['slot']}\" 时失败。\n"
-                    f'{格式化错误详情(失败)}\n'
+                    f'{宿主运行工具.格式化错误详情(失败)}\n'
                     f"entryAbdicated: {失败['abdicated']}\n"
                     '请把客户端渲染失败告知用户；定义可通过 Cordis 面板停止。'
                 ),
@@ -98,7 +98,7 @@ class 转向面:
                 'text':(
                     f"Cordis 宿主处理函数 {插件.插件标识}/{运行.包标识} ({运行.运行标识}) "
                     f'在客户端调用 host.call({方法文}) 时失败。\n'
-                    f'{格式化错误详情(失败)}\n'
+                    f'{宿主运行工具.格式化错误详情(失败)}\n'
                     '插件仍在运行。请把宿主处理失败告知用户。若处理函数需要某服务，'
                     '请在返回的插件 inject 列表里声明，或用 ctx.获取服务(name) 读取并处理缺席。'
                 ),
@@ -123,7 +123,7 @@ class 转向面:
                 'type':'text',
                 'text':(
                     f"Cordis {平面} 门面在激活后拒绝了 {插件.插件标识}/{运行.包标识} "
-                    f"({运行.运行标识}) 的运行时代码。\n{格式化错误详情(失败)}\n"
+                    f"({运行.运行标识}) 的运行时代码。\n{宿主运行工具.格式化错误详情(失败)}\n"
                     '插件仍在运行。请把门面拒绝告知用户；可通过 Cordis 面板停止。'
                 ),
             }],
@@ -162,7 +162,7 @@ class 转向面:
             下一=插件.下一包标识 if 插件 is not None and 插件.下一包标识 is not None else 'none'
             文本=(
                 f'用户手动运行了 Cordis 插件 {插件标识}{片段}，但失败了：'
-                f"{结算结果['reason']}\n{格式化错误详情(结算结果)}\n"
+                f"{结算结果['reason']}\n{宿主运行工具.格式化错误详情(结算结果)}\n"
                 f'currentPackageId: {当前}\n'
                 f'nextPackageId: {下一}'
             )

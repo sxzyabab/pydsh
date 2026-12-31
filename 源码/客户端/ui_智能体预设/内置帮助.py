@@ -1,13 +1,13 @@
 '内置预设的模式说明与用法两页'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,h3,p,section,span
-from ..ui_基础界面组件 import 具名图标
-from ..ui_基础界面组件 import Markdown文本
-from ..ui_基础界面组件 import 组件
-from .异常 import 预设错误
-from .浮层 import 浮层,浮层样式表,帮助面板类
-from .样式_预设帮助 import 样式模块,所有样式 as 帮助样式表
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,h3,p,section,span
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from ..ui_基础界面组件 import Markdown文本
+lazy from ..ui_基础界面组件 import 组件
+lazy from .异常 import 预设错误
+lazy from .浮层 import 浮层,浮层样式表,帮助面板类
+lazy from .样式_预设帮助 import 样式模块,所有样式 as 帮助样式表
 
 __all__=[
     '样式模块标识','样式模块','帮助样式表','所有样式',

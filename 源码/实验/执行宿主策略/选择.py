@@ -2,12 +2,12 @@
 
 当前选择本身由工作目录服务记录；这里只补工作目录不拥有的那部分。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...会话.会话投影 import 投影定义
+lazy from dataclasses import dataclass as 数据类
+lazy from ...会话.会话投影 import 投影定义
 
 __all__=[
-    '主机不允许错误','本机','允许主机','同机','含机',
-    '允许主机记录类型','选择投影','选择初态','选择应用','选择视图',
+    '主机不允许错误','本机','允许主机','允许主机工具',
+    '允许主机记录类型','选择投影',
 ]
 
 允许主机记录类型='plugin:exec-host-policy/allowed-hosts'#会话日志里承载允许主机的插件记录
@@ -47,85 +47,33 @@ class 允许主机:
 本机实例=本机()#会话日志里没有记录时只有本机
 
 
-def 同机(左:object,右:object)->bool:
-    '两条允许主机项是否指同一台机器，忽略执行宿主的目录'
-    if 左.种类=='local':
-        return 右.种类=='local'
-    return 右.种类=='exec-host' and 左.标识==右.标识
+class 允许主机工具:
+    '允许主机项的同一性与落盘列表还原'
+    @staticmethod
+    def 同机(左:object,右:object)->bool:
+        '两条允许主机项是否指同一台机器，忽略执行宿主的目录'
+        if 左.种类=='local':
+            return 右.种类=='local'
+        return 右.种类=='exec-host' and 左.标识==右.标识
 
-
-def 含机(允许列表:tuple,主机:object)->bool:
-    '列表里是否有这台机器'
-    return any(同机(项,主机) for 项 in 允许列表)
-
-
-def _收项(项:object)->object:
-    '把落盘字典收成允许主机项'
-    if not isinstance(项,dict):
-        raise TypeError('允许主机项必须是对象')
-    if 项['kind']=='local':
-        return 本机实例
-    return 允许主机(项['id'],项['cwd'])
-
-
-def _收列表(原始:object)->tuple:
-    '把落盘数组收成允许主机元组。至少要有一台'
-    if not isinstance(原始,list) or len(原始)==0:
-        raise ValueError('允许主机列表必须是非空数组')
-    结果=tuple(_收项(项) for 项 in 原始)
-    for 下标,项 in enumerate(结果):
-        if any(同机(其他,项) for 其他 in 结果[:下标]):
-            raise ValueError('允许主机列表里同一台机器出现了两次')
-    return 结果
-
-
-def 选择初态(会话头:object,继承事件数:object)->dict:
-    '每个会话从「没有记录、没有目录」开始'
-    return {'cwds':{},'allowed':None}
-
-
-def 选择应用(状态:dict,事件:object)->dict:
-    '工作区根变更推进目录表，允许主机记录推进列表'
-    if 事件.类型=='workspace-root/change':
-        数据=事件.数据
-        主机=数据['host'] if 'host' in 数据 else None
-        if 主机 is None or 状态['cwds'].get(主机['id'])==主机['cwd']:
-            return 状态
-        下一=dict(状态['cwds'])
-        下一[主机['id']]=主机['cwd']
-        return {'cwds':下一,'allowed':状态['allowed']}
-    if 事件.类型!='plugin:exec-host-policy/allowed-hosts':
-        return 状态
-    数据=事件.数据
-    if not isinstance(数据,dict) or 'hosts' not in 数据:
-        return 状态#校验失败的记录被跳过，此前的列表继续生效
-    try:
-        列表=_收列表(数据['hosts'])
-    except (KeyError,TypeError,ValueError):
-        return 状态
-    return {'cwds':状态['cwds'],'allowed':列表}
-
-
-def 选择视图(状态:dict)->dict|None:
-    '宿主可见的投影。列表与目录都写出来'
-    return {'cwds':dict(状态['cwds']),'allowed':None if 状态['allowed'] is None else [项.转字典() for 项 in 状态['allowed']]}
-
-
-def _校验状态(状态:object)->dict:
-    '每项都是目录表加可空列表'
-    if not isinstance(状态,dict):
-        raise TypeError('选择状态必须是对象')
-    if not isinstance(状态['cwds'],dict):
-        raise TypeError('cwds 必须是对象')
-    列表=状态['allowed']
-    if 列表 is not None:
-        _收列表(列表)
-    return 状态
-
-
-选择投影定义=投影定义(
-    'execHostPolicy',3,_校验状态,选择初态,选择应用,选择视图,None,
-)
+    @staticmethod
+    def 收列表(原始:object)->tuple:
+        '把落盘数组收成允许主机元组。至少要有一台'
+        if not isinstance(原始,list) or len(原始)==0:
+            raise ValueError('允许主机列表必须是非空数组')
+        结果=[]
+        for 项 in 原始:
+            if not isinstance(项,dict):
+                raise TypeError('允许主机项必须是对象')
+            if 项['kind']=='local':
+                结果.append(本机实例)
+            else:
+                结果.append(允许主机(项['id'],项['cwd']))
+        结果=tuple(结果)
+        for 下标,项 in enumerate(结果):
+            if any(允许主机工具.同机(其他,项) for 其他 in 结果[:下标]):
+                raise ValueError('允许主机列表里同一台机器出现了两次')
+        return 结果
 
 
 class 选择投影:
@@ -134,7 +82,45 @@ class 选择投影:
     def __init__(自身,上下文:object):
         '登记投影'
         自身.上下文=上下文
-        上下文.sessionProjections.登记(选择投影定义)
+        def 校验状态(状态:object)->dict:
+            '每项都是目录表加可空列表'
+            if not isinstance(状态,dict):
+                raise TypeError('选择状态必须是对象')
+            if not isinstance(状态['cwds'],dict):
+                raise TypeError('cwds 必须是对象')
+            列表=状态['allowed']
+            if 列表 is not None:
+                允许主机工具.收列表(列表)
+            return 状态
+        def 选择初态(会话头:object,继承事件数:object)->dict:
+            '每个会话从「没有记录、没有目录」开始'
+            return {'cwds':{},'allowed':None}
+        def 选择应用(状态:dict,事件:object)->dict:
+            '工作区根变更推进目录表，允许主机记录推进列表'
+            if 事件.类型=='workspace-root/change':
+                数据=事件.数据
+                主机=数据['host'] if 'host' in 数据 else None
+                if 主机 is None or 状态['cwds'].get(主机['id'])==主机['cwd']:
+                    return 状态
+                下一=dict(状态['cwds'])
+                下一[主机['id']]=主机['cwd']
+                return {'cwds':下一,'allowed':状态['allowed']}
+            if 事件.类型!='plugin:exec-host-policy/allowed-hosts':
+                return 状态
+            数据=事件.数据
+            if not isinstance(数据,dict) or 'hosts' not in 数据:
+                return 状态#校验失败的记录被跳过，此前的列表继续生效
+            try:
+                列表=允许主机工具.收列表(数据['hosts'])
+            except (KeyError,TypeError,ValueError):
+                return 状态
+            return {'cwds':状态['cwds'],'allowed':列表}
+        def 选择视图(状态:dict)->dict|None:
+            '宿主可见的投影。列表与目录都写出来'
+            return {'cwds':dict(状态['cwds']),'allowed':None if 状态['allowed'] is None else [项.转字典() for 项 in 状态['allowed']]}
+        上下文.sessionProjections.登记(投影定义(
+            'execHostPolicy',3,校验状态,选择初态,选择应用,选择视图,None,
+        ))
 
     def 允许(自身,会话:object)->tuple:
         '读该会话允许的主机。记录之前只有本机'

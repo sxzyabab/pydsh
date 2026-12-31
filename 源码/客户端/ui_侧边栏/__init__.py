@@ -1,5 +1,5 @@
 '侧栏插件。装配在 装配.py，界面组件在各自文件里'
-from . import (
+lazy from . import (
     约定,
     异常,
     头部前置控件,
@@ -9,8 +9,8 @@ from . import (
     样式_侧栏根,
     装配,
 )
-from .异常 import 侧栏错误
-from .装配 import 侧边栏界面插件
+lazy from .异常 import 侧栏错误
+lazy from .装配 import 侧边栏界面插件
 
 __all__=[
     '侧栏错误',

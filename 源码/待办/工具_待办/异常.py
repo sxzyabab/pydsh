@@ -3,7 +3,7 @@
 name 与 code 进会话日志。配置、条目和缺少所属智能体都是同一种处置：
 这次调用变成错误结果，模型读消息。进程内不按码分支。'''
 from __future__ import annotations
-from ...模型后端.llm import harness错误
+lazy from ...模型后端.llm import harness错误
 
 __all__=['待办错误']
 

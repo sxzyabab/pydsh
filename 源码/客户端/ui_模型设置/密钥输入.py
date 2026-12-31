@@ -1,10 +1,10 @@
 '只写的密钥框。非空草稿才能点开明文，换了内容就重新遮住'
 from __future__ import annotations
-from dataclasses import dataclass
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,input
-from ..ui_基础界面组件 import path,svg
-from .编辑器页脚 import 样式模块
+lazy from dataclasses import dataclass
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,input
+lazy from ..ui_基础界面组件 import path,svg
+lazy from .编辑器页脚 import 样式模块
 
 __all__=['密钥输入规格','密钥输入']
 

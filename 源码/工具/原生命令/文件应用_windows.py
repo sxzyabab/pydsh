@@ -1,7 +1,7 @@
 'Windows Shell 关联查询与调用；路径是编码数据，绝不是 PowerShell 表达式'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import base64
+lazy from collections.abc import Callable as 可调用
+lazy import base64
 
 视窗关联源码=r'''
 using System;
@@ -201,26 +201,30 @@ public static class DshFileAssociations {
 }
 '''
 
-def 视窗文件应用程序(路径:str,应用程序:str|None,信号:object,运行:可调用)->str:
-    '在 Unicode STA PowerShell 进程中执行 Windows Shell 适配器'
-    编码路径=base64.b64encode(路径.encode('utf-8')).decode('ascii')
-    编码应用=base64.b64encode((应用程序 or '').encode('utf-8')).decode('ascii')
-    if 应用程序 is None:
-        动作="ConvertTo-Json -InputObject @([DshFileAssociations]::List($path)) -Depth 4 -Compress"
-    else:
-        动作="[DshFileAssociations]::Open($path, $application)"
-    脚本=("$ErrorActionPreference = 'Stop'\n"
-        "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)\n"
-        "Add-Type -ReferencedAssemblies System,System.Core,System.Drawing -TypeDefinition @'\n"
-        +视窗关联源码+
-        "'@\n"
-        "$path = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('"+编码路径+"'))\n"
-        "$application = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('"+编码应用+"'))\n"
-        +动作+"\n")
-    结果=运行('powershell.exe',[
-        '-NoProfile','-NonInteractive','-STA','-EncodedCommand',
-        base64.b64encode(脚本.encode('utf-16le')).decode('ascii'),
-    ],信号)
-    return 结果['stdout']
+class 视窗文件应用工具:
+    'Windows Shell 关联查询与调用'
 
-__all__=['视窗文件应用程序']
+    @staticmethod
+    def 视窗文件应用程序(路径:str,应用程序:str|None,信号:object,运行:可调用)->str:
+        '在 Unicode STA PowerShell 进程中执行 Windows Shell 适配器'
+        编码路径=base64.b64encode(路径.encode('utf-8')).decode('ascii')
+        编码应用=base64.b64encode((应用程序 or '').encode('utf-8')).decode('ascii')
+        if 应用程序 is None:
+            动作="ConvertTo-Json -InputObject @([DshFileAssociations]::List($path)) -Depth 4 -Compress"
+        else:
+            动作="[DshFileAssociations]::Open($path, $application)"
+        脚本=("$ErrorActionPreference = 'Stop'\n"
+            "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)\n"
+            "Add-Type -ReferencedAssemblies System,System.Core,System.Drawing -TypeDefinition @'\n"
+            +视窗关联源码+
+            "'@\n"
+            "$path = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('"+编码路径+"'))\n"
+            "$application = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('"+编码应用+"'))\n"
+            +动作+"\n")
+        结果=运行('powershell.exe',[
+            '-NoProfile','-NonInteractive','-STA','-EncodedCommand',
+            base64.b64encode(脚本.encode('utf-16le')).decode('ascii'),
+        ],信号)
+        return 结果['stdout']
+
+__all__=['视窗文件应用工具']

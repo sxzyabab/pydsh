@@ -1,8 +1,8 @@
 '技能引用方框。能不能点由这一条会话注入的预览动作决定'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ..ui_基础界面组件 import 引用方框
-from ..ui_基础界面组件 import 组件
+lazy from pywebbridge.元素 import span
+lazy from ..ui_基础界面组件 import 引用方框
+lazy from ..ui_基础界面组件 import 组件
 
 __all__=['技能引用']
 

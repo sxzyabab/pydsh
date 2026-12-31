@@ -2,19 +2,19 @@
 连接器只当数据源读，本包不改它；数据全部来自 绑定控制器
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,p,span
-from ...客户端.ui_基础界面组件 import 按钮,按钮所有样式
-from ...客户端.ui_基础界面组件 import 组件
-from .绑定页 import 机器人页
-from .控制器 import 绑定控制器,绑定状态变了
-from .剪贴板 import 剪贴板工具
-from .图标 import 绑定入口图标
-from .选择 import 选择工具
-from .数据 import 快照加载中,快照就绪,快照读取失败
-from .样式_绑定页 import 样式模块,所有样式 as 页样式表
-from .异常 import 即时通讯绑定界面错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,p,span
+lazy from ...客户端.ui_基础界面组件 import 按钮,按钮所有样式
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from .绑定页 import 机器人页
+lazy from .控制器 import 绑定控制器,绑定状态变了
+lazy from .剪贴板 import 剪贴板工具
+lazy from .图标 import 绑定入口图标
+lazy from .选择 import 选择工具
+lazy from .数据 import 快照加载中,快照就绪,快照读取失败
+lazy from .样式_绑定页 import 样式模块,所有样式 as 页样式表
+lazy from .异常 import 即时通讯绑定界面错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

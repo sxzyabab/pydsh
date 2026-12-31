@@ -1,13 +1,13 @@
 '触发候选菜单。打开时画在输入叠层里，关闭时只留一个不占布局的空壳'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,kbd,nav,span
-from ..ui_基础界面组件 import 描边图标工具
-from ..ui_基础界面组件 import 权限画稿
-from ..ui_基础界面组件 import 摆位规格,锚名工具
-from ..ui_基础界面组件 import 组件
-from .控制器 import 变化事件
-from .样式_菜单视图 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,kbd,nav,span
+lazy from ..ui_基础界面组件 import 描边图标工具
+lazy from ..ui_基础界面组件 import 权限画稿
+lazy from ..ui_基础界面组件 import 摆位规格,锚名工具
+lazy from ..ui_基础界面组件 import 组件
+lazy from .控制器 import 变化事件
+lazy from .样式_菜单视图 import 样式模块,所有样式
 
 __all__=['菜单视图','所有样式']
 

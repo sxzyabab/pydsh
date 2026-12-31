@@ -1,6 +1,6 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...约定.聊天节点 import 聊天节点契约
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...约定.聊天节点 import 聊天节点契约
 if 仅类型检查:
     from .....工具.值 import 部分参数
 

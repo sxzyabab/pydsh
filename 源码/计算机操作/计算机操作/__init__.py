@@ -1,15 +1,15 @@
 '''共享 computerUse 上同时只能有一个登记名。已经有人占着时即使同名也拒绝，槽占到这次登记被拆除。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from . import 异常,标识构造
-from .标识构造 import 计算机操作提供方名
-from .异常 import 计算机操作错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from . import 异常,标识构造
+lazy from .标识构造 import 提供方名工具
+lazy from .异常 import 计算机操作错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-__all__=['计算机操作错误','计算机操作登记表','计算机操作提供方名']
+__all__=['计算机操作错误','计算机操作登记表','提供方名工具']
 
 class 计算机操作登记表(服务):
     '共享计算机操作服务上的唯一提供方槽'

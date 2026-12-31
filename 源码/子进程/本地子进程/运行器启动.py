@@ -1,23 +1,27 @@
 '父侧如何拉起本包引导入口，以及引导前的环境'
 from __future__ import annotations
-import importlib.util,os,sys
-from .启动 import 子环境
+lazy import importlib.util,os,sys
+lazy from .启动 import 子环境工具
 
 运行器环境键='DSH_SUBPROCESS_RUNNER'#私有 runner 选择器
 运行器请求环境键='DSH_SUBPROCESS_RUNNER_REQUEST'#Windows 启动请求的私有定位
 Windows运行器选择='windows'#Windows 作业运行器哨兵
 运行器控制前缀=('NODE_','TSX_')#引导前清掉的控制前缀
 
-def 解析运行器调用()->list:
-    '当前解释器以模块方式拉起本包引导入口'
-    #引导入口是包内模块：按脚本路径执行时 __package__ 为空，文件顶部的相对导入当场失败。
-    #运行器连启动请求都没读就退出，父侧只能看见它没交回结果。所以走 -m
-    return [sys.executable,'-m',__package__+'.引导入口']
+class 运行器启动工具:
+    '父侧拉起引导入口时解析调用'
+
+    @staticmethod
+    def 解析运行器调用()->list:
+        '当前解释器以模块方式拉起本包引导入口'
+        #引导入口是包内模块：按脚本路径执行时 __package__ 为空，文件顶部的相对导入当场失败。
+        #运行器连启动请求都没读就退出，父侧只能看见它没交回结果。所以走 -m
+        return [sys.executable,'-m',__package__+'.引导入口']
 
 def 运行器调用可用(调用:list|None=None)->bool:
     '不执行探针模式地检查运行器可执行文件与入口能否解析'
     if 调用 is None:
-        调用=解析运行器调用()
+        调用=运行器启动工具.解析运行器调用()
     try:
         可执行=调用[0]
         if os.path.isabs(可执行) and (not os.path.isfile(可执行) or not os.access(可执行,os.X_OK)):
@@ -37,7 +41,7 @@ def 运行器调用可用(调用:list|None=None)->bool:
 
 def 运行器环境(选择器:str,调用:list|None=None,请求路径:str|None=None)->dict:
     '构建引导安全环境；目标覆盖经请求到达，私有启动请求定位单独加一条'
-    环境=子环境().转字典()
+    环境=子环境工具.子环境().转字典()
     清掉=[]
     for 环境名 in 环境:
         规范=环境名.upper()

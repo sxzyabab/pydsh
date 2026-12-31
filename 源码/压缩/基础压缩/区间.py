@@ -1,11 +1,11 @@
 '表面保留选择，以及自动未结束回合与手动空闲会话压缩共用的已记入日志压缩事务'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import uuid#铸造压缩事务 id
-from dataclasses import dataclass as 数据类
-from dataclasses import replace as 替换
-from ..压缩 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import uuid#铸造压缩事务 id
+lazy from dataclasses import dataclass as 数据类
+lazy from dataclasses import replace as 替换
+lazy from ..压缩 import (
     检查点来源工具,
     平衡缓存,
     压缩正忙,
@@ -14,9 +14,9 @@ from ..压缩 import (
     压缩提交失败,
     压缩未能保存,
 )
-from ...模型后端.llm import 消息工具
-from ...模型后端.llm import 异常工具
-from .异常 import 基础压缩错误,表面已变错误
+lazy from ...模型后端.llm import 消息工具
+lazy from ...模型后端.llm import 异常工具
+lazy from .异常 import 基础压缩错误,表面已变错误
 if 仅类型检查:
     from ...内核.会话 import 会话,会话事件
     from ...模型后端.token计数器 import 令牌计量

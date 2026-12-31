@@ -1,25 +1,25 @@
-from . import (
+lazy from . import (
     Markdown文本,
     代码块,
     纯文本,
     渲染节点,
 )
-from ...异常 import 基础界面错误#文法与 TeX 后端未装载
-from .Markdown文本 import (
+lazy from ...异常 import 基础界面错误#文法与 TeX 后端未装载
+lazy from .Markdown文本 import (
     未稳定尾部块数,增量Markdown解析器,块键工具,
     定稿渲染器,流式渲染器,
     Markdown委托提供方,委托栈,
 )
-from .渲染节点 import (
+lazy from .渲染节点 import (
     文法后端,TeX后端,链接工具,引用目标,引用目标工具,
     渲染工具,渲染管线,
 )
 
-from .代码块 import (
+lazy from .代码块 import (
     代码块,代码块规格,代码块视图,所有样式,
     结构化块,结构化块规格,结构化块视图,最大字节,结构化块所有样式,
 )
-from .纯文本 import 文本抽取器,视图描述器,视口高亮
+lazy from .纯文本 import 文本抽取器,视图描述器,视口高亮
 
 __all__=[
     'Markdown文本',

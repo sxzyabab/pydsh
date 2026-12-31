@@ -1,9 +1,9 @@
 '文档读取和绘制时的等待状态。inline 时是一行小转圈'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ...ui_基础界面组件 import 状态点标记
-from ...ui_基础界面组件 import 组件
-from ..样式_加载指示器 import 样式模块,所有样式
+lazy from pywebbridge.元素 import span
+lazy from ...ui_基础界面组件 import 状态点标记
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..样式_加载指示器 import 样式模块,所有样式
 
 __all__=['加载指示器','加载描述','样式模块','所有样式']
 

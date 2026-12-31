@@ -1,16 +1,16 @@
 '单行输入、根即输入框、多行编辑、路径标签与引用方框都在这里。值每轮写进描述，节点随整棵替换。'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from collections.abc import Callable as 可调用
-from pywebbridge import JavaScript对象
-from pywebbridge.元素 import div,元素,input,span,text,textarea
-from ....工具.工作区路径 import 路径展示拆分
-from ..组件 import 组件
-from ..品牌与图标 import 权限画稿
-from ..样式_输入 import 样式模块 as 输入样式模块,所有样式 as 输入样式表
-from ..样式_内联编辑器 import 样式模块 as 编辑器样式模块,所有样式 as 编辑器样式表
-from ..样式_路径标签 import 样式模块 as 路径样式模块,所有样式 as 路径样式表
-from ..样式_用户文本 import 样式模块 as 用户文本样式模块,所有样式 as 用户文本样式表
+lazy from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge import JavaScript对象
+lazy from pywebbridge.元素 import div,元素,input,span,text,textarea
+lazy from ....工具.工作区路径 import 工作区路径工具
+lazy from ..组件 import 组件
+lazy from ..品牌与图标 import 权限画稿
+lazy from ..样式_输入 import 样式模块 as 输入样式模块,所有样式 as 输入样式表
+lazy from ..样式_内联编辑器 import 样式模块 as 编辑器样式模块,所有样式 as 编辑器样式表
+lazy from ..样式_路径标签 import 样式模块 as 路径样式模块,所有样式 as 路径样式表
+lazy from ..样式_用户文本 import 样式模块 as 用户文本样式模块,所有样式 as 用户文本样式表
 
 __all__=[
     '受控输入规格','受控输入',
@@ -308,7 +308,7 @@ class 路径显示(span):
     def __init__(自身,路径:str|None,附加类:str|None=None,额外属性:dict|None=None):
         '父组件随整棵树一次建成，这里不建节点也不读页面'
         文本='' if 路径 is None else str(路径)
-        拆=路径展示拆分(文本)
+        拆=工作区路径工具.路径展示拆分(文本)
         子=[]
         if 拆['directory']!='':
             子.append(span({'class':'directory','data-dsh-css':路径样式模块},拆['directory']))

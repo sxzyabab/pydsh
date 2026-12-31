@@ -1,5 +1,5 @@
 '同会话目标域：日志里的目标状态、比较交换变更，以及进程内续跑武装'
-from . import (
+lazy from . import (
     域,
     异常,
     折叠,
@@ -7,9 +7,9 @@ from . import (
     运行时,
     目标,
 )
-from .异常 import 目标错误
-from .目标 import 目标插件,目标标识工具
-from .类型 import (
+lazy from .异常 import 目标错误
+lazy from .目标 import 目标插件,目标标识工具
+lazy from .类型 import (
     目标视图,目标引用,目标阻塞原因,
     活跃阶段,暂停阶段,阻塞阶段,完成阶段,已武装,已解除,
 )

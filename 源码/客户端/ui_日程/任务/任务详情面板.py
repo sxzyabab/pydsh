@@ -1,26 +1,26 @@
 '任务详情面板：页签、原会话、运行记录、草稿和保存'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import aside,button,div,footer,p,span,元素
-from ...ui_基础界面组件 import 按钮,胶囊所有样式 as 胶囊样式表
-from ...ui_基础界面组件 import 模态
-from ...ui_基础界面组件 import 锚名工具
-from ...ui_基础界面组件 import 组件
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 权限画稿
-from ..选择器.目录反馈 import 目录反馈
-from ..选择器.目录源 import 目录变了
-from ..选择器.相对时钟 import 现在毫秒,安装相对时钟
-from ..装配.投递历史 import 投递历史
-from ..装配.会话链接 import 会话链接状态,会话标签
-from ..日程.日程格式 import 日程格式工具,日程记录
-from ....工具.时间 import 本机时区名
-from ..样式_任务管理页 import 样式模块,所有样式
-from .任务菜单 import 任务菜单,菜单项
-from .任务时刻 import 时刻失败码
-from ..选择器.日期选择 import 日期视图,日期点
-from ..选择器.时钟选择 import 底时钟,时钟光标
-from .任务详情规则 import (
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import aside,button,div,footer,p,span,元素
+lazy from ...ui_基础界面组件 import 按钮,胶囊所有样式 as 胶囊样式表
+lazy from ...ui_基础界面组件 import 模态
+lazy from ...ui_基础界面组件 import 锚名工具
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 权限画稿
+lazy from ..选择器.目录反馈 import 目录反馈
+lazy from ..选择器.目录源 import 目录变了
+lazy from ..选择器.相对时钟 import 现在毫秒,安装相对时钟
+lazy from ..装配.投递历史 import 投递历史
+lazy from ..装配.会话链接 import 会话链接状态,会话标签
+lazy from ..日程.日程格式 import 日程格式工具,日程记录
+lazy from ....工具.时间 import 时区工具
+lazy from ..样式_任务管理页 import 样式模块,所有样式
+lazy from .任务菜单 import 任务菜单,菜单项
+lazy from .任务时刻 import 时刻失败码
+lazy from ..选择器.日期选择 import 日期视图,日期点
+lazy from ..选择器.时钟选择 import 底时钟,时钟光标
+lazy from .任务详情规则 import (
     任务详情规则页,
     规则草稿,
     保存请求,
@@ -84,7 +84,7 @@ class 任务详情(任务详情规则页, 组件):
         链接=自身.算链接(看规则,任务)
         系统时区=None
         if 看规则 and 自身.显示.种类 not in ('every','rrule'):
-            系统时区=本机时区名()
+            系统时区=时区工具.本机时区名()
         滚子=[目录反馈(属性.get('status'),True,属性.get('onRetry'))]
         #记录页接上投递坑；有未保存修改且未结束时加保存条
         if 看规则:

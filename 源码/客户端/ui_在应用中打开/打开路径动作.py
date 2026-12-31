@@ -1,9 +1,9 @@
 '文档预览里的文件关联，接到共用分体按钮。'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .打开路径 import 桌面变了
-from .文件应用 import 关联租约
-from .打开目标按钮 import 打开目标规格,打开目标控件,打开操作
+lazy from collections.abc import Callable as 可调用
+lazy from .打开路径 import 桌面变了
+lazy from .文件应用 import 关联租约
+lazy from .打开目标按钮 import 打开目标规格,打开目标控件,打开操作
 
 __all__=['文件必需份额','打开路径动作']
 

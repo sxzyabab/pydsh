@@ -1,16 +1,16 @@
 '发现指令文件，并按字节上限读取。三分状态：存在是普通文件，确认没有是确认缺席，暂时读不到不能当成没有。位置键、候选组、基线的定义在 .namespace 的渲染模块'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import os,stat,math
-from dataclasses import dataclass as 数据类
-from dataclasses import replace as 替换
-from ...基础设施.通用工具 import utf8字节数,相对正斜杠路径
-from ...工具.主目录路径 import 主目录展示
-from .配置 import 智能体主目录展示
-from .异常 import 智能体命令错误
-from .摘要 import 指令摘要工具
-from ...文件系统.文件系统 import 文件系统错误,路径不存在
-from .渲染 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os,stat,math
+lazy from dataclasses import dataclass as 数据类
+lazy from dataclasses import replace as 替换
+lazy from ...基础设施.通用工具 import utf8字节数,相对正斜杠路径
+lazy from ...工具.主目录路径 import 主目录路径工具
+lazy from .配置 import 智能体主目录展示
+lazy from .异常 import 智能体命令错误
+lazy from .摘要 import 指令摘要工具
+lazy from ...文件系统.文件系统 import 文件系统错误,路径不存在
+lazy from .渲染 import (
     指令位置工具,
     基线渲染结果,
     渲染选项,
@@ -222,7 +222,7 @@ class 指令发现工具:
         用户全局根记录=[]
         for 目录名 in 用户全局目录列表:
             if 目录名==用户全局目录:
-                用户全局根记录.append(全局根记录(目录名,家目录配置.家目录,主目录展示(家目录配置.家目录)))
+                用户全局根记录.append(全局根记录(目录名,家目录配置.家目录,主目录路径工具.主目录展示(家目录配置.家目录)))
             else:
                 用户全局根记录.append(全局根记录(
                     目录名,

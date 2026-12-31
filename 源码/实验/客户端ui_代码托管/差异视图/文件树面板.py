@@ -1,9 +1,9 @@
 '较宽的变更面板旁边的同一棵目录树'
 from __future__ import annotations
-from pywebbridge.元素 import aside
-from ....客户端.ui_基础界面组件 import 组件
-from .变更文件 import 变更文件
-from ..样式_文件树面板 import 所有样式,样式模块
+lazy from pywebbridge.元素 import aside
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from .变更文件 import 变更文件
+lazy from ..样式_文件树面板 import 所有样式,样式模块
 
 __all__=['文件树面板']
 

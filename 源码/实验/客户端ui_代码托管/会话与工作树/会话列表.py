@@ -1,6 +1,6 @@
 '会话行要显示的工作树和变更请求，来自列表摘要和共用的状态流'
 from __future__ import annotations
-from .状态 import 推导色调
+lazy from .状态 import 推导色调
 
 __all__=['提取会话事实']
 

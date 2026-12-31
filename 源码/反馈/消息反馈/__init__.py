@@ -1,25 +1,25 @@
 '''同一会话的 put 和 delete 折成还在的助手消息评语，不另开存储。谁调用 put 或 delete，谁等这次追加结束。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from pydantic import BaseModel,ConfigDict,Field
-from threading import Lock as 锁类
-from uuid import uuid4 as 生成版本
-from ...依赖.cordis import 服务
-from ...基础设施.通用工具 import utf8字节数
-from ...基础设施.通用工具 import 当前毫秒
-from ...基础设施.通用工具 import 是否整值数
-from ...内核.会话 import 表面查询工具,会话事件
-from ..命令_反馈 import 反馈类别表
-from .类型 import 消息反馈项,消息反馈评价
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from threading import Lock as 锁类
+lazy from uuid import uuid4 as 生成版本
+lazy from ...依赖.cordis import 服务
+lazy from ...基础设施.通用工具 import utf8字节数
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...基础设施.通用工具 import 是否整值数
+lazy from ...内核.会话 import 表面查询工具,会话事件
+lazy from ..命令_反馈 import 反馈类别表
+lazy from .类型 import 消息反馈项,消息反馈评价
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=['消息反馈服务','消息反馈项','消息反馈评价','消息反馈配置']
 
-_未写=object()#可选键没写时的标记，成字典时不带这个键
+_未写=sentinel('_未写')#可选键没写时的标记，成字典时不带这个键
 
 @数据类(frozen=True)
 class 待追加:
@@ -70,58 +70,49 @@ class 消息反馈配置(BaseModel):
     model_config=ConfigDict(extra='forbid',populate_by_name=True,frozen=True)
     字节上限:int=Field(alias='maxNoteBytes',ge=1,description='一条评注的 UTF-8 字节上限')
 
-def 读取存放项(数据:object)->消息反馈项:
-    '把一条已写入的 put 载荷收成对象。坏日志直接失败，不跳过'
-    if type(数据) is not dict or 'sessionId' not in 数据 or 'item' not in 数据:
-        raise ValueError('message-feedback: 已存的 put 不是条目')
-    存放项=数据['item']
-    if type(存放项) is not dict:
-        raise ValueError('message-feedback: 已存条目不是对象')
-    消息标识=存放项['messageId'] if 'messageId' in 存放项 else ''
-    评价=存放项['rating'] if 'rating' in 存放项 else None
-    版本=存放项['version'] if 'version' in 存放项 else None
-    创建毫秒=存放项['createdAt'] if 'createdAt' in 存放项 else None
-    更新毫秒=存放项['updatedAt'] if 'updatedAt' in 存放项 else None
-    if not isinstance(消息标识,str) or 消息标识=='' or 评价 not in 消息反馈评价:
-        raise ValueError('message-feedback: 已存条目缺 messageId 或 rating')
-    if not isinstance(版本,str) or 版本=='':
-        raise ValueError('message-feedback: 已存条目的 version 为空')
-    if not 是否整值数(创建毫秒) or 创建毫秒<0 or not 是否整值数(更新毫秒) or 更新毫秒<0 or 更新毫秒<创建毫秒:
-        raise ValueError('message-feedback: 已存条目的时间戳非法')
-    评注=存放项['note'] if 'note' in 存放项 else None
-    if 评注 is not None and (not isinstance(评注,str) or 评注.strip()==''):
-        raise ValueError('message-feedback: 已存条目的评注是空白')
-    类别=存放项['category'] if 'category' in 存放项 else None
-    if 类别 is not None and 类别 not in 反馈类别表:
-        raise ValueError('message-feedback: 已存条目的分类不认识')
-    return 消息反馈项(消息标识,评价,版本,创建毫秒,更新毫秒,评注,类别)
+class 消息反馈折叠工具:
+    '把同一会话的 put 和 delete 折成现在还在的那些项'
 
-def 当前项(会话标识:str,事件列表:list|tuple)->list:
-    '按首次出现的顺序折叠当前反馈。别的会话写在同一份日志里的条目不算'
-    反馈项表={}
-    for 事件 in 事件列表:
-        种类=事件.类型
-        数据=事件.数据
-        if 种类=='feedback/message-put':
-            反馈项=读取存放项(数据)
-            if 数据['sessionId']==会话标识:
-                反馈项表[反馈项.消息标识]=反馈项
-        elif 种类=='feedback/message-delete':
-            if type(数据) is not dict or 'sessionId' not in 数据 or 'messageId' not in 数据:
-                raise ValueError('message-feedback: 已存的 delete 不完整')
-            if 数据['sessionId']==会话标识:
-                反馈项表.pop(数据['messageId'],None)
-    return list(反馈项表.values())
+    @staticmethod
+    def 当前项(会话标识:str,事件列表:list|tuple)->list:
+        '按首次出现的顺序折叠当前反馈。别的会话写在同一份日志里的条目不算'
+        反馈项表={}
+        for 事件 in 事件列表:
+            种类=事件.类型
+            数据=事件.数据
+            if 种类=='feedback/message-put':
+                if type(数据) is not dict or 'sessionId' not in 数据 or 'item' not in 数据:
+                    raise ValueError('message-feedback: 已存的 put 不是条目')
+                存放项=数据['item']
+                if type(存放项) is not dict:
+                    raise ValueError('message-feedback: 已存条目不是对象')
+                消息标识=存放项['messageId'] if 'messageId' in 存放项 else ''
+                评价=存放项['rating'] if 'rating' in 存放项 else None
+                版本=存放项['version'] if 'version' in 存放项 else None
+                创建毫秒=存放项['createdAt'] if 'createdAt' in 存放项 else None
+                更新毫秒=存放项['updatedAt'] if 'updatedAt' in 存放项 else None
+                if not isinstance(消息标识,str) or 消息标识=='' or 评价 not in 消息反馈评价:
+                    raise ValueError('message-feedback: 已存条目缺 messageId 或 rating')
+                if not isinstance(版本,str) or 版本=='':
+                    raise ValueError('message-feedback: 已存条目的 version 为空')
+                if not 是否整值数(创建毫秒) or 创建毫秒<0 or not 是否整值数(更新毫秒) or 更新毫秒<0 or 更新毫秒<创建毫秒:
+                    raise ValueError('message-feedback: 已存条目的时间戳非法')
+                评注=存放项['note'] if 'note' in 存放项 else None
+                if 评注 is not None and (not isinstance(评注,str) or 评注.strip()==''):
+                    raise ValueError('message-feedback: 已存条目的评注是空白')
+                类别=存放项['category'] if 'category' in 存放项 else None
+                if 类别 is not None and 类别 not in 反馈类别表:
+                    raise ValueError('message-feedback: 已存条目的分类不认识')
+                反馈项=消息反馈项(消息标识,评价,版本,创建毫秒,更新毫秒,评注,类别)
+                if 数据['sessionId']==会话标识:
+                    反馈项表[反馈项.消息标识]=反馈项
+            elif 种类=='feedback/message-delete':
+                if type(数据) is not dict or 'sessionId' not in 数据 or 'messageId' not in 数据:
+                    raise ValueError('message-feedback: 已存的 delete 不完整')
+                if 数据['sessionId']==会话标识:
+                    反馈项表.pop(数据['messageId'],None)
+        return list(反馈项表.values())
 
-def 有目标消息(事件列表:list|tuple,消息标识:str)->bool:
-    '目标必须是追加进表面的助手消息'
-    for 事件 in 事件列表:
-        if 事件.类型!='assistant/message' or not 表面查询工具.是否追加表面事件(事件):
-            continue
-        消息=表面查询工具.事件派生消息(事件)
-        if 消息 is not None and 'id' in 消息 and 消息['id']==消息标识:
-            return True
-    return False
 
 class 消息反馈服务(服务):
     '按会话串行的消息反馈。拆掉之前不再接收新操作'
@@ -153,7 +144,7 @@ class 消息反馈服务(服务):
             def 读出(事件列表:list|tuple,追加:可调用)->操作结果:
                 '只读。追加槽留着，是为了和写入走同一个会话入口'
                 项列表=[]
-                for 反馈项 in 当前项(会话标识,事件列表):
+                for 反馈项 in 消息反馈折叠工具.当前项(会话标识,事件列表):
                     项列表.append(反馈项.成字典())
                 return 操作结果(True,{'items':项列表})
             return 自身._沿会话(会话标识,False,读出)
@@ -265,11 +256,19 @@ class 消息反馈服务(服务):
             raise ValueError('message-feedback: 分类不认识')
         def 操作(事件列表:list|tuple,追加:可调用)->操作结果:
             原项=None
-            for 反馈项 in 当前项(会话标识,事件列表):
+            for 反馈项 in 消息反馈折叠工具.当前项(会话标识,事件列表):
                 if 反馈项.消息标识==消息标识:
                     原项=反馈项
                     break
-            if not 有目标消息(事件列表,消息标识):
+            有目标=False
+            for 事件 in 事件列表:
+                if 事件.类型!='assistant/message' or not 表面查询工具.是否追加表面事件(事件):
+                    continue
+                消息=表面查询工具.事件派生消息(事件)
+                if 消息 is not None and 'id' in 消息 and 消息['id']==消息标识:
+                    有目标=True
+                    break
+            if not 有目标:
                 return 操作结果(False,_未写,反馈错误('target-not-found',会话标识=会话标识,消息标识=消息标识))
             原版本=None if 原项 is None else 原项.版本
             if 期望版本!=原版本:
@@ -290,7 +289,7 @@ class 消息反馈服务(服务):
         '已有条目版本不符就拒绝。没有条目则空追加，表示缺席已经成立'
         def 操作(事件列表:list|tuple,追加:可调用)->操作结果:
             原项=None
-            for 反馈项 in 当前项(会话标识,事件列表):
+            for 反馈项 in 消息反馈折叠工具.当前项(会话标识,事件列表):
                 if 反馈项.消息标识==消息标识:
                     原项=反馈项
                     break

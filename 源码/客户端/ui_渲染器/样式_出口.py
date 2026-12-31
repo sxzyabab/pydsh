@@ -1,5 +1,5 @@
 '槽包裹与根包裹的占位盒样式。占位盒只负责不产生盒子，子节点直接参与父布局'
-from pywebbridge.样式 import 样式
+lazy from pywebbridge.样式 import 样式
 
 __all__=['所有样式']
 

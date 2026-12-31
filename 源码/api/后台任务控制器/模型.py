@@ -1,6 +1,6 @@
 '无界面的作业名册与观察态。传输在客户端服务里，界面只读这份快照。渲染尾是界面保留的有界输出文本'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
 __all__=['客户端作业模型']
 

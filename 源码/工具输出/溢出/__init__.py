@@ -1,9 +1,9 @@
 '溢出后端。保存全文，返回定位器和检索提示。每个上下文只能有一个'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from . import 类型
-from .类型 import 溢出来源,保存请求,溢出引用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from . import 类型
+lazy from .类型 import 溢出来源,保存请求,溢出引用
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

@@ -1,8 +1,8 @@
 '只看一层的运行时对象。不转 JSON，也不去调用取值器'
 from __future__ import annotations
-import datetime
-import json
-import re
+lazy import datetime
+lazy import json
+lazy import re
 
 class 集合属性:
     '数组或类型化数组上、下标以外的自有属性'
@@ -10,22 +10,6 @@ class 集合属性:
         '记下原集合和当时的长度，展开时再枚举'
         自身.原值=原值
         自身.长度=长度
-
-def 字段(原值:object,字段名:object,下标:int)->dict:
-    '一个自有字段。没有描述符时算空槽，只有取值器时不执行'
-    if isinstance(原值,dict):
-        return {'key':str(字段名),'name':str(字段名),'value':原值.get(字段名)}
-    if isinstance(原值,(list,tuple)):
-        文本=str(字段名)
-        if 文本.isdigit() and int(文本)<len(原值):
-            return {'key':文本,'name':文本,'value':原值[int(文本)]}
-        return {'key':文本,'name':文本,'value':None,'absent':True}
-    属性名=str(字段名)
-    #读实例字典，不触发特性；类上的取值器不执行
-    字典=getattr(原值,'__dict__',None)
-    if isinstance(字典,dict) and 属性名 in 字典:
-        return {'key':属性名,'name':属性名,'value':字典[属性名]}
-    return {'key':属性名,'name':属性名,'value':None,'accessor':True}
 
 class 检查器对象值:
     '一层的类型或标量预览。子项的取值器留到它自己展开时'
@@ -86,7 +70,22 @@ class 检查器对象值:
             yield {'key':'properties','name':'','properties':True,'value':集合属性(原值,len(原值))}
             下标=0
             while 下标<len(原值):
-                yield 字段(原值,str(下标),下标)
+                字段名=str(下标)
+                if isinstance(原值,dict):
+                    yield {'key':str(字段名),'name':str(字段名),'value':原值.get(字段名)}
+                elif isinstance(原值,(list,tuple)):
+                    文本=str(字段名)
+                    if 文本.isdigit() and int(文本)<len(原值):
+                        yield {'key':文本,'name':文本,'value':原值[int(文本)]}
+                    else:
+                        yield {'key':文本,'name':文本,'value':None,'absent':True}
+                else:
+                    属性名=str(字段名)
+                    字典=getattr(原值,'__dict__',None)
+                    if isinstance(字典,dict) and 属性名 in 字典:
+                        yield {'key':属性名,'name':属性名,'value':字典[属性名]}
+                    else:
+                        yield {'key':属性名,'name':属性名,'value':None,'accessor':True}
                 下标=下标+1
             return
         if isinstance(原值,集合属性):

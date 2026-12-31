@@ -1,12 +1,12 @@
 '激活对象的只读入口、并发原语与结果捕获'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import threading#把同一子的操作排成一队
-from .助手输出 import 最终助手输出
-from .生命周期 import 生命周期工具
-from ..异常 import 子智能体不可续跑,子智能体数量已满
-from ..类型.类型 import 子智能体结果
-from .管理器数据 import 驻留激活
+lazy from collections.abc import Callable as 可调用
+lazy import threading#把同一子的操作排成一队
+lazy from .助手输出 import 最终助手输出
+lazy from .生命周期 import 生命周期工具
+lazy from ..异常 import 子智能体不可续跑,子智能体数量已满
+lazy from ..类型.类型 import 子智能体结果
+lazy from .管理器数据 import 驻留激活
 
 __all__=[
     '激活池','子体锁','激活工具',

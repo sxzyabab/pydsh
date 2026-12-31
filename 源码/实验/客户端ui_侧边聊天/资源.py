@@ -1,8 +1,8 @@
 '侧边会话在右栏里的资源地址，以及按地址持留子会话的提供方'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from urllib.parse import quote as 网址编码,unquote as 网址解码
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from urllib.parse import quote as 网址编码,unquote as 网址解码
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

@@ -1,9 +1,9 @@
 '留在代码旁边的一条评论。待提交的可以改或删'
 from __future__ import annotations
-from pywebbridge.元素 import article,div,p,span
-from ....客户端.ui_基础界面组件 import 按钮
-from ....客户端.ui_基础界面组件 import 组件
-from ..样式_评审编写 import 所有样式,样式模块
+lazy from pywebbridge.元素 import article,div,p,span
+lazy from ....客户端.ui_基础界面组件 import 按钮
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..样式_评审编写 import 所有样式,样式模块
 
 __all__=['评审线程']
 

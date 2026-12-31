@@ -1,7 +1,7 @@
 '主面板阶段：会话根的壳阶段、英雄态与列表摘要里的空白'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ..约定.快照 import 会话阶段工具
+lazy from dataclasses import dataclass as 数据类
+lazy from ..约定.快照 import 会话阶段工具
 
 __all__=['主面板规格','主面板规格工具','落定阶段','英雄阶段','活动阶段']
 

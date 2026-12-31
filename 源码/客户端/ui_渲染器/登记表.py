@@ -8,11 +8,11 @@ subscribe / getVersion 是与上游 slots 服务同名的调用面，全库调�
 改名要同轮改掉全部消费方，所以保留原文。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..ui_槽位 import 槽位登记表 as 纯登记表#纯登记，不碰页面
-from ...依赖.cordis import 服务#服务基类
-from .异常 import 槽组装错误#组装失败
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..ui_槽位 import 槽位登记表 as 纯登记表#纯登记，不碰页面
+lazy from ...依赖.cordis import 服务#服务基类
+lazy from .异常 import 槽组装错误#组装失败
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .渲染会话 import 渲染会话

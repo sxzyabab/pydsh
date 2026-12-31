@@ -1,8 +1,8 @@
 '向 llm 注册 pi-ai 通用适配器；每实例一份提供方路由表'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import (
     上下文,
     回放,
     适配器,
@@ -18,18 +18,18 @@ from . import (
     提供方数据,
     提供方数据_生成,
 )
-from .. import llm
-from ..llm import 缺少凭证
-from ...工具.启动环境 import 取启动环境
-from ...配置.配置 import json深度相等,安装设置段,设置命名空间,设置段钩子
-from .适配器 import 派爱适配器
-from .异常 import 配置错误
-from .目录 import 目录工具
-from .配置 import pi适配器配置,配置表解析工具
-from .发现 import 发现工具
-from .提供方 import 派提供方工具
-from .认证 import 认证工具
-from .登录 import 登录工具
+lazy from .. import llm
+lazy from ..llm import 缺少凭证
+lazy from ...工具.启动环境 import 启动环境工具
+lazy from ...配置.配置 import json工具,设置段工具,设置命名空间工具,设置段钩子
+lazy from .适配器 import 派爱适配器
+lazy from .异常 import 配置错误
+lazy from .目录 import 目录工具
+lazy from .配置 import pi适配器配置,配置表解析工具
+lazy from .发现 import 发现工具
+lazy from .提供方 import 派提供方工具
+lazy from .认证 import 认证工具
+lazy from .登录 import 登录工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...凭据.凭据 import 凭证提供方
@@ -43,7 +43,7 @@ __all__=(#仅中文公开名；无英文别名
     'llm_pi_ai插件','认证工具',
 )
 
-设置空间=设置命名空间('llm-pi-ai')
+设置空间=设置命名空间工具.设置命名空间('llm-pi-ai')
 
 class llm_pi_ai插件:
     '为所有已配置提供方路由注册一个通用 pi-ai 适配器'
@@ -92,7 +92,7 @@ class llm_pi_ai插件:
                 命中:object=凭证.解析(引用)
                 密钥值=None if 命中 is None else 命中.解析值
             else:
-                环境项=取启动环境(上下文)[引用]
+                环境项=启动环境工具.取启动环境(上下文)[引用]
                 密钥值=None if 环境项 is None else 环境项['value']
             if 密钥值 is not None and len(密钥值)>0:
                 return llm.密钥断言工具.断言可用密钥(密钥值,'llm-pi-ai',引用)
@@ -149,7 +149,7 @@ class llm_pi_ai插件:
             '目录内容没变就不换句柄'
             nonlocal 目录句柄,目录事实
             条目=自身.目录条目(配置表())
-            if json深度相等(条目,目录事实):
+            if json工具.json深度相等(条目,目录事实):
                 return
             if 目录句柄 is None:
                 目录句柄=上下文.llm.注册可配置提供方(条目)
@@ -184,7 +184,7 @@ class llm_pi_ai插件:
             '路由集与政策都没变就不换句柄'
             nonlocal 登记,已登记事实
             事实=目录工具.登记事实(配置表())
-            if json深度相等(事实,已登记事实):
+            if json工具.json深度相等(事实,已登记事实):
                 return
             路由=list(配置表().提供方列表())
             if 登记 is None:
@@ -220,7 +220,7 @@ class llm_pi_ai插件:
             if 正在装段:
                 return 配置表解析工具.解析配置表(配置值,'deferred')
             return 配置表解析工具.断言可服务(配置值,当前())
-        安装设置段(上下文,设置空间,pi适配器配置,配置,设置段钩子(设源,变更时,校验设置))
+        设置段工具.安装设置段(上下文,设置空间,pi适配器配置,配置,设置段钩子(设源,变更时,校验设置))
         正在装段=False
 
 default=llm_pi_ai插件

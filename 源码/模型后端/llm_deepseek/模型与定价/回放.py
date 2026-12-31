@@ -1,7 +1,7 @@
 '最小原生思考元数据；耐久 Harness 块拥有全部响应文本'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ...llm import 语言模型错误,回放状态非法
+lazy from collections.abc import Callable as 可调用
+lazy from ...llm import 语言模型错误,回放状态非法
 
 __all__=['回放工具']
 

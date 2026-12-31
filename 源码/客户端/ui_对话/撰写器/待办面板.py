@@ -1,15 +1,15 @@
 'input dock 里的任务条与它挂靠的投影'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 对话错误
-from pywebbridge.元素 import button,div,li,section,span,text,ul
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 状态点标记
-from ...ui_基础界面组件 import 组件
-from ...ui_渲染器 import 页面节点工具
-from ..骨架.样式_待办面板 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 对话错误
+lazy from pywebbridge.元素 import button,div,li,section,span,text,ul
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 状态点标记
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_渲染器 import 页面节点工具
+lazy from ..骨架.样式_待办面板 import 样式模块,所有样式
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 __all__=['待办面板','待办停靠','待办停靠条目','所有样式']

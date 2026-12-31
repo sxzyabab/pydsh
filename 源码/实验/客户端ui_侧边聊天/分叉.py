@@ -1,14 +1,14 @@
 '从来源会话的最后一个已存事件切出一场侧边会话：继承前缀，清掉继承下来的任务、目标与计划模式'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from uuid import uuid4 as 随机标识
-from ...基础设施.通用工具 import 当前毫秒
-from ...内核.会话 import 轮次修复工具
-from .异常 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from uuid import uuid4 as 随机标识
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...内核.会话 import 轮次修复工具
+lazy from .异常 import (
     侧边会话不可分叉错误,侧边会话未找到错误,
     侧边会话来源不允许错误,侧边会话挂接失败错误,
 )
-from .投影 import 记下侧边自身,读取侧边来源
+lazy from .投影 import 记下侧边自身,读取侧边来源
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...会话检索.会话查询 import 会话观测

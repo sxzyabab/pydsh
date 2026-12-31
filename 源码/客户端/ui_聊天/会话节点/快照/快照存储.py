@@ -1,11 +1,11 @@
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...约定.聊天可见性 import 聊天可见性
-from ..节点工厂 import 聊天节点工具
-from ..工具与命令.组树段 import 组树段
-from ..回合.回合导航 import 回合导航工具
-from ..回合.回合过程呈现 import 聊天回合过程投影
-from .快照基 import 空键,空列表,空项,快照索引
+lazy from dataclasses import dataclass as 数据类
+lazy from ...约定.聊天可见性 import 聊天可见性
+lazy from ..节点工厂 import 聊天节点工具
+lazy from ..工具与命令.组树段 import 组树段
+lazy from ..回合.回合导航 import 回合导航工具
+lazy from ..回合.回合过程呈现 import 聊天回合过程投影
+lazy from .快照基 import 空键,空列表,空项,快照索引
 
 __all__=['回合种类节点','可变节点存储','位置项','位置索引','导航索引']
 

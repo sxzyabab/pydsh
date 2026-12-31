@@ -1,8 +1,8 @@
 '按地址缓存宿主记录。连接换了就清空'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类,field as 字段
-from .审阅存储 import 变化事件
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from .审阅存储 import 变化事件
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

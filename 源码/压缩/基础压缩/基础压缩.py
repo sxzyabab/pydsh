@@ -1,20 +1,20 @@
 '轻量压缩后端：用 token 计量做压力、保留与摘要收敛计价；summarize 为唯一子类钩子'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
-from ..压缩 import 压缩引擎,压缩触发
-from ..压缩 import 手动压缩错误,压缩正忙
-from ...模型后端.llm import 上下文窗口溢出码,错误结束,中止结束
-from ...会话.会话投影 import 投影定义
-from .异常 import 基础压缩错误,目标压力配置错误
-from .配置 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
+lazy from ..压缩 import 压缩引擎,压缩触发
+lazy from ..压缩 import 手动压缩错误,压缩正忙
+lazy from ...模型后端.llm import 上下文窗口溢出码,错误结束,中止结束
+lazy from ...会话.会话投影 import 投影定义
+lazy from .异常 import 基础压缩错误,目标压力配置错误
+lazy from .配置 import (
     压缩配置,
     路由目标,
     目标政策,
 )
-from .区间 import (
+lazy from .区间 import (
     表面压缩事务,
     区间依赖,
     压缩入口,
@@ -23,7 +23,7 @@ from .区间 import (
     所选跨度稳定,
     闭区间,
 )
-from .摘要器 import 摘要工具
+lazy from .摘要器 import 摘要工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -36,38 +36,6 @@ __all__=[
     '目标压力配置错误','表面压缩事务','摘要工具',
 ]
 
-def 已答路由初态(会话头:object,继承事件数:int|None):
-    '还没有助手消息时没有已答路由'
-    return None
-
-def 已答路由应用(状态:路由目标|None,事件:会话事件)->路由目标|None:
-    '只根据助手消息上的提供方与模型推进。缺字段则保持原状态'
-    if 事件.类型!='assistant/message':
-        return 状态
-    数据=事件.数据
-    if 'message' not in 数据:
-        return 状态
-    消息=数据['message']
-    if type(消息) is not dict or 'source' not in 消息:
-        return 状态
-    来源=消息['source']
-    if type(来源) is not dict or 'provider' not in 来源 or 'model' not in 来源:
-        return 状态
-    提供方=来源['provider']
-    模型=来源['model']
-    if type(状态) is 路由目标 and 状态.提供方==提供方 and 状态.模型==模型:
-        return 状态
-    return 路由目标(提供方,模型)
-
-def 已答路由视图(状态:路由目标|None)->dict|None:
-    '客户端看见的已答路由。没有时是 None'
-    if 状态 is None:
-        return None
-    return {'provider':状态.提供方,'model':状态.模型}
-
-已答路由投影定义=投影定义(
-    'compactionAnsweredRoute',1,None,已答路由初态,已答路由应用,已答路由视图,None,
-)
 
 class 基础压缩配置(BaseModel):
     '服务级默认值与精确目标覆盖。交叉校验与 压缩配置.解析配置 一致'
@@ -128,7 +96,39 @@ class 基础压缩插件(压缩引擎):
         super().__init__(上下文)
         自身.配置=压缩配置.解析配置(配置值.model_dump(by_alias=True,exclude_none=True))
         自身.警告过的压力目标=set()
-        上下文.sessionProjections.登记(已答路由投影定义)
+
+        def 已答路由初态(会话头:object,继承事件数:int|None):
+            '还没有助手消息时没有已答路由'
+            return None
+
+        def 已答路由应用(状态:路由目标|None,事件:会话事件)->路由目标|None:
+            '只根据助手消息上的提供方与模型推进。缺字段则保持原状态'
+            if 事件.类型!='assistant/message':
+                return 状态
+            数据=事件.数据
+            if 'message' not in 数据:
+                return 状态
+            消息=数据['message']
+            if type(消息) is not dict or 'source' not in 消息:
+                return 状态
+            来源=消息['source']
+            if type(来源) is not dict or 'provider' not in 来源 or 'model' not in 来源:
+                return 状态
+            提供方=来源['provider']
+            模型=来源['model']
+            if type(状态) is 路由目标 and 状态.提供方==提供方 and 状态.模型==模型:
+                return 状态
+            return 路由目标(提供方,模型)
+
+        def 已答路由视图(状态:路由目标|None)->dict|None:
+            '客户端看见的已答路由。没有时是 None'
+            if 状态 is None:
+                return None
+            return {'provider':状态.提供方,'model':状态.模型}
+
+        上下文.sessionProjections.登记(投影定义(
+            'compactionAnsweredRoute',1,None,已答路由初态,已答路由应用,已答路由视图,None,
+        ))
         if 自身.配置.自动:
             自身._登记自动压缩()
 

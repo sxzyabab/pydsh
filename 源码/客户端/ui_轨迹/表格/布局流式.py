@@ -1,8 +1,8 @@
 '把变化中的 in-flight 助手格接到已定稿布局上'
 from __future__ import annotations
-from ..支撑.轨迹记录 import 账本组,账本轮次
-from ..支撑.轨迹节点 import 轨迹快照,助手流式
-from .布局生成 import 轨迹布局生成,轨迹布局输入
+lazy from ..支撑.轨迹记录 import 账本组,账本轮次
+lazy from ..支撑.轨迹节点 import 轨迹快照,助手流式
+lazy from .布局生成 import 轨迹布局生成,轨迹布局输入
 
 __all__=['流式布局']
 

@@ -1,11 +1,11 @@
 '消息存储的耐久状态：平台事件去重记录、已存消息与聊天计数器'
 from __future__ import annotations
-from typing import Any,Literal
-from pydantic import BaseModel,ConfigDict,Field
-from ...存储.存储域 import 域声明,域表
-from .异常 import 即时通讯持久化错误
+lazy from typing import Any,Literal
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...存储.存储域 import 域声明,域表
+lazy from .异常 import 即时通讯持久化错误
 
-__all__=['事件记录模式','消息记录模式','聊天记录模式','消息域声明','域名称','是否普通记录','是否已存消息','读取聊天值']
+__all__=['事件记录模式','消息记录模式','聊天记录模式','消息域声明','域名称','记录判定工具']
 
 域名称='im_messages'
 域版本=1
@@ -60,37 +60,24 @@ class 聊天记录模式(BaseModel):
 
 ################################ 判定 ################################
 
-def 是否普通记录(值:object)->bool:
-    '从介质读回的值是不是普通对象（这三张表的记录都是）'
-    return isinstance(值,dict)
-
-def 是否已存消息(值:object)->bool:
-    '读回的值是否带着已存消息的身份与内容：键、序号、正文、聊天键、发送者与元素树'
-    if not 是否普通记录(值):
-        return False
-    if not isinstance(值.get('key'),str) or not isinstance(值.get('text'),str):
-        return False
-    序号=值.get('seq')
-    if isinstance(序号,bool) or not isinstance(序号,int):
-        return False
-    聊天=值.get('chat')
-    if not 是否普通记录(聊天) or not isinstance(聊天.get('key'),str):
-        return False
-    if not 是否普通记录(值.get('sender')):
-        return False
-    return 'content' in 值
-
-def 读取聊天值(记录:dict)->dict:
-    '把已存聊天记录整形成聊天值。来源标识就是那个字符串本身'
-    return {
-        'key':记录['key'],
-        'bot':记录['bot'],
-        'ref':dict(记录['ref']),
-        'source':记录['source'],
-    }
+class 记录判定工具:
+    '从介质读回的值是不是普通对象'
+    @staticmethod
+    def 是否普通记录(值:object)->bool:
+        '从介质读回的值是不是普通对象（这三张表的记录都是）'
+        return isinstance(值,dict)
 
 def 断言已存消息(消息:object,位置:str)->dict:
     '一条已存消息读回来的形态必须仍是写进去的那个，否则说明介质里那份不是本包写的'
-    if not 是否已存消息(消息):
+    合格=False
+    if 记录判定工具.是否普通记录(消息):
+        if isinstance(消息.get('key'),str) and isinstance(消息.get('text'),str):
+            序号=消息.get('seq')
+            if not isinstance(序号,bool) and isinstance(序号,int):
+                聊天=消息.get('chat')
+                if 记录判定工具.是否普通记录(聊天) and isinstance(聊天.get('key'),str):
+                    if 记录判定工具.是否普通记录(消息.get('sender')):
+                        合格='content' in 消息
+    if not 合格:
         raise 即时通讯持久化错误(f'{位置} 的已存消息不符合预期形态')
     return 消息

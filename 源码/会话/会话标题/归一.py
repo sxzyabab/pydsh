@@ -1,8 +1,8 @@
 '标题文本归一化与 UTF-8 截断。回退标题是从首条人类消息按词数截出的确定性标题'
 from __future__ import annotations
-import re
-from ...基础设施.通用工具 import 截断utf8字节
-from .异常 import 会话标题错误
+lazy import re
+lazy from ...基础设施.通用工具 import 截断utf8字节
+lazy from .异常 import 会话标题错误
 
 _OSC=re.compile(r'(?:\x1b\]|\x9d)(?:(?!\x07|\x1b\\)[\s\S])*(?:\x07|\x1b\\|\Z)',re.U)#OSC 序列
 _CSI=re.compile(r'(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]',re.U)#CSI 序列
@@ -35,12 +35,14 @@ class 标题文本工具:
         类.断言正整数('maxBytes',最大字节)
         return 截断utf8字节(输入,最大字节)
 
-def 归一化会话标题(输入:str,最大字节:int)->str:
-    '清洗后按字节上限截断，再去掉尾部空白'
-    return 标题文本工具.截断utf8(标题文本工具.清洗(输入),最大字节).rstrip()
+    @classmethod
+    def 归一化会话标题(类,输入:str,最大字节:int)->str:
+        '清洗后按字节上限截断，再去掉尾部空白'
+        return 类.截断utf8(类.清洗(输入),最大字节).rstrip()
 
-def 回退会话标题(输入:str,最大词数:int,最大字节:int)->str:
-    '从首条人类消息按词数截出确定性回退标题'
-    标题文本工具.断言正整数('maxWords',最大词数)
-    词语列表=[词语 for 词语 in 标题文本工具.清洗(输入).split(' ') if 词语!=''][:最大词数]
-    return 标题文本工具.截断utf8(' '.join(词语列表),最大字节).rstrip()
+    @classmethod
+    def 回退会话标题(类,输入:str,最大词数:int,最大字节:int)->str:
+        '从首条人类消息按词数截出确定性回退标题'
+        类.断言正整数('maxWords',最大词数)
+        词语列表=[词语 for 词语 in 类.清洗(输入).split(' ') if 词语!=''][:最大词数]
+        return 类.截断utf8(' '.join(词语列表),最大字节).rstrip()

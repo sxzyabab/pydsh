@@ -1,10 +1,10 @@
 '主会话的宽度轴：两根拖动手柄与宽度偏好'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div
-from ...ui_基础界面组件 import 组件
-from .样式_会话根 import 样式模块 as 会话样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div
+lazy from ...ui_基础界面组件 import 组件
+lazy from .样式_会话根 import 样式模块 as 会话样式
 
 __all__=[
     '会话宽度控件','宽度规格','宽度工具',

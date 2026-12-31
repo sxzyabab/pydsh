@@ -1,7 +1,7 @@
 '进程本地动态插件注册表及其不透明身份铸造'
 from __future__ import annotations
-import threading
-from dataclasses import dataclass as 数据类,field as 字段
+lazy import threading
+lazy from dataclasses import dataclass as 数据类,field as 字段
 
 __all__=[
     '动态cordis注册表',

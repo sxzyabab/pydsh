@@ -1,6 +1,6 @@
 '统计页签的分页滚动：贴顶加载与“加载更早”'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 __all__=['加载阈值','滚动分页']
 
 加载阈值=64

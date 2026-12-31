@@ -3,12 +3,12 @@
 码不在这里。SANDBOX_* 由取失败码从类型映射，供命令和 SSH 的工具边界使用。
 升级的四种处置不进这张表：本仓库的升级错误原先就没有码'''
 from __future__ import annotations
-from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...基础设施.通用工具 import 紧凑json编码
 
 __all__=[
     '沙箱错误','沙箱不可用错误','沙箱不支持政策错误','沙箱非法根错误',
     '沙箱升级错误','沙箱升级参数非法','沙箱升级不可用','沙箱升级被拒绝','沙箱升级已取消',
-    '取失败码',
+    '失败码工具',
 ]
 
 
@@ -65,11 +65,15 @@ class 沙箱升级已取消(沙箱升级错误):
 )
 
 
-def 取失败码(错误:Exception)->str:
-    '''把沙箱准备失败映射成工具结果里的稳定码。
+class 失败码工具:
+    '把沙箱准备失败映射成工具结果里的稳定码'
 
-    未登记的类型当场 KeyError。升级失败不在这张表里'''
-    for 类型,码 in 失败码表:
-        if isinstance(错误,类型):
-            return 码
-    raise KeyError('没有登记边界码的沙箱失败类型：'+type(错误).__name__)
+    @staticmethod
+    def 取失败码(错误:Exception)->str:
+        '''把沙箱准备失败映射成工具结果里的稳定码。
+
+        未登记的类型当场 KeyError。升级失败不在这张表里'''
+        for 类型,码 in 失败码表:
+            if isinstance(错误,类型):
+                return 码
+        raise KeyError('没有登记边界码的沙箱失败类型：'+type(错误).__name__)

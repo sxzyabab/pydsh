@@ -1,6 +1,6 @@
 '时间线工具共用的返回类型'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['文本输出','任务输出']
 

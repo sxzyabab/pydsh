@@ -1,7 +1,7 @@
 '标签关掉或插件拆掉时，放开还留着的查看状态'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

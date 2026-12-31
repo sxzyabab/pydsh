@@ -1,21 +1,21 @@
 '工作区插件的浏览器半。登记浏览区、挑选流、会话菜单项、行动作、对话框与提示'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..样式工具 import 写剪贴板
-from .导航 import 工作区界面服务
-from .存储 import 工作区查看存储,行提示存储,归档确认存储,工作区动作存储
-from .快捷键 import 工作区快捷控制,安装工作区快捷键
-from .浏览区 import 工作区浏览区
-from .选择器 import 工作区选择器
-from .置顶会话 import 置顶会话菜单项,置顶会话行按钮
-from .归档会话 import 归档会话菜单项,归档会话行按钮,会话归档确认框
-from .分叉会话 import 分叉会话菜单项
-from .重命名会话 import 重命名会话菜单项,会话改名对话框
-from .会话标识 import 会话标识菜单项
-from .行动作提示 import 行动作提示
-from .浏览区对话框 import 工作区动作对话框
-from .约定 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..样式工具 import 剪贴板工具
+lazy from .导航 import 工作区界面服务
+lazy from .存储 import 工作区查看存储,行提示存储,归档确认存储,工作区动作存储
+lazy from .快捷键 import 工作区快捷控制,快捷场面工具
+lazy from .浏览区 import 工作区浏览区
+lazy from .选择器 import 工作区选择器
+lazy from .置顶会话 import 置顶会话菜单项,置顶会话行按钮
+lazy from .归档会话 import 归档会话菜单项,归档会话行按钮,会话归档确认框
+lazy from .分叉会话 import 分叉会话菜单项
+lazy from .重命名会话 import 重命名会话菜单项,会话改名对话框
+lazy from .会话标识 import 会话标识菜单项
+lazy from .行动作提示 import 行动作提示
+lazy from .浏览区对话框 import 工作区动作对话框
+lazy from .约定 import (
     槽位_侧栏浏览区,槽位_侧栏目录流,槽位_会话菜单项,槽位_会话行动作,
     槽位_会话行前导,槽位_会话行悬停,槽位_浮层,槽位_英雄工作区,槽位_英雄目录流,
 )
@@ -26,15 +26,6 @@ if 仅类型检查:
     from ...宿主.目录选择器 import 目录选择器
 
 __all__=['工作区界面插件']
-
-
-def 会话运行态(上下文:上下文,会话号:object)->bool|None:
-    '会话绑定上的运行态。没有绑定就是 None'
-    绑定=上下文.sessions.binding(会话号)
-    if 绑定 is None:
-        return None
-    快照=绑定.session.读快照()
-    return 快照.正在运行 is True
 
 
 class 工作区界面插件:
@@ -76,7 +67,13 @@ class 工作区界面插件:
 
     def 归档会话(自身,会话号:object):
         '运行中的会话先问要不要停，否则直接归档'
-        if 会话运行态(自身.上下文,会话号) is True:
+        绑定=自身.上下文.sessions.binding(会话号)
+        if 绑定 is None:
+            运行态=None
+        else:
+            快照=绑定.session.读快照()
+            运行态=快照.正在运行 is True
+        if 运行态 is True:
             摘要表=自身.会话.list.取快照()['byId']
             摘要=摘要表.get(会话号) or {}
             自身.归档请求.写({
@@ -162,7 +159,7 @@ class 工作区界面插件:
         '复制会话号'
         def 复制(会话号:object):
             '按剪贴板结果发提示'
-            已复制=写剪贴板(会话号)
+            已复制=剪贴板工具.写剪贴板(会话号)
             自身.通知({'kind':'sessionIdCopied' if 已复制 else 'sessionIdCopyFailed'})
 
         return {'工作区':自身.工作区,'copySessionId':复制}
@@ -182,8 +179,150 @@ class 工作区界面插件:
             '快捷键分叉失败'
             自身.通知({'kind':'shortcutForkFailed','reason':原因})
 
-        安装工作区快捷键(
-            自身.上下文,自身.界面,自身.控制,自身.归档会话,报告分叉失败)
+        上下文=自身.上下文
+        导航=自身.界面
+        控制=自身.控制
+        归档会话=自身.归档会话
+
+        def 登记(标识:str,标签:可调用,别名:list,码:str,修饰:list,网页修饰:list,解析:可调用):
+            '桌面与网页目标用同一套键位'
+
+            def 登记体()->object:
+                '卸下时由快捷键服务拆除'
+                return 上下文.shortcuts.register({
+                    'id':标识,
+                    'label':标签,
+                    'aliases':别名,
+                    'defaults':{
+                        'desktop:macos':{'code':码,'modifiers':修饰},
+                        'desktop:windows':{'code':码,'modifiers':修饰},
+                        'desktop:linux':{'code':码,'modifiers':修饰},
+                        'web:macos':{'code':码,'modifiers':网页修饰},
+                        'web:windows':{'code':码,'modifiers':网页修饰},
+                    },
+                    'regions':['page','editable'],
+                    'modals':[],
+                    'resolve':解析,
+                })
+
+            上下文.副作用(登记体,'ui-workspace: '+标识)
+
+        def 新建标签()->str:
+            return '新会话'
+
+        def 搜索标签()->str:
+            return '搜索会话'
+
+        def 添加标签()->str:
+            return '添加工作区'
+
+        def 改名标签()->str:
+            return '重命名会话'
+
+        def 分叉标签()->str:
+            return '分叉会话'
+
+        def 归档标签()->str:
+            return '归档会话'
+
+        def 解析新建()->dict:
+            '不指定工作区'
+            def 跑():
+                '新建会话'
+                导航.startSession()
+            return {'status':'handled','run':跑}
+
+        def 解析搜索()->dict:
+            '搜索请求'
+            return {'status':'handled','run':控制.搜索}
+
+        def 解析添加()->dict:
+            '没有目录流或目录正忙时挡住'
+            if len(上下文.slots.entries(槽位_侧栏目录流))==0:
+                return {'status':'blocked','reason':'目录选择器不可用'}
+            if 控制.读快照().目录忙:
+                return {'status':'blocked','reason':'正在选择或添加工作区'}
+            return {'status':'handled','run':控制.添加}
+
+        def 解析改名(场面:object)->dict:
+            '空白会话、有模态或有面板时不改名'
+            目标=快捷场面工具.主视图会话(上下文.sessions)
+            if 目标 is None or 目标.get('blank') is True:
+                return {'status':'blocked','reason':'请先选择一个会话'}
+            if type(场面) is dict:
+                模态名=场面.get('modal')
+            else:
+                模态名=getattr(场面,'modal',None)
+            if 模态名 is not None:
+                return {'status':'blocked','reason':'请先关闭打开的对话框'}
+            if 上下文.layout.读活动面板标识() is not None:
+                return {'status':'blocked','reason':'请先关闭打开的面板，返回会话'}
+            标题=目标.get('title')
+            文本=标题.strip() if type(标题) is str else ''
+
+            def 跑改名():
+                '请求改名'
+                控制.改名(目标['id'],文本)
+
+            return {'status':'handled','run':跑改名}
+
+        def 解析分叉()->dict:
+            '空白会话不能分叉'
+            目标=快捷场面工具.主视图会话(上下文.sessions)
+            if 目标 is None:
+                return {'status':'blocked','reason':'请先选择一个会话'}
+            if 目标.get('blank') is True:
+                return {'status':'blocked','reason':'当前会话没有已结束的轮次'}
+
+            def 跑分叉():
+                '分叉失败按码分成不可用与普通失败'
+                try:
+                    导航.forkSession(目标['id'])
+                except Exception as 错误:
+                    if not issubclass(type(错误),BaseException):
+                        错误名称=''
+                    else:
+                        名称值=错误.__dict__.get('name')
+                        错误名称=名称值 if type(名称值) is str and 名称值!='' else type(错误).__name__
+                    远程错误=错误.__dict__.get('rpcError')
+                    if type(远程错误) is dict:
+                        远程错误码=远程错误.get('code')
+                    elif 远程错误 is None:
+                        远程错误码=None
+                    else:
+                        远程错误码=getattr(远程错误,'code',None)
+                    不可用=(错误名称=='SessionForkError'
+                        and 远程错误码=='session/fork-unavailable')
+                    报告分叉失败('unavailable' if 不可用 else 'failed')
+                    if not 不可用:
+                        上下文.日志.警告('ui-workspace: 分叉被拒绝',错误)
+
+            return {'status':'handled','run':跑分叉}
+
+        def 解析归档()->dict:
+            '归档当前会话。运行中的会先问要不要停'
+            目标=快捷场面工具.主视图会话(上下文.sessions)
+            if 目标 is None:
+                return {'status':'blocked','reason':'请先选择一个会话'}
+
+            def 跑归档():
+                '走共享的归档'
+                归档会话(目标['id'])
+
+            return {'status':'handled','run':跑归档}
+
+        登记('session.new',新建标签,['new session','new chat'],
+            'KeyN',['primary'],['primary','alt'],解析新建)
+        登记('session.search',搜索标签,['search sessions'],
+            'KeyK',['primary'],['primary','alt'],解析搜索)
+        登记('workspace.add',添加标签,['add workspace','open folder'],
+            'KeyO',['primary'],['primary','alt'],解析添加)
+        登记('session.rename',改名标签,['rename session'],
+            'KeyG',['primary','alt'],['primary','alt'],解析改名)
+        登记('session.fork',分叉标签,['fork session'],
+            'KeyF',['primary','alt'],['primary','shift'],解析分叉)
+        登记('session.archive',归档标签,['archive session'],
+            'KeyA',['primary','shift'],['primary','alt'],解析归档)
 
     def 浏览注入(自身)->可调用:
         '浏览区能做的事，以及共用的查看存储'

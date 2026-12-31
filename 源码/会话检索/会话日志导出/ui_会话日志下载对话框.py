@@ -1,10 +1,10 @@
 '页眉下载项和 /export 共用的状态对话框'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ...客户端.ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
-from ...客户端.ui_基础界面组件 import 模态
-from ...客户端.ui_基础界面组件 import 组件
-from .控制器 import 下载状态变了,准备中条目,已开始条目,失败条目
+lazy from pywebbridge.元素 import span
+lazy from ...客户端.ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式
+lazy from ...客户端.ui_基础界面组件 import 模态
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from .控制器 import 下载状态变了,准备中条目,已开始条目,失败条目
 
 __all__=['会话日志下载对话框']
 

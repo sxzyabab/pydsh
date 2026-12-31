@@ -1,6 +1,6 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...约定.聊天可见性 import 聊天可见性
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...约定.聊天可见性 import 聊天可见性
 if 仅类型检查:
     from ..快照.快照存储 import 位置索引,可变节点存储
 

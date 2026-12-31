@@ -1,11 +1,11 @@
 '共享 Files 解析、有界陈旧 id 恢复与归一化图诊断'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import re
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ....工具.超时 import 到点句柄,取超时
-from ..异常 import 文件解析失败
+lazy from collections.abc import Callable as 可调用
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....工具.超时 import 到点句柄,超时取值工具
+lazy from ..异常 import 文件解析失败
 if 仅类型检查:
     from ....附件.附件 import 请求图像附件
     from ..配置与入口.配置 import 文件政策
@@ -114,13 +114,13 @@ class 请求文件:
         时限=到点句柄.建立截止(自身.超时毫秒,'DEEPSEEK_FILES_API_TIMEOUT')
         try:
             解析=自身.文件仓.确保已上传(版本,自身.连接,自身.政策)
-            到期=取超时(时限,'DEEPSEEK_FILES_API_TIMEOUT')
+            到期=超时取值工具.取超时原因(时限,'DEEPSEEK_FILES_API_TIMEOUT')
             if 到期 is not None:
                 raise 到期
         except Exception as 错误:
-            到期=取超时(错误,'DEEPSEEK_FILES_API_TIMEOUT')
+            到期=超时取值工具.取超时原因(错误,'DEEPSEEK_FILES_API_TIMEOUT')
             if 到期 is None:
-                到期=取超时(时限,'DEEPSEEK_FILES_API_TIMEOUT')
+                到期=超时取值工具.取超时原因(时限,'DEEPSEEK_FILES_API_TIMEOUT')
             if 到期 is not None:
                 raise 到期
             raise 文件解析失败(错误)

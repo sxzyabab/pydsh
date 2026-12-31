@@ -1,7 +1,7 @@
 '从公开窄入口组装的 pi-ai 模型辅助'
 from __future__ import annotations
-import pi_ai#外部依赖胶水（pi-ai SDK）
-from .目录 import 思考档位列表#思考档升级序
+lazy import pi_ai#外部依赖胶水（pi-ai SDK）
+lazy from .目录 import 思考档位列表#思考档升级序
 
 __all__=('模型工具',)#仅中文公开名
 

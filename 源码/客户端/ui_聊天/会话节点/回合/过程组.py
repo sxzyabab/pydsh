@@ -1,11 +1,11 @@
 from __future__ import annotations
-import json
-from dataclasses import dataclass as 数据类
-from ...异常 import 聊天错误
-from ...约定.助手内容 import 助手内容
-from ...约定.聊天可见性 import 聊天可见性
-from ...约定.组树 import 组树位置
-from .过程活动记录 import 过程活动统计
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from ...异常 import 聊天错误
+lazy from ...约定.助手内容 import 助手内容
+lazy from ...约定.聊天可见性 import 聊天可见性
+lazy from ...约定.组树 import 组树位置
+lazy from .过程活动记录 import 过程活动统计
 
 __all__=['过程组定义','过程状态']
 

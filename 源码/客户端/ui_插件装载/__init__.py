@@ -2,20 +2,20 @@
 
 `插件注册表探测` 在宿主上比公开 npm 源的 HTTPS 应答，界面自己决定最初选哪一个。'''
 from __future__ import annotations
-import threading
-import time
-import urllib.error
-import urllib.request
-from collections.abc import Callable as 可调用
-from concurrent.futures import Future
-from typing import TYPE_CHECKING as 仅类型检查
-from urllib.parse import urlparse,urlunparse
-from pydantic import BaseModel,ConfigDict,Field
-from ...工具.超时 import 定时器延迟上限毫秒
-from ...依赖.cordis import 服务
+lazy import threading
+lazy import time
+lazy import urllib.error
+lazy import urllib.request
+lazy from collections.abc import Callable as 可调用
+lazy from concurrent.futures import Future
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from urllib.parse import urlparse,urlunparse
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from ...依赖.cordis import 服务
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-from . import (
+lazy from . import (
     常量,
     构件,
     呈现,
@@ -46,8 +46,8 @@ from . import (
     异常,
     样式_插件装载页,
 )
-from .应用入口 import 插件装载界面插件,命名空间,面板标识
-from .装载页面板 import 插件装载页
+lazy from .应用入口 import 插件装载界面插件,命名空间,面板标识
+lazy from .装载页面板 import 插件装载页
 
 __all__=[
     '常量','构件','呈现','槽位约定','配置账本','骨架','画稿与预览','来源与行区',

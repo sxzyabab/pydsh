@@ -1,7 +1,7 @@
 '撰写器提交策略。忙碌回车偏好在这里，投递窗口仍归宿主和智能体'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..提交设置 import 忙碌回车字段,默认忙碌回车行为
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..提交设置 import 忙碌回车字段,默认忙碌回车行为
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

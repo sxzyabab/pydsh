@@ -1,9 +1,9 @@
 '变更页的文件区、目录树、读取和定位'
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ..差异视图.差异文件 import 差异文件
-from ..宿主.本地差异 import 差异过大,没有分叉点,过滤器配置错误
-from .变更页公共 import 前面收起行数,样式模块
+lazy from pywebbridge.元素 import div
+lazy from ..差异视图.差异文件 import 差异文件
+lazy from ..宿主.本地差异 import 差异过大,没有分叉点,过滤器配置错误
+lazy from .变更页公共 import 前面收起行数,样式模块
 
 __all__=[]
 

@@ -1,5 +1,5 @@
 '保存一次溢出，以及存好之后交给模型的引用'
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['溢出来源','保存请求','溢出引用']
 

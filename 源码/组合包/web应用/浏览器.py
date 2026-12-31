@@ -1,8 +1,8 @@
 '把一个网址交给操作系统的默认浏览器'
 from __future__ import annotations
-import os,re,subprocess,sys
-from ...子进程.子进程 import 擦洗父环境
-from .异常 import 网页错误
+lazy import os,re,subprocess,sys
+lazy from ...子进程.子进程 import 父环境工具
+lazy from .异常 import 网页错误
 
 __all__=['浏览器工具']
 
@@ -25,7 +25,7 @@ class 浏览器工具:
         #argv 派生，不接标准输入，标准错误收回来
         启动器=浏览器工具.启动器(
             命令,
-            env=擦洗父环境(),
+            env=父环境工具.擦洗父环境(),
             stdin=subprocess.DEVNULL,
             stdout=None,#标准输出继承
             stderr=subprocess.PIPE,

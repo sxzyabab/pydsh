@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     助手Markdown,
     推理内容,
     推理行,

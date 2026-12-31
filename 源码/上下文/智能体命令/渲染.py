@@ -1,8 +1,8 @@
 '面向模型的工作区指令渲染，受字节预算约束。位置键是一个指令文件槽，所在目录与候选文件名用 NUL 拼成。所在目录取 user-global、agents-global、英文句点（项目根）或相对项目目录。候选组是去重分组：user-global 与 agents-global 合成一组，项目每个目录各自成组。基线是第一次交给模型的那批指令，身份变了就整份替换'
 from __future__ import annotations
-import math,os
-from dataclasses import dataclass as 数据类,replace as 替换
-from ...基础设施.通用工具 import utf8字节数,截断utf8字节,路径转正斜杠
+lazy import math,os
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from ...基础设施.通用工具 import utf8字节数,截断utf8字节,路径转正斜杠
 
 系统提醒开='<system-reminder>'
 系统提醒闭='</system-reminder>'

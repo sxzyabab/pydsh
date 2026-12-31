@@ -1,15 +1,15 @@
 '`ctx.fileReferences` 的本地文件系统实现。搜索表按智能体缓存工作区索引，提示纤程在 read 工具存在时注入 @ 路径指引'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ..文件引用 import 文件引用服务,文件引用提示
-from ..文件引用 import 光标处活动令牌,格式化文件提及
-from .搜索 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ..文件引用 import 文件引用服务,文件引用提示
+lazy from ..文件引用 import 光标处活动令牌,文件提及工具
+lazy from .搜索 import (
     默认最大结果数,默认最大条目数,默认排除目录,工作区文件搜索,
 )
-from .异常 import 文件引用本地错误
+lazy from .异常 import 文件引用本地错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -18,7 +18,7 @@ if 仅类型检查:
 __all__=[
     '包名','本地文件引用配置','本地文件引用服务',
     '默认最大结果数','默认最大条目数','默认排除目录',
-    '文件引用提示','光标处活动令牌','格式化文件提及','文件引用本地错误',
+    '文件引用提示','光标处活动令牌','文件提及工具','文件引用本地错误',
 ]
 
 

@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     复制代码,
     约定,
     快照构建,

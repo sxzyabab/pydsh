@@ -1,14 +1,14 @@
 '完成回答下面的卡片框架：标题、折叠说明，以及种类正文或只剩暂不需要'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import unicodedata
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,footer,p,section,span,strong,text
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 基础界面错误
-from ...交互.操作卡片 import 正文变了,操作卡片视图,操作卡片提案
-from .注册表 import 正文表读取
-from .样式_卡片 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy import unicodedata
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,footer,p,section,span,strong,text
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 基础界面错误
+lazy from ...交互.操作卡片 import 正文变了,操作卡片视图,操作卡片提案
+lazy from .注册表 import 正文表读取
+lazy from .样式_卡片 import 样式模块,所有样式
 
 __all__=['本轮卡片','卡片标题','卡片状态段','折叠文本','操作卡片','操作卡片尾']
 

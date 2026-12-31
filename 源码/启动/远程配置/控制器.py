@@ -1,26 +1,31 @@
 '''远程配置的生命周期：缓存装载、取回、退避排期与拆除。网络或持久化失败时当前值仍可用'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import random,threading
-from ...基础设施.通用工具 import 当前毫秒
-from ...依赖.cordis import 服务
-from ...依赖.工具 import 深入比较
-from ...存储.存储 import 存储错误
-from ...存储.存储域 import 域错误
-from ...工具.线程调度 import 线程调度器
-from ...身份.匿名用户id import 获取或创建匿名用户id
-from .配置 import 取回策略
-from .协议 import 默认特性,构造快照
-from .请求 import 取回配置
-from .缓存 import 域缓存
-from .日志 import 桥接日志
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import random,threading,yaml
+lazy from http import client as 超文本
+lazy from time import monotonic as 单调时钟
+lazy from urllib.parse import urlsplit as 拆分URL
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...依赖.cordis import 服务
+lazy from ...依赖.工具 import 深入比较
+lazy from ...存储.存储 import 存储错误
+lazy from ...存储.存储域 import 域错误
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...身份.匿名用户id import 匿名用户id工具
+lazy from .配置 import 配置端点,取回策略
+lazy from .协议 import 默认特性,快照工具,报文工具
+lazy from .请求 import 取回结果
+lazy from .异常 import 远程配置版本不符,远程配置字段非法
+lazy from .缓存 import 域缓存
+lazy from .日志 import 桥接日志
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 __all__=['配置控制器','远程配置服务']
 
 缓存失败类型=(域错误,存储错误,OSError)#缓存适配器可能抛出的全部类型
 线程收尾宽限毫秒=5000#整份请求预算之外再留的收尾时间，够缓存落盘与句柄关闭
+读取块字节=8192#逐块读取粒度，决定到点检查的密度
 
 class 配置控制器:
     '单请求控制器。取回失败期间当前值保持可用；一次取回独占一条 D4 线程，等同单工池'
@@ -30,7 +35,7 @@ class 配置控制器:
         自身._缓存=缓存
         自身._日志=日志器
         自身._读取匿名标识=读取匿名标识
-        自身._状态=构造快照('default',None,dict(默认特性),None)
+        自身._状态=快照工具.构造快照('default',None,dict(默认特性),None)
         自身._监听表=set()
         自身._监听锁=threading.Lock()#订阅方在调用方线程登记，发布在取回线程
         自身._已持久=None#最后一次确认写进缓存的那份配置
@@ -93,7 +98,7 @@ class 配置控制器:
         '发布新快照。特性变了才通知，只有修订、来源或取回时刻变时不通知'
         已无配置=自身._状态['configuration'] is None
         变了=已无配置 or not 深入比较(自身._状态['features'],新配置['features'])
-        快照=构造快照(来源,新配置,新配置['features'],时刻)
+        快照=快照工具.构造快照(来源,新配置,新配置['features'],时刻)
         自身._状态=快照
         if not 变了:
             return
@@ -144,7 +149,74 @@ class 配置控制器:
         上次失败=None#上一次失败的身份，相同失败不重复记录
         while not 自身._停止事件.is_set():
             开始时刻=当前毫秒()
-            结果=取回配置(自身._配置,自身._读取匿名标识)
+            策略=自身._配置
+            读取匿名标识=自身._读取匿名标识
+            请求头={'accept':'application/yaml'}
+            if 读取匿名标识 is not None and 策略.端点==配置端点:
+                try:
+                    匿名值=读取匿名标识()
+                except OSError:
+                    匿名值=None
+                if 匿名值 is not None:
+                    请求头['X-Harness-Anonymous-User-Id']=匿名值
+            拆开=拆分URL(策略.端点)
+            if 拆开.scheme=='https':
+                连接类=超文本.HTTPSConnection
+            else:
+                连接类=超文本.HTTPConnection
+            #套接字超时是整份响应预算；块之间再查截止，阻塞中的读无法打断，最多再多等一个预算。
+            连接=连接类(拆开.hostname,拆开.port,timeout=策略.超时毫秒/1000)
+            结果=None
+            try:
+                路径=拆开.path if len(拆开.path)>0 else '/'
+                if len(拆开.query)>0:
+                    路径=路径+'?'+拆开.query
+                #http.client 默认不跟随重定向，其余非 200 一律按 http 失败回报
+                连接.request('GET',路径,headers=请求头)
+                响应=连接.getresponse()
+                if 响应.status!=200:
+                    响应.close()
+                    结果=取回结果('failure',原因='http',状态=响应.status)
+                else:
+                    截止=单调时钟()+策略.超时毫秒/1000
+                    块列表=[]
+                    字节数=0
+                    while True:
+                        if 单调时钟()>=截止:
+                            响应.close()
+                            结果=取回结果('failure',原因='timeout')
+                            break
+                        数据块=响应.read(读取块字节)
+                        if len(数据块)==0:
+                            break
+                        字节数=字节数+len(数据块)
+                        if 字节数>策略.响应字节上限:
+                            响应.close()
+                            结果=取回结果('failure',原因='too-large')
+                            break
+                        块列表.append(数据块)
+            except TimeoutError:
+                结果=取回结果('failure',原因='timeout')
+            except (OSError,超文本.HTTPException):
+                #网络错误可能带着完整地址，只回报分类
+                结果=取回结果('failure',原因='network')
+            finally:
+                连接.close()
+            if 结果 is None:
+                try:
+                    报文值=yaml.safe_load(b''.join(块列表).decode('utf-8'))
+                except (UnicodeError,yaml.YAMLError):
+                    #YAML 诊断可能带服务器内容，只回报分类
+                    结果=取回结果('failure',原因='yaml')
+            if 结果 is None:
+                try:
+                    已校验=报文工具.解析配置(报文值)
+                except 远程配置版本不符:
+                    结果=取回结果('failure',原因='version')
+                except 远程配置字段非法:
+                    结果=取回结果('failure',原因='fields')
+            if 结果 is None:
+                结果=取回结果('success',配置=已校验)
             if 自身._停止事件.is_set():
                 return
             if 结果.种类=='success':
@@ -205,7 +277,7 @@ class 远程配置服务(服务):
         def 登记寿命()->可调用:
             '建控制器，交出停止它的拆除器'
             日志桥=桥接日志(上下文.日志)
-            控制器=配置控制器(配置值,域缓存(上下文.storageDomain),日志桥,获取或创建匿名用户id)
+            控制器=配置控制器(配置值,域缓存(上下文.storageDomain),日志桥,匿名用户id工具.获取或创建匿名用户id)
             自身._控制器=控制器
 
             def 拆除():

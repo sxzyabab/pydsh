@@ -1,6 +1,6 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ..异常 import pdf工作线程失败
+lazy from collections.abc import Callable as 可调用
+lazy from ..异常 import pdf工作线程失败
 __all__=['打开pdf']
 
 def 打开pdf(数据:object,报告失败:可调用)->dict:

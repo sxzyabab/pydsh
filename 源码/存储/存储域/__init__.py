@@ -1,13 +1,13 @@
 '域数据形态：带 schema 校验、会发出变更事件的键值域'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from pydantic import BaseModel,ConfigDict,Field
-from ..存储 import 存储后端服务键
-from . import 异常,规范,域,事件
-from .异常 import 域错误,域介质不支持错误,域已打开错误
-from .规范 import 域表,域声明,全局槽
-from .域 import 域实现
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ..存储 import 存储后端键工具
+lazy from . import 异常,规范,域,事件
+lazy from .异常 import 域错误,域介质不支持错误,域已打开错误
+lazy from .规范 import 域表,域声明,全局槽,校验函数模式
+lazy from .域 import 域实现
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -19,7 +19,7 @@ class 存储域配置(BaseModel):
 
 __all__=[
     '异常','规范','域','事件',
-    '域错误','域表','域声明','全局槽','域设施',
+    '域错误','域表','域声明','全局槽','校验函数模式','域设施',
     '存储域配置','存储域插件',
 ]
 
@@ -114,7 +114,7 @@ class 存储域插件:
         上下文=自身.上下文
         配置=自身.配置值
         后端列表=list({配置.backend,*配置.routes.values()})
-        后端服务=[存储后端服务键(名称) for 名称 in 后端列表]
+        后端服务=[存储后端键工具.存储后端服务键(名称) for 名称 in 后端列表]
 
         def 安装(域上下文:上下文):
             '后端都就绪后建设施，挂上存储枢纽并登记拆除'

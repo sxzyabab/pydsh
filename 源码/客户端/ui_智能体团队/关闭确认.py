@@ -1,12 +1,12 @@
 '整页浮层上的关闭确认：请求活过开关所在的那份菜单'
 from __future__ import annotations
-from pywebbridge.元素 import div,p,span,text
-from ..ui_基础界面组件 import 模态规格,模态样式模块,模态样式表
-from ..ui_基础界面组件 import 按钮,按钮所有样式
-from ..ui_基础界面组件 import 组件
-from .异常 import 智能体团队界面错误
-from .槽位 import 请求变了
-from .样式_关闭确认 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div,p,span,text
+lazy from ..ui_基础界面组件 import 模态规格,模态样式模块,模态样式表
+lazy from ..ui_基础界面组件 import 按钮,按钮所有样式
+lazy from ..ui_基础界面组件 import 组件
+lazy from .异常 import 智能体团队界面错误
+lazy from .槽位 import 请求变了
+lazy from .样式_关闭确认 import 样式模块,所有样式
 
 __all__=['关闭确认对话框']
 

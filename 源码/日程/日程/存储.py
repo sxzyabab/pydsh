@@ -1,14 +1,14 @@
 '''主机日程的 v2 任务行、规范化校验和对象转换。能读 v1：旧的顶层 sessionId、缺目标、inactive'''
 from __future__ import annotations
-from dataclasses import replace as 替换
-from hashlib import sha256 as 算sha256
-from ...基础设施.通用工具 import 重载运算符
-from ...工具.值 import 解析数据类,字段,解析联合
-from ...存储.存储域 import 域声明,域表
-from ...工具.时间 import 解析四位年瞬间,毫秒转Z结尾文本
-from .异常 import 日程日志错误
-from .领域 import 提醒记录,存储字段工具
-from .投递历史 import 投递回执,投递历史
+lazy from dataclasses import replace as 替换
+lazy from hashlib import sha256 as 算sha256
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from ...工具.值 import 解析数据类,字段,字段要求工具
+lazy from ...存储.存储域 import 域声明,域表,校验函数模式
+lazy from ...工具.时间 import 瞬间工具,时间文本工具
+lazy from .异常 import 日程日志错误
+lazy from .领域 import 提醒记录,存储字段工具
+lazy from .投递历史 import 投递回执,投递历史
 
 _任务键={
     'record','sessionId','target','involvedSessionIds','status',
@@ -125,7 +125,7 @@ class 任务存储工具:
     @staticmethod
     def 校验目标(值:object)->已有会话目标|复用新会话目标|逐次新会话目标:
         '只解析已写在行里的目标，不在这里补 new_once 的会话标识'
-        return 解析联合(已有会话目标|复用新会话目标|逐次新会话目标,值,日程日志错误,'目标')
+        return 字段要求工具.解析联合(已有会话目标|复用新会话目标|逐次新会话目标,值,日程日志错误,'目标')
 
     @staticmethod
     def 补上目标(回执:投递回执,目标:已有会话目标|复用新会话目标|逐次新会话目标)->投递回执:
@@ -268,10 +268,10 @@ class 任务存储工具:
         if 旧时刻 is None:
             旧毫秒=毫秒
         else:
-            旧毫秒=解析四位年瞬间(旧时刻)+1
+            旧毫秒=瞬间工具.解析四位年瞬间(旧时刻)+1
         if 毫秒>旧毫秒:
-            return 毫秒转Z结尾文本(毫秒)
-        return 毫秒转Z结尾文本(旧毫秒)
+            return 时间文本工具.毫秒转Z结尾文本(毫秒)
+        return 时间文本工具.毫秒转Z结尾文本(旧毫秒)
 
     @staticmethod
     def 排序任务(任务列表:list)->list:
@@ -292,7 +292,7 @@ class 任务存储工具:
 日程域声明=域声明(
     名称='schedule',
     版本=2,
-    表声明项=(('tasks',域表(任务存储工具.校验已存任务)),),
+    表声明项=(('tasks',域表(校验函数模式(任务存储工具.校验已存任务))),),
     布局='single',
     兼容版本=(1,),
 )

@@ -1,14 +1,14 @@
 'pi-ai 档案上的模型列表，以及向端点询问可用模型'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...工具.值 import 解析数据类,字段
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...工具.值 import 解析数据类,字段
 if 仅类型检查:
     from .模型推理强度 import 推理条目
-from .模型设置规格 import 目录结果,模型列表规格,上下文窗口提示,最大输出提示
-from .存储 import 探询找到,探询被拒
-from .模型表行 import 模型草稿,模型行数据,模型表编辑,容量文本工具
-from .模型列表编辑器渲染 import 模型列表
+lazy from .模型设置规格 import 目录结果,模型列表规格,上下文窗口提示,最大输出提示
+lazy from .存储 import 探询找到,探询被拒
+lazy from .模型表行 import 模型草稿,模型行数据,模型表编辑,容量文本工具
+lazy from .模型列表编辑器渲染 import 模型列表
 
 __all__=['模型列表编辑']
 

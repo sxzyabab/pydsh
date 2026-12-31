@@ -1,18 +1,18 @@
 '''工作区是一份会话账本，每条记录拥有一个环境。实体只由注册表构造。挂起变更是创建或删除写到一半的标记，下次启动由注册表收尾。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os,re,threading,uuid
-from dataclasses import dataclass as 数据类
-from datetime import datetime,timedelta,timezone
-from zoneinfo import ZoneInfo
-from ...依赖.cordis import 服务
-from ...基础设施.通用工具 import 重载运算符
-from . import 异常,实体,路径,规格
-from .实体 import 工作区实体,投影工作区列表,工作区列表变了,工作区行,工作区列表
-from .异常 import 工作区错误,工作区移动无效错误,工作区未知会话错误,工作区顺序无效错误,工作区活动会话错误,工作区已归档会话钉住错误
-from .路径 import 规范化真实路径
-from .规格 import 工作区域规格,工作区记录,目录工作区记录,工作区域状态,挂起变更,环境记录,环境资源
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os,re,threading,uuid
+lazy from dataclasses import dataclass as 数据类
+lazy from datetime import datetime,timedelta,timezone
+lazy from zoneinfo import ZoneInfo
+lazy from ...依赖.cordis import 服务
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from . import 异常,实体,路径,规格
+lazy from .实体 import 工作区实体,工作区列表工具,工作区列表变了,工作区行,工作区列表
+lazy from .异常 import 工作区错误,工作区移动无效错误,工作区未知会话错误,工作区顺序无效错误,工作区活动会话错误,工作区已归档会话钉住错误
+lazy from .路径 import 路径规范化工具
+lazy from .规格 import 工作区域规格,工作区记录,目录工作区记录,工作区域状态,挂起变更,环境记录,环境资源
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -21,9 +21,13 @@ _创建时刻=re.compile(
     re.ASCII,
 )#写死轮廓，不用 fromisoformat
 
-def _同id列表(左标识列:object,右标识列:object)->bool:
-    '两份 id 列表是否同序同值'
-    return list(左标识列)==list(右标识列)
+class 标识列表工具:
+    '比较两份工作区或会话 id 列表是否同序同值'
+
+    @staticmethod
+    def 同标识列表(左标识列:object,右标识列:object)->bool:
+        '两份 id 列表是否同序同值'
+        return list(左标识列)==list(右标识列)
 
 
 默认工作区目录名='default-workspace'#语言中立的叶目录名
@@ -54,64 +58,45 @@ class 归档选项:
         return 类(停止)
 
 
-def _无活动(*_忽略位置参数:object)->list:
-    '活动瀑布的最内层：没人报告活动就是没有活动'
-    return []
+class 默认工作区工具:
+    '首次使用工作区的候选路径'
 
+    @staticmethod
+    def 解析默认工作区目录()->str|None:
+        '首次使用工作区的候选路径：系统文档目录下的 deepseek-harness/default-workspace。问不到就空'
+        import sys
+        from ....工具.原生命令 import 原生命令工具
+        平台=sys.platform
+        if 平台=='darwin':
+            输出=原生命令工具.运行原生命令('osascript',[
+                '-e','POSIX path of (path to documents folder from user domain without folder creation)',
+            ],None)
+        elif 平台=='win32':
+            输出=原生命令工具.运行原生命令('powershell.exe',[
+                '-NoLogo','-NoProfile','-NonInteractive','-Command',
+                '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); '
+                +'[Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments, '
+                +'[Environment+SpecialFolderOption]::DoNotVerify)',
+            ],None)
+        elif 平台=='linux':
+            输出=原生命令工具.运行原生命令('xdg-user-dir',['DOCUMENTS'],None)
+        else:
+            return None
+        文档=输出['stdout']
+        while 文档.endswith('\n') or 文档.endswith('\r'):
+            文档=文档[:-1]
+        家=os.path.expanduser('~')
+        if 文档=='' or os.path.normpath(文档)==os.path.normpath(家):
+            return None
+        return os.path.join(文档,'deepseek-harness',默认工作区目录名)
 
-def 解析默认工作区目录()->str|None:
-    '首次使用工作区的候选路径：系统文档目录下的 deepseek-harness/default-workspace。问不到就空'
-    import sys
-    from ....工具.原生命令 import 运行原生命令
-    平台=sys.platform
-    if 平台=='darwin':
-        输出=运行原生命令('osascript',[
-            '-e','POSIX path of (path to documents folder from user domain without folder creation)',
-        ],None)
-    elif 平台=='win32':
-        输出=运行原生命令('powershell.exe',[
-            '-NoLogo','-NoProfile','-NonInteractive','-Command',
-            '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); '
-            +'[Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments, '
-            +'[Environment+SpecialFolderOption]::DoNotVerify)',
-        ],None)
-    elif 平台=='linux':
-        输出=运行原生命令('xdg-user-dir',['DOCUMENTS'],None)
-    else:
-        return None
-    文档=输出['stdout']
-    while 文档.endswith('\n') or 文档.endswith('\r'):
-        文档=文档[:-1]
-    家=os.path.expanduser('~')
-    if 文档=='' or os.path.normpath(文档)==os.path.normpath(家):
-        return None
-    return os.path.join(文档,'deepseek-harness',默认工作区目录名)
+class 会话头工具:
+    '从会话头读取排序要用的时刻'
 
-def _读取会话头时间(会话头:dict)->object:
-    '会话头 createdAt，缺键当 0。会话头是落盘或会话服务交来的字典'
-    return 会话头['createdAt'] if 'createdAt' in 会话头 else 0#纪元毫秒或秒
-
-def _会话头排序键(会话头:dict)->tuple:
-    '会话头排序：新者优先，再按 id'
-    return (-_读取会话头时间(会话头),str(会话头['id'] if 'id' in 会话头 else ''))
-
-def _解析创建时刻(文本:str)->float:
-    '把记录 createdAt 从写死的 ISO-8601（Z 或数字偏移）解析成 POSIX 秒'
-    匹配=_创建时刻.match(文本)
-    if 匹配 is None:
-        raise ValueError('非法的 createdAt')
-    年,月,日=int(匹配.group(1)),int(匹配.group(2)),int(匹配.group(3))
-    时,分,秒=int(匹配.group(4)),int(匹配.group(5)),int(匹配.group(6))
-    小数=匹配.group(7) if 匹配.group(7) is not None else ''
-    微秒=int((小数+'000000')[:6]) if 小数!='' else 0
-    if 匹配.group(8)=='Z':
-        时区=ZoneInfo('UTC')
-    else:
-        偏移=timedelta(hours=int(匹配.group(10)),minutes=int(匹配.group(11)))
-        if 匹配.group(9)=='-':
-            偏移=-偏移
-        时区=timezone(偏移)
-    return datetime(年,月,日,时,分,秒,微秒,tzinfo=时区).timestamp()
+    @staticmethod
+    def 读取会话头时间(会话头:dict)->object:
+        '会话头 createdAt，缺键当 0。会话头是落盘或会话服务交来的字典'
+        return 会话头['createdAt'] if 'createdAt' in 会话头 else 0#纪元毫秒或秒
 
 class 工作区注册表(服务):
     '耐久工作区注册表。启动等待 sessionPersistence 并完成一次性历史引导'
@@ -134,7 +119,7 @@ class 工作区注册表(服务):
 
     def 读列表(自身)->工作区列表:
         '界面的工作区列表视图。注册表就是权威，读发生在渲染提交时'
-        return 投影工作区列表(自身)
+        return 工作区列表工具.投影工作区列表(自身)
 
     def 通知列表(自身):
         '注册表变了就广播。订阅方醒来用 读列表 取'
@@ -203,7 +188,7 @@ class 工作区注册表(服务):
 
     def 创建(自身,路径:str,标题:str|None=None)->工作区实体:
         '创建或复用工作区'
-        规范=规范化真实路径(路径)
+        规范=路径规范化工具.规范化真实路径(路径)
         if not os.path.isdir(规范):
             raise 工作区错误('无法创建工作区：路径不是目录')
         def 创建作业()->工作区实体:
@@ -246,7 +231,7 @@ class 工作区注册表(服务):
             去掉=[顺序项 for 顺序项 in 状态.工作区标识 if 顺序项!=标识]
             位置=len(去掉) if 锚标识 is None else 去掉.index(锚标识)
             新顺序=tuple(去掉[:位置]+[标识]+去掉[位置:])
-            if _同id列表(新顺序,状态.工作区标识):
+            if 标识列表工具.同标识列表(新顺序,状态.工作区标识):
                 return 状态.工作区标识
             自身._写入状态(状态.换(工作区标识=新顺序))
             return 新顺序
@@ -270,8 +255,11 @@ class 工作区注册表(服务):
             if 自身._会话已知(会话号) is not True:
                 raise 工作区未知会话错误(会话号)
             if 选项对象.停止活动 is not True:
+                def 无活动(*忽略位置参数:object)->list:
+                    '活动瀑布的最内层：没人报告活动就是没有活动'
+                    return []
                 活动=自身.所属上下文.链式拦截(
-                    'workspace/session-activity',{'sessionId':会话号},_无活动)
+                    'workspace/session-activity',{'sessionId':会话号},无活动)
                 if len(活动)>0:
                     raise 工作区活动会话错误(活动)
             自身._写入状态(状态.换(
@@ -327,7 +315,7 @@ class 工作区注册表(服务):
 
     def 按路径解析(自身,路径:str)->工作区实体|None:
         '按默认环境的主目录解析工作区。多个同名时取登记顺序第一个'
-        规范=规范化真实路径(路径)
+        规范=路径规范化工具.规范化真实路径(路径)
         for 实体 in 自身.列出():
             if 实体.路径==规范:
                 return 实体
@@ -481,8 +469,11 @@ class 工作区注册表(服务):
             按路径[路径].append(会话头)
         路径组=[]
         for 路径,组头 in 按路径.items():
-            排序后头=sorted(组头,key=_会话头排序键)
-            路径组.append(路径组项(路径,tuple(排序后头),_读取会话头时间(排序后头[0])))
+            def 会话头排序键(会话头:dict)->tuple:
+                '会话头排序：新者优先，再按 id'
+                return (-会话头工具.读取会话头时间(会话头),str(会话头['id'] if 'id' in 会话头 else ''))
+            排序后头=sorted(组头,key=会话头排序键)
+            路径组.append(路径组项(路径,tuple(排序后头),会话头工具.读取会话头时间(排序后头[0])))
         def 组间排序键(一项:路径组项)->tuple:
             '组间：新者优先，再按路径'
             return (-一项.最新时刻,一项.路径)
@@ -521,7 +512,7 @@ class 工作区注册表(服务):
             历史=[会话头['id'] for 会话头 in 组项.会话头列 if (会话头['id'] not in 会话记账) or 会话记账[会话头['id']]==标识]
             历史会话号集=set(历史)
             会话列表=tuple(历史+[会话 for 会话 in 当前.会话标识 if 会话 not in 历史会话号集 and (会话 not in 会话记账 or 会话记账[会话]==标识)])
-            if _同id列表(当前.会话标识,会话列表):
+            if 标识列表工具.同标识列表(当前.会话标识,会话列表):
                 continue
             def 合并会话(记录字典:dict,成员:tuple=会话列表)->dict:
                 '写链合并会话账本'
@@ -542,13 +533,27 @@ class 工作区注册表(服务):
             if 目录 in 组排名:
                 新近=组排名[目录]
             else:
-                新近=_解析创建时刻(记录.创建时刻)
+                匹配=_创建时刻.match(记录.创建时刻)
+                if 匹配 is None:
+                    raise ValueError('非法的 createdAt')
+                年,月,日=int(匹配.group(1)),int(匹配.group(2)),int(匹配.group(3))
+                时,分,秒=int(匹配.group(4)),int(匹配.group(5)),int(匹配.group(6))
+                小数=匹配.group(7) if 匹配.group(7) is not None else ''
+                微秒=int((小数+'000000')[:6]) if 小数!='' else 0
+                if 匹配.group(8)=='Z':
+                    时区=ZoneInfo('UTC')
+                else:
+                    偏移=timedelta(hours=int(匹配.group(10)),minutes=int(匹配.group(11)))
+                    if 匹配.group(9)=='-':
+                        偏移=-偏移
+                    时区=timezone(偏移)
+                新近=datetime(年,月,日,时,分,秒,微秒,tzinfo=时区).timestamp()
             if 标识 in 先前排名:
                 return (-新近,0,先前排名[标识],str(标识))
             return (-新近,1,0,str(标识))
         工作区列表=sorted(域表.entries(),key=工作区排序键)
         工作区标识列表=tuple(标识 for 标识,未用记录 in 工作区列表)
-        if not _同id列表(状态.工作区标识,工作区标识列表):
+        if not 标识列表工具.同标识列表(状态.工作区标识,工作区标识列表):
             自身._写入状态(工作区域状态(False,工作区标识列表,状态.归档会话标识,状态.钉住会话标识))
         自身._写入状态(工作区域状态(True,工作区标识列表,状态.归档会话标识,状态.钉住会话标识))
 
@@ -611,7 +616,7 @@ class 工作区注册表(服务):
             自身._无效会话路径[会话头['id']]='头里没有 cwd'
             return
         try:
-            路径=规范化真实路径(会话头['cwd'])
+            路径=路径规范化工具.规范化真实路径(会话头['cwd'])
             if not os.path.isdir(路径):
                 自身._无效会话路径[会话头['id']]='cwd 不是目录'#不夹路径
                 return
@@ -709,12 +714,12 @@ class 工作区注册表(服务):
             return None
         if 自身._会话头 or len(自身._实体)>0:
             return None
-        路径=候选目录 if 候选目录 is not None else 解析默认工作区目录()
+        路径=候选目录 if 候选目录 is not None else 默认工作区工具.解析默认工作区目录()
         if not isinstance(路径,str) or 路径=='':
             return None
         def 创建作业()->工作区实体:
             '串行创建默认工作区'
-            return 自身._按规范创建(规范化真实路径(路径),None)
+            return 自身._按规范创建(路径规范化工具.规范化真实路径(路径),None)
         return 自身._入队写操作(创建作业)
 
     def 要求表项数(自身)->int:
@@ -750,8 +755,8 @@ __all__=[
     '工作区错误','工作区未知会话错误','工作区顺序无效错误',
     '工作区活动会话错误','工作区已归档会话钉住错误','工作区移动无效错误',
     '工作区注册表','工作区域规格','工作区记录','目录工作区记录','工作区域状态',
-    '环境记录','环境资源','规范化真实路径',
-    '工作区行','工作区列表','工作区列表变了','解析默认工作区目录','默认工作区目录名',
+    '环境记录','环境资源','路径规范化工具',
+    '工作区行','工作区列表','工作区列表变了','默认工作区工具','默认工作区目录名',
 ]
 
 default=工作区插件

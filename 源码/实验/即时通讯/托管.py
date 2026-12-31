@@ -1,13 +1,13 @@
 '托管会话的活智能体：按已存组合创建或恢复，跟踪活动句柄，并在重置、一次性空闲与停机时拆掉它们'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-from ...基础设施.通用工具 import 重载运算符
-from ...工具.线程调度 import 线程调度器,线程调度错误
-from .异常 import 即时通讯错误,即时通讯配置错误
-from .协议 import 键链
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from ...工具.线程调度 import 线程调度器,线程调度错误
+lazy from .异常 import 即时通讯错误,即时通讯配置错误
+lazy from .协议 import 键链
 
 __all__=['智能体宿主']
 

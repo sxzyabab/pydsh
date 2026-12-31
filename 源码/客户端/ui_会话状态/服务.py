@@ -1,25 +1,23 @@
 '宿主内存里的会话阅读记录，服务名仍叫 sessionStatus'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from .异常 import 会话状态不可用错误,会话状态未找到错误
-from .跟随 import 阅读跟随者
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 会话状态不可用错误,会话状态未找到错误
+lazy from .跟随 import 阅读跟随者
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话
 
-__all__=['会话状态服务','空记录']
+__all__=['会话状态服务','阅读记录工具']
 
-def 空记录()->dict:
-    '一份还没有任何回合结束的阅读记录'
-    return {'completedTurn':0,'failed':False,'readTurn':0,'manualUnread':False}
+class 阅读记录工具:
+    '阅读记录的空形状'
 
-def 信号已取消(信号:object|None)->bool:
-    '网关若传入带 aborted 的信号，开口前就停。同进程不传信号'
-    if 信号 is None:
-        return False
-    return getattr(信号,'aborted',False) is True
+    @staticmethod
+    def 空记录()->dict:
+        '一份还没有任何回合结束的阅读记录'
+        return {'completedTurn':0,'failed':False,'readTurn':0,'manualUnread':False}
 
 class 会话状态服务(服务):
     '同一宿主上各界面共享的阅读记录。标记阅读不会改模型历史'
@@ -80,7 +78,7 @@ class 会话状态服务(服务):
 
     def 完成(自身,会话标识:str,回合:int,失败:bool):
         '记下这一次结束的回合，以及它是不是执行错误'
-        原先=自身.记录[会话标识] if 会话标识 in 自身.记录 else 空记录()
+        原先=自身.记录[会话标识] if 会话标识 in 自身.记录 else 阅读记录工具.空记录()
         下一=dict(原先)
         下一['completedTurn']=回合
         下一['failed']=失败
@@ -111,7 +109,7 @@ class 会话状态服务(服务):
             自身.断言开着()
             if 存在 is not True:
                 raise 会话状态未找到错误('会话已经不存在',{'sessionId':会话标识})
-        记录=自身.记录[会话标识] if 会话标识 in 自身.记录 else 空记录()
+        记录=自身.记录[会话标识] if 会话标识 in 自身.记录 else 阅读记录工具.空记录()
         if 动作['type']=='acknowledge':
             手动=记录['manualUnread']
         else:
@@ -132,7 +130,7 @@ class 会话状态服务(服务):
     def follow(自身,信号:object|None=None):
         '先给允许看见的基线，再给整份记录的替换。同进程不靠已删除的连接'
         自身.断言开着()
-        if 信号已取消(信号):
+        if 信号 is not None and getattr(信号,'aborted',False) is True:
             raise 自身.不可用(RuntimeError('阅读跟随已经取消'))
         跟随者=阅读跟随者()
         自身.跟随者.add(跟随者)

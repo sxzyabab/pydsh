@@ -1,13 +1,13 @@
 '面向模型的只读 Cordis 能力查询的宿主注册表'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 服务
-from ...工具.值 import 快照json值
-from ...类型化远程调用.协议 import 线模式校验
-from .异常 import 动态cordis错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 服务
+lazy from ...工具.值 import json值工具
+lazy from ...类型化远程调用.协议 import 线模式校验
+lazy from .异常 import 动态cordis错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -69,60 +69,68 @@ class 巡检清单:
         return 结果
 
 
-def 视图(平面:str,清单:巡检清单)->巡检清单:
-    '拼一条带平面的目录行'
-    return 巡检清单(清单.标识,清单.说明,清单.方法们,平面)
+class 巡检工具:
+    '巡检清单的视图、校验与方法查找'
 
-def 校验清单(清单:object)->巡检清单:
-    '校验提供方清单并收成对象'
-    清单=巡检清单.从原始(清单)
-    if 清单.标识.strip()=='':
-        raise 动态cordis错误('Cordis 巡检提供方 id 不能为空')
-    if 清单.说明.strip()=='':
-        raise 动态cordis错误(f'Cordis 巡检提供方 "{清单.标识}" 需要说明')
-    名集=set()
-    方法表=[]
-    for 方法 in 清单.方法们:
-        if 方法.名称.strip()=='':
-            raise 动态cordis错误(f'Cordis 巡检提供方 "{清单.标识}" 有空方法名')
-        if 方法.名称 in 名集:
-            raise 动态cordis错误(f'Cordis 巡检提供方 "{清单.标识}" 重复方法 "{方法.名称}"')
-        if 方法.说明.strip()=='':
-            raise 动态cordis错误(f'Cordis 巡检方法 {清单.标识}.{方法.名称} 需要说明')
-        线模式校验.断言受支持(方法.输入模式)
-        线模式校验.断言受支持(方法.输出模式)
-        名集.add(方法.名称)
-        方法表.append(方法)
-    return 巡检清单(清单.标识,清单.说明,tuple(方法表),清单.平面)
+    @staticmethod
+    def 视图(平面:str,清单:巡检清单)->巡检清单:
+        '拼一条带平面的目录行'
+        return 巡检清单(清单.标识,清单.说明,清单.方法们,平面)
 
-def 查找方法(清单:巡检清单,方法名:str)->巡检方法:
-    '按名找方法；没有则抛'
-    for 候选 in 清单.方法们:
-        if 候选.名称==方法名:
-            return 候选
-    raise 动态cordis错误(f'Cordis 巡检提供方 "{清单.标识}" 没有方法 "{方法名}"')
+    @staticmethod
+    def 校验清单(清单:object)->巡检清单:
+        '校验提供方清单并收成对象'
+        清单=巡检清单.从原始(清单)
+        if 清单.标识.strip()=='':
+            raise 动态cordis错误('Cordis 巡检提供方 id 不能为空')
+        if 清单.说明.strip()=='':
+            raise 动态cordis错误(f'Cordis 巡检提供方 "{清单.标识}" 需要说明')
+        名集=set()
+        方法表=[]
+        for 方法 in 清单.方法们:
+            if 方法.名称.strip()=='':
+                raise 动态cordis错误(f'Cordis 巡检提供方 "{清单.标识}" 有空方法名')
+            if 方法.名称 in 名集:
+                raise 动态cordis错误(f'Cordis 巡检提供方 "{清单.标识}" 重复方法 "{方法.名称}"')
+            if 方法.说明.strip()=='':
+                raise 动态cordis错误(f'Cordis 巡检方法 {清单.标识}.{方法.名称} 需要说明')
+            线模式校验.断言受支持(方法.输入模式)
+            线模式校验.断言受支持(方法.输出模式)
+            名集.add(方法.名称)
+            方法表.append(方法)
+        return 巡检清单(清单.标识,清单.说明,tuple(方法表),清单.平面)
 
-def 校验输入(平面:str,提供方:str,方法:巡检方法,输入:object):
-    '对照输入模式校验；不合则抛'
-    候选=输入 if 输入 is not None else {}
-    违规=线模式校验.校验值(方法.输入模式,候选,'input')
-    if len(违规)>0:
-        raise 动态cordis错误(
-            f'{平面} Cordis 巡检 {提供方}.{方法.名称} 拒绝了输入: '+'; '.join(违规)
-        )
+    @staticmethod
+    def 查找方法(清单:巡检清单,方法名:str)->巡检方法:
+        '按名找方法；没有则抛'
+        for 候选 in 清单.方法们:
+            if 候选.名称==方法名:
+                return 候选
+        raise 动态cordis错误(f'Cordis 巡检提供方 "{清单.标识}" 没有方法 "{方法名}"')
 
-def 校验输出(平面:str,提供方:str,方法:巡检方法,数据:object)->object:
-    '快照并对照输出模式校验，返回脱离后的 JSON'
-    try:
-        快照=快照json值(数据)
-    except ValueError:
-        raise 动态cordis错误(f'{平面} Cordis 巡检 {提供方}.{方法.名称} 返回了非 JSON 值') from None
-    违规=线模式校验.校验值(方法.输出模式,快照,'output')
-    if len(违规)>0:
-        raise 动态cordis错误(
-            f'{平面} Cordis 巡检 {提供方}.{方法.名称} 返回了非法输出: '+'; '.join(违规)
-        )
-    return 快照
+    @staticmethod
+    def 校验输入(平面:str,提供方:str,方法:巡检方法,输入:object):
+        '对照输入模式校验；不合则抛'
+        候选=输入 if 输入 is not None else {}
+        违规=线模式校验.校验值(方法.输入模式,候选,'input')
+        if len(违规)>0:
+            raise 动态cordis错误(
+                f'{平面} Cordis 巡检 {提供方}.{方法.名称} 拒绝了输入: '+'; '.join(违规)
+            )
+
+    @staticmethod
+    def 校验输出(平面:str,提供方:str,方法:巡检方法,数据:object)->object:
+        '快照并对照输出模式校验，返回脱离后的 JSON'
+        try:
+            快照=json值工具.快照json值(数据)
+        except ValueError:
+            raise 动态cordis错误(f'{平面} Cordis 巡检 {提供方}.{方法.名称} 返回了非 JSON 值') from None
+        违规=线模式校验.校验值(方法.输出模式,快照,'output')
+        if len(违规)>0:
+            raise 动态cordis错误(
+                f'{平面} Cordis 巡检 {提供方}.{方法.名称} 返回了非法输出: '+'; '.join(违规)
+            )
+        return 快照
 
 class 宿主巡检查询上下文:
     '交给宿主巡检查询的上下文'
@@ -159,7 +167,7 @@ class 巡检注册表服务(服务):
 
     def 登记(自身,提供方登记:宿主巡检提供方登记)->可调用:
         '登记一个宿主提供方，返回幂等拆除器'
-        清单=校验清单(提供方登记.清单)
+        清单=巡检工具.校验清单(提供方登记.清单)
         if 清单.标识 in 自身._提供方:
             raise 动态cordis错误(f'宿主 Cordis 巡检提供方 "{清单.标识}" 已登记')
         登记下的提供方=宿主巡检提供方登记(清单,提供方登记.查询)
@@ -175,7 +183,7 @@ class 巡检注册表服务(服务):
         见过的清单标识=set()
         校验过的清单=[]
         for 提供方 in 提供方列表:
-            清单=校验清单(提供方)
+            清单=巡检工具.校验清单(提供方)
             if 清单.标识 in 见过的清单标识:
                 raise 动态cordis错误(f'客户端 Cordis 巡检清单重复提供方 "{清单.标识}"')
             见过的清单标识.add(清单.标识)
@@ -184,10 +192,10 @@ class 巡检注册表服务(服务):
 
     def 列出(自身)->list:
         '已知的完整宿主与客户端提供方目录，宿主在前'
-        结果=[视图('host',登记.清单).转字典() for 登记 in 自身._提供方.values()]
+        结果=[巡检工具.视图('host',登记.清单).转字典() for 登记 in 自身._提供方.values()]
         if 自身._客户端清单 is not None:
             for 清单 in 自身._客户端清单:
-                结果.append(视图('client',清单).转字典())
+                结果.append(巡检工具.视图('client',清单).转字典())
         return 结果
 
     def 查询(自身,平面:str,提供方标识:str,方法名:str,输入:object,智能体:object,信号:object)->object:
@@ -196,10 +204,10 @@ class 巡检注册表服务(服务):
             if 提供方标识 not in 自身._提供方:
                 raise 动态cordis错误(f'宿主 Cordis 巡检提供方 "{提供方标识}" 未登记')
             登记=自身._提供方[提供方标识]
-            方法=查找方法(登记.清单,方法名)
-            校验输入('宿主',提供方标识,方法,输入)
+            方法=巡检工具.查找方法(登记.清单,方法名)
+            巡检工具.校验输入('宿主',提供方标识,方法,输入)
             数据=登记.查询(方法名,输入,宿主巡检查询上下文(信号,智能体))
-            return 校验输出('宿主',提供方标识,方法,数据)
+            return 巡检工具.校验输出('宿主',提供方标识,方法,数据)
         return 自身.查询客户端(提供方标识,方法名,输入,智能体,信号)
 
     def 结算客户端查询(自身,智能体:object,请求标识:object,决议:dict)->dict:
@@ -213,7 +221,7 @@ class 巡检注册表服务(服务):
             if 'ok' not in 决议 or 决议['ok'] is not True:
                 return {'accepted':False}
             try:
-                数据=校验输出('客户端',待处理.请求['provider'],待处理.方法,决议['data'])
+                数据=巡检工具.校验输出('客户端',待处理.请求['provider'],待处理.方法,决议['data'])
             except 动态cordis错误:
                 return {'accepted':False}
             del 自身._待处理[请求标识]
@@ -234,8 +242,8 @@ class 巡检注册表服务(服务):
                     break
         if 提供方 is None:
             raise 动态cordis错误(f'客户端 Cordis 巡检提供方 "{提供方标识}" 未登记')
-        方法=查找方法(提供方,方法名)
-        校验输入('客户端',提供方标识,方法,输入)
+        方法=巡检工具.查找方法(提供方,方法名)
+        巡检工具.校验输入('客户端',提供方标识,方法,输入)
         请求标识=f'inspect-{自身._下一请求}'
         自身._下一请求+=1
         请求={

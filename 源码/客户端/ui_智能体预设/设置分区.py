@@ -1,20 +1,20 @@
 '设置里的预设分区：内置与自定义两个分组的卡片、默认标记、帮助与组装入口'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,code,div,h2,h3,li,p,section,span,ul
-from ...预设.智能体预设注册表 import 是否内置预设#内置与自定义分组
-from ..ui_基础界面组件 import 具名图标
-from ..ui_基础界面组件 import 组件
-from . import 预设名册
-from .样式_预设分区 import 样式模块,所有样式 as 分区样式表
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,code,div,h2,h3,li,p,section,span,ul
+lazy from ...预设.智能体预设注册表 import 内置预设判定工具#内置与自定义分组
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from ..ui_基础界面组件 import 组件
+lazy from . import 预设名册
+lazy from .样式_预设分区 import 样式模块,所有样式 as 分区样式表
 if 仅类型检查:
     from .名册状态 import 名册快照
 
 __all__=[
     '样式模块标识','样式模块','分区样式表','所有样式','分区说明','分区说明实例',
-    '取卡动作','预设分区','名册快照变了','分区快照变了',
+    '预设分区','名册快照变了','分区快照变了',
 ]
 
 样式模块标识='预设分区样式'
@@ -57,13 +57,6 @@ class 分区说明:
 )
 
 
-def 取卡动作(预设条目:object)->tuple:
-    '这张预设卡上有哪几颗脚部按钮，按固定顺序给出'
-    if 是否内置预设(预设条目) is True:
-        return ('说明','用法','查看')
-    return ('查看',)
-
-
 class 预设分区(组件):
     '设置里的预设分区，浮层由别处持有'
     必需份额=(
@@ -99,9 +92,9 @@ class 预设分区(组件):
         '按内置与自定义分开，编码工具关掉时藏起 PTC 与极简'
         结果=[]
         for 预设条目 in 名册快照.预设条目:
-            if 是否内置预设(预设条目) is not 是否内置:
+            if 内置预设判定工具.是否内置预设(预设条目) is not 是否内置:
                 continue
-            if 名册快照.编码工具开启 is not True and 预设名册.是编码工具预设(预设条目):
+            if 名册快照.编码工具开启 is not True and 预设名册.预设名册工具.是编码工具预设(预设条目):
                 continue
             结果.append(预设条目)
         return 结果
@@ -133,8 +126,8 @@ class 预设分区(组件):
     def 计算预设卡(自身,预设条目:object)->object:
         '一张预设卡：名字、标识、说明、默认标记、帮助与查看'
         标识=预设条目.标识
-        展示=预设名册.取预设展示(预设条目)
-        健康=预设名册.是健康预设(预设条目)
+        展示=预设名册.预设名册工具.取预设展示(预设条目)
+        健康=预设名册.预设名册工具.是健康预设(预设条目)
         默认=预设条目.是默认 is True
         损坏说明=预设条目.损坏说明
         动作=分区说明实例.已是默认 if 默认 is True else 分区说明实例.设为默认
@@ -160,7 +153,7 @@ class 预设分区(组件):
                 分区说明实例.加载失败,
                 span({'class':'brokenTip','data-dsh-css':样式模块,'aria-hidden':'true'},损坏说明),
             ))
-        分组名=分区说明实例.内置分组 if 是否内置预设(预设条目) else 分区说明实例.自定义分组
+        分组名=分区说明实例.内置分组 if 内置预设判定工具.是否内置预设(预设条目) else 分区说明实例.自定义分组
         身份子节点.append(span({
             'class':'cardBadge','data-dsh-css':样式模块,
             'data-tone':'solid' if 默认 is True else 'outline',
@@ -177,7 +170,11 @@ class 预设分区(组件):
         if 健康 is not True:
             主内容子节点.append(span({'class':'cardBrokenReason','data-dsh-css':样式模块,'role':'alert'},损坏说明))
         脚部子节点=[]
-        for 卡动作 in 取卡动作(预设条目):
+        if 内置预设判定工具.是否内置预设(预设条目) is True:
+            卡动作列=('说明','用法','查看')
+        else:
+            卡动作列=('查看',)
+        for 卡动作 in 卡动作列:
             if 卡动作=='查看':
                 脚部子节点.append(button({
                     'type':'button','class':'iconButton','data-dsh-css':样式模块,
@@ -202,7 +199,7 @@ class 预设分区(组件):
 
     def 计算创造入口(自身,名册快照:名册快照)->object|None:
         '自定义分组末尾进入创造模式的一行'
-        if 预设名册.是创造入口可用(名册快照) is not True:
+        if 预设名册.预设名册工具.是创造入口可用(名册快照) is not True:
             return None
         return button({
             'type':'button','class':'creatorButton','data-dsh-css':样式模块,
@@ -214,10 +211,10 @@ class 预设分区(组件):
         def 被点击(_事件:object=None):
             '坏掉的不能设为默认'
             名册快照=自身.属性['名册存储'].读快照()
-            预设条目=预设名册.取预设条目(名册快照,标识)
+            预设条目=预设名册.预设名册工具.取预设条目(名册快照,标识)
             if 预设条目 is None:
                 return
-            if 预设名册.是健康预设(预设条目) is not True:
+            if 预设名册.预设名册工具.是健康预设(预设条目) is not True:
                 return
             自身.属性['设为默认'](标识)
         return 被点击

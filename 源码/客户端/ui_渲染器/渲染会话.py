@@ -5,16 +5,16 @@
 不向下级联，不做任何比对：谁声明了，谁醒一次，换掉自己那棵。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from contextlib import contextmanager
-from inspect import Parameter as 参数, signature as 读签名
-from pywebbridge.元素 import div,span#故障面锚点与坑
-from pywebbridge.异常 import 桥接服务异常#页面没了整页作废
-from ..ui_基础界面组件 import 组件工具#节点判定
-from .异常 import 槽组装错误#没有页面时装配失败
-from .页面节点 import 故障面,页面节点工具
-from .组件呈现 import 组件呈现工具
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from contextlib import contextmanager
+lazy from inspect import Parameter as 参数, signature as 读签名
+lazy from pywebbridge.元素 import div,span#故障面锚点与坑
+lazy from pywebbridge.异常 import 桥接服务异常#页面没了整页作废
+lazy from ..ui_基础界面组件 import 组件工具#节点判定
+lazy from .异常 import 槽组装错误#没有页面时装配失败
+lazy from .页面节点 import 故障面,页面节点工具
+lazy from .组件呈现 import 组件呈现工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..ui_基础界面组件 import 组件

@@ -1,6 +1,6 @@
 '把还活着的对象写成 JSON。循环的位置存储标成循环，格式失败不拆掉视图'
 from __future__ import annotations
-import json
+lazy import json
 
 class 检查器json书写器:
     '只把祖先算作循环。兄弟之间的再次引用仍写出完整值'
@@ -53,9 +53,3 @@ class 检查器json书写器:
             输出.append(自身.转换(呈现,内容))
         return 输出
 
-def 检查器json(原值:object)->dict:
-    '序列化原始详情。失败时把错误文本交给详情面板，不让视图退场'
-    try:
-        return {'text':检查器json书写器().写入(原值),'failed':False}
-    except Exception as 错误:
-        return {'text':str(错误),'failed':True}

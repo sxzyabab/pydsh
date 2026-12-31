@@ -1,17 +1,17 @@
 '双击停靠标签页就地改名'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import input,span,text
-from pywebbridge.元素.SVG import svg
-from ..ui_基础界面组件 import path
-from ..ui_基础界面组件 import 组件
-from ..ui_侧边栏_右侧 import 页签变了
-from .终端视图.模型 import 终端状态变了
-from .样式_终端标题 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import input,span,text
+lazy from pywebbridge.元素.SVG import svg
+lazy from ..ui_基础界面组件 import path
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_侧边栏_右侧 import 页签变了
+lazy from .终端视图.模型 import 终端状态变了
+lazy from .样式_终端标题 import 样式模块,所有样式
 
 __all__=[
-    '终端标题','终端标题规格','读终端标题规格','读出标题',
+    '终端标题','终端标题规格',
     '样式模块','所有样式',
 ]
 
@@ -24,47 +24,6 @@ class 终端标题规格:
     标题:str=''
     标识:str=''
     模型:object=None
-
-
-def 读出标题(状态:dict|None)->object|None:
-    '优先进程信息上的标题，否则用状态上的标题'
-    if 状态 is None:
-        return None
-    信息=状态.get('info')
-    if 信息 is not None and 信息.get('title') is not None:
-        return 信息['title']
-    if 状态.get('title') is not None:
-        return 状态['title']
-    return None
-
-
-def 读终端标题规格(属性:dict)->终端标题规格:
-    '''外部份额只在这里读一次。
-    属性不是 dict 时抛 TypeError。
-    页签 与 终端视图 必需；页签的 tab 里 id 是必需键。
-    标题先取终端状态里的标题，没有再取页签标题；两者都没有时是空串。
-    window 与其余键忽略。
-    '''
-    if type(属性) is not dict:
-        raise TypeError('终端标题份额必须是 dict')
-    if '页签' not in 属性 or 属性['页签'] is None:
-        raise ValueError('终端标题缺少 页签')
-    if '终端视图' not in 属性 or 属性['终端视图'] is None:
-        raise ValueError('终端标题缺少 终端视图')
-    签=属性['页签'].读()['tab']
-    标识=str(签['id'])
-    模型=属性['终端视图'](标识)
-    快照=模型.读状态()
-    标题=读出标题(快照)
-    if 标题 is None or 标题=='':
-        标题=签['title']
-    if 标题 is None:
-        标题=''
-    return 终端标题规格(
-        标题=str(标题),
-        标识=标识,
-        模型=模型,
-    )
 
 
 ################################ 标签页 ################################
@@ -122,7 +81,33 @@ class 终端标题(组件):
         '份额整份换过才重读'
         if 自身.规格源 is 自身.属性:
             return 自身.规格
-        自身.规格=读终端标题规格(自身.属性)
+        属性=自身.属性
+        if type(属性) is not dict:
+            raise TypeError('终端标题份额必须是 dict')
+        if '页签' not in 属性 or 属性['页签'] is None:
+            raise ValueError('终端标题缺少 页签')
+        if '终端视图' not in 属性 or 属性['终端视图'] is None:
+            raise ValueError('终端标题缺少 终端视图')
+        签=属性['页签'].读()['tab']
+        标识=str(签['id'])
+        模型=属性['终端视图'](标识)
+        快照=模型.读状态()
+        标题=None
+        if 快照 is not None:
+            信息=快照.get('info')
+            if 信息 is not None and 信息.get('title') is not None:
+                标题=信息['title']
+            elif 快照.get('title') is not None:
+                标题=快照['title']
+        if 标题 is None or 标题=='':
+            标题=签['title']
+        if 标题 is None:
+            标题=''
+        自身.规格=终端标题规格(
+            标题=str(标题),
+            标识=标识,
+            模型=模型,
+        )
         自身.规格源=自身.属性
         return 自身.规格
 

@@ -1,13 +1,13 @@
 '磁盘上的 JSON 单元：整文件一份文档，或每个记录一份带版本戳的文档'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-from dataclasses import dataclass as 数据类
-from ..存储 import 介质格式错误,版本不匹配错误
-from ..存储 import 单元快照
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from ..存储 import 介质格式错误,版本不匹配错误
+lazy from ..存储 import 单元快照
 if 仅类型检查:
     from ..存储 import 键值单元描述符
-__all__=['单元状态','序列化','解析','序列化记录','解析记录']
+__all__=['单元状态','序列化','解析','按记录文档工具','解析记录']
 
 @数据类
 class 单元状态:
@@ -72,9 +72,14 @@ def 解析(文本:str,描述符:键值单元描述符)->单元状态:
     全局值=文档['global'] if 'global' in 文档 else None
     return 单元状态(版本,全局值,内存表)
 
-def 序列化记录(版本:int,值:object)->str:
-    '一条按记录文档：版本戳加记录值'
-    return json.dumps({'version':版本,'record':值},indent=2,ensure_ascii=False,allow_nan=False)+'\n'
+class 按记录文档工具:
+    '把一条记录写成带版本戳的 JSON 文档'
+
+    @staticmethod
+    def 序列化记录(版本:int,值:object)->str:
+        '一条按记录文档：版本戳加记录值'
+        return json.dumps({'version':版本,'record':值},indent=2,ensure_ascii=False,allow_nan=False)+'\n'
+
 
 def 解析记录(文本:str,版本表:tuple)->tuple:
     '解析一条按记录文档。返回 (是否本单元文档, 记录值)。外文档或版本不在接受范围内时第一项为 False，记录值可以是 None'

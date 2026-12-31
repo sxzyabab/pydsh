@@ -1,26 +1,26 @@
 'DeepSeek 插件配置与完整请求局部解析'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Literal
-from urllib.parse import urlparse as 解析网址
-from dataclasses import dataclass as 数据类
-from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
-from ....凭据.凭据 import 凭证引用
-from ....工具.超时 import 定时器延迟上限毫秒
-from ...llm import 重试政策工具
-from .默认值 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查,Literal
+lazy from urllib.parse import urlparse as 解析网址
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
+lazy from ....凭据.凭据 import 凭证工具
+lazy from ....工具.超时 import 定时器延迟上限毫秒
+lazy from ...llm import 重试政策工具
+lazy from .默认值 import (
     默认流空闲超时毫秒,默认上下文窗口,默认最大令牌,默认最大内联请求图字节,
     默认图片卸载字节量子,默认内联图片卸载字节量子,默认图片卸载张数量子,
     默认文件过期秒,默认文件刷新边距秒,默认文件配额清理批,默认文件接口超时毫秒,
 )
-from ..模型与定价.模型目录 import 默认模型列表
-from ..模型与定价.请求定价 import 默认最大请求文件字节,默认每请求最大图片数,默认请求图最大字节,请求图硬上限字节
-from ..异常 import 深求配置错误#配置校验失败
+lazy from ..模型与定价.模型目录 import 默认模型列表
+lazy from ..模型与定价.请求定价 import 默认最大请求文件字节,默认每请求最大图片数,默认请求图最大字节,请求图硬上限字节
+lazy from ..异常 import 深求配置错误#配置校验失败
 if 仅类型检查:
     from ....工具.启动环境 import 启动环境快照
 
 __all__=(
-    '配置','深求配置','目录条目','公开基址','消息基址','解析适配器选项','深求配置错误',
-    '默认接口密钥环境','朴素选项','文件政策',
+    '配置','深求配置','目录条目','公开基址','消息基址','深求配置错误',
+    '默认接口密钥环境','适配器选项工具','文件政策',
 )
 
 @数据类(frozen=True)
@@ -57,6 +57,8 @@ class 目录条目(BaseModel):
         None,alias='systemPromptUpdate',description='系统提示的更新方式')
     工具更新:Literal['in-history','addition-only']|None=Field(
         None,alias='toolUpdate',description='工具列表的更新方式')
+    智力:Literal['低','中','高']|None=Field(None,alias='intelligence',description='智力档：低中高')
+    价位:Literal['低','中','高']|None=Field(None,alias='priceTier',description='价位档：低中高')
 
     @field_validator('输入模态')
     @classmethod
@@ -172,7 +174,7 @@ class 适配器选项校验器:
         目录=配置值.模型目录 if len(配置值.模型目录)>0 else tuple(
             目录条目.model_validate(条目) for 条目 in 默认模型列表)
         return {
-            'apiKeyEnv':凭证引用(配置值.密钥环境),
+            'apiKeyEnv':凭证工具.凭证引用(配置值.密钥环境),
             'baseURL':类.基址(配置值,环境),
             'defaults':{
                 'thinking':配置值.思考,
@@ -195,14 +197,17 @@ class 适配器选项校验器:
         }
 
 
-def 朴素选项(配置值:深求配置)->dict:
-    '读出已校验配置后面的当前值，交出可再校验的字典'
-    return 配置值.model_dump(by_alias=True,exclude_none=True)
+class 适配器选项工具:
+    '已校验配置到可再校验字典，以及到连接事实的解析'
+    @staticmethod
+    def 朴素选项(配置值:深求配置)->dict:
+        '读出已校验配置后面的当前值，交出可再校验的字典'
+        return 配置值.model_dump(by_alias=True,exclude_none=True)
 
-
-def 解析适配器选项(原始配置:object,环境:启动环境快照|None=None)->dict:
-    '从原始配置到已校验连接事实的那一次显式解析步骤'
-    return 适配器选项校验器.解析(深求配置.model_validate(原始配置),环境)
+    @staticmethod
+    def 解析适配器选项(原始配置:object,环境:启动环境快照|None=None)->dict:
+        '从原始配置到已校验连接事实的那一次显式解析步骤'
+        return 适配器选项校验器.解析(深求配置.model_validate(原始配置),环境)
 
 
 配置=深求配置#Cordis Config 槽

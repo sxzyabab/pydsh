@@ -1,7 +1,7 @@
 'DeepSeek 云端语音合成的部署配置。providerId 是登记名，idleTimeoutMs 是等待下一块音频的上限，首块也计入'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field
-from ...工具.超时 import 定时器延迟上限毫秒
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...工具.超时 import 定时器延迟上限毫秒
 
 __all__=['合成配置']
 

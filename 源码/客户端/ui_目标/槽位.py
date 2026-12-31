@@ -1,6 +1,6 @@
 '目标坞的注入面契约：这一格给两个可观察快照与四个变更动词，键名是槽位契约'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
 __all__=['目标条注入面']
 

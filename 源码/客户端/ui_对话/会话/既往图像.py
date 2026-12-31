@@ -1,10 +1,10 @@
 '会话范围内的耐久图片地址缓存'
 from __future__ import annotations
-import base64
-import weakref#按会话绑定身份弱引用
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 对话错误
+lazy import base64
+lazy import weakref#按会话绑定身份弱引用
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 对话错误
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话存储

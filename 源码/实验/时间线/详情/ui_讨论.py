@@ -1,9 +1,9 @@
 '讨论列表和编辑框'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,li,span,textarea,ul
-from ..样式_时间线 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,li,span,textarea,ul
+lazy from ..样式_时间线 import 样式模块
 if 仅类型检查:
     from ..记录.校验批注 import 时间线控制
 

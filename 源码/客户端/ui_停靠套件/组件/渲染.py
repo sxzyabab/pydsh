@@ -1,11 +1,11 @@
 '停靠套件内部共用：刷新事件、类名、字形、说明泡与意图调用。类名与数据属性保持上游英文'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import span
-from ...ui_基础界面组件 import 摆位规格
-from ...ui_基础界面组件 import path,svg
-from ...ui_基础界面组件 import 快捷键组
-from .样式_停靠套件 import 样式模块,所有样式
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import span
+lazy from ...ui_基础界面组件 import 摆位规格
+lazy from ...ui_基础界面组件 import path,svg
+lazy from ...ui_基础界面组件 import 快捷键组
+lazy from .样式_停靠套件 import 样式模块,所有样式
 if 仅类型检查:
     from pywebbridge import 元素
 

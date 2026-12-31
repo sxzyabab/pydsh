@@ -1,10 +1,10 @@
 '浏览器里的用户提问：作曲卡片、迟到回复，以及转发来的提问瀑布'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from dataclasses import dataclass as 数据类,field as 字段
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from . import (
     异常,
     约定,
     问题回复,
@@ -16,13 +16,13 @@ from . import (
     样式_提问撰写器,
     样式_计划审阅面板,
 )
-from .异常 import 提问拒绝#线路拒绝
-from .约定.槽位 import 待答提问,瀑布通道#卡片与通道
-from .问题回复 import 问题回复定义,回复种类#对话节点
-from .问题回复视图 import 问题回复视图#气泡
-from .提问卡片 import 提问流,所有样式#逐题卡片与样式
-from .提问卡片 import 提问撰写器#作曲入口
-from .提问共用 import 解析推荐标签#推荐标记
+lazy from .异常 import 提问拒绝#线路拒绝
+lazy from .约定.槽位 import 待答提问,瀑布通道#卡片与通道
+lazy from .问题回复 import 问题回复定义,回复种类#对话节点
+lazy from .问题回复视图 import 问题回复视图#气泡
+lazy from .提问卡片 import 提问流,所有样式#逐题卡片与样式
+lazy from .提问卡片 import 提问撰写器#作曲入口
+lazy from .提问共用 import 解析推荐标签#推荐标记
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

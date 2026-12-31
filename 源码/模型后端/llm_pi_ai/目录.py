@@ -1,19 +1,20 @@
 '一条提供方路由的模型目录物化'
 from __future__ import annotations
-import pi_ai#外部依赖胶水（pi-ai SDK）
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from .异常 import 目录错误
-from ...基础设施.通用工具 import 是否整值数
+lazy import pi_ai#外部依赖胶水（pi-ai SDK）
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 目录错误
+lazy from ...基础设施.通用工具 import 是否整值数
 if 仅类型检查:
     from .配置 import 路由表
 
 @数据类(frozen=True)
 class 物化目录:
-    '一条路由物化后的可服务模型、显式按次上限与按模型诊断'
+    '一条路由物化后的可服务模型、显式按次上限、档位与按模型诊断'
     模型:tuple
     配置上限:tuple
     模型错误:tuple
+    档位表:tuple=()
 
 @数据类(frozen=True)
 class 目录路由请求:
@@ -314,11 +315,19 @@ class 目录工具:
         路由开了兼容=('thinkingFormat' in 路由兼容) or ('supportsReasoningEffort' in 路由兼容)
         见过的标识=set()
         配置上限=[]
+        档位表=[]
         模型列表=[]
         for 条目 in 条目列表:
             try:
                 物化=类.物化一条(提供方,条目,默认表,提供方基址,请求,路由协议,路由兼容,见过的标识,配置上限)
                 模型列表.append(物化)
+                档位={}
+                if 物化.get('intelligence') is not None:
+                    档位['intelligence']=物化['intelligence']
+                if 物化.get('priceTier') is not None:
+                    档位['priceTier']=物化['priceTier']
+                if len(档位)>0:
+                    档位表.append((物化['id'],档位))
             except 目录错误 as 错误:
                 if 校验=='strict':
                     raise 错误
@@ -334,7 +343,24 @@ class 目录工具:
         #路由级思考开关必须落在 openai-completions 上
         if 路由开了兼容 and not 有补全:
             类.非法(提供方,'写了推理兼容开关，但这条路由上没有 openai-completions 模型；thinkingFormat 与 supportsReasoningEffort 只存在于该协议')
-        return 物化目录(tuple(可服务),tuple(配置上限),tuple(模型错误))
+        return 物化目录(tuple(可服务),tuple(配置上限),tuple(模型错误),tuple(档位表))
+
+    @staticmethod
+    def 价位档(费用:dict)->str|None:
+        '目录给出的每 token 费用折成低中高档。全零表示目录没给价格，不是免费'
+        输入费=费用['input'] if 'input' in 费用 else 0
+        输出费=费用['output'] if 'output' in 费用 else 0
+        if (not isinstance(输入费,(int,float))) or (not isinstance(输出费,(int,float))):
+            return None
+        合计=输入费+输出费
+        if 合计<=0:
+            return None
+        #阈值按每百万 token 美元计：2 以下算低，10 以下算中，其余为高
+        if 合计<2/1000000:
+            return '低'
+        if 合计<10/1000000:
+            return '中'
+        return '高'
 
     @classmethod
     def 物化一条(类,提供方:str,条目:dict,默认表:dict,提供方基址:object,请求:目录路由请求,路由协议:object,路由兼容:dict,见过的标识:set,配置上限:list)->dict:
@@ -399,6 +425,12 @@ class 目录工具:
         else:
             费用=目录基['cost']
         物化['cost']=无费用 if 费用 is None else 费用
+        物化['priceTier']=类.价位档(物化['cost'])
+        #条目显式写了档位就盖过目录推断
+        if 条目.get('intelligence') is not None:
+            物化['intelligence']=条目['intelligence']
+        if 条目.get('priceTier') is not None:
+            物化['priceTier']=条目['priceTier']
         物化['contextWindow']=窗口
         物化['maxTokens']=上限
         物化.update(类.解析推理(提供方,条目,目录基))

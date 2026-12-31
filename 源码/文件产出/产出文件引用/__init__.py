@@ -1,6 +1,6 @@
 '为 Web 和 SDK 登记同一段文件链接与交付说明'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

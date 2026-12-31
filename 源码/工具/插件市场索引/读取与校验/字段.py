@@ -1,7 +1,7 @@
 '市场索引的 JSON 字段读取：路径化错误、局部文本与类型校验'
 from __future__ import annotations
-import re#模块层编译一次
-from dataclasses import dataclass as 数据类
+lazy import re#模块层编译一次
+lazy from dataclasses import dataclass as 数据类
 
 __all__=('市场索引错误',)
 

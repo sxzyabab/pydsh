@@ -1,21 +1,24 @@
 '可调整高度的原始数据面板。高度比例留在这份面板上'
 from __future__ import annotations
-from pywebbridge.元素 import button,div,pre,span
-from ....客户端.ui_基础界面组件 import 组件
-from ..样式_检查器 import 样式模块,所有样式
+lazy from pywebbridge.元素 import button,div,pre,span
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..样式_检查器 import 样式模块,所有样式
 
-__all__=['检查器详情','夹百分比']
+__all__=['检查器详情']
 
 序号=0
 
 
-def 夹百分比(百分比:int|float)->int|float:
-    '高度停在 15% 到 80% 之间'
-    if 百分比<15:
-        return 15
-    if 百分比>80:
-        return 80
-    return 百分比
+class 检查器详情工具:
+    '详情面板高度百分比夹取'
+    @staticmethod
+    def 夹百分比(百分比:int|float)->int|float:
+        '高度停在 15% 到 80% 之间'
+        if 百分比<15:
+            return 15
+        if 百分比>80:
+            return 80
+        return 百分比
 
 
 class 检查器详情(组件):
@@ -84,9 +87,9 @@ class 检查器详情(组件):
     def 按键(自身,事件:object):
         '上下方向键微调，Home 和 End 到两端'
         if 事件.key=='ArrowUp':
-            自身.百分比=夹百分比(自身.百分比+5)
+            自身.百分比=检查器详情工具.夹百分比(自身.百分比+5)
         elif 事件.key=='ArrowDown':
-            自身.百分比=夹百分比(自身.百分比-5)
+            自身.百分比=检查器详情工具.夹百分比(自身.百分比-5)
         elif 事件.key=='Home':
             自身.百分比=15
         elif 事件.key=='End':

@@ -1,9 +1,9 @@
 '图片元数据和正文'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..服务.标签寿命 import 保留文档标签
-from .存储 import 缩放存储
-from .图像体 import 图像体
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..服务.标签寿命 import 保留文档标签
+lazy from .存储 import 缩放存储
+lazy from .图像体 import 图像体
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

@@ -1,40 +1,17 @@
 from __future__ import annotations
-from threading import Event as 事件
-from typing import TYPE_CHECKING as 仅类型检查
-from ...模型后端.llm import 消息工具
-from ...模型后端.llm import 助手流工具
-from .异常 import 冒烟错误
+lazy from threading import Event as 事件
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...模型后端.llm import 消息工具
+lazy from ...模型后端.llm import 助手流工具
+lazy from .异常 import 冒烟错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件 as 会话事件类
 
-__all__=['驱动夹具轮次','累加用量','助手文本']#仅中文公开名
+__all__=['驱动夹具轮次']#仅中文公开名
 
-def 累加用量(合计:dict|None,步进:dict)->dict:
-    '把一步用量累加进合计'
-    下一={
-        'inputTokens':(合计 or {}).get('inputTokens',0)+步进.get('inputTokens',0),
-        'outputTokens':(合计 or {}).get('outputTokens',0)+步进.get('outputTokens',0),
-    }
-    for 键 in ('cacheReadTokens','cacheWriteTokens','reasoningTokens'):
-        if (合计 or {}).get(键) is not None or 步进.get(键) is not None:
-            下一[键]=(合计 or {}).get(键,0)+步进.get(键,0)
-    return 下一
-
-def 助手文本(事件:会话事件类)->str|None:
-    '从 assistant/message 事件拼接文本块'
-    数据=事件.数据
-    消息=数据.get('message') if isinstance(数据,dict) else None
-    内容=消息.get('content') if isinstance(消息,dict) else None
-    if not isinstance(内容,list):
-        return None
-    块列表=[块 for 块 in 内容 if isinstance(块,dict) and 块.get('type')=='text']
-    if len(块列表)==0:
-        return None
-    return ''.join(块.get('text') for 块 in 块列表)
-
-def 唯一根智能体(上下文:上下文)->object:
-    '要求恰好一个已配置根智能体'
+def 驱动夹具轮次(上下文:上下文,选项:dict)->dict:
+    '从持久收件箱回执驱动一次任务直至整智能体空闲'
     注册表=上下文.获取服务('agents')
     if 注册表 is None:
         raise 冒烟错误('夹具轮次需要恰好一个顶层 agent，实际为 0')
@@ -50,11 +27,7 @@ def 唯一根智能体(上下文:上下文)->object:
         根列表=注册表.诸根()
     if len(根列表)!=1:
         raise 冒烟错误(f'夹具回合必须恰好有一个顶层智能体，实际是 {len(根列表)}')
-    return 根列表[0]
-
-def 驱动夹具轮次(上下文:上下文,选项:dict)->dict:
-    '从持久收件箱回执驱动一次任务直至整智能体空闲'
-    智能体=唯一根智能体(上下文)
+    智能体=根列表[0]
     智能体.whenIdle()
     消息=消息工具.创建用户消息({
         'content':[{'type':'text','text':选项['task']}],
@@ -85,7 +58,17 @@ def 驱动夹具轮次(上下文:上下文,选项:dict)->dict:
             观察(智能体.session.id,事件)
         #助手消息用最终文本和用量盖住这一步
         if 类型=='assistant/message':
-            文本=助手文本(事件)
+            数据文本=事件.数据
+            消息文本=数据文本.get('message') if isinstance(数据文本,dict) else None
+            内容文本=消息文本.get('content') if isinstance(消息文本,dict) else None
+            if not isinstance(内容文本,list):
+                文本=None
+            else:
+                块列表=[块 for 块 in 内容文本 if isinstance(块,dict) and 块.get('type')=='text']
+                if len(块列表)==0:
+                    文本=None
+                else:
+                    文本=''.join(块.get('text') for 块 in 块列表)
             if 文本 is not None:
                 输出[0]=文本
             用量=数据.get('usage') if isinstance(数据,dict) else None
@@ -113,7 +96,14 @@ def 驱动夹具轮次(上下文:上下文,选项:dict)->dict:
     上下文.sessions.flush(智能体.session)
     用量=None
     for 步进用量 in 用量按步.values():
-        用量=累加用量(用量,步进用量)
+        下一={
+            'inputTokens':(用量 or {}).get('inputTokens',0)+步进用量.get('inputTokens',0),
+            'outputTokens':(用量 or {}).get('outputTokens',0)+步进用量.get('outputTokens',0),
+        }
+        for 键 in ('cacheReadTokens','cacheWriteTokens','reasoningTokens'):
+            if (用量 or {}).get(键) is not None or 步进用量.get(键) is not None:
+                下一[键]=(用量 or {}).get(键,0)+步进用量.get(键,0)
+        用量=下一
     结果={
         'type':'result',
         'sessionId':智能体.session.id,

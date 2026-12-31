@@ -1,16 +1,13 @@
 '本包内嵌的 ACP 智能体侧 NDJSON JSON-RPC 最小线路'
 from __future__ import annotations
-import json,threading
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from ...sdk.sdk协议 import 换行帧解码器,编码ndjson行
-from ...sdk.sdk协议 import (
-    构造jsonrpc请求,构造jsonrpc通知,构造jsonrpc成功响应,构造jsonrpc错误响应,
-    分类jsonrpc消息,
-)
-from .内容 import 读取提示块
-from .更新 import 编码更新体
-from .异常 import ACP线路错误,请求错误
+lazy import json,threading
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from ...sdk.sdk协议 import 换行帧解码器,ndjson帧工具
+lazy from ...sdk.sdk协议 import jsonrpc消息工具
+lazy from .内容 import ACP内容工具
+lazy from .更新 import ACP更新工具
+lazy from .异常 import ACP线路错误,请求错误
 
 __all__=[
     '协议版本','ACP线路错误','请求错误','NDJSON流','智能体侧连接','一次结果','初始化结果','许可结局',
@@ -94,10 +91,10 @@ class 智能体侧连接:
 
     def 发送会话更新(自身,会话标识:str,更新:object):
         '写出一条 session/update'
-        自身._写出消息(构造jsonrpc通知('session/update',{
+        自身._写出消息({'jsonrpc':'2.0','method':'session/update','params':{
             'sessionId':会话标识,
-            'update':编码更新体(更新),
-        }))
+            'update':ACP更新工具.编码更新体(更新),
+        }})
 
     def 请求许可(自身,会话标识:str,工具调用标识:object)->许可结局:
         '写出 session/request_permission 并等到对端响应'
@@ -107,7 +104,7 @@ class 智能体侧连接:
             待定=一次结果()
             自身._待响应[标识]=待定
         try:
-            自身._写出消息(构造jsonrpc请求(标识,'session/request_permission',{
+            自身._写出消息(jsonrpc消息工具.构造jsonrpc请求(标识,'session/request_permission',{
                 'sessionId':会话标识,
                 'toolCall':{'toolCallId':工具调用标识},
                 'options':[
@@ -126,7 +123,7 @@ class 智能体侧连接:
 
     def _写出消息(自身,消息:dict):
         '序列化后加换行'
-        行=编码ndjson行(消息)
+        行=ndjson帧工具.编码ndjson行(消息)
         with 自身.写锁:
             写出=自身.流.写出
             编码=getattr(写出,'encoding',None)
@@ -172,7 +169,7 @@ class 智能体侧连接:
             return
         if not isinstance(消息,dict):
             return
-        种类=分类jsonrpc消息(消息)
+        种类=jsonrpc消息工具.分类jsonrpc消息(消息)
         if 种类=='响应':
             标识=消息['id']
             待定=自身._待响应.pop(标识,None)
@@ -208,7 +205,7 @@ class 智能体侧连接:
         def 回写成功(结果:object):
             '有 id 则回写成功响应'
             if 标识 is not None:
-                自身._写出消息(构造jsonrpc成功响应(标识,结果 if 结果 is not None else {}))
+                自身._写出消息({'jsonrpc':'2.0','id':标识,'result':结果 if 结果 is not None else {}})
 
         #initialize、新建会话和 prompt 各写一种成功体
         try:
@@ -238,7 +235,7 @@ class 智能体侧连接:
                 原始提示=参数['prompt'] if 'prompt' in 参数 else None
                 if not isinstance(原始提示,list):
                     原始提示=[]
-                回写成功({'stopReason':处理(会话号,[读取提示块(块) for 块 in 原始提示])})
+                回写成功({'stopReason':处理(会话号,[ACP内容工具.读取提示块(块) for 块 in 原始提示])})
             else:
                 回写成功(处理())
         except BaseException as 错误:
@@ -246,9 +243,9 @@ class 智能体侧连接:
             if 标识 is None:
                 return
             if getattr(错误,'name',None)=='RequestError':
-                自身._写出消息(构造jsonrpc错误响应(标识,getattr(错误,'code',None),getattr(错误,'message',str(错误))))
+                自身._写出消息(jsonrpc消息工具.构造jsonrpc错误响应(标识,getattr(错误,'code',None),getattr(错误,'message',str(错误))))
                 return
-            自身._写出消息(构造jsonrpc错误响应(标识,-32603,str(错误)))
+            自身._写出消息(jsonrpc消息工具.构造jsonrpc错误响应(标识,-32603,str(错误)))
 
     def _关闭(自身,错误:BaseException|None):
         '只落定一次'

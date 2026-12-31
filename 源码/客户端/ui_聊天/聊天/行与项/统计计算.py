@@ -1,7 +1,7 @@
 from __future__ import annotations
-from ..卡片.令牌格式 import 令牌格式
-from ..卡片.消息铬 import 消息时钟
-from ...约定.回合指标 import 助手指标
+lazy from ..卡片.令牌格式 import 令牌格式
+lazy from ..卡片.消息铬 import 消息时钟
+lazy from ...约定.回合指标 import 助手指标
 
 __all__=['会话统计工具']
 

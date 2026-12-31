@@ -1,8 +1,8 @@
 '把一份 Claude Code 模组的 register 包成 DSH 插件'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from pydantic import BaseModel,ConfigDict,Field,RootModel
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from pydantic import BaseModel,ConfigDict,Field,RootModel
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

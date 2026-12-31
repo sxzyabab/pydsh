@@ -1,16 +1,16 @@
 '只读的 Cordis 定义卡：展开后有宿主和客户端源码'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,pre,section,span
-from ...客户端.ui_基础界面组件 import 组件
-from ...客户端.ui_基础界面组件 import 代码块规格
-from ...客户端.ui_基础界面组件 import 代码块样式
-from .卡片模型 import 定义卡片
-from .状态 import 可见状态,清单变了
-from .ui_准备行 import 准备卡
-from .ui_构件 import 代码图标,检视图标,上箭头图标,分隔点,行图标座
-from .样式_定义行 import 样式模块,所有样式
-from ...客户端.ui_基础界面组件 import 文字闪烁所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,pre,section,span
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from ...客户端.ui_基础界面组件 import 代码块规格
+lazy from ...客户端.ui_基础界面组件 import 代码块样式
+lazy from .卡片模型 import 定义卡,卡片工具
+lazy from .状态 import 状态工具,清单变了
+lazy from .ui_准备行 import 准备卡
+lazy from .ui_构件 import 代码图标,检视图标,上箭头图标,分隔点,行图标座
+lazy from .样式_定义行 import 样式模块,所有样式
+lazy from ...客户端.ui_基础界面组件 import 文字闪烁所有样式
 
 __all__=['定义行']
 
@@ -47,7 +47,36 @@ class 定义行(组件):
         属性=自身.属性
         if 属性.get('phase')=='preparing':
             return 准备卡(属性.get('toolName'),'注册 Cordis 插件',样式模块)
-        卡片=定义卡片(属性['block'])
+        调用块=属性['block']
+        已落定='kind' in 调用块
+        原文=卡片工具.参数原文(调用块,已落定)
+        参数=卡片工具.解析参数(原文)
+        代码=None
+        if 参数 is not None:
+            代码值=参数.get('code')
+            if isinstance(代码值,dict):
+                代码=代码值
+        状态=卡片工具.调用状态(调用块)
+        输出=卡片工具.结果文本(调用块) if 已落定 else None
+        元=卡片工具.元对象(调用块)
+        #还没有 name 时用参数首行
+        原始名=None if 原文=='' else 卡片工具.首行(原文)
+        if 参数 is None:
+            名称=原始名
+        else:
+            读名=卡片工具.串字段(参数,'name')
+            名称=原始名 if 读名 is None else 读名
+        卡片=定义卡(
+            None if 元 is None else 卡片工具.串字段(元,'pluginId'),
+            None if 元 is None else 卡片工具.串字段(元,'packageId'),
+            名称,
+            None if 参数 is None else 卡片工具.串字段(参数,'purpose'),
+            None if 代码 is None else 卡片工具.串字段(代码,'host'),
+            None if 代码 is None else 卡片工具.串字段(代码,'client'),
+            输出,
+            卡片工具.首行(输出) if 状态=='error' and 输出 is not None else None,
+            状态,
+        )
         清单快照=属性['清单'].读快照()
         已加载=属性['已加载'].读快照()
         #第一次渲染才选定源码页，之后沿用用户点过的
@@ -60,7 +89,7 @@ class 定义行(组件):
         if 已移除:
             读数='removed'
         elif 行数据 is not None and 卡片.包标识 is not None:
-            读数=可见状态(行数据,卡片.包标识,已加载)
+            读数=状态工具.可见状态(行数据,卡片.包标识,已加载)
         else:
             读数='idle'
         名称=卡片.名称 if 卡片.名称 is not None else 属性['callId']

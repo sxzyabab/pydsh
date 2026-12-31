@@ -1,17 +1,17 @@
 '上游技能服务：按钉住的提交下载厂商技能文件，并登记入口技能'
 from __future__ import annotations
-import os,re,threading,uuid
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类,replace as 替换
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...依赖.cordis import 服务
-from ...工具.超时 import 定时器延迟上限毫秒
-from ...工具.主目录路径 import 缓存路径
-from ...技能.技能 import 技能,技能调用策略,目录基址,技能提供方观察
-from .异常 import 上游技能错误
-from .归档 import 下载技能集,写入文件
-from . import 异常,归档
+lazy import os,re,threading,uuid
+lazy from collections.abc import Callable as 可调用,Iterator as 迭代器,Mapping
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...依赖.cordis import 服务
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from ...工具.主目录路径 import 主目录路径工具
+lazy from ...技能.技能 import 技能,技能根,调用策略,捆绑排名,来源随包
+lazy from .异常 import 上游技能错误
+lazy from .归档 import 下载技能集,写入文件
+lazy from . import 异常,归档
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -99,10 +99,16 @@ def 读入口(登记项:上游技能登记)->入口技能:
     return 入口技能(名,描述,原始[匹配.end():].strip())
 
 
-class 上游技能提供方:
-    '入口技能在钉住目录到位后才列出'
+class 上游技能提供方(Mapping):
+    '''入口技能在钉住目录到位后才出现。
+
+    与 技能库 同一个形状（名字 → 技能），区别是它的「目录」要先把上游文件下下来，
+    所以状态比一个普通目录多：在下、已剪。
+    '''
     def __init__(自身,登记项:上游技能登记,配置值:上游技能配置,控制:object,日志:object,配置档:object=None):
-        自身.名=登记项.名称
+        自身.提供方名=登记项.名称
+        自身.来源=来源随包
+        自身.排名=捆绑排名
         自身.登记项=登记项
         自身.配置=配置值
         自身.控制=控制
@@ -116,27 +122,56 @@ class 上游技能提供方:
         if 技能目录 is not None:
             自身.目录=os.path.abspath(技能目录)
             if not os.path.isdir(自身.目录):
-                raise 上游技能错误(f'{自身.名}：skillsDir {技能目录} 不是目录')
+                raise 上游技能错误(f'{自身.提供方名}：skillsDir {技能目录} 不是目录')
         elif 配置档 is None:
-            自身.目录=缓存路径(自身.名,钉)
+            自身.目录=主目录路径工具.缓存路径(自身.提供方名,钉)
         else:
             家=配置档.home if hasattr(配置档,'home') else 配置档['home']
             档名=配置档.name if hasattr(配置档,'name') else 配置档['name']
-            自身.钉目录=os.path.join(家,自身.名,档名)
+            自身.钉目录=os.path.join(家,自身.提供方名,档名)
             自身.目录=os.path.join(自身.钉目录,钉)
         入口=读入口(登记项)
         自身.正文=入口.正文
         自身.候选=技能(
-            技能名=入口.名称,
+            名字=入口.名称,
             描述=入口.描述,
-            调用=技能调用策略(True,True),
-            来源='bundled',
-            提供方名=自身.名,
-            路径=登记项.入口,
-            排名=0,
-            定位器=登记项.入口,
-            资源基址=目录基址(自身.目录),
+            正文=入口.正文,
+            调用=调用策略(True,True),
         )
+
+    #============================== 映射协议 ==============================
+    def __iter__(自身)->迭代器:
+        '目录到位才有这一条'
+        return iter((自身.候选.名字,)) if 自身.已安装() else iter(())
+
+    def __len__(自身)->int:
+        '目录到位算一条，否则零条'
+        return 1 if 自身.已安装() else 0
+
+    def __contains__(自身,名字:object)->bool:
+        '只认入口那一条，且目录必须到位'
+        return 名字==自身.候选.名字 and 自身.已安装()
+
+    def __getitem__(自身,名字:str)->技能:
+        '目录没到位或名字对不上都抛 KeyError'
+        if 名字!=自身.候选.名字 or not 自身.已安装():
+            raise KeyError(名字)
+        return 自身.候选
+
+    #============================== 注册表要的两个方法 ==============================
+    def 记录表(自身,工作目录:str|None)->tuple:
+        '目录到位就交一条，否则空表且完整（还没装完不算发现失败）'
+        if not 自身.已安装():
+            return (),True
+        return ((自身.候选,技能根(自身.目录,自身.来源,自身.排名)),),True
+
+    def 获取(自身,名字:str,工作目录:str|None)->技能|None:
+        '按名字取'
+        try:
+            return 自身[名字]
+        except KeyError:
+            return None
+
 
     def 当前状态(自身)->str:
         if 自身.在下:
@@ -145,17 +180,6 @@ class 上游技能提供方:
 
     def 已安装(自身)->bool:
         return os.path.isdir(自身.目录)
-
-    def 列出(自身,选项:object=None)->技能提供方观察:
-        if 自身.已安装():
-            return 技能提供方观察([自身.候选],True)
-        return 技能提供方观察([],True)
-
-    def 获取(自身,候选:object,选项:object=None)->技能|None:
-        '目录到位才返回带正文的技能'
-        if not 自身.已安装():
-            return None
-        return 替换(自身.候选,正文=自身.正文,排名=None,定位器=None)
 
     def 观察(自身,监听:可调用)->可调用:
         自身.监听表.add(监听)
@@ -171,12 +195,12 @@ class 上游技能提供方:
         def 后台():
             try:
                 自身._安装()
-                自身.控制.使失效()
+                自身.控制()
             except Exception as 错误:
                 if 自身.已安装():
-                    自身.控制.使失效()
+                    自身.控制()
                 elif 自身.日志 is not None:
-                    自身.日志.警告(f'{自身.名}：上游技能不可用：{错误}')
+                    自身.日志.警告(f'{自身.提供方名}：上游技能不可用：{错误}')
             finally:
                 自身.在下=False
                 自身._通知()
@@ -202,12 +226,12 @@ class 上游技能提供方:
                         os.rmdir(路径)
         except OSError as 错误:
             if 自身.日志 is not None:
-                自身.日志.警告(f'{自身.名}：无法删除此钉住所替换的上游技能：{错误}')
+                自身.日志.警告(f'{自身.提供方名}：无法删除此钉住所替换的上游技能：{错误}')
 
     def _安装(自身):
         def 警告(消息:str,错误:object):
             if 自身.日志 is not None:
-                自身.日志.警告(f'{自身.名}：{消息}：{错误}')
+                自身.日志.警告(f'{自身.提供方名}：{消息}：{错误}')
         文件=下载技能集(自身.登记项.集合,自身.配置.地址,自身.配置.超时毫秒,警告)
         暂存=os.path.join(os.path.dirname(自身.目录),'.'+os.path.basename(自身.目录)+'-'+str(uuid.uuid4()))
         os.makedirs(暂存,exist_ok=True)
@@ -249,13 +273,13 @@ class 上游技能服务(服务):
     def 登记(自身,登记项:上游技能登记)->上游技能柄:
         '登记入口技能并开始下载（除非 skillsDir 已给）'
         提供方=None
-        def 构造(控制:object)->上游技能提供方:
+        def 构造(使失效:object)->上游技能提供方:
             nonlocal 提供方
             配置档=自身._拥有者.获取服务('profileContext',False)
             日志=自身._拥有者.日志
-            提供方=上游技能提供方(登记项,自身.配置,控制,日志,配置档)
+            提供方=上游技能提供方(登记项,自身.配置,使失效,日志,配置档)
             return 提供方
-        拆除=自身._拥有者.skills.登记提供方(构造)
+        拆除=自身._拥有者.skills.登记来源(构造)
         提供方.重试()
         提供方.修剪()
         return 上游技能柄(提供方.目录,提供方.当前状态,提供方.观察,提供方.重试,拆除)

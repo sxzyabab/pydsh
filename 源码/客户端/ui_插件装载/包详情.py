@@ -1,19 +1,19 @@
 '一个组合包的页：开关、卸载、行和来源'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import code,div,p,span,元素
-from ..ui_基础界面组件 import 具名图标
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 开关标记
-from ..ui_基础界面组件 import 组件
-from .常量 import 预览文件,样式模块
-from .构件 import 预览资产
-from .骨架 import 标题行,状态标签工具
-from .画稿与预览 import 包画稿,包预览,元数据错误
-from .来源与行区 import 来源区工具,行区
-from .详情 import 详情顶,详情动作区,详情主区,详情区,详情配置区,详情说明,详情标题
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import code,div,p,span,元素
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 开关标记
+lazy from ..ui_基础界面组件 import 组件
+lazy from .常量 import 预览文件,样式模块
+lazy from .构件 import 预览资产
+lazy from .骨架 import 标题行,状态标签工具
+lazy from .画稿与预览 import 包画稿,包预览,元数据错误
+lazy from .来源与行区 import 来源区工具,行区
+lazy from .详情 import 详情顶,详情动作区,详情主区,详情区,详情配置区,详情说明,详情标题
 if 仅类型检查:
     from .呈现 import 包展示
     from .装载存储 import 组合包快照

@@ -1,11 +1,11 @@
 '按目标监视文件系统，并把 fs/observed 收成 changes 帧'
 from __future__ import annotations
-import threading
-from collections import deque
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 远程错误
-from ...文件系统.文件系统 import 解析选项
+lazy import threading
+lazy from collections import deque
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 远程错误
+lazy from ...文件系统.文件系统 import 解析选项
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...文件系统.文件系统 import 存在观察载荷,缺失观察载荷,文件元数据,文件系统目标

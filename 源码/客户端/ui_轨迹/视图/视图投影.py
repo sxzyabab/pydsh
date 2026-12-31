@@ -1,6 +1,6 @@
 '视图侧的投影小件：最后格下标、时间线块与用量累计'
 from __future__ import annotations
-from ..支撑.轨迹记录 import 轨迹用量,账本轮次
+lazy from ..支撑.轨迹记录 import 轨迹用量,账本轮次
 
 __all__=['视图投影']
 

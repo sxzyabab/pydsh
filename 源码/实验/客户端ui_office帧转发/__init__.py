@@ -3,13 +3,13 @@
 原生 DOCX、XLSX、PPTX 预览支持选择、缩放、滚动和演示播放。
 原生渲染不可用或格式不支持时，沿用现有的 PDF 与表格回退。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-import uuid
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from .类型 import 原生格式表, 预览会话, 预览失败, 格式路由
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy import uuid
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from .类型 import 原生格式表, 预览会话, 预览失败, 格式路由
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

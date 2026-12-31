@@ -1,6 +1,6 @@
 from __future__ import annotations
-from ...异常 import 聊天错误
-from ..节点工厂 import 聊天合成序号偏移,聊天节点工具
+lazy from ...异常 import 聊天错误
+lazy from ..节点工厂 import 聊天合成序号偏移,聊天节点工具
 
 __all__=['回合最大令牌定义']
 

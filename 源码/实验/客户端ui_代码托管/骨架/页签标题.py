@@ -1,8 +1,8 @@
 '变更请求页签上的标题'
 from __future__ import annotations
-from pywebbridge.元素 import span,text
-from ....客户端.ui_基础界面组件 import 组件
-from ..样式_代码托管页 import 所有样式,样式模块
+lazy from pywebbridge.元素 import span,text
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..样式_代码托管页 import 所有样式,样式模块
 
 __all__=['页签标题']
 

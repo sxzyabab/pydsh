@@ -1,21 +1,21 @@
 'pi-ai 适配器的配置模式与提供方配置校验'
 from __future__ import annotations
-import math
-from dataclasses import dataclass as 数据类
-from pydantic import BaseModel,ConfigDict,Field
-from .. import llm
-from ...凭据.凭据 import 凭证引用
-from ...工具.超时 import 定时器延迟上限毫秒
-from .异常 import 配置错误,目录错误
-from .目录 import (
+lazy import math
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from .. import llm
+lazy from ...凭据.凭据 import 凭证工具
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from .异常 import 配置错误,目录错误
+lazy from .目录 import (
     模态列表,
     受支持思考格式,
     思考档位列表,
     目录路由请求,
     目录工具,
 )
-from .提供方 import 派提供方工具,路由规格
-from ...配置.配置 import json深度相等
+lazy from .提供方 import 派提供方工具,路由规格
+lazy from ...配置.配置 import json工具
 
 __all__=(#仅中文公开名
     '默认流空闲超时毫秒','默认上下文窗口','默认最大输出','默认输入',
@@ -47,6 +47,8 @@ class 模型配置(BaseModel):
     最大令牌:int|None=Field(None,alias='maxTokens',ge=1,description='生成上限')
     输入:tuple[str,...]|None=Field(None,alias='input',description='支持的输入模态')
     推理力度表:bool|dict|None=Field(None,alias='reasoningEfforts',description='false 关掉，否则是档位表')
+    智力:str|None=Field(None,alias='intelligence',description='智力档：低中高')
+    价位:str|None=Field(None,alias='priceTier',description='价位档：低中高')
     兼容:兼容配置|None=Field(None,alias='compat',description='兼容开关')
 
 
@@ -113,6 +115,7 @@ class 已解析路由:
     重试政策:object=None
     配置上限:tuple=()
     模型错误:tuple=()
+    档位表:tuple=()
     派爱提供方:object=None
     目录错误:object=None
 
@@ -128,6 +131,13 @@ class 已解析路由:
         for 标识,诊断 in 自身.模型错误:
             if 标识==模型:
                 return 诊断
+        return None
+
+    def 档位于(自身,模型:str,键名:str)->object:
+        '这条路由为某个模型声明的智力或价位档；没有则 None'
+        for 标识,档位 in 自身.档位表:
+            if 标识==模型:
+                return 档位.get(键名)
         return None
 
 @数据类(frozen=True)
@@ -156,7 +166,7 @@ class 配置表解析工具:
         变更={}
         for 提供方,配置项 in 提供方表.items():
             旧配置=先前表[提供方] if 提供方 in 先前表 else None
-            if not json深度相等(配置项,旧配置):
+            if not json工具.json深度相等(配置项,旧配置):
                 变更[提供方]=配置项
         类.解析配置表(变更)
 
@@ -261,7 +271,7 @@ class 配置表解析工具:
             已校验.append(已解析路由(
                 提供方=提供方,
                 展示名=展示名,
-                密钥引用=None if 密钥引用 is None else 凭证引用(密钥引用),
+                密钥引用=None if 密钥引用 is None else 凭证工具.凭证引用(密钥引用),
                 推理档位=来源['reasoning'] if 'reasoning' in 来源 else None,
                 头表=tuple((来源['headers']).items()) if 'headers' in 来源 and 来源['headers'] is not None else None,
                 思考预算=tuple((来源['thinkingBudgets']).items()) if 'thinkingBudgets' in 来源 and 来源['thinkingBudgets'] is not None else None,
@@ -279,6 +289,7 @@ class 配置表解析工具:
                 ),
                 配置上限=目录.配置上限 if 目录 is not None else (),
                 模型错误=目录.模型错误 if 目录 is not None else (),
+                档位表=目录.档位表 if 目录 is not None else (),
                 派爱提供方=派爱提供方,
                 目录错误=目录错误文,
             ))

@@ -1,11 +1,11 @@
 from __future__ import annotations
-import json,os,sys,tempfile,threading,time
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.include import 读取配置文件,写出配置,快照配置名
-from ...启动.app启动 import 启动
-from ...acp.acp import 协议版本
-from .异常 import 会话快照错误
+lazy import json,os,sys,tempfile,threading,time
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.include import 读取配置文件,写出配置,快照配置名
+lazy from ...启动.app启动 import 启动
+lazy from ...acp.acp import 协议版本
+lazy from .异常 import 会话快照错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

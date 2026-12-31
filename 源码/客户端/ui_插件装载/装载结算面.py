@@ -1,9 +1,9 @@
 '安装结算：交给 Host、核对丢失的应答、取消与结果收起'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from uuid import uuid4
-from .异常 import 远程应答错误
-from .装载存储 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from uuid import uuid4
+lazy from .异常 import 远程应答错误
+lazy from .装载存储 import (
     安装状态,安装失败,注册表尝试,服务结果工具,变化事件,动作失败提示,取消提示,
     安装请求,取消请求,
 )

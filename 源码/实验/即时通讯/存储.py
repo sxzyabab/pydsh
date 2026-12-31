@@ -1,29 +1,42 @@
 '按聊天单调递增序号的消息存储、保留期清扫，以及 ctx.im.history 的读取面'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from ...基础设施.通用工具 import 当前毫秒,重载运算符
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from ...基础设施.通用工具 import 当前毫秒,重载运算符
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .协议 import 即时通讯配置
-from .异常 import 即时通讯持久化错误,即时通讯容量
-from .状态 import 消息域声明,读取聊天值
-from .协议 import 消息键之
+lazy from .异常 import 即时通讯持久化错误,即时通讯容量
+lazy from .状态 import 消息域声明
+lazy from .协议 import 键工具
 
 __all__=['消息存储','最近保留条数']
 
 最近保留条数=100
 
 
-def 按序号(消息:dict)->int:
-    '按每聊天序号排序'
-    return 消息['seq']
+class 消息次序工具:
+    '已存消息与待派发状态的排序键'
+    @staticmethod
+    def 按序号(消息:dict)->int:
+        '按每聊天序号排序'
+        return 消息['seq']
 
+    @staticmethod
+    def 派发次序(状态:dict)->tuple:
+        '派发顺序：先按聊天键，再按聊天内序号'
+        return (状态['message']['chat']['key'],状态['message']['seq'])
 
-def 派发次序(状态:dict)->tuple:
-    '派发顺序：先按聊天键，再按聊天内序号'
-    return (状态['message']['chat']['key'],状态['message']['seq'])
+    @staticmethod
+    def 首个更后下标(消息列表:list,序号:int|float)->int:
+        '第一条 seq 大于给定位置的消息的下标（每聊天的消息表按 seq 升序且有界）'
+        下标=0
+        for 消息 in 消息列表:
+            if 消息['seq']>序号:
+                break
+            下标+=1
+        return 下标
 
 
 class 消息存储:
@@ -59,7 +72,7 @@ class 消息存储:
                 自身.聊天消息表[聊天键值]=[记录['message']]
         #介质保的是插入顺序而不是 seq 顺序：重启后补投的聊天仍要按 seq 升序
         for 消息列表 in 自身.聊天消息表.values():
-            消息列表.sort(key=按序号)
+            消息列表.sort(key=消息次序工具.按序号)
 
     def 关闭(自身):
         '关掉域并清空镜像'
@@ -97,7 +110,12 @@ class 消息存储:
             记录=自身.聊天表.get(键)
         if 记录 is None:
             return None
-        return 读取聊天值(记录)
+        return {
+            'key':记录['key'],
+            'bot':记录['bot'],
+            'ref':dict(记录['ref']),
+            'source':记录['source'],
+        }
 
     def 存入(自身,草稿:dict,派发:str)->dict:
         '存一条消息，分配该聊天的下一个 seq；同一个键幂等。派发是 pending 或 none'
@@ -161,7 +179,7 @@ class 消息存储:
             for 记录 in 自身.记录表.values():
                 if 记录['dispatch']=='pending':
                     状态列表.append({'message':记录['message'],'dispatch':记录['dispatch']})
-            状态列表.sort(key=派发次序)
+            状态列表.sort(key=消息次序工具.派发次序)
             return 状态列表
 
     def 状态(自身,键:str)->dict|None:
@@ -220,7 +238,7 @@ class 消息存储:
             消息列表=自身.聊天消息表.get(聊天)
             if 消息列表 is None or 条数<=0:
                 return []
-            起点=首个更后下标(消息列表,序号)
+            起点=消息次序工具.首个更后下标(消息列表,序号)
             if 保留 is None:
                 return list(消息列表[起点:起点+条数])
             结果=[]
@@ -237,7 +255,7 @@ class 消息存储:
             消息列表=自身.聊天消息表.get(聊天)
             if 消息列表 is None or 条数<=0:
                 return []
-            终点=首个更后下标(消息列表,序号-1)
+            终点=消息次序工具.首个更后下标(消息列表,序号-1)
             if 保留 is None:
                 return list(消息列表[max(0,终点-条数):终点])
             结果=[]
@@ -296,7 +314,7 @@ class 消息存储:
         if 别名 is None:
             return
         for 项 in 别名:
-            自身.别名表[消息键之(消息['chat']['bot'],项)]=消息['key']
+            自身.别名表[键工具.消息键之(消息['chat']['bot'],项)]=消息['key']
 
     def 摘别名(自身,消息:dict):
         '去掉一条消息登记的全部别名'
@@ -304,7 +322,7 @@ class 消息存储:
         if 别名 is None:
             return
         for 项 in 别名:
-            自身.别名表.pop(消息键之(消息['chat']['bot'],项),None)
+            自身.别名表.pop(键工具.消息键之(消息['chat']['bot'],项),None)
 
     def 是当前聊天(自身,聊天:dict)->bool:
         '已存聊天记录是否已经描述了这份身份'
@@ -318,11 +336,3 @@ class 消息存储:
             and 已知['ref'].get('name')==聊天['ref'].get('name'))
 
 
-def 首个更后下标(消息列表:list,序号:int|float)->int:
-    '第一条 seq 大于给定位置的消息的下标（每聊天的消息表按 seq 升序且有界）'
-    下标=0
-    for 消息 in 消息列表:
-        if 消息['seq']>序号:
-            break
-        下标+=1
-    return 下标

@@ -1,14 +1,14 @@
 '所有者状态文件：保存的中继地址、要恢复的分享，以及还欠中继的删除'
 from __future__ import annotations
-import json
-import os
-import secrets
-import threading
-from urllib.parse import quote
-from .....工具.原子写入 import 原子替换工具
-from ..线路json import 编码base64网址,是记录
-from ..隧道与中继.中继地址 import 规范化中继地址
-from ..隧道与中继.中继权威 import 分享访问摘要,访问选择
+lazy import json
+lazy import os
+lazy import secrets
+lazy import threading
+lazy from urllib.parse import quote
+lazy from .....工具.原子写入 import 原子替换工具
+lazy from ..线路json import 线路json工具
+lazy from ..隧道与中继.中继地址 import 中继地址工具
+lazy from ..隧道与中继.中继权威 import 分享访问摘要,访问选择
 __all__=['持久分享','待删除分享','所有者状态','分享访问摘要','访问选择','读取所有者状态','写入所有者状态','转换存储访问模式']
 
 class 待删除分享:
@@ -73,7 +73,7 @@ def 获取文件写锁(文件:str)->object:
 
 def 生成新实例标识()->str:
     '第一次使用时签发，之后留在状态文件里'
-    return 编码base64网址(secrets.token_bytes(9))
+    return 线路json工具.编码base64网址(secrets.token_bytes(9))
 
 def 转换存储访问模式(模式:str)->str:
     '旧的 approval 拼写读成 selected'
@@ -83,11 +83,11 @@ def 转换存储访问模式(模式:str)->str:
 
 def 是选择(候选:object)->bool:
     '一条访问控制选择'
-    return 是记录(候选) and isinstance(候选.get('providerId'),str) and 候选['providerId']!='' and isinstance(候选.get('tenantId'),str) and 候选['tenantId']!='' and isinstance(候选.get('subjectId'),str) and 候选['subjectId']!='' and isinstance(候选.get('identityKey'),str) and 候选['identityKey']!=''
+    return 线路json工具.是记录(候选) and isinstance(候选.get('providerId'),str) and 候选['providerId']!='' and isinstance(候选.get('tenantId'),str) and 候选['tenantId']!='' and isinstance(候选.get('subjectId'),str) and 候选['subjectId']!='' and isinstance(候选.get('identityKey'),str) and 候选['identityKey']!=''
 
 def 是访问摘要(候选:object)->bool:
     '状态文件里的访问摘要。approval 仍算一种存储模式'
-    if not 是记录(候选):
+    if not 线路json工具.是记录(候选):
         return False
     if 候选.get('mode') not in ('open','selected','approval'):
         return False
@@ -101,7 +101,7 @@ def 是访问摘要(候选:object)->bool:
 
 def 是能力组(候选:object)->bool:
     '插件名和非空字符串端点列表。名字本身不在这里对活声明'
-    if not 是记录(候选) or not isinstance(候选.get('plugin'),str) or 候选['plugin']=='':
+    if not 线路json工具.是记录(候选) or not isinstance(候选.get('plugin'),str) or 候选['plugin']=='':
         return False
     if not isinstance(候选.get('readable'),list) or not all(isinstance(成员,str) for 成员 in 候选['readable']):
         return False
@@ -109,7 +109,7 @@ def 是能力组(候选:object)->bool:
 
 def 是持久分享(候选:object)->bool:
     '能恢复的一条分享'
-    if not 是记录(候选):
+    if not 线路json工具.是记录(候选):
         return False
     if not isinstance(候选.get('shareId'),str) or 候选['shareId']=='' or not isinstance(候选.get('sessionId'),str) or not isinstance(候选.get('sessionTitle'),str):
         return False
@@ -136,7 +136,7 @@ def 是持久分享(候选:object)->bool:
 
 def 是待删除(候选:object)->bool:
     '还欠中继的一行'
-    return 是记录(候选) and isinstance(候选.get('relay'),str) and 候选['relay']!='' and isinstance(候选.get('shareId'),str) and 候选['shareId']!='' and isinstance(候选.get('gatewayToken'),str) and 候选['gatewayToken']!=''
+    return 线路json工具.是记录(候选) and isinstance(候选.get('relay'),str) and 候选['relay']!='' and isinstance(候选.get('shareId'),str) and 候选['shareId']!='' and isinstance(候选.get('gatewayToken'),str) and 候选['gatewayToken']!=''
 
 def 规范化持久中继(候选:object,文件:str)->str|None:
     '缺席可以。写了就必须是能规范化的地址'
@@ -144,7 +144,7 @@ def 规范化持久中继(候选:object,文件:str)->str|None:
         return None
     if not isinstance(候选,str) or 候选=='':
         raise RuntimeError('liveshare-share-host：所有者状态文件无效 '+文件)
-    return 规范化中继地址(候选)
+    return 中继地址工具.规范化中继地址(候选)
 
 def 读取所有者状态(文件:str)->所有者状态:
     '文件不在时给出空状态和新的实例标识'
@@ -158,7 +158,7 @@ def 读取所有者状态(文件:str)->所有者状态:
             解析=json.load(句柄)
     except (OSError,ValueError) as 错误:
         raise RuntimeError('liveshare-share-host：所有者状态文件无效 '+文件) from 错误
-    if not 是记录(解析) or not isinstance(解析.get('shares'),list):
+    if not 线路json工具.是记录(解析) or not isinstance(解析.get('shares'),list):
         raise RuntimeError('liveshare-share-host：所有者状态文件无效 '+文件)
     中继=规范化持久中继(解析.get('relayUrl'),文件)
     实例=解析.get('instanceId')
@@ -170,7 +170,7 @@ def 读取所有者状态(文件:str)->所有者状态:
     for 候选 in 解析['shares']:
         if not 是持久分享(候选):
             raise RuntimeError('liveshare-share-host：所有者状态文件无效 '+文件)
-        地址=规范化中继地址(候选['relay'])
+        地址=中继地址工具.规范化中继地址(候选['relay'])
         访问=None
         if isinstance(候选.get('access'),dict):
             访问=分享访问摘要.从原始(候选['access'])
@@ -193,7 +193,7 @@ def 读取所有者状态(文件:str)->所有者状态:
     for 候选 in 持久删除 if isinstance(持久删除,list) else []:
         if not 是待删除(候选):
             raise RuntimeError('liveshare-share-host：所有者状态文件无效 '+文件)
-        待删除[候选['shareId']]=待删除分享(规范化中继地址(候选['relay']),候选['shareId'],候选['gatewayToken'])
+        待删除[候选['shareId']]=待删除分享(中继地址工具.规范化中继地址(候选['relay']),候选['shareId'],候选['gatewayToken'])
     return 所有者状态(实例,分享表,待删除,中继)
 
 def 写入所有者状态(文件:str,中继地址:str|None,实例标识:str,分享表:dict,待删除:dict):

@@ -1,8 +1,8 @@
 '锚定选择器面板。位置由 CSS 锚点算，开合由调用方决定'
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ...ui_基础界面组件 import 摆位规格
-from ..样式_选择器弹出 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div
+lazy from ...ui_基础界面组件 import 摆位规格
+lazy from ..样式_选择器弹出 import 样式模块,所有样式
 
 __all__=['选择器面板','样式模块','所有样式']
 

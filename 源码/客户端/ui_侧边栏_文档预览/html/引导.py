@@ -1,6 +1,6 @@
 from __future__ import annotations
-import json
-from .字节 import 解码文本,编码文本
+lazy import json
+lazy from .字节 import 解码文本,编码文本
 
 __all__=['创建超文本文档']
 

@@ -1,19 +1,19 @@
 '声明适配器目录里没有的提供方。路由标识要到提交时才写进设置'
 from __future__ import annotations
-import re
-from dataclasses import dataclass
-from collections.abc import Callable as 可调用
-from urllib.parse import urlparse
-from pywebbridge.元素 import div,input,option,p,select,span
-from ..ui_基础界面组件 import 组件
-from .协议标注 import 协议标注
-from .密钥判定 import 密钥判定工具,密钥空白
-from .密钥输入 import 密钥输入
-from .存储 import 操作集,密钥引用工具,已写入,写入冲突
-from .模型表行 import 模型草稿
-from .模型列表编辑器组件 import 模型列表编辑
-from .模型列表编辑器渲染 import 候选对话框
-from .编辑器页脚 import 编辑器页脚,模型分区样式,样式模块
+lazy import re
+lazy from dataclasses import dataclass
+lazy from collections.abc import Callable as 可调用
+lazy from urllib.parse import urlparse
+lazy from pywebbridge.元素 import div,input,option,p,select,span
+lazy from ..ui_基础界面组件 import 组件
+lazy from .协议标注 import 协议标注
+lazy from .密钥判定 import 密钥判定工具,密钥空白
+lazy from .密钥输入 import 密钥输入
+lazy from .存储 import 操作集,密钥引用工具,已写入,写入冲突
+lazy from .模型表行 import 模型草稿
+lazy from .模型列表编辑器组件 import 模型列表编辑
+lazy from .模型列表编辑器渲染 import 候选对话框
+lazy from .编辑器页脚 import 编辑器页脚,模型分区样式,样式模块
 
 __all__=[
     '自定义提供方卡片','自定义提供方规格','字段标','路由注','地址错误注',

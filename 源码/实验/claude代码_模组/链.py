@@ -1,10 +1,10 @@
 '一条事件的钩子链。钩子抛错、超时或没给出对象就跳过；已经调用过 next 时保留底下的结果'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import threading,time
-from .值 import 消息,深冻结值,是结果对象
-from .匹配器 import 匹配器命中
-from ...基础设施.通用工具 import 重载运算符
+lazy from collections.abc import Callable as 可调用
+lazy import threading,time
+lazy from .值 import 值工具
+lazy from .匹配器 import 匹配器工具
+lazy from ...基础设施.通用工具 import 重载运算符
 
 __all__=['钩子超时错误','改写被拒错误','引擎来源','派发','压入时钟','弹出时钟','最内时钟']
 
@@ -124,9 +124,9 @@ def 失败分类(错误:object)->dict:
         return {'kind':'throw','message':错误.args[0],'line':错误.args[0]}
     if isinstance(错误,BaseException):
         名=type(错误).__name__
-        文本=消息(错误)
+        文本=值工具.消息(错误)
         return {'kind':'throw','message':名+': '+文本,'line':'抛出了 '+名+': '+文本}
-    return {'kind':'throw','message':消息(错误),'line':'抛出了 '+消息(错误)}
+    return {'kind':'throw','message':值工具.消息(错误),'line':'抛出了 '+值工具.消息(错误)}
 
 class 下一步:
     '模组读 signal、origin、budget、to、error、called'
@@ -159,7 +159,7 @@ def 派发(请求:dict)->object:
         while 序号<len(钩子们):
             钩子=钩子们[序号]
             匹配器=钩子['matcher']
-            if 匹配器 is not None and not 匹配器命中(匹配器,输入):
+            if 匹配器 is not None and not 匹配器工具.匹配器命中(匹配器,输入):
                 序号+=1
                 continue
             return 跑钩子(钩子,序号,输入)
@@ -167,7 +167,7 @@ def 派发(请求:dict)->object:
 
     def 跑钩子(钩子:dict,下标:int,输入:object)->object:
         '跑一条钩子。失败则试 .catch，再不行就用底下已经跑出的结果'
-        冻结=深冻结值(输入)
+        冻结=值工具.深冻结值(输入)
         时钟=预算时钟(请求['budgetMs'])
         状态={'放弃':False,'调用过':False,'底下':None,'底下错':None,'拒绝':None}#内层 next 与 catch 共用
         def 调用(事件:object)->object:
@@ -184,7 +184,7 @@ def 派发(请求:dict)->object:
                 try:
                     校验(事件,钩子)
                 except Exception as 错误:
-                    拒绝=错误 if isinstance(错误,Exception) else RuntimeError(消息(错误))
+                    拒绝=错误 if isinstance(错误,Exception) else RuntimeError(值工具.消息(错误))
                     状态['拒绝']={'error':拒绝}
                     raise 拒绝
             时钟.暂停()#等待底下不计入这条钩子
@@ -210,11 +210,11 @@ def 派发(请求:dict)->object:
         try:
             try:
                 结果=钩子['hook'](接口,冻结,下一步对象)
-                if not 是结果对象(结果):
+                if not 值工具.是结果对象(结果):
                     raise 无结果错误()
                 时钟.停止()
                 if 状态['底下']=='失败':#钩子自己接住了底下的失败，事件仍用钩子的答案
-                    请求['report'](钩子['mod']['name']+'：'+请求['event']+'：钩子已经给出答案之后，底下的链失败了：'+消息(状态['底下错']))
+                    请求['report'](钩子['mod']['name']+'：'+请求['event']+'：钩子已经给出答案之后，底下的链失败了：'+值工具.消息(状态['底下错']))
                 return 结果
             except Exception as 错误:
                 状态['放弃']=True#后续 next 不再新开底下
@@ -256,7 +256,7 @@ def 派发(请求:dict)->object:
                 try:
                     校验(事件,钩子)
                 except Exception as 错误:
-                    raise 错误 if isinstance(错误,Exception) else RuntimeError(消息(错误))
+                    raise 错误 if isinstance(错误,Exception) else RuntimeError(值工具.消息(错误))
             时钟.暂停()#等待不计入处理函数
             状态['底下']='进行'
             try:
@@ -283,7 +283,7 @@ def 派发(请求:dict)->object:
             try:
                 处理=钩子['catchHandler']
                 结果=处理(接口,输入,下一步对象)
-                if 是结果对象(结果):#对象，含 null
+                if 值工具.是结果对象(结果):#对象，含 null
                     状态['捕获答了']=True#连 None 也算答了
                     状态['捕获值']=结果
                     return 结果

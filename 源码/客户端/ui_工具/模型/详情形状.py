@@ -4,9 +4,9 @@
 中间不再经过字符串键字典。开放检视记录是外部 JSON，读进来就摊成条目。
 '''
 from __future__ import annotations
-import json
-from dataclasses import dataclass as 数据类
-from .工具块 import 工具块读取
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from .工具块 import 工具块读取
 
 __all__=[
     '详情字段','详情徽章','详情状态','详情位置','代码段','详情项','详情分组','详情卡',

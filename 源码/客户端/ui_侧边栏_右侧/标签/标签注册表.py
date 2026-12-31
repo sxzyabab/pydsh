@@ -1,12 +1,12 @@
 '标签类型登记。扩展可以盖住内建，卸掉后再回来'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-import fnmatch
-from dataclasses import dataclass as 数据类
-from urllib.parse import urlparse as 解析网址
-from ..异常 import 右侧侧栏错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy import fnmatch
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.parse import urlparse as 解析网址
+lazy from ..异常 import 右侧侧栏错误
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

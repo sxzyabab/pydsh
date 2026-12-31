@@ -1,13 +1,13 @@
 '会话表面。布局计算交给停靠套件，这里只记一条意图'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类,field as 字段
-from ...ui_停靠套件 import 空历史,记录,后退一步,前进一步
-from ...ui_停靠套件 import 回放
-from ...ui_停靠套件 import 创建初始状态
-from ...ui_停靠套件 import 取窗格,查找标签窗格,停靠窗格标识列表
-from ...ui_停靠套件 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from ...ui_停靠套件 import 空历史,记录,后退一步,前进一步
+lazy from ...ui_停靠套件 import 回放
+lazy from ...ui_停靠套件 import 创建初始状态
+lazy from ...ui_停靠套件 import 取窗格,查找标签窗格,停靠窗格标识列表
+lazy from ...ui_停靠套件 import (
     查找内容标签,
     查找窗格内容标签,
     活动停靠窗格标识,
@@ -23,7 +23,7 @@ from ...ui_停靠套件 import (
     规划调整分割,
     规划落定,
 )
-from ..约定.种子 import 向导种类,页面地址
+lazy from ..约定.种子 import 向导种类,页面地址
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 if 仅类型检查:

@@ -5,12 +5,12 @@
 合并层时也不需要延迟导入。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from collections.abc import MutableMapping
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 获取内部数据
-from .异常 import 作用域错误
+lazy from collections.abc import Callable as 可调用
+lazy from collections.abc import MutableMapping
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 获取内部数据
+lazy from .异常 import 作用域错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -78,7 +78,7 @@ class 作用域父链:
 
 class 上下文作用域标签:
     '上下文携带作用域键的私有标签：写入与读取的唯一入口'
-    键=object()
+    键=sentinel('上下文作用域标签.键')
 
     @staticmethod
     def 写入(上下文:上下文,作用域键:object)->上下文:

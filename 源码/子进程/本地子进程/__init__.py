@@ -1,26 +1,27 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import atexit,os,threading
-from ...依赖 import 虚拟终端 as 虚拟终端库
-from .命令活动 import 准备命令活动
-from .异常 import 本地子进程错误
-from .终端 import 本地终端句柄,贯通流
-from ..子进程 import 子进程运行时
-from ..子进程 import 可执行未找到错误
-from .启动 import 启动子进程,子环境,输出收集器,准备受管进程绑定,节点平台,绑定受管进程
-from .Linux范围选择 import Linux范围选择器
-from .Windows作业 import 探测Windows作业,启动Windows作业
-from .Windows进程检查 import Windows进程检查器
-from .Linux范围 import 启动Linux范围
-from ..子进程.类型 import 进程环境,终端环境,启动规格,终端启动规格
-from .Linux范围 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import atexit,os,threading
+lazy from ...依赖 import 虚拟终端 as 虚拟终端库
+lazy from .命令活动 import 准备命令活动
+lazy from .异常 import 本地子进程错误
+lazy from .终端 import 本地终端句柄,贯通流
+lazy from ..子进程 import 子进程运行时
+lazy from ..子进程 import 可执行未找到错误
+lazy from .启动 import 启动子进程,子环境工具,输出收集器,受管进程绑定工具,受管句柄工具
+lazy from .进程检查 import 节点平台工具
+lazy from .Linux范围选择 import Linux范围选择器
+lazy from .Windows作业 import 探测Windows作业,启动Windows作业
+lazy from .Windows进程检查 import Windows进程检查器
+lazy from .Linux范围 import 启动Linux范围
+lazy from ..子进程.类型 import 进程环境,终端环境,启动规格,终端启动规格
+lazy from .Linux范围 import (
     探测Linux管理器,
     探测Linux原生,
     准备Linux终端范围,
     直接范围,
 )
-from .进程检查 import (
+lazy from .进程检查 import (
     进程身份,
     创建进程检查器,
     Posix进程检查器,
@@ -28,7 +29,7 @@ from .进程检查 import (
     Mac进程检查器,
     组内有活成员,
 )
-from . import (
+lazy from . import (
     异常,
     启动,
     Linux范围,
@@ -51,25 +52,29 @@ if 仅类型检查:
 
 __all__=(
     '本地子进程运行时','本地子进程错误',
-    '启动子进程','子环境','输出收集器','准备受管进程绑定',
+    '启动子进程','子环境工具','输出收集器','受管进程绑定工具',
     '进程身份','创建进程检查器','Posix进程检查器','Linux进程检查器','Mac进程检查器','组内有活成员',
     '本地终端句柄','贯通流',
 )
 
-def 环境键值(环境:进程环境|None,键名:str)->object|None:
-    '用平台大小写不敏感语义读取一个 Windows 环境键'
-    if 环境 is None:
+class 环境键值工具:
+    '按平台大小写语义读取环境键'
+
+    @staticmethod
+    def 环境键值(环境:进程环境|None,键名:str)->object|None:
+        '用平台大小写不敏感语义读取一个 Windows 环境键'
+        if 环境 is None:
+            return None
+        表=环境.转字典()
+        if 键名 in 表:
+            return 表[键名]
+        if os.name!='nt':#非 Windows 环境名区分大小写
+            return None
+        规范=键名.upper()
+        for 环境键,环境值 in 表.items():
+            if str(环境键).upper()==规范:
+                return 环境值
         return None
-    表=环境.转字典()
-    if 键名 in 表:
-        return 表[键名]
-    if os.name!='nt':#非 Windows 环境名区分大小写
-        return None
-    规范=键名.upper()
-    for 环境键,环境值 in 表.items():
-        if str(环境键).upper()==规范:
-            return 环境值
-    return None
 
 def 目标环境(规格:启动规格|终端启动规格)->进程环境:
     '空字节校验后叠控制通道标记'
@@ -81,11 +86,11 @@ def 目标环境(规格:启动规格|终端启动规格)->进程环境:
     工作目录=规格.工作目录
     if 工作目录 is not None and '\0' in str(工作目录):
         raise TypeError("属性 'options.cwd' 必须是不含空字节的字符串。收到 "+repr(工作目录))
-    环境=子环境(规格.环境)
+    环境=子环境工具.子环境(规格.环境)
     for 环境键,环境值 in 环境.项:
         if '\0' in str(环境键) or (环境值 is not None and '\0' in str(环境值)):
             raise TypeError("属性 'options.env["+repr(环境键)+"]' 必须是不含空字节的字符串。")
-    return 控制派生.控制环境(环境,None)
+    return 控制派生.控制派生工具.控制环境(环境,None)
 
 class 本地子进程运行时(子进程运行时):
     '拆除与宿主退出都只等进程自己结束'
@@ -171,7 +176,7 @@ class 本地子进程运行时(子进程运行时):
         '绝对路径核验；裸名按擦洗后 PATH 查找；带分隔符的相对路径拒绝'
         if 命令 is None or len(str(命令))==0:
             raise 本地子进程错误('subprocess-local：可执行文件不能为空')
-        查找环境=子环境(环境)
+        查找环境=子环境工具.子环境(环境)
         绝对=os.path.isabs(命令)
         if (not 绝对) and (('/' in 命令) or (os.name=='nt' and '\\' in 命令)):
             raise 本地子进程错误('subprocess-local：命令 '+repr(命令)+' 是相对路径；请使用绝对路径或 PATH 上的裸名称')
@@ -194,11 +199,11 @@ class 本地子进程运行时(子进程运行时):
 
     def 可执行候选(自身,命令:str,环境:进程环境)->list:
         '每个 PATH 目录相对 cwd 拼出绝对候选'
-        路径=环境键值(环境,'PATH')
+        路径=环境键值工具.环境键值(环境,'PATH')
         if 路径 is None:
             路径=''
         if os.name=='nt' and os.path.splitext(命令)[1]=='':
-            扩展串=环境键值(环境,'PATHEXT')
+            扩展串=环境键值工具.环境键值(环境,'PATHEXT')
             if 扩展串 is None:#Windows 缺省 PATHEXT
                 扩展串='.COM;.EXE;.BAT;.CMD'
             扩展列表=扩展串.split(';')
@@ -213,7 +218,7 @@ class 本地子进程运行时(子进程运行时):
 
     def 选择包含模式(自身,种类:str)->str:
         'Linux 可用时走 scope。其余平台回退，并警告包含变弱'
-        平台=自身.内部['platform'] if 'platform' in 自身.内部 and 自身.内部['platform'] is not None else 节点平台()
+        平台=自身.内部['platform'] if 'platform' in 自身.内部 and 自身.内部['platform'] is not None else 节点平台工具.节点平台()
         回退原因=None
         if 平台=='linux':
             决定=自身.Linux范围选择.选择()
@@ -263,11 +268,11 @@ class 本地子进程运行时(子进程运行时):
         '按规格 spawn，纳入存活集合；整树退出后释放所有权。规格是启动规格'
         包含模式=自身.选择包含模式('ordinary')
         if 包含模式=='linux-scope':
-            启动结果=启动Linux范围(规格,子环境(规格.环境),自身.内部)
-            句柄=绑定受管进程(规格,启动结果,自身.内部)
+            启动结果=启动Linux范围(规格,子环境工具.子环境(规格.环境),自身.内部)
+            句柄=受管句柄工具.绑定受管进程(规格,启动结果,自身.内部)
         elif 包含模式=='windows-job':
-            启动结果=启动Windows作业(规格,子环境(规格.环境),自身.内部)
-            句柄=绑定受管进程(规格,启动结果,自身.内部)
+            启动结果=启动Windows作业(规格,子环境工具.子环境(规格.环境),自身.内部)
+            句柄=受管句柄工具.绑定受管进程(规格,启动结果,自身.内部)
         else:
             句柄=启动子进程(规格,自身.内部)
         自身.存活.add(句柄)
@@ -297,7 +302,7 @@ class 本地子进程运行时(子进程运行时):
         参数表=list(规格.参数)
         if len(参数表)==0 or 参数表[0] is None or len(str(参数表[0]))==0:
             raise 本地子进程错误('subprocess-local：终端 argv 必须包含一个程序')
-        平台=自身.内部['platform'] if 'platform' in 自身.内部 and 自身.内部['platform'] is not None else 节点平台()
+        平台=自身.内部['platform'] if 'platform' in 自身.内部 and 自身.内部['platform'] is not None else 节点平台工具.节点平台()
         if 自身.终端检查器 is not None:
             检查器=自身.终端检查器
         elif 平台=='win32':

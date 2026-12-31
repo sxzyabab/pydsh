@@ -1,12 +1,12 @@
 '把一条对话目标滚进视野并闪一下高亮框。对话节点本身不动'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge import new as 新建对象
-from pywebbridge.元素 import div
-from .....工具.线程调度 import 线程调度器
-from ...样式_检查器 import 样式模块
-from .高亮 import 可见聊天矩形,放置聊天高亮
-from .文档对象 import 已显示,查找聊天目标
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge import new as 新建对象
+lazy from pywebbridge.元素 import div
+lazy from .....工具.线程调度 import 线程调度器
+lazy from ...样式_检查器 import 样式模块
+lazy from .高亮 import 聊天高亮工具
+lazy from .文档对象 import 聊天文档工具
 
 __all__=['聊天定位器']
 
@@ -18,9 +18,12 @@ __all__=['聊天定位器']
 })#这些键可能只是读者在接着翻页，不打断平滑滚动
 
 
-def 减弱动画(窗口:object)->bool:
-    '读者要求减少动效。闪框与平滑滚动都不做'
-    return 窗口.matchMedia('(prefers-reduced-motion: reduce)').matches is True
+class 动画偏好工具:
+    '读者是否要求减少动效'
+    @staticmethod
+    def 减弱动画(窗口:object)->bool:
+        '读者要求减少动效。闪框与平滑滚动都不做'
+        return 窗口.matchMedia('(prefers-reduced-motion: reduce)').matches is True
 
 
 class 聊天定位器:
@@ -76,7 +79,7 @@ class 聊天定位器:
 
     def 搜索(自身,对话列:object,目标清单:list,允许揭开:bool):
         '按优先顺序挑目标。要揭开收起的过程时，停在重画之后再量一次'
-        for 初始 in 查找聊天目标(对话列,目标清单,自身.锚表):
+        for 初始 in 聊天文档工具.查找聊天目标(对话列,目标清单,自身.锚表):
             if not 对话列.contains(初始):
                 continue
             藏着的=自身.藏着的祖先(初始,对话列)
@@ -100,15 +103,15 @@ class 聊天定位器:
                 自身.等待帧=线程调度器.排期(揭开重画毫秒,重来)
                 return
             窗口=初始.ownerDocument.defaultView
-            if not 已显示(初始):
+            if not 聊天文档工具.已显示(初始):
                 continue
             盒子=初始.getBoundingClientRect()
             if 盒子.width<=0 or 盒子.height<=0:
                 continue
             if 自身.获取对话根() is not 对话列:
                 return
-            if 可见聊天矩形(初始) == None:
-                if not 减弱动画(窗口):
+            if 聊天高亮工具.可见聊天矩形(初始) == None:
+                if not 动画偏好工具.减弱动画(窗口):
                     自身.平滑滚动(初始,对话列,目标清单)
                     return
                 初始.scrollIntoView({'behavior':'instant','block':'center','inline':'nearest'})
@@ -116,7 +119,7 @@ class 聊天定位器:
             return
 
         #一条能用的候选都没有时闪整个对话列，让读者至少看见定位落在这一页
-        if 已显示(对话列) and 可见聊天矩形(对话列) != None:
+        if 聊天文档工具.已显示(对话列) and 聊天高亮工具.可见聊天矩形(对话列) != None:
             自身.排队闪(对话列,对话列,目标清单)
 
     def 藏着的祖先(自身,元素:object,对话列:object)->list:
@@ -149,7 +152,7 @@ class 聊天定位器:
                 return
             if 自身.闪(行元素):
                 return
-            for 候选 in 查找聊天目标(对话列,目标清单,自身.锚表):
+            for 候选 in 聊天文档工具.查找聊天目标(对话列,目标清单,自身.锚表):
                 if 候选 is not 行元素 and 自身.闪(候选):
                     return
             if 行元素 is not 对话列 and 自身.闪(对话列):
@@ -161,10 +164,10 @@ class 聊天定位器:
     def 闪(自身,行元素:object)->bool:
         '在行上放一个会自己淡出的框，交回是否已经闪到'
         窗口=行元素.ownerDocument.defaultView
-        if 减弱动画(窗口):
+        if 动画偏好工具.减弱动画(窗口):
             自身.释放()
             return True
-        if not 已显示(行元素):
+        if not 聊天文档工具.已显示(行元素):
             return False
         文档=行元素.ownerDocument
         #桥没有 animate()：淡出写在 chatRevealFlash 这条 CSS 动画里，回收交给下面的定时器，
@@ -175,7 +178,7 @@ class 聊天定位器:
             'data-session-inspector-highlight':'reveal',
             'aria-hidden':'true',
         }))
-        if not 放置聊天高亮(闪框,行元素):
+        if not 聊天高亮工具.放置聊天高亮(闪框,行元素):
             return False
         自身.闪框=文档.body.追加子节点(闪框)
 

@@ -1,22 +1,22 @@
 '登记与目标无关的会话装配、外壳、输入和停靠'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .提交设置 import 会话设置命名空间
-from .异常 import 对话错误
-from .服务 import 会话控制器
-from .输入.枢纽 import 输入枢纽
-from .输入.提交策略 import 提交策略
-from .输入.阻断 import 撰写器阻断登记表
-from .会话.装配 import 界面会话
-from .用户文本.用户文本 import 用户文本,纯文本,会话引用
-from .用户文本.会话引用规则 import 会话引用规则
-from .用户文本.空白字符规则 import 合并空白规则,修剪空白规则
-from .撰写器.队列条目 import 队列停靠条目
-from .撰写器.回车行为行 import 回车行为行
-from .撰写器.待办面板 import 待办停靠条目
-from .装配状态 import 装配状态
-from .槽登记 import 槽登记面
-from .快捷键装配 import 快捷键面
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .提交设置 import 会话设置命名空间
+lazy from .异常 import 对话错误
+lazy from .服务 import 会话控制器
+lazy from .输入.枢纽 import 输入枢纽
+lazy from .输入.提交策略 import 提交策略
+lazy from .输入.阻断 import 撰写器阻断登记表
+lazy from .会话.装配 import 界面会话
+lazy from .用户文本.用户文本 import 用户文本,纯文本,会话引用
+lazy from .用户文本.会话引用规则 import 会话引用规则
+lazy from .用户文本.空白字符规则 import 合并空白规则,修剪空白规则
+lazy from .撰写器.队列条目 import 队列停靠条目
+lazy from .撰写器.回车行为行 import 回车行为行
+lazy from .撰写器.待办面板 import 待办停靠条目
+lazy from .装配状态 import 装配状态
+lazy from .槽登记 import 槽登记面
+lazy from .快捷键装配 import 快捷键面
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

@@ -1,14 +1,14 @@
 '发现页的索引源、查询结果和详情读取'
 from __future__ import annotations
-import json
-import re
-import threading
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from urllib.parse import quote,urljoin
-from ....启动.插件装载 import npmmirror注册表
-from ..发现.呈现 import 已声明查询,初始查询
+lazy import json
+lazy import re
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from urllib.parse import quote,urljoin
+lazy from ....启动.插件装载 import npmmirror注册表
+lazy from ..发现.呈现 import 已声明查询,初始查询
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

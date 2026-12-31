@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     工具节点,
     命令,
     压缩,

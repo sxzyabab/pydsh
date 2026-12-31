@@ -1,11 +1,11 @@
 '把 pi-ai 助手事件翻译成 harness 流式协议'
 from __future__ import annotations
-from ...基础设施.通用工具 import 紧凑json编码
-import re
-from .. import llm
-from ..llm import 语言模型错误
-import pi_ai#外部依赖胶水（pi-ai SDK）
-from .回放 import 回放工具
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy import re
+lazy from .. import llm
+lazy from ..llm import 语言模型错误
+lazy import pi_ai#外部依赖胶水（pi-ai SDK）
+lazy from .回放 import 回放工具
 
 __all__=('流工具',)#仅中文公开名
 

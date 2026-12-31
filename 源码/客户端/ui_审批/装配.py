@@ -1,11 +1,11 @@
 '浏览器里的审批：固定快捷键，并消费作用域里的审批瀑布'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from .异常 import 审批委托#委托标记
-from .审批面板 import 审批面板,详情槽
-from .约定 import 待决审批,审批呈现
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from .异常 import 审批委托#委托标记
+lazy from .审批面板 import 审批面板,详情槽
+lazy from .约定 import 待决审批,审批呈现
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

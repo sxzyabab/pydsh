@@ -1,7 +1,7 @@
 '每个会话的提交平面。事件进去，效果出来'
 from __future__ import annotations
-import re
-from ..异常 import 对话错误
+lazy import re
+lazy from ..异常 import 对话错误
 __all__=['提交机']
 
 class 草稿令牌工具:

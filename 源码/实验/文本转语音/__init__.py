@@ -1,6 +1,6 @@
 '具名语音合成提供方注册表'
-from . import 异常,类型,文本转语音
-from .异常 import (
+lazy from . import 异常,类型,文本转语音
+lazy from .异常 import (
     文本转语音错误,
     登录必需,
     密钥无效,
@@ -9,8 +9,8 @@ from .异常 import (
     服务不可用,
     文本被拒,
 )
-from .类型 import 不可用原因,音频编码,合成请求,选择补丁
-from .文本转语音 import 文本转语音配置,文本转语音
+lazy from .类型 import 不可用原因,音频编码,合成请求,选择补丁
+lazy from .文本转语音 import 文本转语音配置,文本转语音
 
 __all__=[
     '文本转语音','文本转语音配置','文本转语音错误',

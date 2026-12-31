@@ -1,16 +1,16 @@
 '面向模型的 job_output、job_list、job_kill 工具，架在 jobs 服务上'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...基础设施.通用工具 import utf8字节数
-from ...基础设施.通用工具 import 紧凑json编码
-from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...内核.工具 import 工具参数错误,线上键
-from ...模型后端.llm import 消息工具
-from ...工具.输出保留 import 文本保留器
-from .渲染 import 公开任务,状态行,渲染模型增量
-from .异常 import 工具任务错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...基础设施.通用工具 import utf8字节数
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from ...内核.工具 import 工具参数错误,线上键
+lazy from ...模型后端.llm import 消息工具
+lazy from ...工具.输出保留 import 文本保留器
+lazy from .渲染 import 任务渲染工具
+lazy from .异常 import 工具任务错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
@@ -57,119 +57,87 @@ class 任务工具配置(BaseModel):
 
 完成投递=('quiet','wakeup')
 
-def 保留尾部(文本:str,最大字节:int)->str:
-    '按尾部策略压进字节上限'
-    保留器=文本保留器(后缀字节=最大字节)
-    保留器 << 文本
-    return 保留器.收尾().文本
+class 任务文本工具:
+    '把任务输出文本压进字节上限，并抽出单文本块'
 
-def 保留头部(文本:str,最大字节:int)->str:
-    '按头部策略压进字节上限'
-    保留器=文本保留器(前缀字节=最大字节)
-    保留器 << 文本
-    return 保留器.收尾().文本
+    @staticmethod
+    def 保留尾部(文本:str,最大字节:int)->str:
+        '按尾部策略压进字节上限'
+        保留器=文本保留器(后缀字节=最大字节)
+        保留器 << 文本
+        return 保留器.收尾().文本
 
-def 后缀适配(正文:str,后缀:str,最大字节:int|None,省略标记:str)->str:
-    '在上限内拼接内容与后缀'
-    全文=正文+后缀
-    if 最大字节 is None or utf8字节数(全文)<=最大字节:
-        return 全文
-    固定=('' if 正文.endswith(省略标记.lstrip()) else 省略标记)+后缀
-    固定字节=utf8字节数(固定)
-    if 固定字节>=最大字节:
-        return 保留尾部(固定,最大字节)
-    return 保留尾部(正文,最大字节-固定字节)+固定
+    @staticmethod
+    def 保留头部(文本:str,最大字节:int)->str:
+        '按头部策略压进字节上限'
+        保留器=文本保留器(前缀字节=最大字节)
+        保留器 << 文本
+        return 保留器.收尾().文本
 
-def 完成摘要(任务:任务投影)->str:
-    'notice 形态折叠行里，一条已结算任务的一行说明'
-    return 消息工具.截上下文摘要(任务.种类+' '+任务.标签+' '+状态行(公开任务(任务)))
+    @staticmethod
+    def 后缀适配(正文:str,后缀:str,最大字节:int|None,省略标记:str)->str:
+        '在上限内拼接内容与后缀'
+        全文=正文+后缀
+        if 最大字节 is None or utf8字节数(全文)<=最大字节:
+            return 全文
+        固定=('' if 正文.endswith(省略标记.lstrip()) else 省略标记)+后缀
+        固定字节=utf8字节数(固定)
+        if 固定字节>=最大字节:
+            return 任务文本工具.保留尾部(固定,最大字节)
+        return 任务文本工具.保留尾部(正文,最大字节-固定字节)+固定
 
-def 适配完成通知(任务:任务投影)->str:
-    '把完成通知压进生产者输出上限'
-    前缀='后台任务 '+str(任务.标识)
-    细节='（'+str(任务.种类)+'：'+str(任务.标签)+'）已结束 '+状态行(公开任务(任务))
-    动作='\n已完成；请用 job_output。'
-    全文=前缀+细节+'。用 job_output 读取它的输出。'
-    最大字节=任务.输出上限字节
-    if 最大字节 is None or utf8字节数(全文)<=最大字节:
-        return 全文
-    省略='\n[通知已截断]'
-    固定=前缀+省略+动作
-    固定字节=utf8字节数(固定)
-    if 固定字节<=最大字节:
-        if 固定字节==最大字节:
-            return 固定
-        return 前缀+保留头部(细节,最大字节-固定字节)+省略+动作
-    紧凑=前缀+动作
-    紧凑字节=utf8字节数(紧凑)
-    if 紧凑字节<=最大字节:
-        return 紧凑
-    动作字节=utf8字节数(动作)
-    if 动作字节>=最大字节:
-        return 保留尾部(动作,最大字节)
-    return 保留头部(前缀,最大字节-动作字节)+动作
+    @staticmethod
+    def 单文本原文(内容:object)->str|None:
+        '恰好一块文本时抽出原文，否则为 None'
+        if 内容 is None or len(内容)!=1:
+            return None
+        块=内容[0]
+        if 块['type']!='text':
+            return None
+        return 块['text']
 
-def 单文本原文(内容:object)->str|None:
-    '恰好一块文本时抽出原文，否则为 None'
-    if 内容 is None or len(内容)!=1:
+
+class 任务调用工具:
+    '任务工具调用时取会话标识、输出上限、任务号和待决卡片'
+
+    @staticmethod
+    def 调用方标识(执行:工具执行)->object:
+        '工具执行所属智能体的会话标识'
+        智能体=执行.智能体
+        if 智能体 is None:
+            return None
+        return 智能体.id
+
+    @staticmethod
+    def 可见输出上限(上下文:上下文,执行:工具执行)->int|None:
+        'job_output 与 job_kill 所点名任务的生产者上限'
+        工具名=执行.工具名
+        if 工具名!='job_output' and 工具名!='job_kill':
+            return None
+        参数=执行.参数
+        任务号=参数['job_id'] if 参数 is not None and 'job_id' in 参数 else None
+        if (not isinstance(任务号,str)) or len(任务号)==0:
+            return None
+        for 快照 in 上下文.jobs.列出(任务调用工具.调用方标识(执行)):
+            if 快照.标识==任务号:
+                return 快照.输出上限字节
         return None
-    块=内容[0]
-    if 块['type']!='text':
-        return None
-    return 块['text']
 
-def 有界单文本(内容:object,最大字节:int)->list|None:
-    '把单文本块压进上限；非单文本则不动'
-    文本=单文本原文(内容)
-    if 文本 is None:
-        return None
-    return [{'type':'text','text':后缀适配(文本,'',最大字节,'\n[结果已截断]')}]
+    @staticmethod
+    def 校验任务号(任务号:str)->str:
+        '校验 ParameterSchemaSpec 表达不了的非空约束'
+        if len(任务号)==0:
+            raise 工具参数错误(['非法的 job_id：需要非空字符串，实际得到 '+紧凑json编码(任务号)])
+        return 任务号
 
-def 调用方标识(执行:工具执行)->object:
-    '工具执行所属智能体的会话标识'
-    智能体=执行.智能体
-    if 智能体 is None:
-        return None
-    return 智能体.id
+    @staticmethod
+    def 呈现任务调用(标题:str,种类:str,原始输入:object=None)->dict:
+        '三个通用任务控制共用的待决呈现'
+        视图={'card':'generic','title':标题,'kind':种类}
+        if 原始输入 is not None:
+            视图['rawInput']=原始输入
+        return 视图
 
-def 可见输出上限(上下文:上下文,执行:工具执行)->int|None:
-    'job_output 与 job_kill 所点名任务的生产者上限'
-    工具名=执行.工具名
-    if 工具名!='job_output' and 工具名!='job_kill':
-        return None
-    参数=执行.参数
-    任务号=参数['job_id'] if 参数 is not None and 'job_id' in 参数 else None
-    if (not isinstance(任务号,str)) or len(任务号)==0:
-        return None
-    for 快照 in 上下文.jobs.列出(调用方标识(执行)):
-        if 快照.标识==任务号:
-            return 快照.输出上限字节
-    return None
-
-def 校验任务号(任务号:str)->str:
-    '校验 ParameterSchemaSpec 表达不了的非空约束'
-    if len(任务号)==0:
-        raise 工具参数错误(['非法的 job_id：需要非空字符串，实际得到 '+紧凑json编码(任务号)])
-    return 任务号
-
-def 呈现任务调用(标题:str,种类:str,原始输入:object=None)->dict:
-    '三个通用任务控制共用的待决呈现'
-    视图={'card':'generic','title':标题,'kind':种类}
-    if 原始输入 is not None:
-        视图['rawInput']=原始输入
-    return 视图
-
-def 读取正文(读取:任务读取结果)->dict:
-    '消费增量、一次结果、再加状态行'
-    溢出=读取.任务.输出.溢出路径
-    增量=渲染模型增量(读取.分块,读取.有损,溢出)
-    结果=读取.结果
-    if 结果 is None:
-        文本=增量
-    else:
-        连接='\n' if len(增量)>0 and (not 增量.endswith('\n')) else ''
-        文本=增量+连接+结果
-    return {'text':文本,'job':公开任务(读取.任务)}
 
 class 工具_任务插件:
     '挂接控制器、完成投递、系统提示，并登记三个面向模型的任务工具'
@@ -205,7 +173,7 @@ class 工具_任务插件:
         #执行前记下这次能看见的输出上限，收口时再按它截断
         def 预执行(派发对象:object,执行:工具执行,下一步:可调用)->object:
             '插到 tools/pre-execute 链前，记下本次可见上限'
-            最大字节=可见输出上限(上下文,执行)
+            最大字节=任务调用工具.可见输出上限(上下文,执行)
             if 最大字节 is not None:
                 设置内部数据(执行,'工具_任务.输出上限',最大字节)
             return 下一步()
@@ -214,7 +182,7 @@ class 工具_任务插件:
             '按记下的或现查的上限收口工具可见内容'
             最大字节=获取内部数据(执行,'工具_任务.输出上限',None)
             if 最大字节 is None:
-                最大字节=可见输出上限(上下文,执行)
+                最大字节=任务调用工具.可见输出上限(上下文,执行)
             设置内部数据(执行,'工具_任务.输出上限',None)
             if 最大字节 is None:
                 return None
@@ -228,11 +196,15 @@ class 工具_任务插件:
                     内容=正文[0:-1]
                 else:
                     内容=正文
-                后缀='\n'+状态行(值['job'])
+                后缀='\n'+任务渲染工具.状态行(值['job'])
                 内容块=结果['content'] if 'content' in 结果 else None
-                if 单文本原文(内容块)==(内容+后缀):
-                    return [{'type':'text','text':后缀适配(内容,后缀,最大字节,'\n[output truncated]')}]
-            return 有界单文本(结果['content'] if 'content' in 结果 else None,最大字节)
+                if 任务文本工具.单文本原文(内容块)==(内容+后缀):
+                    return [{'type':'text','text':任务文本工具.后缀适配(内容,后缀,最大字节,'\n[output truncated]')}]
+            内容=结果['content'] if 'content' in 结果 else None
+            文本=任务文本工具.单文本原文(内容)
+            if 文本 is None:
+                return None
+            return [{'type':'text','text':任务文本工具.后缀适配(文本,'',最大字节,'\n[结果已截断]')}]
         #挂上控制器，并写入后台任务的系统提示
         上下文.jobs.挂接控制器('tool-jobs')
         段顺序=上下文.systemPrompt.获取段落顺序('TOOL_JOBS')
@@ -263,9 +235,37 @@ class 工具_任务插件:
             所有者=智能体表.获取(事件.任务.所有者)
             if 所有者 is None:
                 return
+            任务=事件.任务
+            前缀='后台任务 '+str(任务.标识)
+            细节='（'+str(任务.种类)+'：'+str(任务.标签)+'）已结束 '+任务渲染工具.状态行(任务渲染工具.公开任务(任务))
+            动作='\n已完成；请用 job_output。'
+            全文=前缀+细节+'。用 job_output 读取它的输出。'
+            最大字节=任务.输出上限字节
+            if 最大字节 is None or utf8字节数(全文)<=最大字节:
+                通知文本=全文
+            else:
+                省略='\n[通知已截断]'
+                固定=前缀+省略+动作
+                固定字节=utf8字节数(固定)
+                if 固定字节<=最大字节:
+                    if 固定字节==最大字节:
+                        通知文本=固定
+                    else:
+                        通知文本=前缀+任务文本工具.保留头部(细节,最大字节-固定字节)+省略+动作
+                else:
+                    紧凑=前缀+动作
+                    紧凑字节=utf8字节数(紧凑)
+                    if 紧凑字节<=最大字节:
+                        通知文本=紧凑
+                    else:
+                        动作字节=utf8字节数(动作)
+                        if 动作字节>=最大字节:
+                            通知文本=任务文本工具.保留尾部(动作,最大字节)
+                        else:
+                            通知文本=任务文本工具.保留头部(前缀,最大字节-动作字节)+动作
             消息=消息工具.创建用户消息({
-                'content':[{'type':'text','text':适配完成通知(事件.任务)}],
-                'source':{'kind':'tool-jobs','form':'notice','summary':完成摘要(事件.任务)},
+                'content':[{'type':'text','text':通知文本}],
+                'source':{'kind':'tool-jobs','form':'notice','summary':消息工具.截上下文摘要(任务.种类+' '+任务.标签+' '+任务渲染工具.状态行(任务渲染工具.公开任务(任务)))},
             })
             #空闲且还有连续唤醒预算才后续，否则只注入
             if 投递=='wakeup' and 所有者.状态=='idle':
@@ -285,11 +285,11 @@ class 工具_任务插件:
             文本=结果值['text']
             正文=文本 if len(文本)>0 else '（没有新输出）'
             分隔='' if 正文.endswith('\n') else '\n'
-            return [{'type':'text','text':正文+分隔+状态行(结果值['job'])}]
+            return [{'type':'text','text':正文+分隔+任务渲染工具.状态行(结果值['job'])}]
 
         def 呈现输出(任务号:str,等待:bool|None,超时毫秒:float|None)->dict:
             'job_output 待决卡片'
-            return 呈现任务调用('读取后台任务 '+str(任务号)+' 的输出','read',任务号)
+            return 任务调用工具.呈现任务调用('读取后台任务 '+str(任务号)+' 的输出','read',任务号)
 
         @上下文.tools.登记(
             名称='job_output',
@@ -308,12 +308,41 @@ class 工具_任务插件:
             执行,
         )->dict:
             '校验后可选等待，再读输出'
-            标识=校验任务号(任务号)
-            会话=调用方标识(执行)
+            标识=任务调用工具.校验任务号(任务号)
+            会话=任务调用工具.调用方标识(执行)
             if 等待 is True:
                 收超时=等待缺省 if 超时毫秒 is None else 超时毫秒
                 上下文.jobs.等待(标识,min(收超时,等待上限),会话)
-            return 读取正文(上下文.jobs.读取(标识,会话))
+            读取=上下文.jobs.读取(标识,会话)
+            溢出=读取.任务.输出.溢出路径
+            可见=[]
+            for 分块 in 读取.分块:
+                if 分块.通道!='log':
+                    可见.append(分块)
+            标准输出=''.join(分块.文本 for 分块 in 可见 if 分块.通道!='stderr')
+            标准错误=''.join(分块.文本 for 分块 in 可见 if 分块.通道=='stderr')
+            分隔='\n' if len(标准输出)>0 and (not 标准输出.endswith('\n')) else ''
+            正文=标准输出+(分隔+'[stderr]\n'+标准错误 if len(标准错误)>0 else '')
+            有缺口=读取.有损
+            if 有缺口 is not True:
+                for 分块 in 可见:
+                    if 分块.缺口在前 is True:
+                        有缺口=True
+                        break
+            if not 有缺口:
+                增量=正文
+            else:
+                路径文=', '.join(溢出) if len(溢出)>0 else '（不可用）'
+                通知='[部分输出已从内存丢弃；完整输出：'+路径文+']'
+                连接='\n' if len(正文)>0 and (not 正文.endswith('\n')) else ''
+                增量=正文+连接+通知
+            结果=读取.结果
+            if 结果 is None:
+                文本=增量
+            else:
+                连接='\n' if len(增量)>0 and (not 增量.endswith('\n')) else ''
+                文本=增量+连接+结果
+            return {'text':文本,'job':任务渲染工具.公开任务(读取.任务)}
 
         #登记 job_list
         def 渲染列表(_参数:object,任务列表:tuple)->list:
@@ -329,7 +358,7 @@ class 工具_任务插件:
 
         def 呈现列表()->dict:
             'job_list 待决卡片'
-            return 呈现任务调用('列出后台任务','read')
+            return 任务调用工具.呈现任务调用('列出后台任务','read')
 
         @上下文.tools.登记(
             名称='job_list',
@@ -339,21 +368,21 @@ class 工具_任务插件:
         )
         def 列任务(*,执行)->tuple:
             '列出可见任务并投影公开快照'
-            任务列表=上下文.jobs.列出(调用方标识(执行))
-            return tuple(公开任务(条) for 条 in 任务列表)
+            任务列表=上下文.jobs.列出(任务调用工具.调用方标识(执行))
+            return tuple(任务渲染工具.公开任务(条) for 条 in 任务列表)
 
         #登记 job_kill：只请求取消，不等工作停下
         def 渲染终止(_参数:object,结果值:dict)->list:
             '已结束或已请求取消文案'
             if 结果值['outcome']=='already-finished':
-                文本='job '+str(结果值['job']['id'])+' had already finished '+状态行(结果值['job'])
+                文本='job '+str(结果值['job']['id'])+' had already finished '+任务渲染工具.状态行(结果值['job'])
             else:
                 文本='requested cancellation of job '+str(结果值['job']['id'])
             return [{'type':'text','text':文本}]
 
         def 呈现终止(任务号:str,原因:str|None)->dict:
             'job_kill 待决卡片'
-            return 呈现任务调用('终止后台任务 '+str(任务号),'execute',任务号)
+            return 任务调用工具.呈现任务调用('终止后台任务 '+str(任务号),'execute',任务号)
 
         @上下文.tools.登记(
             名称='job_kill',
@@ -369,12 +398,12 @@ class 工具_任务插件:
             执行,
         )->dict:
             '请求取消并返回非消费公开快照'
-            标识=校验任务号(任务号)
-            会话=调用方标识(执行)
+            标识=任务调用工具.校验任务号(任务号)
+            会话=任务调用工具.调用方标识(执行)
             结果=上下文.jobs.终止(标识,会话,原因)
             if 结果=='requested':
                 模型已杀.add(标识)
-            快照=公开任务(上下文.jobs.获取(标识,会话))
+            快照=任务渲染工具.公开任务(上下文.jobs.获取(标识,会话))
             结局='already-finished' if 结果=='already-finished' else 'cancellation-requested'
             return {'outcome':结局,'job':快照}
 

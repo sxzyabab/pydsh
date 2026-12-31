@@ -1,10 +1,10 @@
 '模型选择座位的推导：由目录快照算这一轮要显示的东西'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..ui_基础界面组件 import 名次匹配
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..ui_基础界面组件 import 名次匹配
 if 仅类型检查:
     from .规格 import 目录规格
-from .规格 import (
+lazy from .规格 import (
     候选规格,
     力度选项规格,
     提供方规格,

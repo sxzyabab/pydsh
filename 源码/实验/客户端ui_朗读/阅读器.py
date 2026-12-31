@@ -3,13 +3,13 @@
 一段的音频由 朗读音 元素自己播；播完它叫醒阅读器，阅读器再取下一段，界面侧不轮询。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import base64
-from .播放器 import 波形地址
-from .状态 import 朗读变了
-from .异常 import 朗读界面错误
-from ...实验.朗读 import 朗读目标,试听请求,合成段请求
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import base64
+lazy from .播放器 import 波形工具
+lazy from .状态 import 朗读变了
+lazy from .异常 import 朗读界面错误
+lazy from ...实验.朗读 import 朗读目标,试听请求,合成段请求
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .状态 import 朗读状态
@@ -137,7 +137,7 @@ class 阅读器:
         try:
             帧表=自身.收帧(自身.读服务().试听(试听请求(音色,语言)))
             自身.序号=自身.序号+1
-            自身.试听音频={'序号':自身.序号,'地址':波形地址(帧表,自身.采样率()),'到点':自身.试听播完}
+            自身.试听音频={'序号':自身.序号,'地址':波形工具.波形地址(帧表,自身.采样率()),'到点':自身.试听播完}
         except Exception as 错误:
             自身.试听中=None
             自身.落试听提示(自身.试听说明(错误))
@@ -195,7 +195,7 @@ class 阅读器:
             帧表=自身.收帧(自身.读服务().合成(请求))
             自身.音频={
                 '序号':自身.下一段,
-                '地址':波形地址(帧表,自身.计划.采样率),
+                '地址':波形工具.波形地址(帧表,自身.计划.采样率),
                 '到点':自身.一段播完,
             }
         except Exception as 错误:

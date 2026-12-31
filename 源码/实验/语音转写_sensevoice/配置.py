@@ -1,10 +1,10 @@
 'sensevoice 本地语音转写的部署配置。模型与 VAD 的路径、精度、来源与各阶段时限'
 from __future__ import annotations
-from typing import Literal
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...工具.超时 import 定时器延迟上限毫秒
+lazy from typing import Literal
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...工具.超时 import 定时器延迟上限毫秒
 
-__all__=['sensevoice配置','应用配置','缺省源']
+__all__=['sensevoice配置','缺省源']
 
 源模式=r'^https?://[^/\s?#@]+/?$'
 缺省源=('https://huggingface.co','https://hf-mirror.com')
@@ -49,8 +49,3 @@ class sensevoice配置(BaseModel):
     def 转字典(自身)->dict:
         '收成运行期与子进程入口认的线上字典'
         return 自身.model_dump(by_alias=True)
-
-
-def 应用配置(原始:object)->dict:
-    '子进程入口从命令行 JSON 读配置：先按模式补默认，再交回线上字典'
-    return sensevoice配置.model_validate({} if 原始 is None else 原始).转字典()

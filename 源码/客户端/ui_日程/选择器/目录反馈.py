@@ -1,11 +1,11 @@
 '列表、详情和任务页共用的加载与失败状态'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div,p,span
-from ...ui_基础界面组件 import 状态点标记
-from ...ui_基础界面组件 import 按钮
-from ...ui_基础界面组件 import 具名图标
-from ..样式_任务管理页 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div,p,span
+lazy from ...ui_基础界面组件 import 状态点标记
+lazy from ...ui_基础界面组件 import 按钮
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ..样式_任务管理页 import 样式模块,所有样式
 
 __all__=['目录反馈','空态块','样式模块','所有样式']
 

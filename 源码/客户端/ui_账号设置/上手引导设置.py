@@ -1,9 +1,9 @@
 '桌面上手引导写在宿主设置文档里的进度'
 from __future__ import annotations
-from typing import Literal
-from pydantic import BaseModel,ConfigDict,Field
+lazy from typing import Literal
+lazy from pydantic import BaseModel,ConfigDict,Field
 
-__all__=['桌面引导命名空间','上手引导进度','新进度','引导设置']
+__all__=['桌面引导命名空间','上手引导进度','上手引导进度工具']
 
 桌面引导命名空间='ui-settings-account'
 
@@ -24,11 +24,10 @@ class 上手引导进度(BaseModel):
     开发者工具:bool=Field(False,alias='developerTools',description='是否打开开发者工具')
 
 
-def 新进度()->dict:
-    '一次全新安装的进度'
-    return 上手引导进度().model_dump(by_alias=True)
+class 上手引导进度工具:
+    '上手引导进度的新建'
 
-
-def 引导设置(原始:object=None)->dict:
-    '校验设备本地的上手引导进度，交出宿主侧认的字典'
-    return 上手引导进度.model_validate({} if 原始 is None else 原始).model_dump(by_alias=True)
+    @staticmethod
+    def 新进度()->dict:
+        '一次全新安装的进度'
+        return 上手引导进度().model_dump(by_alias=True)

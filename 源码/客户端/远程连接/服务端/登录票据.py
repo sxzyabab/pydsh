@@ -1,13 +1,13 @@
 '服务持有的一次性浏览器登录邀请'
 from __future__ import annotations
-import hashlib
-import hmac
-import secrets
-import time
-import uuid
-from urllib.parse import urlsplit,urlunsplit,urlencode,parse_qsl
-from ..异常 import 远程连接错误
-from .编解码 import 编码base64url
+lazy import hashlib
+lazy import hmac
+lazy import secrets
+lazy import time
+lazy import uuid
+lazy from urllib.parse import urlsplit,urlunsplit,urlencode,parse_qsl
+lazy from ..异常 import 远程连接错误
+lazy from .编解码 import 编码base64url
 
 __all__=['登录票据仓']
 

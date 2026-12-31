@@ -1,12 +1,12 @@
 '待办历史的登记。写入索引与调用前驱目标都装在这里'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 工具界面错误
-from ..模型.待办差异 import 待办工具名
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 工具界面错误
+lazy from ..模型.待办差异 import 待办工具名
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
-__all__=['待办历史登记','登记待办历史','待办历史目标']
+__all__=['待办历史登记','待办历史工具','待办历史目标']
 
 写入事件='todo/write'
 调用事件='tool/call'
@@ -133,8 +133,12 @@ class 待办历史登记:
         return {'target':待办历史目标,'create':类.创建历史}
 
 
-def 登记待办历史(上下文:上下文):
-    '安装已记录写入索引与调用前驱目标'
-    上下文.uiConversation.events.register(待办历史登记.写入定义())
-    上下文.uiConversation.events.register(待办历史登记.调用定义())
-    上下文.uiConversation.views.register(待办历史登记.视图定义())
+class 待办历史工具:
+    '待办历史索引与调用前驱目标的安装'
+
+    @staticmethod
+    def 登记待办历史(上下文:上下文):
+        '安装已记录写入索引与调用前驱目标'
+        上下文.uiConversation.events.register(待办历史登记.写入定义())
+        上下文.uiConversation.events.register(待办历史登记.调用定义())
+        上下文.uiConversation.views.register(待办历史登记.视图定义())

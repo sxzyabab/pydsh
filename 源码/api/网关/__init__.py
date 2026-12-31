@@ -1,26 +1,26 @@
 '通过 Cordis 服务与已注册提供方做在线 Typert Remote 分发。wireStream、open、failure、request、service、peer、signal、uplink、uplinkWindow 对应上游 TypertGateway 协议接口，保留英文'
 from __future__ import annotations
-import inspect,math,re
-from collections import deque
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类,replace as 替换
-from threading import Condition as 条件变量,Event as 事件门闩,Thread as 线程
-from typing import TYPE_CHECKING as 仅类型检查
-from urllib.parse import urlsplit
-from uuid import uuid4 as 生成标识
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from ...基础设施.通用工具 import 获取内部数据,紧凑json编码
-from ...类型化远程调用.协议 import 取远程错误,远程json工具,远程标记工具,远程错误
-from . import 异常,流协议,访问,网关
-from .异常 import 网关错误
-from .流协议 import (
+lazy import inspect,math,re
+lazy from collections import deque
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from threading import Condition as 条件变量,Event as 事件门闩,Thread as 线程
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from urllib.parse import urlsplit
+lazy from uuid import uuid4 as 生成标识
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from ...基础设施.通用工具 import 获取内部数据,紧凑json编码
+lazy from ...类型化远程调用.协议 import 远程错误工具,远程json工具,远程标记工具,远程错误
+lazy from . import 异常,流协议,访问,网关
+lazy from .异常 import 网关错误
+lazy from .流协议 import (
     远程流复用路径,远程事件流端点,远程事件结果端点,远程事件流载荷,远程事件流就绪,
     流协议工具,进程内事件中心,
 )
-from .访问 import 访问资源工具
-from ...api.远程访问 import 访问请求
-from .网关 import 远程流复用服务器
+lazy from .访问 import 访问资源工具
+lazy from ...api.远程访问 import 访问请求
+lazy from .网关 import 远程流复用服务器
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -128,7 +128,7 @@ class 网关错误工具:
     @staticmethod
     def 调用失败(错误:object)->dict:
         '把捕获错误折成调用失败信封'
-        远程=取远程错误(错误)
+        远程=远程错误工具.取远程错误(错误)
         if 远程 is not None:
             return {'ok':False,'error':{'code':远程.code,'message':远程.message,'details':远程.details}}
         if isinstance(错误,BaseException):
@@ -1424,7 +1424,7 @@ class 网关服务(服务):
         try:
             上下文=提供方['resolve'](身份)
         except Exception as 原因:
-            if 取远程错误(原因) is not None:
+            if 远程错误工具.取远程错误(原因) is not None:
                 raise
             raise 网关错误(
                 'gateway/context-failed',
@@ -1478,7 +1478,7 @@ class 网关服务(服务):
         try:
             解析值=提供方['resolve'](查找值)
         except Exception as 原因:
-            if 取远程错误(原因) is not None:
+            if 远程错误工具.取远程错误(原因) is not None:
                 raise
             raise 网关错误(
                 'gateway/lookup-failed',

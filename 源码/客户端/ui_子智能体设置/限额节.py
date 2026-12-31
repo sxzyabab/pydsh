@@ -1,13 +1,13 @@
 '设置页里的运行限制节。两个输入字段是子组件，靠取值字段自己的句柄保节点'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,h3,p,section,table,tbody,td,th,tr
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 取值字段
-from .限额状态 import 限额宿主变了,限额草稿变了
-from .样式_子智能体限额字段 import 样式模块,所有样式 as 限额字段样式
-from .样式_子智能体卡片 import 所有样式 as 卡片样式
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,h3,p,section,table,tbody,td,th,tr
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 取值字段
+lazy from .限额状态 import 限额宿主变了,限额草稿变了
+lazy from .样式_子智能体限额字段 import 样式模块,所有样式 as 限额字段样式
+lazy from .样式_子智能体卡片 import 所有样式 as 卡片样式
 if 仅类型检查:
     from pywebbridge.元素 import 元素
 

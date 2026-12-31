@@ -1,61 +1,51 @@
 '团队任务的类型化形状。持久化仍是 JSON 字典，字段名与线协议一致，只在进出投影时互转'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类,replace as 替换
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from ....工具.值 import 解析数据类,字段,字段要求工具
 
 __all__=['团队任务','团队任务视图','创建任务请求','更新任务请求']
 
 可删除状态='deleted'
+状态表=('pending','in_progress','completed','deleted')
 
 
-@数据类(frozen=True)
+class 任务校验工具:
+    '任务字段的闭集与形状校验'
+
+    @staticmethod
+    def 是团队状态(值:object)->object:
+        '任务状态闭集'
+        if 值 not in 状态表:
+            raise ValueError('任务状态非法')
+        return 值
+
+    @staticmethod
+    def 是字符串元组(值:object)->object:
+        '字符串数组，收成元组'
+        if not isinstance(值,list) or any(not isinstance(项,str) for 项 in 值):
+            raise ValueError('必须是字符串数组')
+        return tuple(值)
+
+    @staticmethod
+    def 是会话标识(值:object)->object:
+        '非空字符串的会话身份'
+        if not isinstance(值,str) or len(值)<1:
+            raise ValueError('会话标识非法')
+        return 值
+
+
+@解析数据类(错误=ValueError)
 class 团队任务:
     '一条 Team 任务的不可变快照。改一条就造一份新的'
-    标识:str
-    修订:int
-    标题:str
-    详情:str
-    状态:str
-    阻塞:tuple
-    写范围:tuple
-    所有者标识:str|None=None
-    所有者名:str|None=None
-
-    @classmethod
-    def 从原始(类,载荷:dict)->团队任务:
-        '把一份持久化任务字典读成任务对象。所有者名只在有所有者标识时带上'
-        阻塞=()
-        if 'blockedBy' in 载荷 and 载荷['blockedBy'] is not None:
-            阻塞=tuple(载荷['blockedBy'])
-        写范围=()
-        if 'writeScopes' in 载荷 and 载荷['writeScopes'] is not None:
-            写范围=tuple(载荷['writeScopes'])
-        所有者标识=None
-        if 'ownerId' in 载荷:
-            所有者标识=载荷['ownerId']
-        所有者名=None
-        if 'ownerName' in 载荷:
-            所有者名=载荷['ownerName']
-        return 类(
-            载荷['id'],载荷['revision'],载荷['subject'],载荷['description'],载荷['status'],
-            阻塞,写范围,所有者标识,所有者名,
-        )
-
-    def 转字典(自身)->dict:
-        '把任务对象写回持久化字典。缺席的可选字段不写键'
-        载荷={
-            'id':自身.标识,
-            'revision':自身.修订,
-            'subject':自身.标题,
-            'description':自身.详情,
-            'status':自身.状态,
-            'blockedBy':list(自身.阻塞),
-            'writeScopes':list(自身.写范围),
-        }
-        if 自身.所有者标识 is not None:
-            载荷['ownerId']=自身.所有者标识
-        if 自身.所有者名 is not None:
-            载荷['ownerName']=自身.所有者名
-        return 载荷
+    标识:str=字段(键名='id',校验=任务校验工具.是会话标识)
+    修订:int=字段(键名='revision',校验=字段要求工具.是正整数)
+    标题:str=字段(键名='subject')
+    详情:str=字段(键名='description')
+    状态:str=字段(键名='status',校验=任务校验工具.是团队状态)
+    阻塞:tuple[str,...]=字段(键名='blockedBy',默认值=(),校验=任务校验工具.是字符串元组)
+    写范围:tuple[str,...]=字段(键名='writeScopes',默认值=(),校验=任务校验工具.是字符串元组)
+    所有者标识:str|None=字段(键名='ownerId',默认值=None,校验=任务校验工具.是会话标识)
+    所有者名:str|None=字段(键名='ownerName',默认值=None)
 
     def 改(自身,**变化:object)->团队任务:
         '造一份改了若干字段的新快照。所有者名只随所有者标识一起出现'
@@ -73,39 +63,23 @@ class 团队任务:
         return 自身.状态==可删除状态
 
 
-@数据类(frozen=True)
+团队任务.从原始=staticmethod(团队任务.解析)
+
+
+@解析数据类(错误=ValueError)
 class 团队任务视图:
     '带就绪性与写入范围重叠警告的任务视图'
-    标识:str
-    修订:int
-    标题:str
-    详情:str
-    状态:str
-    阻塞:tuple
-    写范围:tuple
-    就绪:bool
-    写范围警告:tuple
-    所有者标识:str|None=None
-    所有者名:str|None=None
-
-    def 转字典(自身)->dict:
-        '写成工具与投影出口的线路字典'
-        视图={
-            'id':自身.标识,
-            'revision':自身.修订,
-            'subject':自身.标题,
-            'description':自身.详情,
-            'status':自身.状态,
-            'blockedBy':list(自身.阻塞),
-            'writeScopes':list(自身.写范围),
-            'ready':自身.就绪,
-            'writeScopeWarnings':list(自身.写范围警告),
-        }
-        if 自身.所有者标识 is not None:
-            视图['ownerId']=自身.所有者标识
-        if 自身.所有者名 is not None:
-            视图['ownerName']=自身.所有者名
-        return 视图
+    标识:str=字段(键名='id',校验=任务校验工具.是会话标识)
+    修订:int=字段(键名='revision',校验=字段要求工具.是正整数)
+    标题:str=字段(键名='subject')
+    详情:str=字段(键名='description')
+    状态:str=字段(键名='status',校验=任务校验工具.是团队状态)
+    就绪:bool=字段(键名='ready')
+    阻塞:tuple[str,...]=字段(键名='blockedBy',默认值=(),校验=任务校验工具.是字符串元组)
+    写范围:tuple[str,...]=字段(键名='writeScopes',默认值=(),校验=任务校验工具.是字符串元组)
+    写范围警告:tuple[str,...]=字段(键名='writeScopeWarnings',默认值=(),校验=任务校验工具.是字符串元组)
+    所有者标识:str|None=字段(键名='ownerId',默认值=None,校验=任务校验工具.是会话标识)
+    所有者名:str|None=字段(键名='ownerName',默认值=None)
 
 
 @数据类(frozen=True)

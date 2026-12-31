@@ -1,14 +1,14 @@
 '同一查询与同一文件的关联只问一次宿主，多个按钮共用一份结果。'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类,field as 字段
-from weakref import WeakKeyDictionary as 弱键字典
-from .打开目标按钮 import 打开应用
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from weakref import WeakKeyDictionary as 弱键字典
+lazy from .打开目标按钮 import 打开应用
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=['文件关联','关联结果状态','关联结果存储','关联读者','关联租约','读文件应用列']
+__all__=['文件关联','关联结果状态','关联结果存储','关联读者','关联租约']
 
 
 @数据类(frozen=True)
@@ -56,34 +56,6 @@ class 关联结果存储:
         自身.变了()
 
 
-def 读文件应用列(原始:object)->tuple:
-    '''宿主给的文件关联列表。
-    不是 list 或 tuple 时抛 TypeError；每一项不是 dict 时也抛 TypeError。
-    id 必需，缺失抛 KeyError，值转成字符串。
-    name 缺席或为 None 时为空串；icon 缺席或为 None 时没有图标。
-    default 只有 True 才算默认。'''
-    if type(原始) not in (list,tuple):
-        raise TypeError('文件关联必须是 list 或 tuple')
-    列=[]
-    for 项 in 原始:
-        if type(项) is not dict:
-            raise TypeError('每一条文件关联必须是 dict')
-        名称=''
-        if 项.get('name') is not None:
-            名称=str(项['name'])
-        图标=项.get('icon')
-        if 图标 is not None:
-            图标=str(图标)
-        默认=项.get('default') is True
-        列.append(打开应用(
-            标识=str(项['id']),
-            名称=名称,
-            图标=图标,
-            默认=默认,
-        ))
-    return tuple(列)
-
-
 class 关联读者:
     '一份共享关联：结果存储、租客数与刷新'
     def __init__(自身,目标:object,查询:可调用,上下文:上下文):
@@ -99,8 +71,27 @@ class 关联读者:
         if 原始 is None:
             自身.结果.设(文件关联(加载中=False,失败=True))
             return
+        if type(原始) not in (list,tuple):
+            raise TypeError('文件关联必须是 list 或 tuple')
+        列=[]
+        for 项 in 原始:
+            if type(项) is not dict:
+                raise TypeError('每一条文件关联必须是 dict')
+            名称=''
+            if 项.get('name') is not None:
+                名称=str(项['name'])
+            图标=项.get('icon')
+            if 图标 is not None:
+                图标=str(图标)
+            默认=项.get('default') is True
+            列.append(打开应用(
+                标识=str(项['id']),
+                名称=名称,
+                图标=图标,
+                默认=默认,
+            ))
         自身.结果.设(文件关联(
-            应用列=读文件应用列(原始),
+            应用列=tuple(列),
             加载中=False,
         ))
 

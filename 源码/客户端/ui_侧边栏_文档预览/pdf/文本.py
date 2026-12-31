@@ -1,6 +1,6 @@
 'PDF.js 查看器拥有选区；覆盖层跟随画布'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
 __all__=['pdf文本渲染器']
 def pdf文本渲染器(宿主:object)->可调用:

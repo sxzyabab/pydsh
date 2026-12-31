@@ -1,8 +1,8 @@
 '宿主流、操作提示，以及标签页是否可见'
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 __all__=['创建流来源','创建面板来源','折叠状态','创建提示来源','创建可见来源']

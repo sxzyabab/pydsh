@@ -1,12 +1,12 @@
 '工具行的只读材料。工具名、调用块与已结算结果读成一份，不碰页面'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-from dataclasses import dataclass as 数据类
-from enum import StrEnum
-from ....文件系统 import 文件补丁
-from ....工具 import 工作区路径
-from .工具块 import 工具块读取
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from enum import StrEnum
+lazy from ....文件系统 import 文件补丁
+lazy from ....工具 import 工作区路径
+lazy from .工具块 import 工具块读取
 if 仅类型检查:
     from 工具.值 import 部分参数
 
@@ -301,8 +301,8 @@ class 工具行材料读取:
             文件路径=工具块读取.计算首行文本(路径)
         文本=''
         if 文件路径 is not None:
-            文本=工作区路径.缩写家目录路径(
-                工作区路径.相对化到工作目录(文件路径,工作区),主目录)
+            文本=工作区路径.工作区路径工具.缩写家目录路径(
+                工作区路径.工作区路径工具.相对化到工作目录(文件路径,工作区),主目录)
         return 摘要材料(文本=文本,文件路径=文件路径)
 
     @classmethod
@@ -333,8 +333,8 @@ class 工具行材料读取:
 
         def 显示(路径:str)->str:
             '摘要里的短路径'
-            return 工作区路径.缩写家目录路径(
-                工作区路径.相对化到工作目录(路径,工作区),主目录)
+            return 工作区路径.工作区路径工具.缩写家目录路径(
+                工作区路径.工作区路径工具.相对化到工作目录(路径,工作区),主目录)
 
         目标列=[]
         for 操作 in 操作表:
@@ -480,7 +480,7 @@ class 工具行材料读取:
 
         def 可当路径(路径:str)->bool:
             '参数路径要够绝对，或者已结算且不是失败的嵌套调用'
-            return 工作区路径.是否绝对工作区路径(路径) or (
+            return 工作区路径.工作区路径工具.是否绝对工作区路径(路径) or (
                 已结算 and not 块.get('isError') and 块.get('parentCallId') is None)
 
         #路径优先用补丁或摘要，已记录的绝对路径盖过参数
@@ -522,8 +522,8 @@ class 工具行材料读取:
         elif 参数原文=='':
             基文=块['callId']
         else:
-            基文=工作区路径.缩写家目录路径(
-                工作区路径.相对化到工作目录(类.派生摘要(变体,参数原文),工作区),主目录)
+            基文=工作区路径.工作区路径工具.缩写家目录路径(
+                工作区路径.工作区路径工具.相对化到工作目录(类.派生摘要(变体,参数原文),工作区),主目录)
         段=[]
         if 类.是通用标题(工具名) and 工具名!='':
             段.append(工具名)

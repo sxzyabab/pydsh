@@ -1,7 +1,7 @@
 '帧编解码：一批事件编成一帧，用 zstd 压缩或存纯文本。codec 值写进库，读时自解释'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ..会话持久化_jsonl import 帧工具
+lazy from dataclasses import dataclass as 数据类
+lazy from ..会话持久化_jsonl import 帧工具
 
 __all__=['帧存储纯文本','帧存储zstd','帧codec约束','编码帧','解码帧']
 

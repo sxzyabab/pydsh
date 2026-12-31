@@ -1,10 +1,10 @@
 '翻译 Messages 事件，保住块顺序与累计用量'
 from __future__ import annotations
-import json
-from ....基础设施.通用工具 import 紧凑json编码
-from ...llm import 语言模型错误
-from ...llm import 标识构造工具
-from ..模型与定价.回放 import 回放工具
+lazy import json
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ...llm import 语言模型错误
+lazy from ...llm import 标识构造工具
+lazy from ..模型与定价.回放 import 回放工具
 
 __all__=['消息流翻译器']
 

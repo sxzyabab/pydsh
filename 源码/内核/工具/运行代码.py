@@ -5,19 +5,19 @@
 次序确定。
 '''
 from __future__ import annotations
-import json
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from dataclasses import replace as 替换
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
-from ...基础设施.通用工具 import 紧凑json编码,是否正有限数
-from ...模型后端.llm import 标识构造工具,消息工具
-from ...沙盒.沙盒 import 批准升级,校验升级参数,升级目标
-from ...工具.值 import 快照json值
-from .工具定义 import 工具定义,构造定义
-from .异常 import 代码模式错误,代码运行失败错误
-from .派发车道 import 派发车道
-from ...ptc运行时.ptc运行时 import 运行请求,绑定命名空间,绑定错误类
+lazy import json
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from dataclasses import replace as 替换
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
+lazy from ...基础设施.通用工具 import 紧凑json编码,是否正有限数
+lazy from ...模型后端.llm import 标识构造工具,消息工具
+lazy from ...沙盒.沙盒 import 升级工具,升级目标
+lazy from ...工具.值 import json值工具
+lazy from .工具定义 import 工具定义,工具定义工具
+lazy from .异常 import 代码模式错误,代码运行失败错误
+lazy from .派发车道 import 派发车道
+lazy from ...ptc运行时.ptc运行时 import 运行请求,绑定命名空间,绑定错误类
 if 仅类型检查:
     from .执行 import 工具执行
     from .工具运行时 import 工具运行时
@@ -186,10 +186,10 @@ class 程序输出渲染工具:
     def 归一参数(值:object)->已归一参数:
         '把一次绑定调用的参数快照成无损 JSON，再对这份已脱离值再快照一次'
         try:
-            快照=快照json值(值)
+            快照=json值工具.快照json值(值)
         except ValueError as 错误:
             raise 代码模式错误(f'工具参数必须是无损 JSON：{错误}') from None
-        return 已归一参数(派发=快照,日志=快照json值(快照))#再快照一次，日志和派发互不影响
+        return 已归一参数(派发=快照,日志=json值工具.快照json值(快照))#再快照一次，日志和派发互不影响
 
 
 class 子派发执行器:
@@ -208,7 +208,7 @@ class 子派发执行器:
         超时毫秒=参数.get('超时毫秒')
         沙箱许可=参数.get('沙箱许可')
         理由=参数.get('理由')
-        校验升级参数(沙箱许可,理由)
+        升级工具.校验升级参数(沙箱许可,理由)
         if 超时毫秒 is not None and 运行时.超时() is None:
             raise 代码模式错误('当前 PTC 运行时没有截止能力，不能传 timeoutMs')
         if 超时毫秒 is not None:
@@ -219,7 +219,7 @@ class 子派发执行器:
         if 沙箱许可 is not None and 理由 is not None:
             if 站立政策 is None:
                 raise 代码模式错误('当前 PTC 运行时没有文件围栏，不能传 sandbox_permissions')
-            批准模式=批准升级({
+            批准模式=升级工具.批准升级({
                 'requestedMode':沙箱许可,
                 'justification':理由,
                 'effectiveMode':站立政策.模式,
@@ -428,7 +428,7 @@ class 子派发执行器:
             return 文案+运行代码风味工具.升级指引(运行时)
 
         # 说明晚绑定；参数与输出由注解决定，能力差异写进说明
-        return 构造定义(
+        return 工具定义工具.构造定义(
             运行代码名,
             读描述(),
             跑传输,

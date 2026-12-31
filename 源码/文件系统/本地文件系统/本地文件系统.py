@@ -1,21 +1,21 @@
 '宿主文件系统实现'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import os
-import sys
-import threading
-from dataclasses import dataclass
-from urllib.request import pathname2url
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...基础设施.通用工具 import utf8字节数
-from ..文件系统 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import os
+lazy import sys
+lazy import threading
+lazy from dataclasses import dataclass
+lazy from urllib.request import pathname2url
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...基础设施.通用工具 import utf8字节数
+lazy from ..文件系统 import (
     文件系统,路径不存在,不是普通文件,版本过期,尚未观察,
     文件系统目标,文件元数据,路径元数据,目录子项,
     仅新建意图,按版本替换意图,写结局,编辑守卫,编辑结局,
 )
-from . import 文件读写
-from .异常 import 本地文件系统错误
+lazy from . import 文件读写
+lazy from .异常 import 本地文件系统错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...沙盒.沙盒策略 import 沙箱政策

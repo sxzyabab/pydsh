@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     卡片,
     待办行,
     工具调用树,

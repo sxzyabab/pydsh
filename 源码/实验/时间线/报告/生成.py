@@ -1,15 +1,15 @@
 '会话还在跑的时候按经过时间出报告。停用后不再发新请求，进行中的请求在下一块停下'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ....基础设施.通用工具 import 当前毫秒
-from ..异常 import 时间线错误
-from ..策略.策略 import 分钟毫秒,语言文本,策略工具
-from ..策略.周期 import 周期工具
-from ..记录.记录 import 记录工具
-from ..记录.校验任务 import 任务校验工具
-from .摘要 import 报告摘要工具
-from .窗口 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....基础设施.通用工具 import 当前毫秒
+lazy from ..异常 import 时间线错误
+lazy from ..策略.策略 import 分钟毫秒,语言文本,策略工具
+lazy from ..策略.周期 import 周期工具
+lazy from ..记录.记录 import 记录工具
+lazy from ..记录.校验任务 import 任务校验工具
+lazy from .摘要 import 报告摘要工具
+lazy from .窗口 import (
     报告设置,报告窗口工具,
 )
 if 仅类型检查:

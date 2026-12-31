@@ -1,19 +1,19 @@
 '安装对话框的进行中、完成和失败一页'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,code,div,h2,h3,li,p,section,span,ul
-from ..ui_基础界面组件 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,code,div,h2,h3,li,p,section,span,ul
+lazy from ..ui_基础界面组件 import (
     描边图标集,
     具名图标,
 )
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 状态点标记
-from .常量 import 样式模块
-from .构件 import 图标工具
-from .骨架 import 主体行,主体块
-from .呈现 import 管理错误,注册表展示,重启说明
-from .装载存储 import 注册表工具
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 状态点标记
+lazy from .常量 import 样式模块
+lazy from .构件 import 图标工具
+lazy from .骨架 import 主体行,主体块
+lazy from .呈现 import 管理错误,注册表展示,重启说明
+lazy from .装载存储 import 注册表工具
 if 仅类型检查:
     from .安装对话框 import 安装对话框规格
     from .装载存储 import 安装失败,安装状态

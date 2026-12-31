@@ -3,21 +3,21 @@
 本包不再各自维护 SD 渲染表与运行时校验：那些与 tools 服务同源，重复一份就会分叉
 '''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 紧凑json编码
-from ...工具.值 import 快照json值
-from ..工具 import (
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...工具.值 import json值工具
+lazy from ..工具 import (
     仅代码指令,工具错误,sdk渲染器,工具常量工具,
     运行代码名,子派发执行器,
     python类型渲染器,
 )
-from ..工具 import 工具未找到错误
-from ..工具注册表_原生 import 批次执行工具
-from ...沙盒.沙盒策略 import 政策解析请求
-from . import 配置,异常
-from .配置 import 执行器配置
-from .异常 import 代码运行失败错误
+lazy from ..工具 import 工具未找到错误
+lazy from ..工具注册表_原生 import 批次执行工具
+lazy from ...沙盒.沙盒策略 import 政策解析请求
+lazy from . import 配置,异常
+lazy from .配置 import 执行器配置
+lazy from .异常 import 代码运行失败错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..工具 import 工具未找到错误,工具执行

@@ -1,11 +1,11 @@
 '宿主操作共用的环境：服务取用、存储域、路径解析与登记跟踪'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Any
-import threading
-from pydantic import ConfigDict,RootModel
-from ...存储.存储域 import 域声明,域表
-from ...文件系统.文件系统 import 解析选项
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Any
+lazy import threading
+lazy from pydantic import ConfigDict,RootModel
+lazy from ...存储.存储域 import 域声明,域表
+lazy from ...文件系统.文件系统 import 解析选项
 if 仅类型检查:
     from ...文件系统.文件系统 import 文件系统,文件系统目标
     from ...会话.工作目录 import 工作目录插件

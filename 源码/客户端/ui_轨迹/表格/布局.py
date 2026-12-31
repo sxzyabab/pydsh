@@ -1,8 +1,8 @@
 '账本布局的条目值对象与输入落位规则'
 from __future__ import annotations
-from dataclasses import dataclass
-from ..支撑.轨迹记录 import 账本格
-from ..支撑.轨迹节点 import 上下文消息,请求记录,助手节点,助手流式
+lazy from dataclasses import dataclass
+lazy from ..支撑.轨迹记录 import 账本格
+lazy from ..支撑.轨迹节点 import 上下文消息,请求记录,助手节点,助手流式
 
 __all__=[
     '系统条目','节点条目','压缩条目','请求条目','已铺格',

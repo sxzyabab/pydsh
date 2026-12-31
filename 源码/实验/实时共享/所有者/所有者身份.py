@@ -1,7 +1,7 @@
 '对话框呈现的所有者身份。读不懂就是 unknown，不靠显示名猜'
 from __future__ import annotations
-import re
-from urllib.parse import parse_qsl,quote,urlencode,urlsplit,urlunsplit
+lazy import re
+lazy from urllib.parse import parse_qsl,quote,urlencode,urlsplit,urlunsplit
 __all__=['未知所有者身份','读所有者身份','可以创建分享','登录返回地址','所有者登录链接']
 
 未知所有者身份={'state':'unknown','relay':''}

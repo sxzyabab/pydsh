@@ -1,11 +1,11 @@
 'shell 工具共用的渲染。标记句子是给模型看的，保持原文'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from ...沙盒.沙盒 import 升级提示标记,沙箱拒绝标记
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from ...沙盒.沙盒 import 升级工具
 
 __all__=[
-    '解析退出状态','渲染前台结果','渲染晋升文本','渲染任务读取文本',
+    '命令渲染工具','渲染晋升文本','渲染任务读取文本',
     '一路输出','进程沙箱','前台结果','晋升结果','后台结果',
 ]
 
@@ -152,57 +152,63 @@ class 退出状态:
     退出码:object=None
     信号:object=None
 
-def 解析退出状态(文本:str)->退出状态:
-    '把已渲染结果拆成正文和退出状态。标记必须在末尾，避免正文里的同样字样被当成状态'
-    信号匹配=被杀标记.search(文本)
-    if 信号匹配 is not None:
-        return 退出状态(文本[:信号匹配.start()],信号=信号匹配.group(1))
-    退出匹配=退出标记.search(文本)
-    if 退出匹配 is not None:
-        return 退出状态(文本[:退出匹配.start()],退出码=int(退出匹配.group(1)))
-    return 退出状态(文本,退出码=0)
+class 命令渲染工具:
+    'shell 工具共用的退出状态拆分与前台结果渲染'
 
-def 渲染流文本(输出:一路输出)->str:
-    '截断时在文本后附上溢出文件路径'
-    if 输出.截断 is not True:
-        return 输出.文本
-    溢出=输出.溢出路径 if 输出.溢出路径 is not None else '(不可用)'
-    return 输出.文本+'\n[输出已截断；完整输出：'+溢出+']'
+    @staticmethod
+    def 解析退出状态(文本:str)->退出状态:
+        '把已渲染结果拆成正文和退出状态。标记必须在末尾，避免正文里的同样字样被当成状态'
+        信号匹配=被杀标记.search(文本)
+        if 信号匹配 is not None:
+            return 退出状态(文本[:信号匹配.start()],信号=信号匹配.group(1))
+        退出匹配=退出标记.search(文本)
+        if 退出匹配 is not None:
+            return 退出状态(文本[:退出匹配.start()],退出码=int(退出匹配.group(1)))
+        return 退出状态(文本,退出码=0)
 
-def 渲染前台结果(结果:前台结果,升级模式:list|None=None)->str:
-    '标准输出、带标记的标准错误、退出状态。非零退出只报告，不把这次调用标成基础设施失败'
-    #正文先放标准输出，标准错误非空时以 [stderr] 接上
-    if 升级模式 is None:
-        升级模式=[]
-    正文=渲染流文本(结果.标准输出)
-    标准误文本=渲染流文本(结果.标准错误)
-    if len(标准误文本)>0:
-        if len(正文)>0 and not 正文.endswith('\n'):
+    @staticmethod
+    def 渲染流文本(输出:一路输出)->str:
+        '截断时在文本后附上溢出文件路径'
+        if 输出.截断 is not True:
+            return 输出.文本
+        溢出=输出.溢出路径 if 输出.溢出路径 is not None else '(不可用)'
+        return 输出.文本+'\n[输出已截断；完整输出：'+溢出+']'
+
+    @staticmethod
+    def 渲染前台结果(结果:前台结果,升级模式:list|None=None)->str:
+        '标准输出、带标记的标准错误、退出状态。非零退出只报告，不把这次调用标成基础设施失败'
+        #正文先放标准输出，标准错误非空时以 [stderr] 接上
+        if 升级模式 is None:
+            升级模式=[]
+        正文=命令渲染工具.渲染流文本(结果.标准输出)
+        标准误文本=命令渲染工具.渲染流文本(结果.标准错误)
+        if len(标准误文本)>0:
+            if len(正文)>0 and not 正文.endswith('\n'):
+                正文+='\n'
+            正文+='[stderr]\n'+标准误文本
+        if len(正文)==0:
+            正文='(无输出)'
+        #沙箱拒绝、超时、停止、信号或退出码按此顺序收集
+        标记列表=[]
+        沙箱=结果.沙箱
+        if 沙箱 is not None and 沙箱.已拒绝 is True:
+            标记列表.append(升级工具.沙箱拒绝标记(沙箱.模式))
+            if len(升级模式)>0:
+                标记列表.append(升级工具.升级提示标记('command'))
+        if 结果.已超时 is True:
+            标记列表.append('[在 '+str(结果.超时毫秒)+'ms 后超时]')
+        if 结果.已停止 is not None:
+            标记列表.append('[已停止：'+str(结果.已停止)+']')
+        if 结果.信号 is not None:
+            标记列表.append('[killed by signal: '+str(结果.信号)+']')
+        elif 结果.退出码!=0:
+            标记列表.append('[exit code: '+str(结果.退出码)+']')
+        #标记为空就只给正文，否则补换行后接上
+        if len(标记列表)==0:
+            return 正文
+        if not 正文.endswith('\n'):
             正文+='\n'
-        正文+='[stderr]\n'+标准误文本
-    if len(正文)==0:
-        正文='(无输出)'
-    #沙箱拒绝、超时、停止、信号或退出码按此顺序收集
-    标记列表=[]
-    沙箱=结果.沙箱
-    if 沙箱 is not None and 沙箱.已拒绝 is True:
-        标记列表.append(沙箱拒绝标记(沙箱.模式))
-        if len(升级模式)>0:
-            标记列表.append(升级提示标记('command'))
-    if 结果.已超时 is True:
-        标记列表.append('[在 '+str(结果.超时毫秒)+'ms 后超时]')
-    if 结果.已停止 is not None:
-        标记列表.append('[已停止：'+str(结果.已停止)+']')
-    if 结果.信号 is not None:
-        标记列表.append('[killed by signal: '+str(结果.信号)+']')
-    elif 结果.退出码!=0:
-        标记列表.append('[exit code: '+str(结果.退出码)+']')
-    #标记为空就只给正文，否则补换行后接上
-    if len(标记列表)==0:
-        return 正文
-    if not 正文.endswith('\n'):
-        正文+='\n'
-    return 正文+'\n'.join(标记列表)
+        return 正文+'\n'.join(标记列表)
 
 def 渲染晋升文本(晋升记录:晋升结果)->str:
     '前台等到超时后，命令转入后台时给模型的说明'
@@ -228,9 +234,9 @@ def 渲染任务读取文本(增量:str,有损:bool,溢出路径:list,沙箱:进
     if 沙箱 is not None and 沙箱.运行器失败 is True:
         通知列表.append('[sandbox: 沙箱运行器自身在 '+str(沙箱.模式)+' 模式下失败 —— 命令没有运行；这是沙箱问题，不是命令失败]')
     elif 沙箱 is not None and 沙箱.已拒绝 is True:
-        通知列表.append(沙箱拒绝标记(沙箱.模式))
+        通知列表.append(升级工具.沙箱拒绝标记(沙箱.模式))
         if len(升级模式)>0:
-            通知列表.append(升级提示标记('command'))
+            通知列表.append(升级工具.升级提示标记('command'))
     #通知接在增量之后，中间按需补一个换行
     if len(通知列表)==0:
         return 增量

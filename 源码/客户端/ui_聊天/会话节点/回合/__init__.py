@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     回合尾,
     回合错,
     回合最大令牌,

@@ -1,9 +1,9 @@
 '进程内有界配对申请，以及批准后 Cookie 的可重试投递'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import hmac
-import secrets
-import time
+lazy from collections.abc import Callable as 可调用
+lazy import hmac
+lazy import secrets
+lazy import time
 
 __all__=['配对申请仓','匹配']
 

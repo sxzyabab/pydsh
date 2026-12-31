@@ -2,13 +2,13 @@
 
 工具始终登记；Team 选择关着时由各工具自己的执行体拒绝，绕不过去'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from ...基础设施.通用工具 import 紧凑json编码
-from ...内核.工具 import 工具参数错误,线上键
-from ..智能体团队 import 团队错误
-from ..智能体团队 import 创建任务请求,更新任务请求
-from .异常 import 工具团队错误,取团队失败码
-from . import 异常
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...内核.工具 import 工具参数错误,线上键
+lazy from ..智能体团队 import 团队错误
+lazy from ..智能体团队 import 创建任务请求,更新任务请求
+lazy from .异常 import 工具团队错误,团队失败码工具
+lazy from . import 异常
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
@@ -56,38 +56,42 @@ __all__=['工具_智能体团队插件']
 }
 
 
-def 紧凑json渲染(_参数:object,结果值:object)->list:
-    '把结构化结果渲染成紧凑 JSON 文本块'
-    return [{'type':'text','text':紧凑json编码(结果值)}]
+class 团队任务工具:
+    '面向模型的任务板工具共用的渲染、点名、调用方与并行判定'
 
+    @staticmethod
+    def 紧凑json渲染(_参数:object,结果值:object)->list:
+        '把结构化结果渲染成紧凑 JSON 文本块'
+        return [{'type':'text','text':紧凑json编码(结果值)}]
 
-def 点名任务(任务:团队任务视图)->dict:
-    '把保存的 owner 身份与名字换成面向模型的单个 owner 目标'
-    视图=任务.转字典()
-    if 'ownerId' in 视图:
-        视图.pop('ownerId')
-    身份名=None
-    if 'ownerName' in 视图:
-        身份名=视图.pop('ownerName')
-    elif 任务.所有者标识 is not None:
-        身份名=任务.所有者标识
-    if 身份名 is not None:
-        视图['owner']=身份名
-    return 视图
+    @staticmethod
+    def 点名任务(任务:团队任务视图)->dict:
+        '把保存的 owner 身份与名字换成面向模型的单个 owner 目标'
+        视图=任务.转字典()
+        if 'ownerId' in 视图:
+            视图.pop('ownerId')
+        身份名=None
+        if 'ownerName' in 视图:
+            身份名=视图.pop('ownerName')
+        elif 任务.所有者标识 is not None:
+            身份名=任务.所有者标识
+        if 身份名 is not None:
+            视图['owner']=身份名
+        return 视图
 
+    @staticmethod
+    def 取调用方(上下文:上下文,执行:工具执行,工具名:str)->object:
+        '取回作用域工具保证存在的精确调用方，并确认这棵树开启了 Team'
+        if 执行.智能体 is None:
+            raise 工具团队错误(f'{工具名} 需要一个发起调用的智能体','TOOL_CONTEXT_UNAVAILABLE')
+        if not 上下文.agentTeams.试是否启用(执行.智能体):
+            raise 工具团队错误('本会话未开启 Agent Teams；使用共享任务板前请先开启。','TEAM_DISABLED')
+        return 执行.智能体
 
-def 取调用方(上下文:上下文,执行:工具执行,工具名:str)->object:
-    '取回作用域工具保证存在的精确调用方，并确认这棵树开启了 Team'
-    if 执行.智能体 is None:
-        raise 工具团队错误(f'{工具名} 需要一个发起调用的智能体','TOOL_CONTEXT_UNAVAILABLE')
-    if not 上下文.agentTeams.试是否启用(执行.智能体):
-        raise 工具团队错误('本会话未开启 Agent Teams；使用共享任务板前请先开启。','TEAM_DISABLED')
-    return 执行.智能体
-
-
-def 总是可并行(参数:object)->bool:
-    '任务板读取不追加日志，可与其他调用并发'
-    return True
+    @staticmethod
+    def 总是可并行(参数:object)->bool:
+        '任务板读取不追加日志，可与其他调用并发'
+        return True
 
 
 class 工具_智能体团队插件:
@@ -120,7 +124,7 @@ class 工具_智能体团队插件:
         @上下文.tools.登记(
             名称='team_task_create',
             描述='在共享团队任务板上创建一条尚无 owner 的 pending 任务。',
-            渲染=紧凑json渲染,
+            渲染=团队任务工具.紧凑json渲染,
         )
         def 创建任务(
             标题:Annotated[str,线上键('subject'),'简短的任务标题。'],
@@ -131,23 +135,23 @@ class 工具_智能体团队插件:
             执行,
         )->dict:
             '创建一条无主待办'
-            调用方=取调用方(上下文,执行,'team_task_create')
+            调用方=团队任务工具.取调用方(上下文,执行,'team_task_create')
             请求=创建任务请求(
                 标题,详情,
                 () if 阻塞项 is None else tuple(阻塞项),
                 () if 写范围 is None else tuple(写范围),
             )
             try:
-                return 点名任务(上下文.agentTeams.创建任务(调用方,请求))
+                return 团队任务工具.点名任务(上下文.agentTeams.创建任务(调用方,请求))
             except 团队错误 as 错误:
-                raise 工具团队错误(str(错误),取团队失败码(错误)) from 错误
+                raise 工具团队错误(str(错误),团队失败码工具.取团队失败码(错误)) from 错误
 
         #登记 team_task_list，读取标成可并行
         @上下文.tools.登记(
             名称='team_task_list',
             描述='列出共享任务，包括就绪状态、owner、修订、阻塞项和写入范围警告。',
-            渲染=紧凑json渲染,
-            可并行=总是可并行,
+            渲染=团队任务工具.紧凑json渲染,
+            可并行=团队任务工具.总是可并行,
         )
         def 列出任务(
             状态:Annotated[str|None,线上键('status'),'可选的精确状态筛选。']=None,
@@ -171,10 +175,10 @@ class 工具_智能体团队插件:
                 raise 工具参数错误(['owner 筛选与 unowned 筛选不能同时给'])
             #状态、所有者、无主、就绪四项各自独立
             try:
-                任务列表=上下文.agentTeams.列出任务(取调用方(上下文,执行,'team_task_list'))
-                全部=[点名任务(任务) for 任务 in 任务列表]
+                任务列表=上下文.agentTeams.列出任务(团队任务工具.取调用方(上下文,执行,'team_task_list'))
+                全部=[团队任务工具.点名任务(任务) for 任务 in 任务列表]
             except 团队错误 as 错误:
-                raise 工具团队错误(str(错误),取团队失败码(错误)) from 错误
+                raise 工具团队错误(str(错误),团队失败码工具.取团队失败码(错误)) from 错误
             筛过=[]
             for 任务 in 全部:
                 if 状态 is not None and 任务['status']!=状态:
@@ -196,8 +200,8 @@ class 工具_智能体团队插件:
         @上下文.tools.登记(
             名称='team_task_get',
             描述='在修改或执行之前，读取一条共享任务的完整最新值。',
-            渲染=紧凑json渲染,
-            可并行=总是可并行,
+            渲染=团队任务工具.紧凑json渲染,
+            可并行=团队任务工具.总是可并行,
         )
         def 获取任务(
             任务标识:Annotated[str,线上键('task_id'),'共享任务 id。'],
@@ -205,17 +209,17 @@ class 工具_智能体团队插件:
             执行,
         )->dict:
             '读取一条共享任务的完整最新值'
-            调用方=取调用方(上下文,执行,'team_task_get')
+            调用方=团队任务工具.取调用方(上下文,执行,'team_task_get')
             try:
-                return 点名任务(上下文.agentTeams.获取任务(调用方,任务标识))
+                return 团队任务工具.点名任务(上下文.agentTeams.获取任务(调用方,任务标识))
             except 团队错误 as 错误:
-                raise 工具团队错误(str(错误),取团队失败码(错误)) from 错误
+                raise 工具团队错误(str(错误),团队失败码工具.取团队失败码(错误)) from 错误
 
         #登记 team_task_update
         @上下文.tools.登记(
             名称='team_task_update',
             描述='用 team_task_get 或 team_task_list 得到的最新修订，对共享任务动作做比较并设置。',
-            渲染=紧凑json渲染,
+            渲染=团队任务工具.紧凑json渲染,
         )
         def 更新任务(
             任务标识:Annotated[str,线上键('task_id'),'共享任务 id。'],
@@ -230,7 +234,7 @@ class 工具_智能体团队插件:
             执行,
         )->dict:
             '用最新修订做共享任务的比较交换动作'
-            调用方=取调用方(上下文,执行,'team_task_update')
+            调用方=团队任务工具.取调用方(上下文,执行,'team_task_update')
             请求=更新任务请求(
                 任务标识,期望修订,动作,
                 标题,详情,所有者,
@@ -238,9 +242,9 @@ class 工具_智能体团队插件:
                 None if 写范围 is None else tuple(写范围),
             )
             try:
-                return 点名任务(上下文.agentTeams.更新任务(调用方,请求))
+                return 团队任务工具.点名任务(上下文.agentTeams.更新任务(调用方,请求))
             except 团队错误 as 错误:
-                raise 工具团队错误(str(错误),取团队失败码(错误)) from 错误
+                raise 工具团队错误(str(错误),团队失败码工具.取团队失败码(错误)) from 错误
 
         return 创建任务,列出任务,获取任务,更新任务
 

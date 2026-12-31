@@ -2,18 +2,17 @@
 
 状态是 frozen 值对象，换值即换对象并广播；控制器只读最新一份、算出下一份再交回存储。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类,replace as 换字段
-from typing import TYPE_CHECKING as 仅类型检查
-from .约定 import 菜单片段,键入片段,弹出选定规格,选定选项
-from .选项组 import 选项表工具
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类,replace as 换字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .约定 import 菜单片段,键入片段,弹出选定规格,选定选项
+lazy from .选项组 import 选项表工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
     '弹出变了','待定阶段','就绪阶段','失败阶段',
     '弹出状态','弹出存储','弹出绑定','弹出选定控制器',
-    '过滤选项',
 ]
 
 弹出变了='commands/popup/changed'#弹出存储换值后广播
@@ -21,11 +20,6 @@ __all__=[
 待定阶段='pending'#选项还在拉
 就绪阶段='ready'#选项已经落定，可以移动与选中
 失败阶段='failed'#上一次拉取失败，可以重试
-
-def 过滤选项(选项表:tuple|list,搜索:str,模式:str='substring')->tuple:
-    '空搜索保留分组顺序。子串匹配标签和说明；fuzzy-label 在每组内按名称排序'
-    return 选项表工具.过滤(选项表,搜索,模式)
-
 
 @数据类(frozen=True)
 class 弹出状态:

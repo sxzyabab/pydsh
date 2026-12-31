@@ -1,5 +1,5 @@
 from __future__ import annotations
-from ...异常 import 聊天错误
+lazy from ...异常 import 聊天错误
 
 __all__=['收件箱拼接']
 

@@ -1,10 +1,10 @@
 '剪贴板结果吐司，设置关掉后仍显示'
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 吐司
-from ..ui_基础界面组件 import 具名图标
-from .远程连接控制器 import 变化事件
+lazy from pywebbridge.元素 import div
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 吐司
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from .远程连接控制器 import 变化事件
 
 __all__=['登录链接吐司']
 

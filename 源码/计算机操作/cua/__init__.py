@@ -1,28 +1,32 @@
 '计算机操作的共享执行、应用程序同意和对象运行时。平台提供方负责原生执行'
 from __future__ import annotations
-import base64,json,os,re,tempfile,threading
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from dataclasses import replace as 替换
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...依赖.工具 import 聚合错误,获取内部数据,设置内部数据
-from ...工具.原子写入 import 写锁工具
-from ...内核.工具 import 外部声明,构造外部定义
-from ...计算机操作.计算机操作 import 计算机操作提供方名
-from ...附件.附件 import 准入编码图像批次
-from ...基础设施.通用工具 import 紧凑json编码
-from ...会话.工具_会话控制 import 工具上下文不可用错误
-from .原生客户端 import 原生错误,原生客户端,字节流
-from .应用程序访问 import 应用程序访问
-from ...配置.配置 import 页面策略
-from .应用程序类型 import 访问选项
-from .协议 import 请求,请求模式,应用程序结果,授权结果,状态结果,窗口结果,原生截图结果,协议错误
-from .坐标 import 计算机操作坐标
-from .类型 import 原生运行配置,应用程序许可
-from . import (
-    校验基元,操作参数,结果校验,模式,原生客户端 as 原生客户端模块,
-    坐标,应用程序类型,桥接,应用程序访问 as 应用程序访问模块,接口,类型,协议,
+lazy import base64,json,os,re,tempfile,threading
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from dataclasses import replace as 替换
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...依赖.工具 import 聚合错误,获取内部数据,设置内部数据
+lazy from ...工具.原子写入 import 写锁工具
+lazy from ...内核.工具 import 外部声明,工具定义工具
+lazy from ...计算机操作.计算机操作 import 提供方名工具
+lazy from ...附件.附件 import 准入工具
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...会话.工具_会话控制 import 工具上下文不可用错误
+lazy from .原生客户端 import 原生错误,原生客户端,字节流
+lazy from .应用程序访问 import 应用程序访问
+lazy from ...配置.配置 import 页面策略
+lazy from .应用程序类型 import 访问选项
+lazy from .协议 import (
+    请求,请求模式,尝试请求,请求问题消息,应用程序结果,授权结果,状态结果,窗口结果,原生截图结果,
+    能力结果,
+)
+lazy from .类型 import 参数错误,协议错误
+lazy from .坐标 import 计算机操作坐标
+lazy from .类型 import 原生运行配置,应用程序许可
+lazy from . import (
+    协议,原生客户端 as 原生客户端模块,
+    坐标,应用程序类型,桥接,应用程序访问 as 应用程序访问模块,接口,类型,
 )
 if 仅类型检查:
     from ...依赖.cordis import 上下文
@@ -151,10 +155,10 @@ def 渲染结果(参数:object,原生值:object)->list:
 
 def _请求违规(值:object)->tuple:
     '模型操作不合声明时交回可读的违规说明'
-    成功,_数据,问题列表=操作参数.尝试请求(值)
+    成功,_数据,问题列表=尝试请求(值)
     if 成功:
         return ()
-    return (校验基元.请求问题消息(问题列表) or '请求无效',)
+    return (请求问题消息(问题列表) or '请求无效',)
 
 def 截图存储(上下文:上下文,执行:调用范围)->tuple:
     '请求截图之前先解析调用模型和附件存储'
@@ -307,7 +311,7 @@ def 安装计算机操作(上下文:上下文,配置:计算机操作配置,后�
         if 方法=='screenshot':
             附件,目标=截图存储(上下文,执行)
             截图=原生截图结果(请求原生())
-            引用列表=准入编码图像批次(附件,[{'data':截图['data'],'mediaType':截图['mimeType']}])
+            引用列表=准入工具.准入编码图像批次(附件,[{'data':截图['data'],'mediaType':截图['mimeType']}])
             引用=引用列表[0]
             if 引用.原始宽 is not None:
                 对照宽=引用.原始宽
@@ -355,19 +359,9 @@ def 安装计算机操作(上下文:上下文,配置:计算机操作配置,后�
             if 选中应用程序['appHandle']!=准备结果['appHandle']:
                 raise 原生错误('启动后的应用程序换成了另一个句柄')
             return 选中应用程序
-        if 方法=='getCapabilities':#能力结果是开放对象，再写上坐标空间
-            if not isinstance(结果,dict):
-                raise 协议错误('能力数据无效')
-            能力=dict(结果)
-            能力['coordinateSpace']='screenshot-pixels'
-            #旧版 helper 不报这三项。systemInput 缺省为假，键盘作用域缺省为空，
-            #辅助功能能力缺省按平台声明推断，绝不当成支持
-            if 'systemInput' not in 能力:
-                能力['systemInput']=False
-            if 'keyboard' not in 能力:
-                能力['keyboard']=[]
-            if 'appLevelAccessibility' not in 能力:
-                能力['appLevelAccessibility']=False
+        if 方法=='getCapabilities':
+            能力=能力结果(结果)
+            #systemInput 缺席按假落定，由协议声明给出默认值
             return 能力
         if 方法=='getState':
             状态=状态结果(结果)
@@ -381,7 +375,7 @@ def 安装计算机操作(上下文:上下文,配置:计算机操作配置,后�
         return 结果
     def 运行时():
         '登记提供方、工具和提示，拆除时清掉连接'
-        yield 上下文.computerUse.登记(计算机操作提供方名('dsh-cua'))
+        yield 上下文.computerUse.登记(提供方名工具.计算机操作提供方名('dsh-cua'))
         def 清理():
             '等已接受的工作和连接都结束'
             # 先取消同意等待，再关连接，最后摘掉智能体上的副作用
@@ -442,12 +436,12 @@ def 安装计算机操作(上下文:上下文,配置:计算机操作配置,后�
             finally:
                 完成.set()
                 进行中.pop(完成,None)
-        yield 上下文.tools.登记定义(构造外部定义(
+        yield 上下文.tools.登记定义(工具定义工具.构造外部定义(
             'cua',
             后端.描述,
             执行,
             外部声明(
-                参数模式=请求模式,
+                参数模式=请求模式(),
                 校验参数=_请求违规,
                 校验输出=lambda 值: (),
             ),

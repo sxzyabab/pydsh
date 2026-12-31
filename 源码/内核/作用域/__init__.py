@@ -3,12 +3,12 @@
 父链存在 存储.py；本文件只铸造载体、绑定句柄，并用类型判断取键。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from . import 存储,异常
-from .存储 import 上下文作用域标签,作用域父链,具名条目,匿名条目,作用域层集
-from .异常 import 作用域错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from . import 存储,异常
+lazy from .存储 import 上下文作用域标签,作用域父链,具名条目,匿名条目,作用域层集
+lazy from .异常 import 作用域错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -114,6 +114,9 @@ class 作用域:
         '''
         if 选项 is not None and '父' in 选项:
             作用域父绑定.绑定(作用域键,选项['父'])
+        def 空插件(上下文:上下文,配置:object=None):
+            '作为支撑作用域纤程的共享空操作插件；纤程只为拥有经作用域上下文做出的注册'
+            return
         纤程对象=上下文.启动插件(空插件)
         带标签=上下文作用域标签.写入(纤程对象.所属上下文,作用域键)
         return 类(带标签,纤程对象.拆除)
@@ -125,7 +128,4 @@ class 作用域:
         自身.已拆=True
         自身.原始拆除()
 
-def 空插件(上下文:上下文,配置:object=None):
-    '作为支撑作用域纤程的共享空操作插件；纤程只为拥有经作用域上下文做出的注册'
-    return
 

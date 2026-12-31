@@ -1,13 +1,13 @@
 '$.session.*、$.store.*、$.fs.*、$.process.run、$.http.fetch 与 $.env.*'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import json,os,urllib.error,urllib.request
-from ...工具.线程调度 import 线程调度器
-from ...基础设施.通用工具 import 是否有限数
-from .值 import 记录,要求字符串,编码json,消息
-from .宿主值 import 种类名,尺寸,读取输出,会话消息列表
-from ...文件系统.文件系统 import 解析选项
-from ...子进程.子进程 import 启动规格,三路输入输出,收集模式,进程环境
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json,os,urllib.error,urllib.request
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...基础设施.通用工具 import 是否有限数
+lazy from .值 import 值工具
+lazy from .宿主值 import 宿主值工具
+lazy from ...文件系统.文件系统 import 解析选项
+lazy from ...子进程.子进程 import 启动规格,三路输入输出,收集模式,进程环境
 if 仅类型检查:
     from .宿主环境 import 宿主操作环境
 
@@ -63,7 +63,7 @@ def 创建会话与资源操作(环境:宿主操作环境)->dict:
     def 会话消息(输入:object,操作上下文:dict)->list:
         '$.session.messages'
         智能体=环境.要求智能体(操作上下文,'session.messages')
-        return 会话消息列表(智能体.session.派生消息(),别名)
+        return 宿主值工具.会话消息列表(智能体.session.派生消息(),别名)
 
     def 会话用量(输入:object,操作上下文:dict)->dict:
         '$.session.usage'
@@ -87,15 +87,15 @@ def 创建会话与资源操作(环境:宿主操作环境)->dict:
         '$.store.get'
         表=环境.存储()['store']
         插件存储=表.get(操作上下文['mod']['name'])
-        存储键名=要求字符串(记录(输入).get('key'),'$.store.get key')
+        存储键名=值工具.要求字符串(值工具.记录(输入).get('key'),'$.store.get key')
         if not isinstance(插件存储,dict) or 存储键名 not in 插件存储:
             return None
         return 插件存储[存储键名]
 
     def 写存储(输入:object,操作上下文:dict):
         '$.store.set'
-        字段=记录(输入)
-        键名=要求字符串(字段.get('key'),'$.store.set key')
+        字段=值工具.记录(输入)
+        键名=值工具.要求字符串(字段.get('key'),'$.store.set key')
         模组名=操作上下文['mod']['name']
         def 写入():
             '读改写'
@@ -103,7 +103,7 @@ def 创建会话与资源操作(环境:宿主操作环境)->dict:
             插件存储=表.get(模组名)
             下一份=dict(插件存储) if isinstance(插件存储,dict) else {}
             下一份[键名]=字段.get('value')
-            编码=编码json(下一份)
+            编码=值工具.编码json(下一份)
             if 编码 is None or len(编码.encode('utf-8'))>存储最大字节:#太大或带不走
                 raise RuntimeError('$.store.set：'+模组名+' 的存储会超过 '+str(存储最大字节)+' 字节的 JSON')
             表[模组名]=json.loads(编码)#存 JSON 能带走的值
@@ -111,7 +111,7 @@ def 创建会话与资源操作(环境:宿主操作环境)->dict:
 
     def 删存储(输入:object,操作上下文:dict):
         '$.store.delete'
-        键名=要求字符串(记录(输入).get('key'),'$.store.delete key')
+        键名=值工具.要求字符串(值工具.记录(输入).get('key'),'$.store.delete key')
         模组名=操作上下文['mod']['name']
         def 写入():
             '删掉一个键'
@@ -133,7 +133,7 @@ def 创建会话与资源操作(环境:宿主操作环境)->dict:
 
     def 读文件(输入:object,操作上下文:dict)->str:
         '$.fs.read'
-        路径=要求字符串(记录(输入).get('path'),'$.fs.read path')
+        路径=值工具.要求字符串(值工具.记录(输入).get('path'),'$.fs.read path')
         解析后=环境.目标(路径,操作上下文['binding'].get('agent'))
         信息=环境.文件系统().状态(解析后)
         if 信息 is not None and 信息.大小 is not None and 信息.大小>文件最大字节:
@@ -142,54 +142,54 @@ def 创建会话与资源操作(环境:宿主操作环境)->dict:
 
     def 写文件(输入:object,操作上下文:dict):
         '$.fs.write'
-        字段=记录(输入)
-        正文=要求字符串(字段.get('text'),'$.fs.write text')
+        字段=值工具.记录(输入)
+        正文=值工具.要求字符串(字段.get('text'),'$.fs.write text')
         if len(正文.encode('utf-8'))>文件最大字节:
             raise RuntimeError('$.fs.write：内容大于 '+str(文件最大字节)+' 字节')
-        路径=要求字符串(字段.get('path'),'$.fs.write path')
+        路径=值工具.要求字符串(字段.get('path'),'$.fs.write path')
         解析后=环境.目标(路径,操作上下文['binding'].get('agent'))
         环境.文件系统().写文本(解析后,正文,None)
 
     def 列目录(输入:object,操作上下文:dict)->list:
         '$.fs.list。链接一律报不是链接'
-        路径=要求字符串(记录(输入).get('path'),'$.fs.list path')
+        路径=值工具.要求字符串(值工具.记录(输入).get('path'),'$.fs.list path')
         解析后=环境.目标(路径,操作上下文['binding'].get('agent'))
         各项=环境.文件系统().列目录(解析后)
         结果=[]
         for 目录项 in 各项:
-            结果.append({'name':目录项.名称,'kind':种类名(目录项.类型),'size':尺寸(目录项),'isLink':False})
+            结果.append({'name':目录项.名称,'kind':宿主值工具.种类名(目录项.类型),'size':宿主值工具.尺寸(目录项),'isLink':False})
         return 结果
 
     def 存在文件(输入:object,操作上下文:dict)->bool:
         '$.fs.exists'
-        路径=要求字符串(记录(输入).get('path'),'$.fs.exists path')
+        路径=值工具.要求字符串(值工具.记录(输入).get('path'),'$.fs.exists path')
         解析后=环境.目标(路径,操作上下文['binding'].get('agent'))
         return 环境.文件系统().状态(解析后) is not None
 
     def 文件状态(输入:object,操作上下文:dict)->dict:
         '$.fs.stat。链接报告它指向的目标，mtimeMs 恒为 0'
-        路径=要求字符串(记录(输入).get('path'),'$.fs.stat path')
+        路径=值工具.要求字符串(值工具.记录(输入).get('path'),'$.fs.stat path')
         目录=环境.当前目录(操作上下文['binding'].get('agent'))
         信息=环境.文件系统().链接状态(路径,解析选项(目录))#不跟随末段
         if 信息 is None:
             raise RuntimeError('$.fs.stat：'+路径+' 不存在')
         if 信息.类型!='symlink':
-            return {'kind':种类名(信息.类型),'size':尺寸(信息),'mtimeMs':0,'isLink':False}
+            return {'kind':宿主值工具.种类名(信息.类型),'size':宿主值工具.尺寸(信息),'mtimeMs':0,'isLink':False}
         解析后=环境.文件系统().解析(路径,解析选项(目录))
         跟随=环境.文件系统().状态(解析后)
         类型='other' if 跟随 is None else 跟随.类型#悬空算 other
-        return {'kind':种类名(类型),'size':尺寸(跟随),'mtimeMs':0,'isLink':True}
+        return {'kind':宿主值工具.种类名(类型),'size':宿主值工具.尺寸(跟随),'mtimeMs':0,'isLink':True}
 
     def 运行进程(输入:object,操作上下文:dict)->dict:
         '$.process.run。不经壳，收集输出'
         子进程=环境.获取服务('subprocess')
         if 子进程 is None:
             raise RuntimeError('$.process.run 需要子进程服务，这次部署没有装上')
-        字段=记录(输入)
+        字段=值工具.记录(输入)
         参数列表=字段.get('argv')
         if not isinstance(参数列表,(list,tuple)) or len(参数列表)==0 or not all(isinstance(参数项,str) for 参数项 in 参数列表):
             raise TypeError('$.process.run 需要非空的字符串 argv 列表')
-        设置=记录(字段.get('init'))
+        设置=值工具.记录(字段.get('init'))
         超时=设置['timeoutMs'] if 是否有限数(设置.get('timeoutMs')) else 环境.选项['processTimeoutMs']
         if isinstance(设置.get('cwd'),str):
             目录=设置['cwd']
@@ -229,14 +229,14 @@ def 创建会话与资源操作(环境:宿主操作环境)->dict:
         if 结局 is None or 结局.退出码 is None:#被信号杀掉
             信号名=None if 结局 is None else 结局.信号
             raise RuntimeError('$.process.run：'+程序+' 被信号 '+str(信号名)+' 终止')
-        return {'exitCode':结局.退出码,'stdout':读取输出(句柄.收集.标准输出),'stderr':读取输出(句柄.收集.标准错误)}
+        return {'exitCode':结局.退出码,'stdout':宿主值工具.读取输出(句柄.收集.标准输出),'stderr':宿主值工具.读取输出(句柄.收集.标准错误)}
 
     def 请求(输入:object,操作上下文:dict)->dict:
         '$.http.fetch。4xx 和 5xx 也是响应，不抛错'
-        字段=记录(输入)
-        设置=记录(字段.get('init'))
+        字段=值工具.记录(输入)
+        设置=值工具.记录(字段.get('init'))
         超时=设置['timeoutMs'] if 是否有限数(设置.get('timeoutMs')) else 环境.选项['processTimeoutMs']
-        地址=要求字符串(字段.get('url'),'$.http.fetch url')
+        地址=值工具.要求字符串(字段.get('url'),'$.http.fetch url')
         原始头=设置.get('headers') if isinstance(设置.get('headers'),dict) else {}
         请求头={}
         for 头名,头值 in 原始头.items():
@@ -252,7 +252,7 @@ def 创建会话与资源操作(环境:宿主操作环境)->dict:
         except urllib.error.HTTPError as 错误响应:#4xx 5xx 仍是响应
             响应=错误响应
         except urllib.error.URLError as 错误:
-            raise RuntimeError('$.http.fetch 失败：'+消息(getattr(错误,'reason',错误))) from 错误
+            raise RuntimeError('$.http.fetch 失败：'+值工具.消息(getattr(错误,'reason',错误))) from 错误
         状态码=getattr(响应,'status',None)
         if 状态码 is None:#HTTPError 用 code
             状态码=响应.code
@@ -275,20 +275,20 @@ def 创建会话与资源操作(环境:宿主操作环境)->dict:
 
     def 读环境(输入:object,操作上下文:dict)->str|None:
         '$.env.get'
-        名字=要求字符串(记录(输入).get('name'),'$.env.get name')
+        名字=值工具.要求字符串(值工具.记录(输入).get('name'),'$.env.get name')
         if 名字 in os.environ:
             return os.environ[名字]
         return None
 
     def 写环境(输入:object,操作上下文:dict):
         '$.env.set。不带 value 就删掉'
-        字段=记录(输入)
-        环境名=要求字符串(字段.get('name'),'$.env.set name')
+        字段=值工具.记录(输入)
+        环境名=值工具.要求字符串(字段.get('name'),'$.env.set name')
         if 'value' not in 字段 or 字段.get('value') is None:
             if 环境名 in os.environ:
                 del os.environ[环境名]
             return None
-        os.environ[环境名]=要求字符串(字段.get('value'),'$.env.set value')
+        os.environ[环境名]=值工具.要求字符串(字段.get('value'),'$.env.set value')
         return None
 
     return {

@@ -1,38 +1,17 @@
 'JSON 详情和运行时对象共用的一层展开。已登记的对象可以跳过去'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-from pywebbridge.元素 import button,details,li,span,summary,ul
-from ....客户端.ui_基础界面组件 import 组件
-from ..样式_检查器 import 样式模块,所有样式
-from .对象值 import 检查器对象值
-from .会话日志.模型 import 日志模型变了
-from .聊天节点.模型 import 聊天模型变了
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy from pywebbridge.元素 import button,details,li,span,summary,ul
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..样式_检查器 import 样式模块,所有样式
+lazy from .对象值 import 检查器对象值
+lazy from .会话日志.模型 import 日志模型变了
+lazy from .聊天节点.模型 import 聊天模型变了
 
 __all__=['检查器json树','检查器对象树']
 
 页大小=50#运行时对象每次多显示的字段数
-
-
-def 种类文案(种类:object)->str:
-    '对象种类沿用上游中文表里的原文'
-    if 种类=='node':
-        return 'Node'
-    if 种类=='nodeData':
-        return 'Node Data'
-    if 种类=='group':
-        return 'Group'
-    if 种类=='groupData':
-        return 'Group Data'
-    if 种类=='turn':
-        return 'Turn'
-    if 种类=='turnData':
-        return 'Turn Data'
-    if 种类=='step':
-        return 'Step'
-    if 种类=='stepData':
-        return 'Step Data'
-    return 种类 or ''
 
 
 class 弱化文字(span):
@@ -162,8 +141,27 @@ class 详情树(组件):
                     事件.preventDefault()
                     事件.stopPropagation()
                     前往(引用值)
+                种类=引用.get('kind')
+                if 种类=='node':
+                    种类文='Node'
+                elif 种类=='nodeData':
+                    种类文='Node Data'
+                elif 种类=='group':
+                    种类文='Group'
+                elif 种类=='groupData':
+                    种类文='Group Data'
+                elif 种类=='turn':
+                    种类文='Turn'
+                elif 种类=='turnData':
+                    种类文='Turn Data'
+                elif 种类=='step':
+                    种类文='Step'
+                elif 种类=='stepData':
+                    种类文='Step Data'
+                else:
+                    种类文=种类 or ''
                 链接=对象引用钮(
-                    '↗ '+种类文案(引用.get('kind'))+' · '+str(引用.get('identity')),
+                    '↗ '+种类文+' · '+str(引用.get('identity')),
                     点击_链接,
                 )
             if 引用 is not None and (引用.get('kind')!='nodeData' or 内容.get('circular') is not None):

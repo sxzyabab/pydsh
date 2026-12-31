@@ -1,8 +1,8 @@
 '查看页陈述一项事实。readOnly 时是标签，否则是同一份描述上的按钮'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import span
-from .样式_查看者席位 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import span
+lazy from .样式_查看者席位 import 样式模块
 
 __all__=['查看者席位优先级','席位描述']
 

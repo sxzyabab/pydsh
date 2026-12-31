@@ -1,6 +1,6 @@
 '4 字节大端长度前缀帧。长度是后续正文字节数'
 from __future__ import annotations
-from ...基础设施.通用工具 import 重载运算符
+lazy from ...基础设施.通用工具 import 重载运算符
 长度头字节数=4#无符号 32 位大端
 
 class 帧协议错误(Exception):

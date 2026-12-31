@@ -1,9 +1,9 @@
 '刷新后按会话和页标识找回上次打开的任务。记忆留在这一份实例上'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from ....工具.值 import 解析数据类,字段
-from .任务标签目标 import 任务标签目标
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from ....工具.值 import 解析数据类,字段
+lazy from .任务标签目标 import 任务标签目标
 
 __all__=['任务标签绑定','任务页档','任务页条目']
 

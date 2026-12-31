@@ -1,15 +1,14 @@
 '语音偏好：识别服务、识别语言与每家提供方的准备卡片'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,label,option,p,select
-from ...客户端.ui_基础界面组件 import 组件
-from .音频 import 逐项
-from .就绪度 import 就绪变了#共享就绪广播
-from .麦克风选择器 import 麦克风选择器
-from .样式_语音输入 import 样式模块
-from .准备部件 import 所有样式,读取字段,识别错误段
-from ...实验.api_语音转写 import 选择补丁
-from .准备卡片 import 准备卡片
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,label,option,p,select
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from .就绪度 import 就绪变了#共享就绪广播
+lazy from .麦克风选择器 import 麦克风选择器
+lazy from .样式_语音输入 import 样式模块
+lazy from .准备部件 import 所有样式,准备文本工具,识别错误段
+lazy from ...实验.api_语音转写 import 选择补丁
+lazy from .准备卡片 import 准备卡片
 if 仅类型检查:
     from .就绪度 import 就绪状态
 
@@ -170,10 +169,10 @@ class 语音准备工作(组件):
 
     def 改提供方(自身,事件:object):
         '写入 providerId'
-        目标=读取字段(事件,'target')
-        自身.配置(选择补丁(读取字段(目标,'value')))
+        目标=准备文本工具.读取字段(事件,'target')
+        自身.配置(选择补丁(准备文本工具.读取字段(目标,'value')))
 
     def 改语言(自身,事件:object):
         '写入 language'
-        目标=读取字段(事件,'target')
-        自身.配置(选择补丁(语言=读取字段(目标,'value')))
+        目标=准备文本工具.读取字段(事件,'target')
+        自身.配置(选择补丁(语言=准备文本工具.读取字段(目标,'value')))

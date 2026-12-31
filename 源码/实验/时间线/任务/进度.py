@@ -1,7 +1,7 @@
 '任务图的一次原子修改、历史和加权进度。输入列表不会被改写'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ..记录.记录 import 进度分段 as 分段名表
+lazy from dataclasses import dataclass as 数据类
+lazy from ..记录.记录 import 进度分段 as 分段名表
 
 __all__=[
     '分段份额','进度分段','进度度量','进度项','进度表','任务进度工具',

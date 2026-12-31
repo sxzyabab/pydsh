@@ -1,14 +1,10 @@
 '编译构建静态的当前格式物理编解码器目录'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from .上下文 import 会话格式事件收集器
-from .异常 import 会话格式错误,会话格式不支持迁移错误
-from .json import (
-    检查会话格式版本,
-    快照会话格式头,
-    会话格式版本,
-)
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from .上下文 import 会话格式事件收集器
+lazy from .异常 import 会话格式错误,会话格式不支持迁移错误
+lazy from .json import 会话格式json工具
 
 @数据类(frozen=True)
 class 头读结果:
@@ -59,13 +55,13 @@ class 已编译会话格式目录:
 
     def __init__(自身,选项:dict):
         '记下当代版本、编解码器映射与当代编码器'
-        自身.当前版本=会话格式版本(选项['currentVersion'],'当前会话格式版本')
+        自身.当前版本=会话格式json工具.会话格式版本(选项['currentVersion'],'当前会话格式版本')
         自身.恢复当前版本头=选项['restoreCurrentHeader']
         自身.恢复当前版本=选项['restoreCurrent']
         自身.当代编码器=选项['currentEncoder']
         编解码器映射={}
         for 编解码器 in 选项['codecs']:
-            版本=会话格式版本(编解码器.版本,'会话格式编解码器版本')
+            版本=会话格式json工具.会话格式版本(编解码器.版本,'会话格式编解码器版本')
             if 版本 in 编解码器映射:
                 raise 会话格式错误(f'会话格式编解码器 v{版本} 重复了')
             if isinstance(编解码器,dict):#映射则冻结副本
@@ -92,7 +88,7 @@ class 已编译会话格式目录:
         '把一头分类成当前、不受支持或畸形三种判别联合之一'
         #版本读失败则整头记为畸形
         try:
-            存储版本=检查会话格式版本(头值)
+            存储版本=会话格式json工具.检查会话格式版本(头值)
         except (会话格式错误,KeyError,TypeError) as 错误:#头不是对象或缺 version 时在此定型
             return 畸形头(自身.当前版本,None,str(错误))
 
@@ -113,8 +109,8 @@ class 已编译会话格式目录:
         #当代头先解码再恢复；不支持迁移与其它失败分开返回
         编解码器=自身.编解码器表[自身.当前版本]
         try:
-            逻辑头=快照会话格式头(编解码器.解码头(头值),f'format v{存储版本} header')
-            会话头=快照会话格式头(自身.恢复当前版本头(逻辑头),'当前会话头恢复')
+            逻辑头=会话格式json工具.快照会话格式头(编解码器.解码头(头值),f'format v{存储版本} header')
+            会话头=会话格式json工具.快照会话格式头(自身.恢复当前版本头(逻辑头),'当前会话头恢复')
             if 会话头['version']!=自身.当前版本:
                 raise 会话格式错误(
                     f'当前会话头恢复器返回了 v{会话头["version"]}，期望 v{自身.当前版本}',
@@ -127,7 +123,7 @@ class 已编译会话格式目录:
 
     def 产物编解码器(自身,头值:object)->tuple:
         '解析存储版本并返回当代编解码器'
-        存储版本=检查会话格式版本(头值)
+        存储版本=会话格式json工具.检查会话格式版本(头值)
         if 存储版本>自身.当前版本:
             raise 会话格式不支持迁移错误(
                 f'已存 Session 使用更新的格式 v{存储版本}；本构建写入 v{自身.当前版本}',
@@ -148,10 +144,10 @@ class 已编译会话格式目录:
 
     def 编码当代头(自身,会话头:dict,继承事件数:int)->dict:
         '编码一条当代物理头记录'
-        if 检查会话格式版本(会话头)!=自身.当前版本:
+        if 会话格式json工具.检查会话格式版本(会话头)!=自身.当前版本:
             raise 会话格式错误(f'encodeCurrent 需要会话格式 v{自身.当前版本}')
         编码结果=自身.当代编码器.编码头(会话头,继承事件数)
-        if 检查会话格式版本(编码结果)!=自身.当前版本:
+        if 会话格式json工具.检查会话格式版本(编码结果)!=自身.当前版本:
             raise 会话格式错误('当前会话编解码器返回了非当前版本的头')
         return 编码结果
 

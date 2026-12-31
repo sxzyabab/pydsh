@@ -1,7 +1,7 @@
 '引用节点按字面显示，不再解释'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ...客户端.ui_基础界面组件 import 组件
+lazy from pywebbridge.元素 import span
+lazy from ...客户端.ui_基础界面组件 import 组件
 
 __all__=['已引用用户文本']
 

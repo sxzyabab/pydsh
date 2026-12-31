@@ -1,14 +1,14 @@
 '为配置面的「获取可用模型」动作回答这个提供方能服务哪些模型'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json,math
-from json import JSONDecodeError
-from dataclasses import dataclass as 数据类
-from urllib.error import HTTPError,URLError
-from urllib.request import Request,urlopen
-from .. import llm
-from ..llm import 语言模型错误
-from .目录 import 目录工具
+lazy from collections.abc import Callable as 可调用
+lazy import json,math
+lazy from json import JSONDecodeError
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.error import HTTPError,URLError
+lazy from urllib.request import Request,urlopen
+lazy from .. import llm
+lazy from ..llm import 语言模型错误
+lazy from .目录 import 目录工具
 
 @数据类(frozen=True)
 class 发现到的模型:

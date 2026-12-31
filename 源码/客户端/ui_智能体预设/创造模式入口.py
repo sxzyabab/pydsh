@@ -1,11 +1,11 @@
 '添加插件菜单里进入创造模式的一行'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,span
-from ..ui_基础界面组件 import 具名图标
-from ..ui_基础界面组件 import 组件
-from . import 预设名册
-from .样式_创建插件菜单项 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,span
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from ..ui_基础界面组件 import 组件
+lazy from . import 预设名册
+lazy from .样式_创建插件菜单项 import 样式模块,所有样式
 
 __all__=[
     '样式模块标识','样式模块','所有样式','入口说明','入口说明实例','创建插件菜单项',
@@ -48,7 +48,7 @@ class 创建插件菜单项(组件):
         状态=名册快照.状态
         if 状态=='未载入':
             说明=入口说明实例.确认中
-        elif 状态=='就绪' and 预设名册.是创造入口可用(名册快照) is True:
+        elif 状态=='就绪' and 预设名册.预设名册工具.是创造入口可用(名册快照) is True:
             说明=入口说明实例.可用说明
         elif 状态=='就绪':
             说明=入口说明实例.缺席
@@ -59,7 +59,7 @@ class 创建插件菜单项(组件):
             'aria-label':入口说明实例.标题,'title':说明,
             '被点击时':自身.按下,
         }
-        if 预设名册.是创造入口可用(名册快照) is not True:
+        if 预设名册.预设名册工具.是创造入口可用(名册快照) is not True:
             行属性['disabled']=True
         return button(行属性,具名图标.智能体预设16({'size':14}),
             span({'class':'copy','data-dsh-css':样式模块},

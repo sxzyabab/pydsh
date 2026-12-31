@@ -1,5 +1,5 @@
 '代码托管面板的宿主侧：Git 读取、本地差异、工作树、面板与变更请求状态'
-from . import (
+lazy from . import (
     类型,
     解析,
     差异,

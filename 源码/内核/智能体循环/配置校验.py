@@ -1,7 +1,7 @@
 '启动前对配置智能体的校验：并行上限、输出令牌上限与精确身份冲突'
 from __future__ import annotations
-from .异常 import 循环错误
-from .默认值 import 默认最大并行工具调用
+lazy from .异常 import 循环错误
+lazy from .默认值 import 默认最大并行工具调用
 
 __all__=['配置校验工具']
 

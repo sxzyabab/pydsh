@@ -1,10 +1,10 @@
 '语音激活和识别不可用时共用的模态'
 from __future__ import annotations
-from pywebbridge.元素 import p,span#说明段与不占布局的壳
-from ...客户端.ui_基础界面组件 import 组件
-from ...客户端.ui_基础界面组件 import 按钮,按钮所有样式
-from ...客户端.ui_基础界面组件 import 模态
-from .样式_语音输入 import 所有样式 as 语音输入所有样式
+lazy from pywebbridge.元素 import p,span#说明段与不占布局的壳
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from ...客户端.ui_基础界面组件 import 按钮,按钮所有样式
+lazy from ...客户端.ui_基础界面组件 import 模态
+lazy from .样式_语音输入 import 所有样式 as 语音输入所有样式
 
 __all__=['语音输入安装对话框']
 

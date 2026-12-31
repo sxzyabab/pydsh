@@ -1,25 +1,25 @@
 '登记面向模型的字符串替换编辑工具'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-import os
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...内核.工具 import 线上键
-from ..文件系统 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy import os
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...内核.工具 import 线上键
+lazy from ..文件系统 import (
     文件系统错误,路径不存在,不是普通文件,编辑未找到,编辑不唯一,
     存在观察载荷,缺失观察载荷,
 )
-from .异常 import 错误,收成字符串替换失败
-from .变更政策 import 变更政策
-from ...基础设施.通用工具 import 截断utf8字节
+lazy from .异常 import 错误,收成字符串替换失败
+lazy from .变更政策 import 变更政策
+lazy from ...基础设施.通用工具 import 截断utf8字节
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
     from ..文件系统 import 文件系统目标,文件元数据
 
 __all__=(
-    '截断消息','默认描述','编辑器配置',
-    '或许截断','匹配下标','行号列表','变更政策',
-    '解析目标','要求目标可用','必填参数','格式化文件视图','列举目录',
+    '截断消息','默认描述','编辑器配置','字符串替换编辑工具',
+    '匹配下标','行号列表','变更政策',
+    '格式化文件视图','列举目录',
     '查看路径','创建文件','文件内替换','文件内插入',
     '呈现编辑器调用','登记字符串替换编辑器',
 )
@@ -53,14 +53,50 @@ class 编辑器配置(BaseModel):
             raise ValueError('description 不能是空白')
         return 待验
 
-def 或许截断(内容:str,最大输出字节:int)->str:
-    '''超长输出按 UTF-8 字节截到上限，并接上截断提示。
+class 字符串替换编辑工具:
+    '字符串替换编辑器的截断、目标解析、可用性检查与必填参数'
 
-    截断utf8字节 在未超预算时原样返回入参对象，所以用身份比较判断是否需要加提示，
-    不必自己再编码一遍量长度
-    '''
-    截断后=截断utf8字节(内容,最大输出字节)
-    return 内容 if 截断后 is 内容 else 截断后+截断消息
+    @staticmethod
+    def 或许截断(内容:str,最大输出字节:int)->str:
+        '''超长输出按 UTF-8 字节截到上限，并接上截断提示。
+
+        截断utf8字节 在未超预算时原样返回入参对象，所以用身份比较判断是否需要加提示，
+        不必自己再编码一遍量长度
+        '''
+        截断后=截断utf8字节(内容,最大输出字节)
+        return 内容 if 截断后 is 内容 else 截断后+截断消息
+
+    @staticmethod
+    def 解析目标(上下文:上下文,路径:str)->文件系统目标:
+        '绝对路径交给文件系统解析'
+        if len(路径.strip())==0:
+            raise 错误('path 必须是非空字符串')
+        if not os.path.isabs(路径):
+            raise 错误(f'路径 {路径} 不是绝对路径，应以 / 开头。是否想写 /{路径}？')
+        return 上下文.fs.解析(路径)
+
+    @staticmethod
+    def 要求目标可用(上下文:上下文,目标:文件系统目标,命令:str,执行上下文:工具执行)->文件元数据:
+        '''目标必须存在，且目录只允许 view。
+
+        失败前先广播一次「不存在」的观察，让变更跟踪知道这次探测的结果
+        '''
+        信息=上下文.fs.状态(目标)
+        if 信息 is None:
+            上下文.广播('fs/observed',目标,缺失观察载荷(),执行上下文)
+            raise 路径不存在(f'路径 {目标.展示路径} 不存在')
+        if 信息.类型=='directory' and 命令!='view':
+            raise 不是普通文件(f'路径 {目标.展示路径} 是目录，只有 view 可以用于目录')
+        return 信息
+
+    @staticmethod
+    def 必填参数(参数值:str|None,参数名:str,命令:str,允许空:bool=True)->str:
+        '缺参数就拒绝。不允许空时，空字符串也拒绝'
+        if 参数值 is None:
+            raise 错误(f'命令 {命令} 缺少参数 {参数名}')
+        if not 允许空 and len(参数值)==0:
+            raise 错误(f'命令 {命令} 的参数 {参数名} 是空的')
+        return 参数值
 
 def 匹配下标(内容:str,搜索:str)->list:
     '搜索串每一处字面量出现的起始下标'
@@ -81,35 +117,6 @@ def 行号列表(内容:str,下标列表:list)->list:
         游标=下标
         结果.append(行号)
     return 结果
-
-def 解析目标(上下文:上下文,路径:str)->文件系统目标:
-    '绝对路径交给文件系统解析'
-    if len(路径.strip())==0:
-        raise 错误('path 必须是非空字符串')
-    if not os.path.isabs(路径):
-        raise 错误(f'路径 {路径} 不是绝对路径，应以 / 开头。是否想写 /{路径}？')
-    return 上下文.fs.解析(路径)
-
-def 要求目标可用(上下文:上下文,目标:文件系统目标,命令:str,执行上下文:工具执行)->文件元数据:
-    '''目标必须存在，且目录只允许 view。
-
-    失败前先广播一次「不存在」的观察，让变更跟踪知道这次探测的结果
-    '''
-    信息=上下文.fs.状态(目标)
-    if 信息 is None:
-        上下文.广播('fs/observed',目标,缺失观察载荷(),执行上下文)
-        raise 路径不存在(f'路径 {目标.展示路径} 不存在')
-    if 信息.类型=='directory' and 命令!='view':
-        raise 不是普通文件(f'路径 {目标.展示路径} 是目录，只有 view 可以用于目录')
-    return 信息
-
-def 必填参数(参数值:str|None,参数名:str,命令:str,允许空:bool=True)->str:
-    '缺参数就拒绝。不允许空时，空字符串也拒绝'
-    if 参数值 is None:
-        raise 错误(f'命令 {命令} 缺少参数 {参数名}')
-    if not 允许空 and len(参数值)==0:
-        raise 错误(f'命令 {命令} 的参数 {参数名} 是空的')
-    return 参数值
 
 def 格式化文件视图(路径:str,内容:str,最大输出字符:int,视图范围:list|None=None)->str:
     '带行号的文件视图。view_range 是 1 基闭区间。'
@@ -132,7 +139,7 @@ def 格式化文件视图(路径:str,内容:str,最大输出字符:int,视图范
     if 视图范围 is not None:
         导语+=f'，view_range=[{起始行}, {结束行}]'
     正文='\n'.join(f'{起始行+序号:>6}  {行}' for 序号,行 in enumerate(行列表))
-    return 或许截断(导语+':\n'+正文+'\n',最大输出字符)
+    return 字符串替换编辑工具.或许截断(导语+':\n'+正文+'\n',最大输出字符)
 
 def 列举目录(上下文:上下文,目标:文件系统目标,最大输出字符:int,执行上下文:工具执行)->str:
     '''最多两层。跳过隐藏项、node_modules 和 __pycache__。
@@ -155,13 +162,13 @@ def 列举目录(上下文:上下文,目标:文件系统目标,最大输出字�
                 项列表.extend(访问(子目标,深度+1))
         return 项列表
     项列表=sorted([(目标.展示路径,'d')]+访问(目标,1))
-    列举=或许截断('\n'.join(标记+'\t'+路径 for 路径,标记 in 项列表)+'\n',最大输出字符)
+    列举=字符串替换编辑工具.或许截断('\n'.join(标记+'\t'+路径 for 路径,标记 in 项列表)+'\n',最大输出字符)
     return "以下是 "+目标.展示路径+" 中最多 2 层深的文件和目录，已排除隐藏项、node_modules 和 Python 缓存目录：\n"+列举+'\n'
 
 def 查看路径(上下文:上下文,路径:str,视图范围:list|None,最大输出字符:int,执行上下文:工具执行)->str:
     '目录做列举，文件做带行号视图。文件会广播 kind 为 present 的观察'
-    目标=解析目标(上下文,路径)
-    信息=要求目标可用(上下文,目标,'view',执行上下文)
+    目标=字符串替换编辑工具.解析目标(上下文,路径)
+    信息=字符串替换编辑工具.要求目标可用(上下文,目标,'view',执行上下文)
     if 信息.类型=='directory':
         if 视图范围 is not None:
             raise 错误('path 指向目录时不能使用 view_range')
@@ -174,9 +181,9 @@ def 查看路径(上下文:上下文,路径:str,视图范围:list|None,最大输
 
 def 创建文件(上下文:上下文,政策:变更政策,路径:str,文件文本:str|None,执行上下文:工具执行)->str:
     '目标已存在就拒绝。写入意图先问 fs/write-intent，没有监听器时只允许新建'
-    内容=必填参数(文件文本,'file_text','create')
+    内容=字符串替换编辑工具.必填参数(文件文本,'file_text','create')
     沙箱政策=政策.解析(执行上下文)
-    目标=解析目标(上下文,路径)
+    目标=字符串替换编辑工具.解析目标(上下文,路径)
     if 上下文.fs.状态(目标) is not None:
         raise 错误(f'文件已存在：{目标.展示路径}。create 不能覆盖已有文件')
     return 政策.创建(上下文,目标,内容,沙箱政策,执行上下文)
@@ -184,13 +191,13 @@ def 创建文件(上下文:上下文,政策:变更政策,路径:str,文件文本
 def 文件内替换(上下文:上下文,政策:变更政策,路径:str,旧串:str|None,新串:str|None,执行上下文:工具执行)->str:
     'old_str 必须恰好出现一处。没有 new_str 时把那一处删掉'
     沙箱政策=政策.解析(执行上下文)
-    目标=解析目标(上下文,路径)
+    目标=字符串替换编辑工具.解析目标(上下文,路径)
     def 默认编辑意图(*_位置参数:object):
         return None
     意图=上下文.链式拦截('fs/edit-intent',目标,执行上下文,默认编辑意图)
-    旧值=必填参数(旧串,'old_str','str_replace',False)
+    旧值=字符串替换编辑工具.必填参数(旧串,'old_str','str_replace',False)
     新值='' if 新串 is None else 新串
-    信息=要求目标可用(上下文,目标,'str_replace',执行上下文)
+    信息=字符串替换编辑工具.要求目标可用(上下文,目标,'str_replace',执行上下文)
     if 信息.类型!='file':
         raise 不是普通文件(f'不能编辑「{目标.展示路径}」：不是普通文件')
     之前=上下文.fs.读取文本(目标)
@@ -210,13 +217,13 @@ def 文件内插入(上下文:上下文,政策:变更政策,路径:str,插入行
     '把 new_str 插在 insert_line 那一行后面。insert_line 从 0 计，可以等于行数，表示加在末尾'
     if 插入行 is None:
         raise 错误('命令 insert 缺少参数 insert_line')
-    插入文本=必填参数(新串,'new_str','insert')
+    插入文本=字符串替换编辑工具.必填参数(新串,'new_str','insert')
     沙箱政策=政策.解析(执行上下文)
-    目标=解析目标(上下文,路径)
+    目标=字符串替换编辑工具.解析目标(上下文,路径)
     def 默认编辑意图(*_位置参数:object):
         return None
     意图=上下文.链式拦截('fs/edit-intent',目标,执行上下文,默认编辑意图)
-    信息=要求目标可用(上下文,目标,'insert',执行上下文)
+    信息=字符串替换编辑工具.要求目标可用(上下文,目标,'insert',执行上下文)
     if 信息.类型!='file':
         raise 不是普通文件(f'不能向「{目标.展示路径}」插入：不是普通文件')
     行列表=上下文.fs.读取文本(目标).split('\n')

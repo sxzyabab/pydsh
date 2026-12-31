@@ -1,13 +1,13 @@
 '子智能体管理器的拆除面：排空、等待、结算观察与关闭事务'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import threading
-from ....模型后端.llm import 异常工具
-from .激活操作 import 激活工具
-from ..派生.描述符播种 import 子智能体消息
-from ..异常 import 子智能体无权, 子智能体拆除失败
-from .管理器数据 import 关闭票, 门闩工具, 会话头工具,驻留激活
-from ..类型.类型 import 子智能体结果
+lazy from collections.abc import Callable as 可调用
+lazy import threading
+lazy from ....模型后端.llm import 异常工具
+lazy from .激活操作 import 激活工具
+lazy from ..派生.描述符播种 import 子智能体消息
+lazy from ..异常 import 子智能体无权, 子智能体拆除失败
+lazy from .管理器数据 import 关闭票, 门闩工具, 会话头工具,驻留激活
+lazy from ..类型.类型 import 子智能体结果
 
 __all__=['管理器拆除面']
 

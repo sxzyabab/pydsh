@@ -1,9 +1,9 @@
 '待办差异。与上一次写入比较，给出条目增删改与未变两份'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类,replace as 替换
-from .详情卡片 import 详情卡片解析
-from .详情形状 import 详情卡,详情项,详情分组,详情状态
-from .工具块 import 工具块读取
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from .详情卡片 import 详情卡片解析
+lazy from .详情形状 import 详情卡,详情项,详情分组,详情状态
+lazy from .工具块 import 工具块读取
 
 __all__=['待办差异','待办差异解析','待办工具名']
 

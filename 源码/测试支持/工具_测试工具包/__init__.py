@@ -1,7 +1,7 @@
 '测试用的内容工具夹具，以及单次工具执行'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 紧凑json编码
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 紧凑json编码
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具定义

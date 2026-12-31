@@ -1,21 +1,16 @@
 '''语音合成的提供方、可用性、快照与合成规格。线路键只出现在从原始与转字典。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
 
 __all__=[
-    '音频编码','不可用原因','码元数',
+    '音频编码','不可用原因',
     '音频格式','合成提供方信息','可用性状态','合成提供方视图','合成快照',
     '合成输入','合成请求','合成规格','选择补丁','合成提供方','可用性来源',
 ]
 
 音频编码='pcm-s16le'#所有提供方共用的流式编码
 不可用原因='sign-in-required'#用户必须先登录，提供方才肯收文本
-
-def 码元数(文本:str)->int:
-    '按 UTF-16 码元计长度，一个辅助平面字符算两个；提供方的文本上限按码元声明'
-    return len(文本.encode('utf-16-le'))//2
-
 
 @数据类(frozen=True)
 class 音频格式:

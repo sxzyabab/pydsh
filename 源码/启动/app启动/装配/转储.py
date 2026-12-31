@@ -1,10 +1,10 @@
 '配置转储：把各层补丁组合后的条目渲染成 YAML 或 JSON'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import os,re,copy,sys
-from ....依赖.include import 应用插件补丁 as 应用条目补丁,读取配置文件,写出yaml配置,写出json配置,配置文件错误
-from ....基础设施.通用工具 import 紧凑json编码
-from ..异常 import 启动错误
+lazy from collections.abc import Callable as 可调用
+lazy import os,re,copy,sys
+lazy from ....依赖.include import 应用插件补丁 as 应用条目补丁,读取配置文件,写出yaml配置,写出json配置,配置文件错误
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ..异常 import 启动错误
 
 __all__=['渲染配置转储','分组转储']
 

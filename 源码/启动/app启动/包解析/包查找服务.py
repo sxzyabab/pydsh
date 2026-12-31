@@ -1,16 +1,16 @@
 '经一次包路由登记解析出的发行版元数据'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import os
-import importlib.metadata as 元数据
-from dataclasses import dataclass as 数据类
-from ....基础设施.通用工具 import 紧凑json编码
-from ....依赖.cordis import 服务
-from .包路由 import 裸包名,安装包路由,登记工作线程路由
-from .插件展示信息 import 读取插件展示信息
-from ..配置档.模块回退 import 创建配置解析世代,venv模块目录,配置档venv,原生包目录
-from ..配置档.补丁层 import 加载配置目录
-from ..异常 import 启动错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy import importlib.metadata as 元数据
+lazy from dataclasses import dataclass as 数据类
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ....依赖.cordis import 服务
+lazy from .包路由 import 裸包名,安装包路由,登记工作线程路由
+lazy from .插件展示信息 import 读取插件展示信息
+lazy from ..配置档.模块回退 import 创建配置解析世代,venv模块目录,配置档venv,原生包目录
+lazy from ..配置档.补丁层 import 加载配置目录
+lazy from ..异常 import 启动错误
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

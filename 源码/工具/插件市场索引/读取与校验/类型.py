@@ -1,7 +1,7 @@
 '校验后的插件市场索引记录。索引载荷是外部 JSON，这些类只活在本包进程内，出口由 转字典 交回驼峰键'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .字段 import 单语局部文本,多语局部文本
+lazy from dataclasses import dataclass as 数据类
+lazy from .字段 import 单语局部文本,多语局部文本
 
 __all__=[
     '市场声明','市场排序键声明','市场索引元数据','市场插件元数据',

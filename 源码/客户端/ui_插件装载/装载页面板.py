@@ -1,21 +1,21 @@
 '插件装载页：官方插件、已安装组合包、它们的页，以及离开页面后仍要说的提示'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..ui_基础界面组件 import 具名图标
-from ..ui_基础界面组件 import 吐司
-from ..ui_基础界面组件 import 分段控件
-from ..ui_基础界面组件 import 组件
-from .常量 import 已安装页,内置档组合包,更多包,所有样式
-from ..ui_设置 import 设置解析值变了,设置文档变了,设置命名空间变了
-from .配置账本 import 配置账本键
-from .装载存储 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from ..ui_基础界面组件 import 吐司
+lazy from ..ui_基础界面组件 import 分段控件
+lazy from ..ui_基础界面组件 import 组件
+lazy from .常量 import 已安装页,内置档组合包,更多包,所有样式
+lazy from ..ui_设置 import 设置解析值变了,设置文档变了,设置命名空间变了
+lazy from .配置账本 import 配置账本键
+lazy from .装载存储 import (
     变化事件,刷新失败提示,列表视图,更多视图,组合包视图,行视图,条目视图,
 )
-from .装载控制规格 import 可选包次序工具,槽位账本工具
-from .装载面板 import 装载面板渲染
-from .包详情 import 包详情
-from .对话框 import 添加插件菜单
+lazy from .装载控制规格 import 可选包次序工具,槽位账本工具
+lazy from .装载面板 import 装载面板渲染
+lazy from .包详情 import 包详情
+lazy from .对话框 import 添加插件菜单
 if 仅类型检查:
     from .装载控制规格 import 插件配置账本
     from .装载存储 import (

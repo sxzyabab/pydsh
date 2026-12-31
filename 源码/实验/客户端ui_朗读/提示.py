@@ -1,11 +1,11 @@
 '会话输入栏上方的朗读提示。只显示这一会话还没被看见的那一条'
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ...客户端.ui_基础界面组件 import 组件
-from ...客户端.ui_基础界面组件 import 吐司,吐司样式表
-from ...客户端.ui_基础界面组件 import 描边图标工具
-from .控件 import 警告路径
-from .状态 import 朗读变了,提示保持毫秒
+lazy from pywebbridge.元素 import span
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from ...客户端.ui_基础界面组件 import 吐司,吐司样式表
+lazy from ...客户端.ui_基础界面组件 import 描边图标工具
+lazy from .控件 import 警告路径
+lazy from .状态 import 朗读变了,提示保持毫秒
 
 __all__=['朗读提示']
 

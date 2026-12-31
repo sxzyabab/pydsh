@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import span
-from ..icons import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import span
+lazy from ..icons import (
     g,
     path,
     rect,

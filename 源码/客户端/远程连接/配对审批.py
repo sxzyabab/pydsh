@@ -1,9 +1,9 @@
 '所有者决定与壳层提示。关闭设置页后提示仍在'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from .远程连接控制器 import 变化事件
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .远程连接控制器 import 变化事件
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from . import 远程连接

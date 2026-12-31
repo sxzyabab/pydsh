@@ -1,13 +1,13 @@
 '插件向分享查看者提供的端点。声明只是提议，不授予权限'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import json
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
 if 仅类型检查:
     from .....依赖.cordis import 上下文
-import re
-from operator import itemgetter as 取项
-from .....依赖.cordis import 服务
+lazy import re
+lazy from operator import itemgetter as 取项
+lazy from .....依赖.cordis import 服务
 __all__=['查看者声明服务名','查看者声明','获取查看者声明']
 
 查看者声明服务名='liveshareViewerDeclarations'

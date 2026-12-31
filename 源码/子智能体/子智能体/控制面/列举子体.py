@@ -1,16 +1,16 @@
 '完整后代列举：活优先会话观察、目录前序遍历与诊断行'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ....会话检索.会话查询 import 会话状态不可信
-from ..异常 import 子智能体错误,子智能体查询不可用,子智能体投影不可用,子智能体会话存储不可用
-from ..类型.投影类型 import 名录条目
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ....会话检索.会话查询 import 会话状态不可信
+lazy from ..异常 import 子智能体错误,子智能体查询不可用,子智能体投影不可用,子智能体会话存储不可用
+lazy from ..类型.投影类型 import 名录条目
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....会话检索.会话查询 import 会话观测
 
 __all__=[
-    '列举子体','列举后代',
+    '列举工具','列举后代',
     '子智能体列举条目','子智能体后代列举条目',
     '列举子体行','列举诊断行','后代列举子体行','后代列举诊断行',
 ]
@@ -78,32 +78,36 @@ def _名录行转列举(条目:名录条目,活动:str,有子:bool)->列举子�
     return 列举子体行(条目.标识,活动,有子,条目.模式,条目.标签)
 
 
-def 列举子体(上下文:上下文,父会话标识:str,信号:object=None)->list:
+class 列举工具:
     '经活优先会话观察读取父的耐久直接子目录'
-    查询=上下文.获取服务('sessionQuery')
-    if 查询 is None:
-        raise 子智能体查询不可用(
-            '列举子智能体需要 sessionQuery 服务（请加载 @deepseek-ai/dsh-session-query）',
-        )
-    选项={}#列举不再把调用方信号放进观察
-    观察=查询.observeSession(父会话标识,选项)
-    try:
-        条目=_名录值(观察)
-        if 条目 is None:
-            raise 子智能体投影不可用(
-                '列举子智能体需要已注册的 subagentCatalog 投影',
+
+    @staticmethod
+    def 列举子体(上下文:上下文,父会话标识:str,信号:object=None)->list:
+        '经活优先会话观察读取父的耐久直接子目录'
+        查询=上下文.获取服务('sessionQuery')
+        if 查询 is None:
+            raise 子智能体查询不可用(
+                '列举子智能体需要 sessionQuery 服务（请加载 @deepseek-ai/dsh-session-query）',
             )
-        会话表=上下文.获取服务('sessions')
-        结果=[]
-        for 一行 in 条目:
-            活动='inactive'
-            名录行=名录条目.从原始(一行)#观察交回的是线协议名录行
-            if 会话表 is not None and 会话表.获取(名录行.标识) is not None:
-                活动='running'
-            结果.append(_名录行转列举(名录行,活动,False))
-        return 结果
-    finally:
-        观察.关闭()
+        选项={}#列举不再把调用方信号放进观察
+        观察=查询.observeSession(父会话标识,选项)
+        try:
+            条目=_名录值(观察)
+            if 条目 is None:
+                raise 子智能体投影不可用(
+                    '列举子智能体需要已注册的 subagentCatalog 投影',
+                )
+            会话表=上下文.获取服务('sessions')
+            结果=[]
+            for 一行 in 条目:
+                活动='inactive'
+                名录行=名录条目.从原始(一行)#观察交回的是线协议名录行
+                if 会话表 is not None and 会话表.获取(名录行.标识) is not None:
+                    活动='running'
+                结果.append(_名录行转列举(名录行,活动,False))
+            return 结果
+        finally:
+            观察.关闭()
 
 
 def 列举后代(上下文:上下文,根会话标识:str,信号:object=None)->list:
@@ -115,7 +119,7 @@ def 列举后代(上下文:上下文,根会话标识:str,信号:object=None)->li
         )
     #根的直接子按目录反序压栈，弹出后就是前序
     栈=[]
-    for 条目 in reversed(列举子体(上下文,根会话标识,信号)):
+    for 条目 in reversed(列举工具.列举子体(上下文,根会话标识,信号)):
         栈.append((条目,根会话标识,1))
     访问过的标识=set([根会话标识])
     结果=[]
@@ -125,7 +129,7 @@ def 列举后代(上下文:上下文,根会话标识:str,信号:object=None)->li
             continue
         访问过的标识.add(条目.标识)
         try:
-            孩子们=[] if 条目.模式=='external' else 列举子体(上下文,条目.标识,信号)
+            孩子们=[] if 条目.模式=='external' else 列举工具.列举子体(上下文,条目.标识,信号)
         except 子智能体错误:
             raise
         except BaseException as 错误:

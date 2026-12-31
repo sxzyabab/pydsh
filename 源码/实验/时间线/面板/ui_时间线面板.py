@@ -1,24 +1,24 @@
 '右侧栏里的时间线。任务树和报告都从会话投影读'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,option,select,span
-from ....客户端.ui_基础界面组件 import 组件
-from ..动作.ui_树转移 import 树转移视图
-from ..动作.视图 import 草稿状态,查看状态变了,投影变了
-from ..记录.记录 import 记录工具
-from ..记录.校验视图 import 视图校验工具
-from ..外观.ui_图标 import 时间线图标
-from ..外观.ui_进度 import 进度视图
-from ..任务.ui_任务树 import 任务树视图
-from ..任务.ui_任务动作 import 任务动作视图
-from ..任务.ui_任务历史 import 任务历史视图
-from ..详情.ui_详情头 import 详情头视图
-from ..详情.ui_详情正文 import 详情正文视图
-from ..详情.ui_报告详情 import 报告详情视图
-from ..详情.ui_讨论 import 讨论视图
-from ..时间.ui_日程 import 日程视图
-from ..样式_时间线 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,option,select,span
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..动作.ui_树转移 import 树转移视图
+lazy from ..动作.视图 import 草稿状态,查看状态变了,投影变了
+lazy from ..记录.记录 import 记录工具
+lazy from ..记录.校验视图 import 视图校验工具
+lazy from ..外观.ui_图标 import 时间线图标
+lazy from ..外观.ui_进度 import 进度视图
+lazy from ..任务.ui_任务树 import 任务树视图
+lazy from ..任务.ui_任务动作 import 任务动作视图
+lazy from ..任务.ui_任务历史 import 任务历史视图
+lazy from ..详情.ui_详情头 import 详情头视图
+lazy from ..详情.ui_详情正文 import 详情正文视图
+lazy from ..详情.ui_报告详情 import 报告详情视图
+lazy from ..详情.ui_讨论 import 讨论视图
+lazy from ..时间.ui_日程 import 日程视图
+lazy from ..样式_时间线 import 样式模块,所有样式
 if 仅类型检查:
     from ..动作.视图 import 视图状态
 

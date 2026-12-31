@@ -1,16 +1,16 @@
 '配对申请列表与壳层吐司'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from threading import Timer as 定时器
-from pywebbridge.元素 import code,div,h3,header,p,section,span
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 状态点标记
-from ..ui_基础界面组件 import 吐司
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 具名图标
-from .远程连接控制器 import 变化事件
-from .样式_远程连接分区 import 样式模块,所有样式 as 分区所有样式
-from .样式_配对申请 import 样式模块 as 配对样式,所有样式 as 配对所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from threading import Timer as 定时器
+lazy from pywebbridge.元素 import code,div,h3,header,p,section,span
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 状态点标记
+lazy from ..ui_基础界面组件 import 吐司
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from .远程连接控制器 import 变化事件
+lazy from .样式_远程连接分区 import 样式模块,所有样式 as 分区所有样式
+lazy from .样式_配对申请 import 样式模块 as 配对样式,所有样式 as 配对所有样式
 
 __all__=['配对申请列表','配对吐司','样式模块','所有样式']
 

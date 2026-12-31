@@ -1,29 +1,29 @@
 '工具行。一个行组件吃所有工具，展开体自己认卡件，工具差异只在表里'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import replace as 替换
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import a,button,div,span
-from ...ui_基础界面组件 import icons,原语控件
-from ...ui_基础界面组件 import 组件
-from ..模型.差异 import 差异读取
-from ..模型.读取 import 读取解析
-from ..模型.检索 import 检索解析
-from ..模型.网页 import 网页解析
-from ..模型.图像 import 图像解析
-from ..模型.详情卡片 import 详情卡片解析
-from ..模型.终端 import 终端读取
-from ..模型.工具行材料 import (
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import replace as 替换
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import a,button,div,span
+lazy from ...ui_基础界面组件 import icons,原语控件
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..模型.差异 import 差异读取
+lazy from ..模型.读取 import 读取解析
+lazy from ..模型.检索 import 检索解析
+lazy from ..模型.网页 import 网页解析
+lazy from ..模型.图像 import 图像解析
+lazy from ..模型.详情卡片 import 详情卡片解析
+lazy from ..模型.终端 import 终端读取
+lazy from ..模型.工具行材料 import (
     行状态,行变体,网页抓取失败,工具行材料读取,
 )
-from ..模型.工具块 import 工具块读取
-from ..模型.自动拒绝 import 自动拒绝工具
-from .卡片 import 退出码角标,问答所有样式,详情正文类名,详情所有样式,角标所有样式
-from .展开体 import (
+lazy from ..模型.工具块 import 工具块读取
+lazy from ..模型.自动拒绝 import 自动拒绝工具
+lazy from .卡片 import 退出码角标,问答所有样式,详情正文类名,详情所有样式,角标所有样式
+lazy from .展开体 import (
     提问体,终端体,差异体,读取体,图像体,检索体,网页体,详情体,代码体,
     输入输出体,差异合计,
 )
-from .样式_工具行 import 样式模块,所有样式 as 工具行样式表
+lazy from .样式_工具行 import 样式模块,所有样式 as 工具行样式表
 if 仅类型检查:
     from ..模型.工具行材料 import 工具行材料
     from ..模型.终端 import 终端卡片

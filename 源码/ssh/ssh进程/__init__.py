@@ -1,29 +1,24 @@
 from __future__ import annotations
-import sys,threading,time,queue,base64
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.工具 import 聚合错误
-from ...子进程.子进程 import (
+lazy import sys,threading,time,queue,base64
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.工具 import 聚合错误
+lazy from ...子进程.子进程 import (
     子进程运行时,句柄,前台组,退出事实,收集模式,一次读取,收集输出集合,终端环境,终端活动,
     可执行未找到错误,
 )
-from ...子进程.本地子进程 import 输出收集器
-from ..ssh import 流面,等待流关闭
-from ..ssh import (
-    完成模式,
+lazy from ...子进程.本地子进程 import 输出收集器
+lazy from ..ssh import 流面,流关闭工具,线模式工具
+lazy from ..ssh import (
     前台模式,
     终端活动模式,
-    输出快照帧上限,
-    输出快照模式,
-    解析准备结果,
-    远端路径,
     流端点模式,
 )
-from ..ssh import ssh请求对等
-from ..ssh import ssh错误,远端可执行文件未找到
-from . import 异常
-from .异常 import 远端清理错误
+lazy from ..ssh import ssh请求对等
+lazy from ..ssh import ssh错误,远端可执行文件未找到
+lazy from . import 异常
+lazy from .异常 import 远端清理错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...子进程.子进程 import 启动规格,终端启动规格,进程环境
@@ -31,19 +26,24 @@ if 仅类型检查:
 
 __all__=['远端清理错误','ssh进程插件']
 
-def 环境墓碑(环境:dict|None)->dict|None:
-    '缺席则缺席；值 None 变 JSON null'
-    if 环境 is None:
-        return None
-    return {环境键:(None if 环境值 is None else 环境值) for 环境键,环境值 in 环境.items()}
+class 远端进程模式工具:
+    '远端进程请求的环境墓碑与空应答'
 
-def 空模式(待验:object)->object:
-    '空或空对象'
-    if 待验 is None:
-        return None
-    if isinstance(待验,dict) and len(待验)==0:
-        return 待验
-    raise ssh错误('需要 null')
+    @staticmethod
+    def 环境墓碑(环境:dict|None)->dict|None:
+        '缺席则缺席；值 None 变 JSON null'
+        if 环境 is None:
+            return None
+        return {环境键:(None if 环境值 is None else 环境值) for 环境键,环境值 in 环境.items()}
+
+    @staticmethod
+    def 空模式(待验:object)->object:
+        '空或空对象'
+        if 待验 is None:
+            return None
+        if isinstance(待验,dict) and len(待验)==0:
+            return 待验
+        raise ssh错误('需要 null')
 
 def 布尔模式(待验:object)->bool:
     '布尔'
@@ -216,7 +216,7 @@ class 远端进程(句柄):
             自身._启动门.set()
         threading.Thread(target=自身._等套接字关闭,daemon=True).start()
         try:
-            结果=自身.ssh.请求('process.done',{'id':自身.id},完成模式,等待=True)
+            结果=自身.ssh.请求('process.done',{'id':自身.id},线模式工具.完成模式,等待=True)
             自身._排空输出()
             自身.spills=结果.溢出
             for 流名 in ('stdout','stderr'):
@@ -234,15 +234,15 @@ class 远端进程(句柄):
 
     def _等套接字关闭(自身):
         '每个已连接套接字的 close 到了才置位 流关闭'
-        等待流关闭(自身.套接字表)
+        流关闭工具.等待流关闭(自身.套接字表)
         自身.流关闭.set()
 
     def _启动(自身):
         '连上数据流并确认 process.start。失败直接抛出，不发终止，不关套接字'
         参数=自身.规格.转字典()
-        参数['env']=环境墓碑(None if 自身.规格.环境 is None else 自身.规格.环境.转字典())
+        参数['env']=远端进程模式工具.环境墓碑(None if 自身.规格.环境 is None else 自身.规格.环境.转字典())
         #prepare 之后按流名接上套接字，再确认 start
-        准备结果=自身.ssh.请求('process.prepare',参数,解析准备结果)
+        准备结果=自身.ssh.请求('process.prepare',参数,线模式工具.解析准备结果)
         自身.id=准备结果.标识
         名列表=list(准备结果.流表.keys())
         套接字列表=[自身.ssh.连接流(准备结果.流表[流名]) for 流名 in 名列表]
@@ -255,9 +255,9 @@ class 远端进程(句柄):
                         '只承认 snapshot。校验失败则抛出'
                         if 方法!='snapshot':
                             raise ssh错误('意外的 SSH 输出流操作')
-                        自身.更新收集[流名](输出快照模式(原始),False)
+                        自身.更新收集[流名](线模式工具.输出快照模式(原始),False)
                         return None
-                    ssh请求对等(套接字对象,套接字对象,输出快照帧上限(模式.最大字节),1,处理快照)
+                    ssh请求对等(套接字对象,套接字对象,线模式工具.输出快照帧上限(模式.最大字节),1,处理快照)
                 else:
                     套接字对象.结束写()
                     输出=自身.out if 流名=='stdout' else 自身.err
@@ -267,7 +267,7 @@ class 远端进程(句柄):
             if 流名=='control':
                 自身.toControl.转发到(套接字对象,False)
                 套接字对象.转发到(自身.fromControl)
-        自身.ssh.请求('process.start',{'id':自身.id},空模式)
+        自身.ssh.请求('process.start',{'id':自身.id},远端进程模式工具.空模式)
         自身._已提交=True
 
     def 终止(自身):
@@ -339,11 +339,11 @@ class 远端终端句柄:
 
     def 调整尺寸(自身,列数:int,行数:int)->object:
         '远端尺寸'
-        return 自身.远端通道.请求('terminal.resize',{'id':自身.标识,'cols':列数,'rows':行数},空模式)
+        return 自身.远端通道.请求('terminal.resize',{'id':自身.标识,'cols':列数,'rows':行数},远端进程模式工具.空模式)
 
     def 写入(自身,数据:object)->object:
         '原始输入'
-        return 自身.远端通道.请求('terminal.write',{'id':自身.标识,'value':数据},空模式)
+        return 自身.远端通道.请求('terminal.write',{'id':自身.标识,'value':数据},远端进程模式工具.空模式)
 
     def 检查前台(自身)->前台组|None:
         '可空前台'
@@ -401,7 +401,7 @@ class ssh进程插件(子进程运行时):
             raise 错误
         try:
             环境字典=None if 环境 is None else 环境.转字典()
-            return 自身.所属上下文.ssh.请求('executable',{'command':命令,'env':环境字典},远端路径)
+            return 自身.所属上下文.ssh.请求('executable',{'command':命令,'env':环境字典},线模式工具.远端路径)
         except Exception as 错误:
             转换未找到(错误)
 
@@ -452,10 +452,10 @@ class ssh进程插件(子进程运行时):
         准备结果=ssh.请求('process.prepare',{
             'argv':list(规格.参数),
             'cwd':规格.工作目录,
-            'env':环境墓碑(None if 规格.环境 is None else 规格.环境.转字典()),
+            'env':远端进程模式工具.环境墓碑(None if 规格.环境 is None else 规格.环境.转字典()),
             'graceMs':规格.宽限毫秒,
             'terminal':{'rows':规格.行数,'cols':规格.列数,'terminalType':规格.终端类型,'shellActivity':规格.观测命令活动},
-        },解析准备结果)
+        },线模式工具.解析准备结果)
         标识=准备结果.标识
         套接字对象=ssh.连接流(准备结果.流表['terminal'])
         套接字对象.结束写()
@@ -471,7 +471,7 @@ class ssh进程插件(子进程运行时):
         def 观察完成():
             '请求 process.done，写下退出事实'
             try:
-                完成结果=ssh.请求('process.done',{'id':标识},完成模式,等待=True)
+                完成结果=ssh.请求('process.done',{'id':标识},线模式工具.完成模式,等待=True)
                 远端进程句柄.退出事实[0]=退出事实(完成结果.结局.退出码,完成结果.结局.信号)
             except Exception as 错误:
                 远端进程句柄.完成错误=错误

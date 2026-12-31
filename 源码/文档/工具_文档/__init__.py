@@ -1,20 +1,18 @@
 '加载 Office 技能之后，模型才能渲染、转换和重算。套件缺失时已准入的调用以 unavailable 失败'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...内核.工具 import 工具参数错误,工具未找到错误,线上键
-from ..office套件 import 套件错误
-from .内容 import 渲染图片内容,渲染文件内容
-from .格式 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...内核.工具 import 工具参数错误,工具未找到错误,线上键
+lazy from ..office套件 import 套件错误
+lazy from .内容 import 文档内容工具
+lazy from .格式 import (
     输出格式,
     重算格式,
-    检查参数名,
-    输入族,
-    检查渲染参数,
-    检查转换参数,
+    转换输出,
+    文档参数工具,
     技能名形态,
 )
-from . import 内容,格式
+lazy from . import 内容,格式
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -90,38 +88,52 @@ class 工具文档配置(BaseModel):
                 raise ValueError('activationSkills 必须是非空的技能名')
         return 待验
 
-def 已激活(已标记:set,智能体:object)->bool:
-    '这一轮加载过技能，或请求头里已经带着当前或重命名前的工具名'
-    if 智能体 is None:
-        return False
-    if 智能体 in 已标记:
-        return True
-    头=智能体.session.请求头()
-    if type(头) is not dict or 'tools' not in 头:
-        return False
-    工具=头['tools']
-    if not isinstance(工具,list):
-        return False
-    认=工具名+旧工具名
-    for 项 in 工具:
-        if type(项) is dict and 'name' in 项 and 项['name'] in 认:
+class 文档工具准入工具:
+    '判断本轮是否已激活文档工具，并现取 Office 套件'
+
+    @staticmethod
+    def 已激活(已标记:set,智能体:object)->bool:
+        '这一轮加载过技能，或请求头里已经带着当前或重命名前的工具名'
+        if 智能体 is None:
+            return False
+        if 智能体 in 已标记:
             return True
-    return False
+        头=智能体.session.请求头()
+        if type(头) is not dict or 'tools' not in 头:
+            return False
+        工具=头['tools']
+        if not isinstance(工具,list):
+            return False
+        认=工具名+旧工具名
+        for 项 in 工具:
+            if type(项) is dict and 'name' in 项 and 项['name'] in 认:
+                return True
+        return False
 
-def 要求套件(上下文:上下文)->套件:
-    '每次调用现取。没有服务就按套件缺失拒绝'
-    套件=上下文.获取服务('officeKit',False)
-    if 套件 is None:
-        raise 套件错误('文档转换器不可用。')
-    return 套件
+    @staticmethod
+    def 要求套件(上下文:上下文)->套件:
+        '每次调用现取。没有服务就按套件缺失拒绝'
+        套件=上下文.获取服务('officeKit',False)
+        if 套件 is None:
+            raise 套件错误('文档转换器不可用。')
+        return 套件
 
-def 渲染渲染(_参数:object,值:dict)->list:
-    '渲染结果交给模型'
-    return 渲染图片内容(值)
 
-def 渲染文件(_参数:object,值:dict)->list:
-    '转换或重算结果交给模型'
-    return 渲染文件内容(值)
+class 文档渲染出口工具:
+    '把转换或重算结果交给模型'
+
+    @staticmethod
+    def 渲染文件(_参数:object,值:dict)->list:
+        '转换或重算结果交给模型'
+        动词='已转换' if 值['operation']=='convert' else '已重算'
+        if 'pageCount' not in 值 or 值['pageCount'] is None:
+            页=''
+        else:
+            页='，'+str(值['pageCount'])+' 页'
+        return [{'type':'text','text':动词+' '+值['path']+' 为 '+值['format']+'（'+str(值['bytes'])+' 字节'+页+'）：'+值['file']+'\n'
+            +'请立刻用 shell 把这个临时文件复制到目标位置；保留期过后或为腾出空间时它可能被删除，本对话结束时也会删除。'+文档内容工具.字体行(值['missingFonts'])}]
+
+
 
 class 工具_文档插件:
     '三个工具一起登记。没加载技能时执行直接拒绝'
@@ -171,6 +183,35 @@ class 工具_文档插件:
         上下文.监听('session/event',会话事件)
         上下文.监听('agent/disposed',拆除智能体)
         #渲染、转换、重算都先核对技能和参数，再交给套件
+        def 渲染渲染(_参数:object,值:dict)->list:
+            '渲染结果交给模型'
+            数量=len(值['images'])
+            块=[{
+                'type':'text',
+                'text':'已渲染 '+值['path']+' 的 '+str(数量)+' 张图片（文档共 '+str(值['pageCount'])+' 张），分辨率 '+str(值['dpi'])+' DPI。'+文档内容工具.字体行(值['missingFonts']),
+            }]
+            for 图像 in 值['images']:
+                if 'page' in 图像 and 图像['page'] is not None:
+                    位置文本='第 '+str(图像['page'])+' 页'
+                elif 'sheet' not in 图像 or 图像['sheet'] is None:
+                    位置文本='图片'
+                elif 'range' not in 图像 or 图像['range'] is None:
+                    位置文本='工作表 "'+图像['sheet']+'"'
+                else:
+                    位置文本='工作表 "'+图像['sheet']+'" '+图像['range']
+                块.append({'type':'text','text':位置文本+': '+str(图像['width'])+'x'+str(图像['height'])+' px'})
+                附件={
+                    'attachmentId':图像['attachmentId'],
+                    'mediaType':图像['mediaType'],
+                    'bytes':图像['bytes'],
+                    'width':图像['width'],
+                    'height':图像['height'],
+                }
+                if 图像.get('originalDimensions') is not None:
+                    附件['originalDimensions']=dict(图像['originalDimensions'])
+                块.append({'type':'image','attachment':附件})
+            return 块
+
         @上下文.tools.登记(名称='doc_render',描述='把文档页面、幻灯片或工作表区域渲染成你可以查看的图片。',渲染=渲染渲染)
         def 渲染(
             路径:Annotated[str,线上键('input'),'doc、docx、odt、xls、xlsx、ods、ppt、pptx、odp 或 pdf 的路径；不会被修改。'],
@@ -182,7 +223,7 @@ class 工具_文档插件:
             执行,
         )->dict:
             '渲染前核对参数和技能'
-            if not 已激活(已标记,执行.智能体):
+            if not 文档工具准入工具.已激活(已标记,执行.智能体):
                 raise 工具未找到错误('document_render')
             参数={'input':路径}
             if 页码 is not None:
@@ -193,11 +234,27 @@ class 工具_文档插件:
                 参数['range']=区域
             if 分辨率 is not None:
                 参数['dpi']=分辨率
-            检查参数名('document_render',参数,参数名)
-            检查渲染参数(参数,输入族('render',路径))
-            return 要求套件(上下文).渲染图片(参数)
+            文档参数工具.检查参数名('document_render',参数,参数名)
+            族=文档参数工具.输入族('render',路径)
+            if 'pages' in 参数 and 参数['pages'] is not None:
+                页=参数['pages']
+                if 族=='spreadsheet':
+                    raise 工具参数错误(['pages 不适用于电子表格；请改用 sheet 和 range'])
+                if len(页)==0 or len(set(页))!=len(页) or any((type(号) is not int) or 号<1 for 号 in 页):
+                    raise 工具参数错误(['pages 必须列出互异的、从 1 起算的页码'])
+            if 族!='spreadsheet' and 参数.get('sheet') is not None:
+                raise 工具参数错误(['sheet 只适用于电子表格'])
+            if 参数.get('range') is not None and 参数.get('sheet') is None:
+                raise 工具参数错误(['range 需要 sheet'])
+            if 参数.get('sheet') is not None and 参数['sheet'].strip()=='':
+                raise 工具参数错误(['sheet 必须是工作表的准确名称'])
+            if 'dpi' in 参数 and 参数['dpi'] is not None:
+                分辨率=参数['dpi']
+                if type(分辨率) is not int or 分辨率<24 or 分辨率>600:
+                    raise 工具参数错误(['dpi 必须是 24 到 600 的整数'])
+            return 文档工具准入工具.要求套件(上下文).渲染图片(参数)
 
-        @上下文.tools.登记(名称='doc_convert',描述='把文档转换成另一种格式。返回临时文件，再用 shell 复制到目标位置。',渲染=渲染文件)
+        @上下文.tools.登记(名称='doc_convert',描述='把文档转换成另一种格式。返回临时文件，再用 shell 复制到目标位置。',渲染=文档渲染出口工具.渲染文件)
         def 转换(
             路径:Annotated[str,线上键('input'),'doc、docx、odt、xls、xlsx、ods、ppt、pptx 或 odp 的路径；不会被修改。'],
             格式:Annotated[str,线上键('format'),'Word：pdf、docx、odt、txt。Excel：pdf、xlsx、ods、csv。PowerPoint：pdf、pptx、odp。'],
@@ -206,18 +263,25 @@ class 工具_文档插件:
             执行,
         )->dict:
             '转换前核对参数和技能'
-            if not 已激活(已标记,执行.智能体):
+            if not 文档工具准入工具.已激活(已标记,执行.智能体):
                 raise 工具未找到错误('document_convert')
             参数={'input':路径,'format':格式}
             if 工作表 is not None:
                 参数['sheet']=工作表
-            检查参数名('document_convert',参数,参数名)
-            检查转换参数(参数,输入族('convert',路径))
+            文档参数工具.检查参数名('document_convert',参数,参数名)
+            族=文档参数工具.输入族('convert',路径)
+            接受=转换输出[族]
+            if 参数['format'] not in 接受:
+                raise 工具参数错误(['不能把 "'+参数['input']+'" 转换为 '+参数['format']+'：此文件可转换为 '+', '.join(接受)])
+            if 参数.get('sheet') is not None and 参数['format']!='csv':
+                raise 工具参数错误(['sheet 只适用于 CSV 转换'])
+            if 参数.get('sheet') is not None and 参数['sheet'].strip()=='':
+                raise 工具参数错误(['sheet 必须是工作表的准确名称'])
             if 格式 not in 输出格式:
                 raise 工具参数错误([f'不能转换为 {格式}'])
-            return 要求套件(上下文).转换(参数)
+            return 文档工具准入工具.要求套件(上下文).转换(参数)
 
-        @上下文.tools.登记(名称='doc_recalc',描述='重算电子表格公式。返回临时工作簿，再用 shell 复制到目标位置。',渲染=渲染文件)
+        @上下文.tools.登记(名称='doc_recalc',描述='重算电子表格公式。返回临时工作簿，再用 shell 复制到目标位置。',渲染=文档渲染出口工具.渲染文件)
         def 重算(
             路径:Annotated[str,线上键('input'),'xls、xlsx 或 ods 工作簿的路径；不会被修改。'],
             格式:Annotated[str,线上键('format'),'输出工作簿格式。'],
@@ -225,14 +289,14 @@ class 工具_文档插件:
             执行,
         )->dict:
             '重算前核对参数和技能'
-            if not 已激活(已标记,执行.智能体):
+            if not 文档工具准入工具.已激活(已标记,执行.智能体):
                 raise 工具未找到错误('document_recalculate')
             参数={'input':路径,'format':格式}
-            检查参数名('document_recalculate',参数,参数名)
-            输入族('recalculate',路径)
+            文档参数工具.检查参数名('document_recalculate',参数,参数名)
+            文档参数工具.输入族('recalculate',路径)
             if 格式 not in 重算格式:
                 raise 工具参数错误([f'不能重算为 {格式}'])
-            return 要求套件(上下文).重算(参数)
+            return 文档工具准入工具.要求套件(上下文).重算(参数)
 
         return 渲染,转换,重算
 

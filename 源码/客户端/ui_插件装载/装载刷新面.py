@@ -1,9 +1,9 @@
 '插件装载的刷新、拆除与通用跑动'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import time
-from .装载存储 import 变化事件,刷新最短秒,动作失败提示,刷新失败提示
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import time
+lazy from .装载存储 import 变化事件,刷新最短秒,动作失败提示,刷新失败提示
 if 仅类型检查:
     from .装载存储 import 动作主体,取消提示
 

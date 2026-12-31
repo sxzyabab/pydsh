@@ -1,7 +1,7 @@
 '模型选择插件。目录服务、/model 命令与撰写器座位都在这一层'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import (
     代际目录,
     异常,
     提供方顺序,
@@ -13,11 +13,11 @@ from . import (
     目录,
     座位,
 )
-from .异常 import 模型选择错误
-from .代际目录 import 代际目录
-from .渲染 import 渲染工具,所有样式
-from .座位 import 模型选择
-from .规格 import 选定失败,选定成功,选择规格
+lazy from .异常 import 模型选择错误
+lazy from .代际目录 import 代际目录
+lazy from .渲染 import 渲染工具,所有样式
+lazy from .座位 import 模型选择
+lazy from .规格 import 选定失败,选定成功,选择规格
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

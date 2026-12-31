@@ -1,7 +1,7 @@
 '结构桩用的工作目录。不检查磁盘，也不写会话'
 from __future__ import annotations
-import os
-from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话

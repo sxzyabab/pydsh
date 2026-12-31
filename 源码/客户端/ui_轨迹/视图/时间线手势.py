@@ -1,10 +1,10 @@
 '时间线的指针手势：拖选、平移、滚轮缩放与更早历史。按下后听整页的指针事件'
 from __future__ import annotations
-import math
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass
-from typing import TYPE_CHECKING as 仅类型检查
-from .时间线辅助 import (
+lazy import math
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .时间线辅助 import (
     时间区间,时间线区间工具,最小拖动像素,最小缩放操作数,
 )
 if 仅类型检查:

@@ -1,9 +1,10 @@
 '模型名录与模型目录快照的只读规格。外部字典只在各自的入口转换一次'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...工具.值 import 解析数据类,字段
+lazy from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...工具.值 import 解析数据类,字段
+lazy from ...模型后端.llm import 模型描述
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .目录 import 模型目录
@@ -53,12 +54,9 @@ class 推理规格:
 
 
 @解析数据类(错误=ValueError)
-class 模型规格:
-    '目录里的一个模型。推理缺席表示它没有推理等级'
-    标识:str=字段(键名='id')
-    名称:str=字段(键名='name')
+class 模型规格(模型描述):
+    '目录里的一个模型。继承核心包的模型描述，只多一条推理'
     推理:推理规格|None=字段(键名='reasoning',默认值=None)
-    描述:str|None=字段(键名='description',默认值=None)
 
 
 @解析数据类(错误=ValueError)
@@ -226,10 +224,14 @@ class 模型名录:
                     if 解析.推理 is not None:
                         推理=推理规格.从模型推理(解析.推理)
                     模型列.append(模型规格(
+                        提供方=标识,
                         标识=模型.标识,
                         名称=模型.名称,
-                        推理=推理,
                         描述=模型.描述,
+                        输入模态=模型.输入模态,
+                        智力=解析.智力,
+                        价位=解析.价位,
+                        推理=推理,
                     ))
                 if len(模型列)>0:
                     分组列.append(提供方规格(

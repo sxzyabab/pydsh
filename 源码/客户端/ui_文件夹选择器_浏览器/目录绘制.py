@@ -4,17 +4,16 @@
 壳里的子节点每轮按当前状态重造。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,h2,h3,input,p,span
-from .目录列举 import (
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,h2,h3,input,p,span
+lazy from .目录列举 import (
     主目录名,
-    可显示,
-    展示面包屑,
-    读草稿,
+    目录条目工具,
+    目录列举工具,
     目录列举,
     目录条目,
 )
-from .样式_目录浏览器 import 样式模块
+lazy from .样式_目录浏览器 import 样式模块
 
 __all__=['目录绘制']
 
@@ -52,11 +51,11 @@ class 目录绘制:
         源=自身.当前源()
         打前缀=None
         if 源 is not None and 自身.编辑中():
-            打前缀=读草稿(源,自身.路径草稿,自身.已扫描).末段
+            打前缀=目录列举工具.读草稿(源,自身.路径草稿,自身.已扫描).末段
         if 源 is None:
             屑=()
         else:
-            屑=展示面包屑(源,主目录名)
+            屑=目录列举工具.展示面包屑(源,主目录名)
         return [自身.画头(屑),自身.画内容(打前缀),自身.画脚()]
 
     def 画新建根(自身,新建卡节点:object)->object:
@@ -268,7 +267,7 @@ class 目录绘制:
         收窄=False
         if 针!='':
             for 条目 in 层.条目:
-                if 可显示(条目,自身.显示隐藏,针):
+                if 目录条目工具.可显示(条目,自身.显示隐藏,针):
                     if 条目.名称.lower().startswith(针):
                         收窄=True
                         break
@@ -278,11 +277,11 @@ class 目录绘制:
                 行列表.append(自身.画行(条目,True,选中回调))
                 continue
             if 收窄:
-                if 可显示(条目,自身.显示隐藏,针):
+                if 目录条目工具.可显示(条目,自身.显示隐藏,针):
                     if 条目.名称.lower().startswith(针):
                         行列表.append(自身.画行(条目,False,选中回调))
                 continue
-            if 可显示(条目,自身.显示隐藏,''):
+            if 目录条目工具.可显示(条目,自身.显示隐藏,''):
                 行列表.append(自身.画行(条目,False,选中回调))
         列属性={
             'class':'column',

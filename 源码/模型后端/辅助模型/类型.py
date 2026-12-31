@@ -1,6 +1,6 @@
 '''独立于对话选择模型的任务的元数据与活偏好。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['任务声明','任务偏好']
 

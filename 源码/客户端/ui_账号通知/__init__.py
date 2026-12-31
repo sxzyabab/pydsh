@@ -4,9 +4,9 @@ reportNotificationEvent 上报 displayed、cta_clicked、dismissed 三种交互�
 本树没有这三个通知接口，也没有账号通知流，所以这里不画通知栈、不建控制器、
 不读正文、不上报；只保留轮询间隔的校验与首页全局注入。'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .配置 import 发布首页,账号通知配置
-from . import 异常,配置
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .配置 import 账号通知配置工具,账号通知配置
+lazy from . import 异常,配置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -26,6 +26,6 @@ class 账号通知界面插件:
     def 初始化(自身):
         上下文=自身.上下文
         配置值=自身.配置值
-        发布首页(上下文,配置值.model_dump(by_alias=True))
+        账号通知配置工具.发布首页(上下文,配置值.model_dump(by_alias=True))
 
 default=账号通知界面插件

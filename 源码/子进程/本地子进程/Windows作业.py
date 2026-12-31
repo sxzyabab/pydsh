@@ -1,15 +1,15 @@
 'Windows 父侧：经引导入口与私有启动文件拉起目标。没有 Job 对象时，运行器进程就是这一次启动的所有者'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import os
-from subprocess import Popen,DEVNULL,PIPE
-from threading import Event as 同步事件,Thread as 线程
-from types import SimpleNamespace as 简易空间
-from .运行器启动 import 解析运行器调用,运行器调用可用,运行器环境,Windows运行器选择
-from .运行器协议 import 创建启动文件,读取运行结果,清理启动文件
-from .Linux范围 import 反序列化Runner错误
-from .异常 import 本地子进程错误
-from ..子进程.类型 import 退出事实
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy from subprocess import Popen,DEVNULL,PIPE
+lazy from threading import Event as 同步事件,Thread as 线程
+lazy from types import SimpleNamespace as 简易空间
+lazy from .运行器启动 import 运行器启动工具,运行器调用可用,运行器环境,Windows运行器选择
+lazy from .运行器协议 import 创建启动文件,读取运行结果,运行器协议工具
+lazy from .Linux范围 import Linux范围工具
+lazy from .异常 import 本地子进程错误
+lazy from ..子进程.类型 import 退出事实
 if 仅类型检查:
     from ..子进程 import 启动规格,进程环境
     from .Linux范围 import 受管进程启动
@@ -19,7 +19,7 @@ def 探测Windows作业(内部:dict|None=None)->bool:
     if 内部 is None:
         内部={}
     try:
-        调用=内部['runnerInvocation'] if 'runnerInvocation' in 内部 and 内部['runnerInvocation'] is not None else 解析运行器调用()
+        调用=内部['runnerInvocation'] if 'runnerInvocation' in 内部 and 内部['runnerInvocation'] is not None else 运行器启动工具.解析运行器调用()
         return 运行器调用可用(调用)
     except Exception:
         return False
@@ -56,14 +56,14 @@ class Windows作业所有者:
 
     def 清理(自身):
         '移除本 spawn 的私有启动文件'
-        清理启动文件(自身.文件)
+        运行器协议工具.清理启动文件(自身.文件)
 
 def 结算运行器(文件:dict, 退出码:int|None)->退出事实:
     '按退出码与结果文件结算目标：只有正常跑完且交回 target-exit 才算目标退出'
     结果=读取运行结果(文件['resultPath'])
     if 结果 is not None:
         if 结果['type']=='error':
-            raise 反序列化Runner错误(结果['error'])
+            raise Linux范围工具.反序列化Runner错误(结果['error'])
         if 退出码==0:
             return 退出事实(结果['exitCode'],None)
     if 退出码==0:
@@ -75,7 +75,7 @@ def 启动Windows作业(规格:启动规格, 目标环境:进程环境, 内部:d
     '经引导入口启动一个普通目标：标准流直通目标，启动请求与结局走私有文件'
     if 内部 is None:
         内部={}
-    调用=解析运行器调用()
+    调用=运行器启动工具.解析运行器调用()
     标准流=规格.标准流
     入模式=标准流.标准输入
     #先把请求落盘，运行器只从自己的私有定位读它；IGNORE 时给 DEVNULL 让目标读到真正的 EOF
@@ -92,7 +92,7 @@ def 启动Windows作业(规格:启动规格, 目标环境:进程环境, 内部:d
             stderr=None if 标准流.标准错误=='inherit' else PIPE,
         )
     except BaseException:
-        清理启动文件(文件)
+        运行器协议工具.清理启动文件(文件)
         raise
     完成=同步事件()
     事实=[None]

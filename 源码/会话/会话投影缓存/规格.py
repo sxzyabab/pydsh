@@ -1,7 +1,7 @@
 'session_projcache 域声明。这里是落盘 schema 模式，不是进程内的身份值对象'
-from typing import Any
-from pydantic import BaseModel,ConfigDict,Field
-from ...存储.存储域 import 域声明,域表#域工厂
+lazy from typing import Any
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...存储.存储域 import 域声明,域表#域工厂
 
 __all__=['检查点行','检查点身份','检查点记录','投影缓存域规格']
 

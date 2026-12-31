@@ -1,14 +1,14 @@
 '侧栏列：整棵描述每轮重算，收起落定后才落到轨布局'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,kbd,nav,span,text,元素
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 描边图标工具,悬停提示,锚名工具,鱼形画稿
-from ..ui_布局 import 布局变了
-from ..ui_通用设置 import 快捷键变了
-from ...工具.线程调度 import 线程调度器#收起落定的定时走进程内定时堆
-from .样式_侧栏根 import 样式模块,所有样式
-from .侧栏规格 import 子节点列,侧栏动作面,侧栏根规格,左栏路径,新聊路径,读侧栏根规格,侧栏变了
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,kbd,nav,span,text,元素
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 描边图标工具,悬停提示,锚名工具,鱼形画稿
+lazy from ..ui_布局 import 布局变了
+lazy from ..ui_通用设置 import 快捷键变了
+lazy from ...工具.线程调度 import 线程调度器#收起落定的定时走进程内定时堆
+lazy from .样式_侧栏根 import 样式模块,所有样式
+lazy from .侧栏规格 import 子节点列,侧栏动作面,侧栏根规格,左栏路径,新聊路径,侧栏规格工具,侧栏变了
 
 __all__=[
     '侧栏根',
@@ -52,7 +52,7 @@ class 侧栏根(组件):
     def 读份额(自身)->侧栏根规格:
         '这一轮的规格与动作面。子组件先于渲染被问，两处都要先读一次'
         自身.动作面=侧栏动作面.从属性(自身.属性)
-        return 读侧栏根规格(自身.属性)
+        return 侧栏规格工具.读侧栏根规格(自身.属性)
 
     def 认宿主(自身):
         '宿主窗的标题栏与平台只读一次'

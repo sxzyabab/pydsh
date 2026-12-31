@@ -1,10 +1,10 @@
 '撰写器尾部右侧的团队开关：点一下保存选择，关闭前按需先确认'
 from __future__ import annotations
-from pywebbridge.元素 import button,span,text
-from ..ui_基础界面组件 import 组件
-from .异常 import 智能体团队界面错误
-from .槽位 import 会话变了,模型选择投影键,投影键,投影变了
-from .样式_模式开关 import 样式模块,所有样式
+lazy from pywebbridge.元素 import button,span,text
+lazy from ..ui_基础界面组件 import 组件
+lazy from .异常 import 智能体团队界面错误
+lazy from .槽位 import 会话变了,模型选择投影键,投影键,投影变了
+lazy from .样式_模式开关 import 样式模块,所有样式
 
 __all__=['模式开关徽标']
 

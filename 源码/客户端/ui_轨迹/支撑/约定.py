@@ -1,8 +1,8 @@
 '轨迹目标的契约：引擎读的信封、视图定义与登记入口'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .快照构建 import 轨迹快照构建器
-from .轨迹节点 import 轨迹信封
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .快照构建 import 轨迹快照构建器
+lazy from .轨迹节点 import 轨迹信封
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

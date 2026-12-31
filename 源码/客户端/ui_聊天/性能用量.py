@@ -1,7 +1,7 @@
 '性能与用量档位。选择立刻生效，并与宿主已接受的设置对齐'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .聊天设置 import 默认性能用量
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .聊天设置 import 默认性能用量
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

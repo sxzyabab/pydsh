@@ -1,21 +1,21 @@
 '轨迹视图：工具栏、时间线与账本的组合'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass
-from pywebbridge.元素 import div
-from ...ui_基础界面组件 import 组件
-from ...ui_渲染器 import 页面节点工具
-from ..表格.布局生成 import 轨迹布局生成,轨迹布局输入
-from ..表格.布局流式 import 流式布局
-from ..表格.轨迹表实现 import 轨迹表
-from ..支撑.轨迹节点 import 轨迹快照,助手节点,助手流式
-from ..支撑.搜索索引 import 轨迹搜索索引
-from .时间线 import 时间线投影
-from .视图投影 import 视图投影
-from .轨迹工具栏 import 轨迹工具栏
-from .轨迹时间线 import 轨迹时间线
-from .轨迹视图辅助 import 历史页节点数,轨迹视图辅助
-from .样式_视图 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass
+lazy from pywebbridge.元素 import div
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_渲染器 import 页面节点工具
+lazy from ..表格.布局生成 import 轨迹布局生成,轨迹布局输入
+lazy from ..表格.布局流式 import 流式布局
+lazy from ..表格.轨迹表实现 import 轨迹表
+lazy from ..支撑.轨迹节点 import 轨迹快照,助手节点,助手流式
+lazy from ..支撑.搜索索引 import 轨迹搜索索引
+lazy from .时间线 import 时间线投影
+lazy from .视图投影 import 视图投影
+lazy from .轨迹工具栏 import 轨迹工具栏
+lazy from .轨迹时间线 import 轨迹时间线
+lazy from .轨迹视图辅助 import 历史页节点数,轨迹视图辅助
+lazy from .样式_视图 import 样式模块,所有样式
 
 __all__=['轨迹视图','样式模块','所有样式']
 

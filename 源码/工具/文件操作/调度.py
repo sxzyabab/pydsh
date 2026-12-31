@@ -2,17 +2,17 @@
 补丁在调用方进程里应用，应用与存回之间靠取文本时的版本令牌守住过期
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass
-from ...文件系统.文件补丁 import 补丁应用工具
-from ...文件系统.文件系统 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass
+lazy from ...文件系统.文件补丁 import 补丁应用工具
+lazy from ...文件系统.文件系统 import (
     补丁不匹配,文件过大,同一目标,文件系统目标,文件元数据,路径元数据,目录子项,
     写结局,编辑结局,仅新建意图,按版本替换意图,
 )
-from .异常 import 错误分类工具
-from .读取 import 消息容量,路径工具,行尾工具,读取规则
-from .变更 import 变更规则
+lazy from .异常 import 错误分类工具
+lazy from .读取 import 消息容量,路径工具,行尾工具,读取规则
+lazy from .变更 import 变更规则
 if 仅类型检查:
     from .读取 import 操作环境
 

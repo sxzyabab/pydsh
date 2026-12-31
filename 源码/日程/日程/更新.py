@@ -1,13 +1,9 @@
 '''用户输入时机的校验，以及提醒记录的创建与更新'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...工具.时间 import (
-    格式化四位年瞬间,
-    解析偏移瞬间,
-    解析本地日历,
-    解析本地瞬间,
-    是否四位年瞬间,
-    规范化时区,
+lazy from dataclasses import dataclass as 数据类
+lazy from ...工具.时间 import (
+    瞬间工具,
+    时区工具,
     定时规则,
     重复规则,
     规则语法错误,
@@ -17,8 +13,8 @@ from ...工具.时间 import (
     日历格式错误,
     时区非法错误,
 )
-from ...基础设施.通用工具 import 是否整值数
-from .异常 import (
+lazy from ...基础设施.通用工具 import 是否整值数
+lazy from .异常 import (
     日程提示非法,
     日程规则非法,
     日程时区非法,
@@ -26,7 +22,7 @@ from .异常 import (
     日程时间越界,
     日程频率过高,
 )
-from .领域 import (
+lazy from .领域 import (
     最短固定间隔秒,
     标题上限,
     延迟提醒,
@@ -58,7 +54,7 @@ _选择器={
     'cron':'cron',
     'rrule':'rrule',
 }
-_未提供=object()
+_未提供=sentinel('_未提供')
 
 
 @数据类(frozen=True)
@@ -157,7 +153,7 @@ class 时机输入工具:
         消息='预定时刻必须能表示成四位年份的 RFC 3339 UTC 瞬间。'
         if not 是否整值数(现在):
             raise 日程时间越界(消息)
-        文本=格式化四位年瞬间(毫秒)
+        文本=瞬间工具.格式化四位年瞬间(毫秒)
         if not isinstance(文本,str):
             raise 日程时间越界(消息)
         if 毫秒<=现在:
@@ -167,7 +163,7 @@ class 时机输入工具:
     @staticmethod
     def 现在可表示(现在:object,消息:str):
         '创建墙钟或重复规则时，现在本身也必须是四位年瞬间'
-        if not 是否四位年瞬间(现在):
+        if not 瞬间工具.是否四位年瞬间(现在):
             raise 日程时间越界(消息)
 
     @staticmethod
@@ -176,7 +172,7 @@ class 时机输入工具:
         if not isinstance(值,str):
             raise 日程时区非法('time_zone 必须是字符串。')
         try:
-            return 规范化时区(值)
+            return 时区工具.规范化时区(值)
         except 时区非法错误 as 错误:
             raise 日程时区非法('time_zone 必须是 UTC 或合法的 IANA 区域/位置名。') from 错误
 
@@ -185,7 +181,7 @@ class 时机输入工具:
         '字符串走偏移瞬间，对象走本地日历。重叠取较早的那一次由解析本地瞬间负责'
         if isinstance(时刻输入,str):
             try:
-                return 解析偏移瞬间(时刻输入)
+                return 瞬间工具.解析偏移瞬间(时刻输入)
             except 瞬间格式错误 as 错误:
                 raise 日程规则非法(
                     'at 必须使用 YYYY-MM-DDTHH:mm:ss，可选 1 到 3 位小数秒，'
@@ -198,11 +194,11 @@ class 时机输入工具:
         if not isinstance(时刻输入.时区,str):
             raise 日程时区非法('time_zone 必须是字符串。')
         try:
-            日历=解析本地日历(时刻输入.日期,时刻输入.时间)
+            日历=瞬间工具.解析本地日历(时刻输入.日期,时刻输入.时间)
         except 日历格式错误 as 错误:
             raise 日程规则非法('本地 at 的日期或时间不合法。') from 错误
         时区=时机输入工具.要求时区(时刻输入.时区)
-        毫秒=解析本地瞬间(日历,时区)
+        毫秒=瞬间工具.解析本地瞬间(日历,时区)
         if 毫秒 is None:
             raise 日程规则非法('所选时区里不存在这个本地 at 时间。')
         return 毫秒
@@ -260,7 +256,7 @@ class 时机输入工具:
     def 预定文本(预定:object)->str:
         '下次发生收字符串。工具若返回毫秒，再格式化；格式化失败是越界'
         if isinstance(预定,int) and not isinstance(预定,bool):
-            预定=格式化四位年瞬间(预定)
+            预定=瞬间工具.格式化四位年瞬间(预定)
         if not isinstance(预定,str):
             raise 日程时间越界('下一次发生超出可表示范围。')
         return 预定

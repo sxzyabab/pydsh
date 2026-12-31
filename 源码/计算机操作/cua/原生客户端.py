@@ -1,11 +1,11 @@
 '一个智能体一条到共享原生辅助进程的 JSONL 连接'
 from __future__ import annotations
-import json,math,threading,time,uuid
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...工具.线程调度 import 线程调度器
-from ...基础设施.通用工具 import 紧凑json编码
+lazy import json,math,threading,time,uuid
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...基础设施.通用工具 import 紧凑json编码
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .类型 import 原生运行配置

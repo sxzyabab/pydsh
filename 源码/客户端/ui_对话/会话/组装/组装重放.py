@@ -1,8 +1,8 @@
 '上下文重放、起始索引与依赖者传播'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...异常 import 对话错误
-from .组装上下文 import 上下文工具
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...异常 import 对话错误
+lazy from .组装上下文 import 上下文工具
 if 仅类型检查:
     from .组装上下文 import 会话上下文
 

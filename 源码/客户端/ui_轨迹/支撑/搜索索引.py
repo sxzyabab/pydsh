@@ -1,9 +1,9 @@
 '会话视图本地全文索引：格的身份到检索文本'
 from __future__ import annotations
-import json
-from dataclasses import dataclass
-from .轨迹预览 import 轨迹预览#有界预览
-from .轨迹记录 import 账本格
+lazy import json
+lazy from dataclasses import dataclass
+lazy from .轨迹预览 import 轨迹预览#有界预览
+lazy from .轨迹记录 import 账本格
 
 __all__=['轨迹搜索索引','索引条目']
 

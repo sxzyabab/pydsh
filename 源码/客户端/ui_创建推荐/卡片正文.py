@@ -1,6 +1,6 @@
 'create_personalized_page 的正文：整张卡片每轮算成一棵'
 from __future__ import annotations
-from pywebbridge.元素 import (
+lazy from pywebbridge.元素 import (
     div,
     footer,
     header,
@@ -11,13 +11,13 @@ from pywebbridge.元素 import (
     text,
     textarea,
 )
-from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式表
-from ..ui_基础界面组件 import 锚名工具
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 具名图标
-from .位置选择 import 位置选择
-from .卡片行为 import 卡片行为,下一编号
-from .样式_卡片 import 所有样式,样式模块
+lazy from ..ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式表
+lazy from ..ui_基础界面组件 import 锚名工具
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from .位置选择 import 位置选择
+lazy from .卡片行为 import 卡片行为,下一编号
+lazy from .样式_卡片 import 所有样式,样式模块
 
 __all__=['页面卡片正文','状态句','阶段段','样式模块','所有样式','创建说明变了']
 

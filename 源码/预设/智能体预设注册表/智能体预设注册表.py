@@ -2,31 +2,31 @@
 每条声明在作用域里装一棵内存加载器树，最后一个引用释放时才拆掉。
 """
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...依赖.include import 写出yaml配置
-from ...工具.超时 import 定时器延迟上限毫秒
-from ...依赖.cordis import 服务
-from ...内核.作用域 import (
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.include import 写出yaml配置
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from ...依赖.cordis import 服务
+lazy from ...内核.作用域 import (
     作用域,上下文作用域标签,作用域父链,作用域父绑定,
 )
-from . import 异常,预设,会话,定义,展示,挂载,组合清单
-from .异常 import (
+lazy from . import 异常,预设,会话,定义,展示,挂载,组合清单
+lazy from .异常 import (
     预设注册表错误,
     未知预设,
     预设已锁定错误,
     预设无效错误,
 )
-from .预设 import 预设注册表配置
-from .会话 import 智能体预设投影定义
-from .定义 import 查找插件行问题
-from .组合清单 import 声明行清单,挂载行清单,活动模块清单
-from .挂载 import (
-    预设挂载,按纤程取服务,审计行列表,已泄漏服务列表,挂载预设,
+lazy from .预设 import 预设注册表配置
+lazy from .会话 import 智能体预设投影定义
+lazy from .定义 import 插件行校验工具
+lazy from .组合清单 import 声明行清单,挂载行清单,活动模块清单
+lazy from .挂载 import (
+    预设挂载,按纤程取服务,挂载审计工具,纤程归属工具,挂载预设,
 )
-from .类型 import (
+lazy from .类型 import (
     智能体预设信息,世代,定义,作用域绑定,预设排序键,
     预设声明,注册表配置,预设名册行,预设名册,预设文档,预设组合,组合检查,
 )
@@ -35,7 +35,7 @@ if 仅类型检查:
 
 __all__=[
     '包名','配置','智能体预设信息',
-    '智能体预设投影定义','查找插件行问题','智能体预设插件',
+    '智能体预设投影定义','插件行校验工具','智能体预设插件',
     '异常','预设','会话','定义','展示','挂载','组合清单',
 ]
 
@@ -110,7 +110,7 @@ class 智能体预设插件(服务):
         键=object()
         作用域对象=作用域.创建(自身._拥有,键)
         try:
-            问题=查找插件行问题(记录.配置.插件列表)
+            问题=插件行校验工具.查找插件行问题(记录.配置.插件列表)
             if 问题 is not None:
                 raise 预设注册表错误(问题)
             声明上下文=记录.上下文
@@ -145,10 +145,10 @@ class 智能体预设插件(服务):
         if 记录.世代 is None:
             return 记录.损坏
         树=记录.世代.挂载.加载器树
-        审计=审计行列表(树)
+        审计=挂载审计工具.审计行列表(树)
         if len(审计.待定行)>0:
             自身.ctx.加载器.等待()
-            审计=审计行列表(树)
+            审计=挂载审计工具.审计行列表(树)
         行列表=审计.失败行+审计.待定行
         if len(行列表)==0:
             return None
@@ -225,7 +225,7 @@ class 智能体预设插件(服务):
             结果.append(组合检查(
                 挂载.预设标识,
                 活动模块清单(挂载.加载器树),
-                tuple(已泄漏服务列表(自身._拥有,挂载.纤程)),
+                tuple(纤程归属工具.已泄漏服务列表(自身._拥有,挂载.纤程)),
             ))
         return tuple(结果)
 
@@ -239,7 +239,7 @@ class 智能体预设插件(服务):
             行=()
             if 记录.世代 is not None:
                 行=挂载行清单(记录.世代.挂载.加载器树)
-            elif 查找插件行问题(声明.插件列表) is None:
+            elif 插件行校验工具.查找插件行问题(声明.插件列表) is None:
                 行=声明行清单(声明.插件列表)
             结果.append(预设组合(
                 声明.标识,声明.标识==默认,行,声明.名称,声明.说明,损坏,

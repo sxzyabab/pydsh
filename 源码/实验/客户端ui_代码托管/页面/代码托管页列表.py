@@ -1,9 +1,9 @@
 '代码托管页的变更请求卡片列表'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div,p
-from ..差异视图.变更请求卡片 import 变更请求卡片
-from .代码托管页公共 import 样式模块,空标题段
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div,p
+lazy from ..差异视图.变更请求卡片 import 变更请求卡片
+lazy from .代码托管页公共 import 样式模块,空标题段
 
 __all__=[]
 

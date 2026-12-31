@@ -23,10 +23,10 @@ __all__=['面板类表','面板名表','页脚提示工具','轮询秒','会话�
 class 页脚提示工具:
     '按焦点取页脚该显示的键位提示'
     提示表={
-        '撰写器':'Enter 发送 · Alt+Enter 换行 · Tab 转录 · Ctrl+B/J 左右栏 · F1 键位 · Ctrl+Q 退出',
-        '转录':'↑↓ 滚动 · PgUp/PgDn 翻页 · g/G 顶底 · Ctrl+G 回底 · y 复制 · o 展开工具 · Tab 回撰写器',
-        '左栏':'j/k 移动 · Enter 打开 · n 新建 · p 置顶 · a 归档 · r 改名 · / 搜索 · Tab 右栏 · Ctrl+B 收起',
-        '右栏':'Ctrl+N/P 换页 · ↑↓ 选择 · Enter 打开 · 面板内字母键见 F1 · Ctrl+J 收起',
+        '撰写器':'Enter 发送 · Alt+Enter 换行 · Tab 转录 · Ctrl+B/J 左右栏 · Ctrl+X 复制错误 · F1 键位 · Ctrl+Q 退出',
+        '转录':'↑↓ 滚动 · PgUp/PgDn 翻页 · g/G 顶底 · Ctrl+G 回底 · y 复制 · o 展开工具 · Ctrl+X 复制错误 · Tab 回撰写器',
+        '左栏':'j/k 移动 · Enter 打开 · n 新建 · p 置顶 · a 归档 · r 改名 · / 搜索 · Ctrl+X 复制错误 · Tab 右栏 · Ctrl+B 收起',
+        '右栏':'Ctrl+N/P 换页 · ↑↓ 选择 · Enter 打开 · 面板内字母键见 F1 · Ctrl+X 复制错误 · Ctrl+J 收起',
     }
 
     @staticmethod

@@ -1,8 +1,8 @@
 '用户的暂停和继续。经过的等待只允许再请求一次，不能当成成功或失败'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import replace as 替换
-from ..记录.校验批注 import 报告目标,时间线控制结局
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import replace as 替换
+lazy from ..记录.校验批注 import 报告目标,时间线控制结局
 if 仅类型检查:
     from ..记录.校验批注 import 时间线批注,树目标,任务目标
 

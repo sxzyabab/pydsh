@@ -1,14 +1,18 @@
 '设备中心的登记与查询面：登记设备、登记登录、待批、查绑定、在线流与识别'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .异常 import (
+lazy from collections.abc import Callable as 可调用
+lazy from .异常 import (
     设备中心错误,设备目录不可用错误,设备身份非法错误,设备重复登记错误,
 )
-from .识别 import 是浏览器配置键
-from .浏览器详情 import 读上报,合并详情
-from .设备配置 import 识别策略,空动作
-from .行 import 登录中,行投影,是行可列,新行
-from .类型 import 设备列表,设备登录,设备身份,识别登记柄,设备移除事件,设备加入事件,设备目录行
+lazy from .识别 import 识别工具
+lazy from .浏览器详情 import 详情合并工具,平台名上限,型号上限
+lazy from .浏览器请求 import 浏览器请求工具
+lazy from .设备配置 import 识别策略,拆除工具
+lazy from .行 import 登录中,已登出,行工具
+lazy from .类型 import (
+    设备列表,设备登录,设备身份,识别登记柄,设备移除事件,设备加入事件,设备目录行,
+    设备浏览器,浏览器详情,
+)
 
 __all__=['设备登记面']
 
@@ -46,10 +50,10 @@ class 设备登记面:
         '先占一行，等审批通过后由绑定取代。设备已有活跃行或到上限时什么也不做'
         先前=自身.行表[设备.标识] if 设备.标识 in 自身.行表 else None
         if 先前 is not None and 先前.登录代次!=登录中:
-            return 空动作
+            return 拆除工具.空动作
         if 先前 is None and len(自身._空行())>=自身.配置.最大设备数:
-            return 空动作
-        目录行=先前 if 先前 is not None else 新行(设备)
+            return 拆除工具.空动作
+        目录行=先前 if 先前 is not None else 行工具.新行(设备)
         自身.行表[设备.标识]=目录行
         已撤=False
 
@@ -72,7 +76,7 @@ class 设备登记面:
         if 先前 is None:
             事件=[]
             if 自身.观察台.有生命周期观察:
-                事件=[设备加入事件('added',行投影(目录行))]
+                事件=[设备加入事件('added',行工具.行投影(目录行))]
             自身._发布变更(事件,设备.标识)
         return 撤走
 
@@ -81,7 +85,7 @@ class 设备登记面:
         绑定项=自身.对等表[对等] if 对等 in 自身.对等表 else None
         if 绑定项 is None:
             return None
-        return 行投影(绑定项.行)
+        return 行工具.行投影(绑定项.行)
 
     def 有在线(自身,对等:object)->bool:
         '这条连接上有没有开着的浏览器在线流'
@@ -96,7 +100,7 @@ class 设备登记面:
         目录行=自身.行表[标识] if 标识 in 自身.行表 else None
         if 目录行 is None:
             return None
-        return 行投影(目录行)
+        return 行工具.行投影(目录行)
 
     def 列设备(自身,对等:object=None)->设备列表:
         '所有者可见的整份目录。调用方不是所有者时拒绝'
@@ -105,8 +109,19 @@ class 设备登记面:
         自身._断言可用()
         设备=[]
         for 目录行 in 自身.行表.values():
-            if 是行可列(目录行,自身._有先前可列) is True:
-                设备.append(行投影(目录行))
+            if 目录行.登录代次==已登出:
+                可列=False
+            elif 目录行.占位 is not True or len(目录行.绑定集)==0:
+                可列=True
+            else:
+                可列=False
+                for 一条 in 目录行.绑定集:
+                    #登录已经被认到别的设备上时，这一格暂时让位给那台设备
+                    if 自身._有先前可列(一条) is not True:
+                        可列=True
+                        break
+            if 可列 is True:
+                设备.append(行工具.行投影(目录行))
         return 设备列表(自身.主机标识,自身._当前设备(对等),tuple(设备),自身.配置.轮询毫秒)
 
     def 在线流(自身,对等:object):
@@ -126,10 +141,61 @@ class 设备登记面:
         if 绑定项.来源!='login' or (对等.交互 is not None and 对等.交互!='answer') or 绑定项.连接数==0:
             raise 设备目录不可用错误(
                 '浏览器详情需要有在线流且能应答的登录连接','device-hub/browser-report-unavailable')
-        页面=读上报(详情)
+        上报=详情
+        if type(上报) is not dict:
+            页面=None
+        else:
+            平台=None
+            页面=None
+            不合格=False
+            if 'platform' in 上报 and 上报['platform'] is not None:
+                平台=上报['platform']
+                if not 详情合并工具.是干净文本(平台,平台名上限) or 平台.strip()=='':
+                    不合格=True
+            平台版本=None
+            if not 不合格 and 'platformVersion' in 上报 and 上报['platformVersion'] is not None:
+                平台版本=上报['platformVersion']
+                if not 详情合并工具.是版本号(平台版本):
+                    不合格=True
+            型号=None
+            if not 不合格 and 'model' in 上报 and 上报['model'] is not None:
+                型号=上报['model']
+                if not 详情合并工具.是干净文本(型号,型号上限):
+                    不合格=True
+            浏览器原始=None
+            if not 不合格 and 'browser' in 上报:
+                浏览器原始=上报['browser']
+            浏览器=None
+            if not 不合格 and 浏览器原始 is not None:
+                if type(浏览器原始) is not dict:
+                    不合格=True
+                elif 'name' not in 浏览器原始:
+                    不合格=True
+                else:
+                    名称=浏览器原始['name']
+                    if not 详情合并工具.是干净文本(名称,型号上限):
+                        不合格=True
+                    else:
+                        版本=None
+                        if 'version' in 浏览器原始 and 浏览器原始['version'] is not None:
+                            版本=浏览器原始['version']
+                            if not 详情合并工具.是版本号(版本):
+                                不合格=True
+                        if not 不合格:
+                            浏览器=设备浏览器(详情合并工具.目录浏览器名(名称),版本)
+            平板=False
+            if not 不合格 and 'desktopModeIPad' in 上报 and 上报['desktopModeIPad'] is True:
+                平板=True
+            if not 不合格 and 平板 and not 详情合并工具.同一平台(平台,'iOS'):
+                不合格=True
+            if not 不合格 and 平台 is None and (型号 is not None or 平台版本 is not None):
+                不合格=True
+            if not 不合格:
+                公布型号=浏览器请求工具.读浏览器型号(型号)
+                页面=浏览器详情(平台,平台版本,公布型号,浏览器,平板)
         if 页面 is None:
             raise 设备身份非法错误('浏览器展示字段不合法','device-hub/invalid-browser-report')
-        绑定项.页面详情=合并详情(页面,绑定项.页面详情)
+        绑定项.页面详情=详情合并工具.合并详情(页面,绑定项.页面详情)
         自身._发布设备(绑定项.行.身份.标识)
 
     def 上报识别(自身,对等:object,来源:str,证据:object):
@@ -186,6 +252,6 @@ class 设备登记面:
 
     def _核验浏览器配置(自身,对等:object,证据:object)->str:
         '内建的浏览器配置核验：证据必须是来源私有的 UUIDv4'
-        if not 是浏览器配置键(证据):
+        if not 识别工具.是浏览器配置键(证据):
             raise 设备中心错误('浏览器配置键不合法','device-hub/invalid-profile')
         return 证据

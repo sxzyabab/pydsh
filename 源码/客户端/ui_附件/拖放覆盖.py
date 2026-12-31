@@ -1,9 +1,9 @@
 '整页拖放邀请：一张插图、一句标题，能接收时再加一行限额'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div
-from ..ui_基础界面组件 import circle,clipPath,defs,g,path,rect,svg
-from .样式_拖放覆盖 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div
+lazy from ..ui_基础界面组件 import circle,clipPath,defs,g,path,rect,svg
+lazy from .样式_拖放覆盖 import 样式模块,所有样式
 
 __all__=['拖放规格','读拖放规格','拖放覆盖','所有样式']
 

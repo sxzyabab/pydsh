@@ -3,10 +3,10 @@
 线协议形状与已记录结果都只在这里归一，模型层与行层都从这里取用。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-from dataclasses import dataclass as 数据类
-from ....工具 import 工作区路径
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from ....工具 import 工作区路径
 
 __all__=['工具调用头','工具块读取']
 
@@ -110,6 +110,6 @@ class 工具块读取:
         if type(元数据) is not dict:
             return None
         值=元数据.get(字段)
-        if type(值) is str and 工作区路径.是否绝对工作区路径(值):
+        if type(值) is str and 工作区路径.工作区路径工具.是否绝对工作区路径(值):
             return 值
         return None

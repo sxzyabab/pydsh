@@ -1,9 +1,9 @@
 '内存里的导出 ZIP。打开时只读中央目录，条目要的时候再解压'
 from __future__ import annotations
-import io,zipfile
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 导出来源错误,导出条目错误,导入已停止
+lazy import io,zipfile
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 导出来源错误,导出条目错误,导入已停止
 if 仅类型检查:
     from threading import Event as 事件门闩
 __all__=['打开导出压缩包','导出压缩包','导出条目信息','导出遍']

@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     市场存储,
     插件详情区,
 )

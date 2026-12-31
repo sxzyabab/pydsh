@@ -1,12 +1,12 @@
 '网页搜索设置的表单暂存与凭据状态。模型是共享数据，动作由共享函数完成'
 from __future__ import annotations
-from dataclasses import dataclass
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..ui_基础界面组件 import (
+lazy from dataclasses import dataclass
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..ui_基础界面组件 import (
     设置表单模型,字段规格,密钥规格,
 )
-from ...凭据.凭据 import 凭证引用
+lazy from ...凭据.凭据 import 凭证工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -55,7 +55,7 @@ class 网页搜索表单:
 
         def 写密钥(值:str)->bool:
             '把暂存密钥交给凭据域，再回读宿主是否持有'
-            表单.上下文.credentials.设置(凭证引用(引用于(作用域.已接受值())),值)
+            表单.上下文.credentials.设置(凭证工具.凭证引用(引用于(作用域.已接受值())),值)
             读凭据(表单)
             return 表单.凭据.已配置
 
@@ -106,7 +106,7 @@ def 读凭据(表单:网页搜索表单):
         表单.凭据=凭据状态(引用=引用,已配置=False,可写=True)
         模型.变了()
     try:
-        描述=表单.上下文.credentials.描述(凭证引用(引用))
+        描述=表单.上下文.credentials.描述(凭证工具.凭证引用(引用))
     except Exception:
         return
     if 引用!=引用于(模型.作用域.已接受值()):

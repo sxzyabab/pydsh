@@ -1,13 +1,13 @@
 '恢复被宿主重启打断的会话。上一次宿主刚启动就退出时先问一句，稳住了就直接续跑'
-from . import (
+lazy from . import (
     异常,
     类型,
     领域,
     恢复服务,
     客户端,
 )
-from .恢复服务 import 会话自动恢复服务
-from .异常 import 会话自动恢复错误
+lazy from .恢复服务 import 会话自动恢复服务
+lazy from .异常 import 会话自动恢复错误
 
 __all__=[
     '会话自动恢复服务',

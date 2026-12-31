@@ -4,13 +4,13 @@
 若实现留在包根，包根导入它们会撞上「包根还没定义完」的真回边。
 '''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 入口,命令行,服务器,异常
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 入口,命令行,服务器,异常
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-from .异常 import 模拟服务器错误
-from .服务器 import (
+lazy from .异常 import 模拟服务器错误
+lazy from .服务器 import (
     模拟LLM行为名表,
     默认模拟LLM随机权重,
     模拟LLM定时器延迟上限毫秒,

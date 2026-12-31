@@ -1,20 +1,18 @@
 '启动时采样一次本机事实，把 native 或 browse 的后端和界面挂进加载器。页面由 pywebbridge 画'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os,sys
-from ...工具.启动环境 import 取启动环境,经ssh拉起
-from . import 探测,解析
-from .探测 import 能否执行,有Linux选择器二进制
-from .解析 import 解析目录选择后端,选择事实
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os,sys
+lazy from ...工具.启动环境 import 启动环境工具
+lazy from . import 探测,解析
+lazy from .探测 import Linux选择器二进制
+lazy from .解析 import 选择事实,环境工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
     '目录选择器_自适应插件',
     '后端包','界面包',
-    '能否执行','有Linux选择器二进制',
-    '解析目录选择后端',
     '探测','解析',
 ]
 
@@ -40,12 +38,48 @@ class 目录选择器_自适应插件:
     def 初始化(自身):
         上下文=自身.上下文
         路径值=os.environ['PATH'] if 'PATH' in os.environ else None
-        后端=解析目录选择后端(选择事实(
+        if 路径值 is None:#对应 ?? ''
+            路径文本=''
+        else:
+            路径文本=路径值
+        有选择器=False
+        for 目录 in 路径文本.split(os.pathsep):
+            if 目录=='':
+                continue
+            #每个目录先试 zenity，再试 kdialog
+            for 二进制名 in Linux选择器二进制:
+                候选=os.path.join(目录,二进制名)
+                try:#对应 accessSync(候选, X_OK)
+                    可执行=os.access(候选,os.X_OK)
+                except OSError as 权限错误:
+                    可执行=False
+                if 可执行:
+                    有选择器=True
+                    break
+            if 有选择器:
+                break
+        事实=选择事实(
             sys.platform,
-            经ssh拉起(取启动环境(上下文)),
+            启动环境工具.经ssh拉起(启动环境工具.取启动环境(上下文)),
             os.environ,
-            有Linux选择器二进制(路径值,能否执行),
-        ))
+            有选择器,
+        )
+        if 事实.经ssh:
+            后端='browse'
+        else:
+            平台=事实.平台
+            if 平台=='darwin' or 平台=='win32':
+                后端='native'
+            elif 平台!='linux' or not 事实.有Linux选择器:
+                后端='browse'
+            else:
+                环境=事实.环境
+                显示=环境['DISPLAY'] if 'DISPLAY' in 环境 else None
+                wayland=环境['WAYLAND_DISPLAY'] if 'WAYLAND_DISPLAY' in 环境 else None
+                if 环境工具.环境有值(显示) or 环境工具.环境有值(wayland):
+                    后端='native'
+                else:
+                    后端='browse'
 
         def 挂载()->可调用:
             '先后端后界面挂进加载器。中途失败则倒序卸掉已经挂上的条目'

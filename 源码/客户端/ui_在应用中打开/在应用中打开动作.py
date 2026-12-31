@@ -1,8 +1,8 @@
 '把已安装的目录应用接到共用分体按钮。'
 from __future__ import annotations
-from .控制器 import 应用变了
-from .应用列表 import 应用标签键
-from .打开目标按钮 import (
+lazy from .控制器 import 应用变了
+lazy from .应用列表 import 应用标签键
+lazy from .打开目标按钮 import (
     打开应用,
     打开目标规格,
     打开目标控件,
@@ -13,16 +13,6 @@ from .打开目标按钮 import (
 __all__=['在应用中打开动作']
 
 快捷键变了='shortcuts/changed'#快捷键服务广播
-
-
-def 找本地打开(行表:object)->dict|None:
-    '快捷键目录里 workspace.openLocal 那一行。没有就是 None'
-    if type(行表) not in (list,tuple):
-        return None
-    for 行 in 行表:
-        if type(行) is dict and 行.get('id')=='workspace.openLocal':
-            return 行
-    return None
 
 
 class 在应用中打开动作(打开目标控件):
@@ -53,7 +43,13 @@ class 在应用中打开动作(打开目标控件):
 
     def 算快捷键(自身)->快捷键提示|None:
         '快捷键目录里的那一行，只取 keys 与 aria'
-        行表=找本地打开(自身.属性['快捷键'].读目录())
+        目录=自身.属性['快捷键'].读目录()
+        行表=None
+        if type(目录) in (list,tuple):
+            for 行 in 目录:
+                if type(行) is dict and 行.get('id')=='workspace.openLocal':
+                    行表=行
+                    break
         if type(行表) is not dict:
             return None
         键列=[]

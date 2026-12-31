@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     用披露,
     用日历日,
 )

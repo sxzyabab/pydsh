@@ -1,8 +1,8 @@
 '代码托管页的居中态与节头'
 from __future__ import annotations
-from pywebbridge.元素 import button,div,h2,span
-from ....客户端.ui_基础界面组件 import 按钮
-from .代码托管页公共 import 样式模块
+lazy from pywebbridge.元素 import button,div,h2,span
+lazy from ....客户端.ui_基础界面组件 import 按钮
+lazy from .代码托管页公共 import 样式模块
 
 __all__=[]
 

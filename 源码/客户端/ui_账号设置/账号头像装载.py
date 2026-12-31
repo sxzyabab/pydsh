@@ -1,6 +1,6 @@
 '侧栏和设置页共用这一次插件寿命里的头像状态'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 __all__=['账号头像装载']
 
 

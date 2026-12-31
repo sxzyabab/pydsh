@@ -1,5 +1,5 @@
 from __future__ import annotations
-from .终端光标 import 亮度#sRGB 相对亮度
+lazy from .终端光标 import 颜色工具#sRGB 相对亮度
 
 __all__=['终端主题']
 
@@ -22,8 +22,8 @@ class 终端主题:
         背景=自身.背景
         if 前景 is None or 背景 is None or 前景=='' or 背景=='':
             return {'fill':'currentColor','accent':'transparent'}
-        前景亮=亮度(前景)
-        背景亮=亮度(背景)
+        前景亮=颜色工具.亮度(前景)
+        背景亮=颜色工具.亮度(背景)
         对比=(max(前景亮,背景亮)+0.05)/(min(前景亮,背景亮)+0.05)
         if 对比>=3:
             填充=前景
@@ -31,7 +31,7 @@ class 终端主题:
             填充='#000000'
         else:
             填充='#ffffff'
-        if 亮度(填充)>0.179:
+        if 颜色工具.亮度(填充)>0.179:
             衬色='#000000'
         else:
             衬色='#ffffff'

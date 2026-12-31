@@ -1,23 +1,17 @@
 '当前 v4 物理 JSON 编解码器与行准入'
 from __future__ import annotations
-from .json import (
-    是否会话格式json对象,
-    会话格式计数,
-    会话格式整数,
-    快照会话格式json,
-    要求精确键,
-)
-from .异常 import 会话格式错误
-from .校验 import 已发布v4头校验
-from .消息结构.开发者 import 开发者消息校验
-from .消息结构.已退役语法 import 已退役语法校验
-from .消息结构.系统消息 import 系统消息校验
-from .消息结构.工具角色 import 工具角色校验
-from .消息结构.消息源列表 import 消息来源校验
-from .关系.分叉结果 import 断言v4分叉结果
+lazy from .json import 会话格式json工具
+lazy from .异常 import 会话格式错误
+lazy from .校验 import 已发布v4头校验
+lazy from .消息结构.开发者 import 开发者消息校验
+lazy from .消息结构.已退役语法 import 已退役语法校验
+lazy from .消息结构.系统消息 import 系统消息校验
+lazy from .消息结构.工具角色 import 工具角色校验
+lazy from .消息结构.消息源列表 import 消息来源校验
+lazy from .关系.分叉结果 import 分叉结果工具
 
 __all__=[#仅中文公开名
-    '断言v4行准入','已发布v4会话格式编解码器',
+    '会话格式编解码工具','已发布v4会话格式编解码器',
 ]
 
 头必填=('type','version','id','createdAt','isSeeded','delegationDepth')
@@ -25,20 +19,24 @@ __all__=[#仅中文公开名
 事件必填=('type','seq','time','data')
 事件可选=('ignorable','sourceEventSeqs','surfaceOp')
 
-def 断言v4行准入(行:object,已知事件类型:object=None):
-    '在扫描器丢弃可恢复尾部之前应用原生 V4 准入'
-    if 是否会话格式json对象(行):
-        if (行.get('type')=='developer/message' and 行.get('ignorable') is True
-            and (已知事件类型 is None or 'developer/message' not in 已知事件类型)):#物理解码推迟可忽略开发者
+class 会话格式编解码工具:
+    '围绕当前 v4 物理行准入的操作'
+
+    @staticmethod
+    def 断言v4行准入(行:object,已知事件类型:object=None):
+        '在扫描器丢弃可恢复尾部之前应用原生 V4 准入'
+        if 会话格式json工具.是否会话格式json对象(行):
+            if (行.get('type')=='developer/message' and 行.get('ignorable') is True
+                and (已知事件类型 is None or 'developer/message' not in 已知事件类型)):#物理解码推迟可忽略开发者
+                return
+            开发者消息校验.断言(行)
+        消息来源校验.断言源行准入(行)
+        已退役语法校验.断言(行)
+        系统消息校验.断言(行)
+        if not 会话格式json工具.是否会话格式json对象(行) or 行.get('type')!='tool/result':
             return
-        开发者消息校验.断言(行)
-    消息来源校验.断言源行准入(行)
-    已退役语法校验.断言(行)
-    系统消息校验.断言(行)
-    if not 是否会话格式json对象(行) or 行.get('type')!='tool/result':
-        return
-    工具角色校验.断言(行)
-    断言v4分叉结果(行)
+        工具角色校验.断言(行)
+        分叉结果工具.断言v4分叉结果(行)
 
 class 事件出处工具:
     '物理行 sourceEventSeqs 的单点与范围混排表示'
@@ -52,12 +50,12 @@ class 事件出处工具:
         有范围=False
         for 项 in 待验值:
             if not isinstance(项,list):
-                输出.append(会话格式计数(项,'sourceEventSeqs 的成员'))
+                输出.append(会话格式json工具.会话格式计数(项,'sourceEventSeqs 的成员'))
                 continue
             if len(项)!=2:
                 raise 会话格式错误('sourceEventSeqs 范围必须是 [start, end] 二元组')
-            起点=会话格式计数(项[0],'sourceEventSeqs 范围起点')
-            终点=会话格式计数(项[1],'sourceEventSeqs 范围终点')
+            起点=会话格式json工具.会话格式计数(项[0],'sourceEventSeqs 范围起点')
+            终点=会话格式json工具.会话格式计数(项[1],'sourceEventSeqs 范围终点')
             if 起点>终点 or 终点>=最大条目 or 终点-起点+1>最大条目-len(输出):
                 raise 会话格式错误('sourceEventSeqs 范围超出其事件 seq')
             for 序号 in range(起点,终点+1):
@@ -113,15 +111,15 @@ class 已发布v4会话格式编解码器类型:
     @staticmethod
     def 解码物理头(待验值:object)->dict:
         '解码头为逻辑 v4 元数据'
-        快照=快照会话格式json(待验值,'format v4 物理头')
+        快照=会话格式json工具.快照会话格式json(待验值,'format v4 物理头')
         记录=已发布v4会话格式编解码器类型.物理记录(快照,'format v4 物理头')
-        要求精确键(记录,头必填,头可选,'format v4 物理头')
+        会话格式json工具.要求精确键(记录,头必填,头可选,'format v4 物理头')
         if 记录['type']!='session' or 记录['version']!=4:
             raise 会话格式错误('需要 format v4 物理会话头')
         if not isinstance(记录['id'],str):
             raise 会话格式错误('format v4 头的 id 必须是字符串')
-        创建时间=会话格式计数(记录['createdAt'],'format v4 头的 createdAt')
-        委托深度=会话格式计数(记录['delegationDepth'],'format v4 头的 delegationDepth')
+        创建时间=会话格式json工具.会话格式计数(记录['createdAt'],'format v4 头的 createdAt')
+        委托深度=会话格式json工具.会话格式计数(记录['delegationDepth'],'format v4 头的 delegationDepth')
         if not isinstance(记录['isSeeded'],bool):
             raise 会话格式错误('format v4 头的 isSeeded 必须是布尔')
         for 键名 in ('cwd','parentSession','agentPreset'):
@@ -136,21 +134,21 @@ class 已发布v4会话格式编解码器类型:
             if 键名 in 记录:
                 逻辑头[键名]=记录[键名]
         已发布v4头校验.断言(逻辑头)
-        return 快照会话格式json(逻辑头,'format v4 逻辑头')
+        return 会话格式json工具.快照会话格式json(逻辑头,'format v4 逻辑头')
 
     @staticmethod
     def 解码事件行(待验值:object,行下标:int)->dict:
         '解码一行物理事件，压缩出处时展开'
         记录=已发布v4会话格式编解码器类型.物理记录(待验值,f'format v4 第 {行下标} 行')
-        要求精确键(记录,事件必填,事件可选,f'format v4 第 {行下标} 行')
+        会话格式json工具.要求精确键(记录,事件必填,事件可选,f'format v4 第 {行下标} 行')
         if not isinstance(记录['type'],str):
             raise 会话格式错误(f'format v4 第 {行下标} 行的 type 必须是字符串')
-        会话格式整数(记录['time'],f'format v4 第 {行下标} 行的 time')
+        会话格式json工具.会话格式整数(记录['time'],f'format v4 第 {行下标} 行的 time')
         if 'ignorable' in 记录 and 记录['ignorable'] is not True:
             raise 会话格式错误(f'format v4 第 {行下标} 行的 ignorable 若出现则必须为 true')
         if 'sourceEventSeqs' not in 记录:
             return 记录
-        序号=会话格式计数(记录['seq'],f'format v4 第 {行下标} 行的 seq')
+        序号=会话格式json工具.会话格式计数(记录['seq'],f'format v4 第 {行下标} 行的 seq')
         带出处=dict(记录)
         带出处['sourceEventSeqs']=事件出处工具.展开(记录['sourceEventSeqs'],序号)
         return 带出处
@@ -159,7 +157,7 @@ class 已发布v4会话格式编解码器类型:
     def 编码物理头(会话头:dict,继承事件数:int)->dict:
         '编码 v4 物理头记录'
         已发布v4头校验.断言(会话头)
-        切割=会话格式计数(继承事件数,'format v4 继承事件数')
+        切割=会话格式json工具.会话格式计数(继承事件数,'format v4 继承事件数')
         if not 会话头['isSeeded'] and 切割!=0:
             raise 会话格式错误('未播种的 format v4 Session 含有继承事件')
         物理头={'type':'session','version':4,'id':会话头['id'],'createdAt':会话头['createdAt'],'isSeeded':会话头['isSeeded'],'delegationDepth':会话头['delegationDepth']}
@@ -185,12 +183,12 @@ class 已发布v4会话格式编解码器类型:
         if 事件['type']=='developer/message' and 事件.get('ignorable') is True:
             开发者消息校验.断言(事件)
             已退役语法校验.断言(事件)
-        断言v4行准入(事件)
+        会话格式编解码工具.断言v4行准入(事件)
         if 'sourceEventSeqs' not in 事件:
             return 事件
         带压缩=dict(事件)
         带压缩['sourceEventSeqs']=事件出处工具.压缩(事件['sourceEventSeqs'])
-        return 快照会话格式json(带压缩,f"format v4 事件 {事件['seq']} 的出处")
+        return 会话格式json工具.快照会话格式json(带压缩,f"format v4 事件 {事件['seq']} 的出处")
 
 class _当前解码器:
     '以显式失败策略逐行解码 v4'
@@ -210,7 +208,7 @@ class _当前解码器:
         #行号先前进；准入失败不进入可恢复路径
         当前行=自身._行下标
         自身._行下标+=1
-        断言v4行准入(待验值)
+        会话格式编解码工具.断言v4行准入(待验值)
 
         #可恢复模式只记首个错误，遇到 turn/end 再抛出
         try:

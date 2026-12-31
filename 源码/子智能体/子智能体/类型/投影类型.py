@@ -1,6 +1,6 @@
 '会话投影视图：名录条目、计时与身份。进程内只传这些对象，线协议字典只在转字典出现'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=[
     '名录条目','计时活动','计时投影','身份投影',

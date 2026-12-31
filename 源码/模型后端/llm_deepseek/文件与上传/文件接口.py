@@ -1,14 +1,14 @@
 'DeepSeek Files API 传输'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import re,time
-from dataclasses import dataclass as 数据类
-from urllib.parse import quote
-from ...llm import 语言模型错误
-from ...llm import 归属工具
-from ..异常 import 深求文件错误
-from .文件标识 import 深求文件标识
-from ..模型与定价.消息接口 import 消息接口根,消息文件测试通道
+lazy from collections.abc import Callable as 可调用
+lazy import re,time
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.parse import quote
+lazy from ...llm import 语言模型错误
+lazy from ...llm import 归属工具
+lazy from ..异常 import 深求文件错误
+lazy from .文件标识 import 文件标识工具
+lazy from ..模型与定价.消息接口 import 消息接口工具,消息文件测试通道
 
 __all__=[
     '文件连接','远程文件','文件分页','上传请求','错误详情',
@@ -69,7 +69,7 @@ class 深求文件客户端:
         自身.密钥=连接.密钥
         自身.账号凭证=连接.账号凭证
         自身.发请求=发请求函数
-        自身.基址=消息接口根(连接.基址)
+        自身.基址=消息接口工具.消息接口根(连接.基址)
 
     @staticmethod
     def 是否配额错误(错误:object)->bool:
@@ -103,7 +103,7 @@ class 深求文件客户端:
                 or not isinstance(创建于,int) or 创建于<0
                 or not isinstance(文件名,str) or 文件名==''):
             raise 深求文件客户端.非法响应(操作)
-        return 远程文件(深求文件标识(标识),字节数,创建于,文件名)
+        return 远程文件(文件标识工具.深求文件标识(标识),字节数,创建于,文件名)
 
     @staticmethod
     def 提供方详情(响应体:object)->错误详情:
@@ -178,7 +178,7 @@ class 深求文件客户端:
                 or (尾标识 is not None and not isinstance(尾标识,str))):
             raise 自身.非法响应('list')
         文件表=tuple(自身.解析文件对象(文件项,'list') for 文件项 in 数据)
-        return 文件分页(文件表,还有更多,None if 尾标识 is None else 深求文件标识(尾标识))
+        return 文件分页(文件表,还有更多,None if 尾标识 is None else 文件标识工具.深求文件标识(尾标识))
 
     def 取回(自身,文件号:str)->远程文件:
         '取回一个文件对象'

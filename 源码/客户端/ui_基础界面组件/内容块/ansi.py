@@ -1,9 +1,9 @@
 '''文本小工具：ANSI 转义解析、代码高亮语法、头尾封顶与数值格式化'''
 from __future__ import annotations
-import math#向上取整
-import re
-from dataclasses import dataclass as 数据类
-from ....基础设施.通用工具 import 路径转正斜杠
+lazy import math#向上取整
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from ....基础设施.通用工具 import 路径转正斜杠
 
 __all__=[
     'ansi解析器','文本度量工具',

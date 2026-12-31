@@ -1,13 +1,13 @@
 '四个仓：远程贡献、查找提供方、Context 提供方与资源种类'
 from __future__ import annotations
-import json
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .注册表键 import (
+lazy import json
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .注册表键 import (
     全局资源种类,查找保留,宿主保留,
-    校验非空,校验段,校验线路名,挂寿命,套上覆盖,引用相同才删,拒绝,
+    注册表键工具,
 )
-from .描述符仓 import (
+lazy from .描述符仓 import (
     变更源,注册表变更,远程注册视图,查找注册视图,上下文注册视图,资源注册视图,
 )
 if 仅类型检查:
@@ -35,9 +35,9 @@ class 远程仓:
 
     def 登记(自身,上下文:上下文,贡献:dict)->object:
         '同包已登记则拒绝'
-        校验段('远程包名',贡献['package'])
+        注册表键工具.校验段('远程包名',贡献['package'])
         if 贡献['package'] in 自身.包表:
-            拒绝(f'类型化远程调用：远程包 "{贡献["package"]}" 已经登记')
+            注册表键工具.拒绝(f'类型化远程调用：远程包 "{贡献["package"]}" 已经登记')
         自身.描述符仓.校验(贡献['descriptors'])
         拥有者={}
         包表=自身.包表
@@ -50,11 +50,11 @@ class 远程仓:
             描述符仓.提交(拥有者,描述符列表)
 
         def 拆掉():
-            引用相同才删(包表,包名,拥有者)
+            注册表键工具.引用相同才删(包表,包名,拥有者)
             描述符仓.撤回(拥有者,描述符列表)
 
         标签='typert.remotes.register('+json.dumps(包名,ensure_ascii=False)+')'
-        return 挂寿命(上下文,标签,装上,拆掉)
+        return 注册表键工具.挂寿命(上下文,标签,装上,拆掉)
 
 class 查找仓:
     '查找提供方与覆盖解析器'
@@ -89,13 +89,13 @@ class 查找仓:
         条目=自身.提供方表.get(键)
         if 条目 is None:
             return None
-        return 套上覆盖(条目['provider'],自身.解析器表.get(键),查找保留)
+        return 注册表键工具.套上覆盖(条目['provider'],自身.解析器表.get(键),查找保留)
 
     def 配置(自身,上下文:上下文,键:str,解析器:可调用)->object:
         '重复配置则拒绝'
-        校验段('查找键',键)
+        注册表键工具.校验段('查找键',键)
         if 键 in 自身.解析器表:
-            拒绝(f'类型化远程调用：查找 "{键}" 的解析器已经配置')
+            注册表键工具.拒绝(f'类型化远程调用：查找 "{键}" 的解析器已经配置')
         拥有者={}
 
         def 解析标识(标识:object)->object:
@@ -110,22 +110,22 @@ class 查找仓:
             变更.发出(注册表变更('lookup',键))
 
         def 拆掉():
-            if 引用相同才删(解析器表,键,条目):
+            if 注册表键工具.引用相同才删(解析器表,键,条目):
                 变更.发出(注册表变更('lookup',键))
 
         标签='typert.lookups.configure('+json.dumps(键,ensure_ascii=False)+')'
-        return 挂寿命(上下文,标签,装上,拆掉)
+        return 注册表键工具.挂寿命(上下文,标签,装上,拆掉)
 
     def 登记(自身,上下文:上下文,键:str,提供方:dict)->object:
         '声明在本生命周期内必须稳定'
         #同一次寿命里，键和线路声明不能改口
-        校验段('查找键',键)
-        校验段('查找参数',提供方['parameter'])
-        校验线路名('查找线路字段',提供方['wire'])
-        校验非空('查找的宿主类型符号',提供方['hostTypeSymbol'])
-        校验非空('查找的线路类型符号',提供方['wireTypeSymbol'])
+        注册表键工具.校验段('查找键',键)
+        注册表键工具.校验段('查找参数',提供方['parameter'])
+        注册表键工具.校验线路名('查找线路字段',提供方['wire'])
+        注册表键工具.校验非空('查找的宿主类型符号',提供方['hostTypeSymbol'])
+        注册表键工具.校验非空('查找的线路类型符号',提供方['wireTypeSymbol'])
         if 键 in 自身.提供方表:
-            拒绝(f'类型化远程调用：查找 "{键}" 已经登记')
+            注册表键工具.拒绝(f'类型化远程调用：查找 "{键}" 已经登记')
         声明={
             'key':键,
             'parameter':提供方['parameter'],
@@ -140,7 +140,7 @@ class 查找仓:
             or 已知['hostTypeSymbol']!=声明['hostTypeSymbol']
             or 已知['wireTypeSymbol']!=声明['wireTypeSymbol']
         ):
-            拒绝(f'类型化远程调用：查找 "{键}" 在本次注册表寿命里改变了线路声明')
+            注册表键工具.拒绝(f'类型化远程调用：查找 "{键}" 在本次注册表寿命里改变了线路声明')
         #装上写入提供方，拆掉只删仍属于这次的条目
         拥有者={}
         条目={'provider':提供方,'owner':拥有者}
@@ -154,11 +154,11 @@ class 查找仓:
             变更.发出(注册表变更('lookup',键))
 
         def 拆掉():
-            if 引用相同才删(提供方表,键,条目):
+            if 注册表键工具.引用相同才删(提供方表,键,条目):
                 变更.发出(注册表变更('lookup',键))
 
         标签='typert.lookups.register('+json.dumps(键,ensure_ascii=False)+')'
-        return 挂寿命(上下文,标签,装上,拆掉)
+        return 注册表键工具.挂寿命(上下文,标签,装上,拆掉)
 
 class 上下文仓:
     '宿主 Context 提供方与客户端绑定器'
@@ -199,13 +199,13 @@ class 上下文仓:
         条目=自身.宿主表.get(键)
         if 条目 is None:
             return None
-        return 套上覆盖(条目['provider'],自身.宿主解析器表.get(键),宿主保留)
+        return 注册表键工具.套上覆盖(条目['provider'],自身.宿主解析器表.get(键),宿主保留)
 
     def 配置宿主(自身,上下文:上下文,键:str,解析器:可调用)->object:
         '重复配置则拒绝'
-        校验段('Context 键',键)
+        注册表键工具.校验段('Context 键',键)
         if 键 in 自身.宿主解析器表:
-            拒绝(f'类型化远程调用：宿主 Context "{键}" 的解析器已经配置')
+            注册表键工具.拒绝(f'类型化远程调用：宿主 Context "{键}" 的解析器已经配置')
 
         def 解析标识(标识:object)->object:
             return 解析器(标识)
@@ -219,28 +219,28 @@ class 上下文仓:
             变更.发出(注册表变更('host-context',键))
 
         def 拆掉():
-            if 引用相同才删(宿主解析器表,键,条目):
+            if 注册表键工具.引用相同才删(宿主解析器表,键,条目):
                 变更.发出(注册表变更('host-context',键))
 
         标签='typert.contexts.configureHost('+json.dumps(键,ensure_ascii=False)+')'
-        return 挂寿命(上下文,标签,装上,拆掉)
+        return 注册表键工具.挂寿命(上下文,标签,装上,拆掉)
 
     def 登记宿主(自身,上下文:上下文,键:str,提供方:dict)->object:
         '校验线路后写入宿主表'
-        校验段('Context 键',键)
-        校验线路名('Context 线路字段',提供方['wire'])
-        校验非空('Context 线路类型符号',提供方['wireTypeSymbol'])
+        注册表键工具.校验段('Context 键',键)
+        注册表键工具.校验线路名('Context 线路字段',提供方['wire'])
+        注册表键工具.校验非空('Context 线路类型符号',提供方['wireTypeSymbol'])
         return 自身.登记提供方(上下文,自身.宿主表,'host-context',键,提供方)
 
     def 登记客户端(自身,上下文:上下文,键:str,绑定器:object)->object:
         '写入客户端表'
-        校验段('Context 键',键)
+        注册表键工具.校验段('Context 键',键)
         return 自身.登记提供方(上下文,自身.客户端表,'client-context',键,绑定器)
 
     def 登记提供方(自身,上下文:上下文,表:dict,种类:str,键:str,提供方:object)->object:
         '重复则拒绝'
         if 键 in 表:
-            拒绝(f'类型化远程调用：{种类} 提供方 "{键}" 已经登记')
+            注册表键工具.拒绝(f'类型化远程调用：{种类} 提供方 "{键}" 已经登记')
         条目={'provider':提供方,'owner':{}}
         变更=自身.变更
 
@@ -249,11 +249,11 @@ class 上下文仓:
             变更.发出(注册表变更(种类,键))
 
         def 拆掉():
-            if 引用相同才删(表,键,条目):
+            if 注册表键工具.引用相同才删(表,键,条目):
                 变更.发出(注册表变更(种类,键))
 
         标签='typert.contexts.register('+json.dumps(键,ensure_ascii=False)+')'
-        return 挂寿命(上下文,标签,装上,拆掉)
+        return 注册表键工具.挂寿命(上下文,标签,装上,拆掉)
 
 class 资源仓:
     '资源种类的默认线路字段'
@@ -284,12 +284,12 @@ class 资源仓:
 
     def 登记(自身,上下文:上下文,种类:str,声明:dict)->object:
         'global 保留。同一种已登记则拒绝'
-        校验段('资源种类',种类)
+        注册表键工具.校验段('资源种类',种类)
         if 种类==全局资源种类:
-            拒绝(f'类型化远程调用：资源种类 "{全局资源种类}" 保留给内建的全局资源')
-        校验线路名('资源字段',声明['field'])
+            注册表键工具.拒绝(f'类型化远程调用：资源种类 "{全局资源种类}" 保留给内建的全局资源')
+        注册表键工具.校验线路名('资源字段',声明['field'])
         if 种类 in 自身.声明表:
-            拒绝(f'类型化远程调用：资源种类 "{种类}" 已经登记')
+            注册表键工具.拒绝(f'类型化远程调用：资源种类 "{种类}" 已经登记')
         条目={'provider':{'field':声明['field']},'owner':{}}
         声明表=自身.声明表
         变更=自身.变更
@@ -299,8 +299,8 @@ class 资源仓:
             变更.发出(注册表变更('resource',种类))
 
         def 拆掉():
-            if 引用相同才删(声明表,种类,条目):
+            if 注册表键工具.引用相同才删(声明表,种类,条目):
                 变更.发出(注册表变更('resource',种类))
 
         标签='typert.resources.register('+json.dumps(种类,ensure_ascii=False)+')'
-        return 挂寿命(上下文,标签,装上,拆掉)
+        return 注册表键工具.挂寿命(上下文,标签,装上,拆掉)

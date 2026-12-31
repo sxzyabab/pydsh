@@ -1,8 +1,8 @@
 '投递和变更文件走所属会话的授权地址，再接到共用分体按钮。'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .文件应用 import 关联租约
-from .打开目标按钮 import 打开目标规格,打开目标控件,打开操作
+lazy from collections.abc import Callable as 可调用
+lazy from .文件应用 import 关联租约
+lazy from .打开目标按钮 import 打开目标规格,打开目标控件,打开操作
 
 __all__=['查询路由','文件路由动作']
 

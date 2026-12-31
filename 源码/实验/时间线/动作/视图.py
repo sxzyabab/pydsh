@@ -1,6 +1,6 @@
 '侧栏、任务坞和工具卡片共用的查看状态。每个会话一份'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 __all__=['视图状态','草稿状态','视图存储','查看状态变了','投影变了']

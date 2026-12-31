@@ -1,11 +1,11 @@
 '历史图片和提交回声的预览。单图按长边适配，多图用方砖'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,img,span
-from ..ui_基础界面组件 import 描边图标工具,描边图标集
-from .标注列表 import 灯箱标签
-from .样式_消息图 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,img,span
+lazy from ..ui_基础界面组件 import 描边图标工具,描边图标集
+lazy from .标注列表 import 灯箱标签
+lazy from .样式_消息图 import 样式模块,所有样式
 
 __all__=[
     '图像规格','图像标签','图库规格','载入状态',

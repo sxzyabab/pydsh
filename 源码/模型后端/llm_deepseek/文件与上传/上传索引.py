@@ -1,14 +1,14 @@
 '耐久的 DeepSeek 附件到文件标识索引'
 from __future__ import annotations
-import os,re
-from dataclasses import dataclass as 数据类
-from hashlib import sha256 as 哈希256#SHA-256 摘要，用于派生作用域
-from json import loads as 解码,dumps as 编码,JSONDecodeError as JSON解析错误
-from ....工具.原子写入 import 写锁工具,原子替换工具#跨进程写锁与原子写盘
-from ....工具.主目录路径 import 解析主目录
-from ....附件.附件 import 图像变体标识
-from .文件标识 import 深求文件标识,深求文件作用域
-from ..异常 import 非法上传索引错误
+lazy import os,re
+lazy from dataclasses import dataclass as 数据类
+lazy from hashlib import sha256 as 哈希256#SHA-256 摘要，用于派生作用域
+lazy from json import loads as 解码,dumps as 编码,JSONDecodeError as JSON解析错误
+lazy from ....工具.原子写入 import 写锁工具,原子替换工具#跨进程写锁与原子写盘
+lazy from ....工具.主目录路径 import 主目录路径工具
+lazy from ....附件.附件 import 附件标识工具
+lazy from .文件标识 import 文件标识工具
+lazy from ..异常 import 非法上传索引错误
 
 __all__=['深求文件作用域摘要','深求上传索引','上传记录','上传索引文档','提交结果']#仅中文公开名
 
@@ -66,7 +66,7 @@ def 深求文件作用域摘要(基址:str,密钥:str)->str:
     摘要.update(基址.rstrip('/').encode('utf-8'))#端点去掉全部结尾斜杠，同一端点不同写法得到同一作用域
     摘要.update(b'\0')#NUL 分隔端点与密钥，避免两段拼接后产生歧义
     摘要.update(密钥.encode('utf-8'))
-    return 深求文件作用域(摘要.hexdigest())
+    return 文件标识工具.深求文件作用域(摘要.hexdigest())
 
 class 上传索引解析器:
     '索引文本与单条记录的校验，以及唯一键的派生'
@@ -84,10 +84,10 @@ class 上传索引解析器:
             if 字段 not in 记录值 or isinstance(记录值[字段],bool) or not isinstance(记录值[字段],int) or 记录值[字段]<0:#bool 是 int 子类要先排除
                 raise 非法上传索引错误('llm-deepseek: 上传索引含有非法记录')
         return 上传记录(
-            深求文件作用域(记录值['scope']),
+            文件标识工具.深求文件作用域(记录值['scope']),
             记录值['attachmentId'],
-            图像变体标识(记录值['variantId']),
-            深求文件标识(记录值['fileId']),
+            附件标识工具.图像变体标识(记录值['variantId']),
+            文件标识工具.深求文件标识(记录值['fileId']),
             记录值['bytes'],
             记录值['createdAt'],
             记录值['expiresAt'],
@@ -123,7 +123,7 @@ class 深求上传索引:
     def __init__(自身,路径:str|None=None):
         '省略路径则用主目录下 llm-deepseek/files-v3.json，显式路径供测试使用'
         if 路径 is None:
-            路径=os.path.join(解析主目录(),'llm-deepseek','files-v3.json')
+            路径=os.path.join(主目录路径工具.解析主目录(),'llm-deepseek','files-v3.json')
         自身.路径=路径
 
     def 加载(自身)->上传索引文档:

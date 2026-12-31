@@ -1,13 +1,13 @@
 '从会话日志折出时间线。坏记录留着原状态，分叉切断之前的报告不带过来'
 from __future__ import annotations
-from ...记录.记录 import 记录工具
-from ...记录.校验任务 import 任务校验工具
-from ...记录.校验批注 import 时间线批注
-from ...记录.校验记录 import 记录校验工具
-from ...策略.策略 import 批注上限
-from ...协作.控制 import 控制工具
-from .状态 import 状态工具
-from .树 import 树折叠工具
+lazy from ...记录.记录 import 记录工具
+lazy from ...记录.校验任务 import 任务校验工具
+lazy from ...记录.校验批注 import 时间线批注
+lazy from ...记录.校验记录 import 记录校验工具
+lazy from ...策略.策略 import 批注上限
+lazy from ...协作.控制 import 控制工具
+lazy from .状态 import 状态工具
+lazy from .树 import 树折叠工具
 
 
 class 批注折叠工具:

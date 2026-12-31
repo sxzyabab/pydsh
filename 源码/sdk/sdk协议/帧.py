@@ -1,13 +1,18 @@
 '换行分隔的 NDJSON 帧。SDK 与 ACP 按同一规则切行'
 from __future__ import annotations
-from json import dumps as 编码
-from ...基础设施.通用工具 import 重载运算符
+lazy from json import dumps as 编码
+lazy from ...基础设施.通用工具 import 重载运算符
 
-__all__=['编码ndjson行','换行帧解码器']
+__all__=['ndjson帧工具','换行帧解码器']
 
-def 编码ndjson行(消息:object)->str:
-    '一条紧凑 JSON 加换行。非 ASCII 原样保留；NaN 与无穷直接报错，与仓库紧凑 JSON 一致'
-    return 编码(消息,ensure_ascii=False,separators=(',',':'),allow_nan=False)+'\n'
+class ndjson帧工具:
+    '把一条消息收成 NDJSON 行'
+
+    @staticmethod
+    def 编码ndjson行(消息:object)->str:
+        '一条紧凑 JSON 加换行。非 ASCII 原样保留；NaN 与无穷直接报错，与仓库紧凑 JSON 一致'
+        return 编码(消息,ensure_ascii=False,separators=(',',':'),allow_nan=False)+'\n'
+
 
 class 换行帧解码器:
     '按换行切分。空行丢掉，没见到换行的尾部留在缓冲里'

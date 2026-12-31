@@ -1,12 +1,12 @@
 '即时通讯聊天的斜杠命令：/stop、/clear、/new、/status、/help 与配置过的 dsh 命令透传'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 异常,文案,配置,命令
-from .异常 import 即时通讯会话命令错误
-from .配置 import 会话命令配置
-from .命令 import 会话命令
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 异常,文案,配置,命令
+lazy from .异常 import 即时通讯会话命令错误
+lazy from .配置 import 会话命令配置
+lazy from .命令 import 会话命令
 
 __all__=[
     '即时通讯会话命令插件','即时通讯会话命令错误',

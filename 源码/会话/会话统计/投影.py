@@ -1,10 +1,10 @@
 '`sessionStats` 投影单元。打开步骤是尚未结束的一步，待处理调用是已派发、尚未收到结果的工具调用。检查点字典只在注册表边界进出'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类, replace as 替换
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 是否有限数
-from ...模型后端.llm import 助手流工具#嵌入流首 token
-from ..会话投影 import 投影定义
+lazy from dataclasses import dataclass as 数据类, replace as 替换
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 是否有限数
+lazy from ...模型后端.llm import 助手流工具#嵌入流首 token
+lazy from ..会话投影 import 投影定义
 if 仅类型检查:
     from ...内核.会话 import 会话事件
 

@@ -1,14 +1,14 @@
 '图片预览：说明与画面。字节经资源地址直接给 img，不再转对象地址'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div,img,p
-from ....工具.工作区路径 import 路径展示拆分
-from ...ui_基础界面组件 import 组件
-from ...ui_侧边栏_右侧 import 页签变了
-from ..服务.远程过程调用 import 宿主文件
-from .视口 import 缩放视口,缩放表面类名
-from .存储 import 默认缩放,缩放存储变了
-from ..图像.样式_图像体 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div,img,p
+lazy from ....工具.工作区路径 import 工作区路径工具
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_侧边栏_右侧 import 页签变了
+lazy from ..服务.远程过程调用 import 宿主文件
+lazy from .视口 import 缩放视口,缩放表面类名
+lazy from .存储 import 默认缩放,缩放存储变了
+lazy from ..图像.样式_图像体 import 样式模块,所有样式
 
 __all__=['图像体','已载图片','图像媒体类型','样式模块','所有样式']
 
@@ -113,7 +113,7 @@ class 图像体(组件):
         if 数据 is None or 媒体 is None:
             return p({'class':'status','data-dsh-css':样式模块,'role':'alert'},
                 '图片预览需要完整文件内容')
-        名=路径展示拆分(路径)['name']
+        名=工作区路径工具.路径展示拆分(路径)['name']
         return div({'class':'frame','data-dsh-css':样式模块,'data-image-preview':''},
             已载图片({
                 'url':属性['resourceAddress'],

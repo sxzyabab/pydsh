@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     浮层,
     悬停卡与吐司,
     菜单表面,

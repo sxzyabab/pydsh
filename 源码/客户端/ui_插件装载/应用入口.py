@@ -1,12 +1,12 @@
 '插件主栏的导航，以及侧栏和主栏的登记。安装变更由 Host 事件转给控制器'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类,field as 字段
-from typing import TYPE_CHECKING as 仅类型检查
-from .呈现 import 本地化文本
-from . import 插件刷新浮动提示,插件面板图标,装载页面板
-from .装载控制 import 插件装载控制
-from .装载存储 import 变化事件,列表视图,组合包视图,导航视图
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类,field as 字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .呈现 import 本地化文本
+lazy from . import 插件刷新浮动提示,插件面板图标,装载页面板
+lazy from .装载控制 import 插件装载控制
+lazy from .装载存储 import 变化事件,列表视图,组合包视图,导航视图
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

@@ -1,5 +1,5 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
 class 方法空间:
     '已访问方法的缓存表'
@@ -46,6 +46,3 @@ class 远程代理:
         '已访问命名空间名'
         return 自身._命名空间表.keys()
 
-def 创建远程代理(选取:可调用)->远程代理:
-    '缓存已访问命名空间，并为每个方法暴露当前原生间谍'
-    return 远程代理(选取)

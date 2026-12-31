@@ -1,8 +1,8 @@
 '在宿主上跑一条第三方 CLI，带超时与输出上限'
 from __future__ import annotations
-import subprocess,threading,time
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
+lazy import subprocess,threading,time
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['命令执行器','命令结果']
 

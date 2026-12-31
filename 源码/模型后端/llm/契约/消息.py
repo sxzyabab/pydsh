@@ -1,8 +1,8 @@
 '消息值类型、身份与不可变构造辅助'
 from __future__ import annotations
-import uuid#新消息身份
-from .标识构造 import 标识构造工具
-from .调用配置 import 调用配置工具
+lazy import uuid#新消息身份
+lazy from .标识构造 import 标识构造工具
+lazy from .调用配置 import 调用配置工具
 
 __all__=(#仅中文公开名
     '上下文摘要最大字符','消息工具',

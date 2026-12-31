@@ -1,40 +1,34 @@
 from __future__ import annotations
-import os,re,sys,tempfile,shutil,threading,subprocess,time,socket
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
-from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
-from ...依赖.cordis import 服务
-from ...工具.超时 import 定时器延迟上限毫秒
-from .协议 import ssh请求对等,ssh协议版本
-from .异常 import ssh错误,远程操作错误,远端可执行文件未找到
-from .入口 import 主入口
-from .模式 import (
+lazy import os,re,sys,tempfile,shutil,threading,subprocess,time,socket
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator,model_validator
+lazy from ...依赖.cordis import 服务
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from .协议 import ssh请求对等,ssh协议版本
+lazy from .异常 import ssh错误,远程操作错误,远端可执行文件未找到
+lazy from .入口 import 入口工具
+lazy from .模式 import (
     握手模式,
     流端点模式,
-    完成模式,
     前台模式,
     终端活动模式,
-    输出快照帧上限,
-    输出快照模式,
-    解析准备结果,
-    远端路径,
-    目标模式,
+    线模式工具,
     信息可空模式,
     路径信息可空模式,
-    文本流标识模式,
     目录项模式,
     写结果模式,
     编辑结果模式,
 )
-from .流安全 import (
+lazy from .流安全 import (
     客户端认证流,
     套接字流,
     文件流,
     一次性门,
-    等待流关闭,
+    流关闭工具,
     流面,
 )
-from . import (
+lazy from . import (
     异常,
     协议,
     模式,
@@ -54,11 +48,10 @@ if 仅类型检查:
 
 __all__=[
     'ssh连接',
-    'ssh请求对等','ssh错误','远程操作错误','远端可执行文件未找到','主入口','流面',
-    '握手模式','流端点模式','完成模式','前台模式','终端活动模式',
-    '输出快照帧上限','输出快照模式','解析准备结果','远端路径',
-    '目标模式','信息可空模式','路径信息可空模式','文本流标识模式',
-    '目录项模式','写结果模式','编辑结果模式',
+    'ssh请求对等','ssh错误','远程操作错误','远端可执行文件未找到','入口工具','流面',
+    '握手模式','流端点模式','前台模式','终端活动模式',
+    '线模式工具','信息可空模式','路径信息可空模式',
+    '目录项模式','写结果模式','编辑结果模式','流关闭工具','单引号工具',
 ]
 
 主机形态=re.compile(r'^[a-zA-Z0-9][a-zA-Z0-9_.@-]*\Z',re.ASCII)
@@ -166,9 +159,13 @@ class 脚本启动:
         自身.可执行文件=可执行文件
         自身.引导路径=引导路径
 
-def 单引号(原文:str)->str:
-    'POSIX 单引号'
-    return "'"+原文.replace("'","'\\''")+"'"
+class 单引号工具:
+    'POSIX 单引号包裹'
+
+    @staticmethod
+    def 单引号(原文:str)->str:
+        'POSIX 单引号'
+        return "'"+原文.replace("'","'\\''")+"'"
 
 class ssh连接(服务):
     '一局不重连的 SSH 会话。丢失会使全部活动操作失效'
@@ -379,9 +376,9 @@ class ssh连接(服务):
             自身._拆除门.等到结束()
         启动=自身.配置值.启动
         if 启动.种类=='script':
-            命令=单引号(启动.解释器)+' '+单引号(自身.配置值.辅助路径)
+            命令=单引号工具.单引号(启动.解释器)+' '+单引号工具.单引号(自身.配置值.辅助路径)
         else:
-            命令=单引号(自身.配置值.辅助路径)
+            命令=单引号工具.单引号(自身.配置值.辅助路径)
         argv=[
             'ssh','-T','-M','-S',自身._控制路径(),'-o','ControlPersist=no','-o','BatchMode=yes',
             '-o','StrictHostKeyChecking=yes','-o','ForwardAgent=no','-o','ClearAllForwardings=yes',

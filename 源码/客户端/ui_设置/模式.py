@@ -1,11 +1,11 @@
 '同步的模式内省，以及设置草稿的不可变路径编辑。模式节点与草稿都是外部 JSON，进出都不包装'
 from __future__ import annotations
-import copy
-import json
-import re
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from .异常 import 抛校验失败,界面设置错误
+lazy import copy
+lazy import json
+lazy import re
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 界面设置错误工具,界面设置错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -239,13 +239,13 @@ class 设置模式服务(服务):
             elif len(类型列)==0:
                 return None
             else:
-                抛校验失败('缺少必填值',路径)
+                界面设置错误工具.抛校验失败('缺少必填值',路径)
         #枚举、常量与联合先判，它们不受 type 影响
         if 'const' in 节点 and 自身._深相等(数据,节点['const']) is not True:
-            抛校验失败('期望 '+自身._转写(节点['const'])+'，实际是 '+自身._转写(数据),路径)
+            界面设置错误工具.抛校验失败('期望 '+自身._转写(节点['const'])+'，实际是 '+自身._转写(数据),路径)
         允许=节点.get('enum')
         if isinstance(允许,list) and not any(自身._深相等(数据,项) for 项 in 允许):
-            抛校验失败('期望是 '+json.dumps(允许,ensure_ascii=False)+' 之一，实际是 '+自身._转写(数据),路径)
+            界面设置错误工具.抛校验失败('期望是 '+json.dumps(允许,ensure_ascii=False)+' 之一，实际是 '+自身._转写(数据),路径)
         分支表=节点.get('oneOf') or 节点.get('anyOf')
         if isinstance(分支表,list) and len(分支表)>0:
             return 自身._走联合(分支表,数据,路径)
@@ -257,7 +257,7 @@ class 设置模式服务(服务):
             return 数据
         实际=自身._数据类别(数据)
         if 实际 not in 类型列:
-            抛校验失败('期望 '+('/'.join(类型列))+'，实际是 '+自身._转写(数据),路径)
+            界面设置错误工具.抛校验失败('期望 '+('/'.join(类型列))+'，实际是 '+自身._转写(数据),路径)
         if 实际=='string':
             return 自身._走字符串(节点,数据,路径)
         if 实际 in ('number','integer'):
@@ -301,43 +301,43 @@ class 设置模式服务(服务):
         '长度与正则约束'
         下限=节点.get('minLength')
         if isinstance(下限,int) and len(数据)<下限:
-            抛校验失败('期望字符串长度不少于 '+str(下限)+'，实际是 '+str(len(数据)),路径)
+            界面设置错误工具.抛校验失败('期望字符串长度不少于 '+str(下限)+'，实际是 '+str(len(数据)),路径)
         上限=节点.get('maxLength')
         if isinstance(上限,int) and len(数据)>上限:
-            抛校验失败('期望字符串长度不超过 '+str(上限)+'，实际是 '+str(len(数据)),路径)
+            界面设置错误工具.抛校验失败('期望字符串长度不超过 '+str(上限)+'，实际是 '+str(len(数据)),路径)
         正则源=节点.get('pattern')
         if isinstance(正则源,str):
             if re.search(正则源,数据) is None:
-                抛校验失败('期望字符串匹配正则 '+正则源,路径)
+                界面设置错误工具.抛校验失败('期望字符串匹配正则 '+正则源,路径)
         return 数据
 
     def _走数字(自身,节点:dict,数据:object,类别:str,路径:list|None)->object:
         '值域与步长约束。整数类型不接受小数'
         if 类别=='integer' and isinstance(数据,float) and not 数据.is_integer():
-            抛校验失败('期望整数，实际是 '+自身._转写(数据),路径)
+            界面设置错误工具.抛校验失败('期望整数，实际是 '+自身._转写(数据),路径)
         数值=int(数据) if 类别=='integer' else 数据
         下限=节点.get('minimum')
         if isinstance(下限,(int,float)) and 数值<下限:
-            抛校验失败('期望数字不少于 '+str(下限)+'，实际是 '+自身._转写(数据),路径)
+            界面设置错误工具.抛校验失败('期望数字不少于 '+str(下限)+'，实际是 '+自身._转写(数据),路径)
         上限=节点.get('maximum')
         if isinstance(上限,(int,float)) and 数值>上限:
-            抛校验失败('期望数字不超过 '+str(上限)+'，实际是 '+自身._转写(数据),路径)
+            界面设置错误工具.抛校验失败('期望数字不超过 '+str(上限)+'，实际是 '+自身._转写(数据),路径)
         步长=节点.get('multipleOf')
         if isinstance(步长,(int,float)) and 步长!=0:
             起点=下限 if isinstance(下限,(int,float)) else 0
             商=(数值-起点)/步长
             if abs(商-round(商))>1e-8:
-                抛校验失败('期望是 '+str(步长)+' 的整数倍，实际是 '+自身._转写(数据),路径)
+                界面设置错误工具.抛校验失败('期望是 '+str(步长)+' 的整数倍，实际是 '+自身._转写(数据),路径)
         return 数值
 
     def _走数组(自身,节点:dict,数据:list,路径:list|None)->list:
         '数量、prefixItems 与 items 约束'
         下限=节点.get('minItems')
         if isinstance(下限,int) and len(数据)<下限:
-            抛校验失败('期望数组长度不少于 '+str(下限)+'，实际是 '+str(len(数据)),路径)
+            界面设置错误工具.抛校验失败('期望数组长度不少于 '+str(下限)+'，实际是 '+str(len(数据)),路径)
         上限=节点.get('maxItems')
         if isinstance(上限,int) and len(数据)>上限:
-            抛校验失败('期望数组长度不超过 '+str(上限)+'，实际是 '+str(len(数据)),路径)
+            界面设置错误工具.抛校验失败('期望数组长度不超过 '+str(上限)+'，实际是 '+str(len(数据)),路径)
         逐位=节点.get('prefixItems')
         元素=节点.get('items')
         结果=[]
@@ -368,7 +368,7 @@ class 设置模式服务(服务):
                 结果[键]=自身._解析(子,数据[键],自身._接路径(路径,键))
                 continue
             if 键 in 必填名:
-                抛校验失败('缺少必填字段 "'+键+'"',路径)
+                界面设置错误工具.抛校验失败('缺少必填字段 "'+键+'"',路径)
             子默认=子.get('default') if isinstance(子,dict) else None
             if 子默认 is not None:
                 结果[键]=copy.deepcopy(子默认)
@@ -377,7 +377,7 @@ class 设置模式服务(服务):
             if 键 in 属性表:
                 continue
             if 额外 is False:
-                抛校验失败('"'+键+'" 不是已声明的属性',路径)
+                界面设置错误工具.抛校验失败('"'+键+'" 不是已声明的属性',路径)
             if isinstance(额外,dict):
                 结果[键]=自身._解析(额外,值,自身._接路径(路径,键))
             else:
@@ -394,7 +394,7 @@ class 设置模式服务(服务):
                 最后一个=错误
         if 最后一个 is not None:
             raise 最后一个
-        抛校验失败('期望符合任一联合分支，实际是 '+自身._转写(数据),路径)
+        界面设置错误工具.抛校验失败('期望符合任一联合分支，实际是 '+自身._转写(数据),路径)
 
     def _走相交(自身,全部:list,数据:object,路径:list|None)->object:
         '每一支都要成立，对象结果逐层合并'
@@ -410,7 +410,7 @@ class 设置模式服务(服务):
                 合并.update(值)
                 结果=合并
             elif 结果!=值:
-                抛校验失败('期望同时符合相交的每一支，实际是 '+自身._转写(数据),路径)
+                界面设置错误工具.抛校验失败('期望同时符合相交的每一支，实际是 '+自身._转写(数据),路径)
         if isinstance(数据,dict) and isinstance(结果,dict):
             合并=dict(结果)
             for 键,值 in 数据.items():

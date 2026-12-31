@@ -1,8 +1,8 @@
 '''图标库：SVG 子标签、描边画稿、描边图标与全部具名图标。SVG 子标签直接取桥接层的矢量元素'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import 元素 as 元素基类
-from pywebbridge.元素.SVG import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import 元素 as 元素基类
+lazy from pywebbridge.元素.SVG import (
     animate,
     circle,
     clipPath,
@@ -17,8 +17,8 @@ from pywebbridge.元素.SVG import (
     stop,
     svg,
 )
-from ..异常 import 基础界面错误#图标名写错要当场报错，不画空图标
-from .图标表 import 图标表
+lazy from ..异常 import 基础界面错误#图标名写错要当场报错，不画空图标
+lazy from .图标表 import 图标表
 if 仅类型检查:
     from pywebbridge.元素 import 元素
 

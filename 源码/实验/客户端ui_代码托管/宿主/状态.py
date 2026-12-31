@@ -1,11 +1,11 @@
 '会话列表用的变更请求状态。第一条流开始，最后一条流结束'
 from __future__ import annotations
-import hashlib
-import queue
-import threading
-from collections.abc import Callable as 可调用
-from ....存储.存储域 import 域声明,域表
-from ....内核.智能体循环 import 中止错误
+lazy import hashlib
+lazy import queue
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from ....存储.存储域 import 域声明,域表
+lazy from ....内核.智能体循环 import 中止错误
 __all__=['变更请求状态域','计算存储键','变更请求状态']
 
 class 状态模式:

@@ -1,11 +1,11 @@
 '一条可作答的提问，以及计划审阅的收窄'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import secrets,time
-from dataclasses import dataclass
-from ....工具.线程调度 import 线程调度器
-from ..异常 import 用户提问错误,提问已取消,提问已超时
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import secrets,time
+lazy from dataclasses import dataclass
+lazy from ....工具.线程调度 import 线程调度器
+lazy from ..异常 import 用户提问错误,提问已取消,提问已超时
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

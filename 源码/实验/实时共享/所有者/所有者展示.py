@@ -1,8 +1,8 @@
 '所有者自己的显示名。给拿不到身份状态的座位用，不写进会话日志'
 from __future__ import annotations
-import threading
-from ..所有者分享 import 调用分享,读远程
-from .所有者身份 import 读所有者身份
+lazy import threading
+lazy from ..所有者分享 import 所有者分享工具
+lazy from .所有者身份 import 读所有者身份
 __all__=['记住所有者展示','忘记所有者展示','记住所有者身份']
 
 当前={}
@@ -42,8 +42,8 @@ def 记住所有者身份(分享:object):
     def 读取身份():
         '不挡住挂上分享动作的那一拍'
         try:
-            结果=调用分享(分享,'identity',{})
-            成功,数据,_=读远程(结果)
+            结果=所有者分享工具.调用分享(分享,'identity',{})
+            成功,数据,_=所有者分享工具.读远程(结果)
             if 成功 is not True:
                 忘记所有者展示()
                 return

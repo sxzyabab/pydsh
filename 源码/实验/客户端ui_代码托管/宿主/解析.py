@@ -1,6 +1,6 @@
 '只读 Git 输出的解析，以及识别代码托管平台时的远端顺序'
 from __future__ import annotations
-import re
+lazy import re
 
 __all__=['解析顶层','解析名称','排列基准分支','解析远端','拆分上游分支','排列远端顺序']
 

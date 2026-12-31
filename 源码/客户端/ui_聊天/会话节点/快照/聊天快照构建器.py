@@ -1,11 +1,11 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..节点工厂 import 聊天节点工具
-from .快照基 import 空键,空回合,空列表,快照比较
-from .快照存储 import 可变节点存储,位置索引,导航索引
-from .快照排序 import 快照排序
-from .快照投影 import 引用标签投影,技能名投影
-from .旧切片 import 旧切片构建器
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..节点工厂 import 聊天节点工具
+lazy from .快照基 import 空键,空回合,空列表,快照比较
+lazy from .快照存储 import 可变节点存储,位置索引,导航索引
+lazy from .快照排序 import 快照排序
+lazy from .快照投影 import 引用标签投影,技能名投影
+lazy from .旧切片 import 旧切片构建器
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

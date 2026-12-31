@@ -1,9 +1,9 @@
 from __future__ import annotations
-from ..配置 import 表格上限
-from ..异常 import 表格过大
-from .xlsx import 转换xlsx
-from .xls import 转换xls
-from .分隔文本 import 转换分隔文本
+lazy from ..配置 import 表格上限
+lazy from ..异常 import 表格过大
+lazy from .xlsx import 转换xlsx
+lazy from .xls import 转换xls
+lazy from .分隔文本 import 转换分隔文本
 
 __all__=['转换excel']
 

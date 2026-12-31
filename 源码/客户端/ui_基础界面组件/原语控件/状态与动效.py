@@ -1,17 +1,17 @@
 '状态与动效原语：状态点、文字闪烁、开关、复选框与快捷键。描述版交出描述，受控版交出整棵，规则只写在规格里'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类,replace as 替换
-from enum import StrEnum
-from collections.abc import Callable as 可调用
-from pywebbridge import JavaScript对象
-from pywebbridge.元素 import button,input,kbd,label,span,元素
-from ..icons import circle,g,svg,描边图标集
-from ..组件 import 组件
-from ..样式_状态点 import 样式模块 as 状态点样式模块,所有样式 as 状态点所有样式
-from ..样式_文字闪烁 import 样式模块 as 文字闪烁样式模块,所有样式 as 文字闪烁所有样式
-from ..样式_开关 import 样式模块 as 开关样式模块,所有样式 as 开关所有样式
-from ..样式_复选框 import 样式模块 as 复选框样式模块,所有样式 as 复选框所有样式
-from ..样式_快捷键 import 样式模块 as 快捷键样式模块,所有样式 as 快捷键所有样式
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from enum import StrEnum
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge import JavaScript对象
+lazy from pywebbridge.元素 import button,input,kbd,label,span,元素
+lazy from ..icons import circle,g,svg,描边图标集
+lazy from ..组件 import 组件
+lazy from ..样式_状态点 import 样式模块 as 状态点样式模块,所有样式 as 状态点所有样式
+lazy from ..样式_文字闪烁 import 样式模块 as 文字闪烁样式模块,所有样式 as 文字闪烁所有样式
+lazy from ..样式_开关 import 样式模块 as 开关样式模块,所有样式 as 开关所有样式
+lazy from ..样式_复选框 import 样式模块 as 复选框样式模块,所有样式 as 复选框所有样式
+lazy from ..样式_快捷键 import 样式模块 as 快捷键样式模块,所有样式 as 快捷键所有样式
 
 __all__=[
     '状态点','状态点标记','状态点状态','状态点样式模块','状态点所有样式',

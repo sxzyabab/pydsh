@@ -3,20 +3,20 @@
 会话标题、翻译、时间线报告默认走共用的辅助模型；自动审查默认走主模型。
 任务之间不能互相引用。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 服务
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...模型后端.llm import 语言模型错误
-from .偏好 import 精确路由模式, 推理力度模式, 槽位前缀, 路由
-from .类型 import 任务声明, 任务偏好
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 服务
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...模型后端.llm import 语言模型错误
+lazy from .偏好 import 精确路由模式, 推理力度模式, 槽位前缀, 路由
+lazy from .类型 import 任务声明, 任务偏好
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
     '辅助模型插件','辅助模型错误','辅助模型槽位','任务声明','任务偏好','辅助模型配置',
-    '槽位前缀','自动候选默认值','绑定槽位',
+    '槽位前缀','自动候选默认值','辅助模型工具',
 ]
 
 自动候选默认值=(
@@ -75,30 +75,58 @@ class 辅助模型槽位:
     解析:可调用
 
 
-def _捕获(声明:任务声明,目标:路由|None,力度:str|None,继承警告:可调用|None)->辅助选择:
-    '把路由与力度收成一次选择'
-    if 目标 is None:
-        raise 辅助模型错误('请选择主模型，或设置辅助模型。','AUXILIARY_MODEL_UNAVAILABLE')
-    def 配置(控件:dict,信息:object)->dict:
-        '把力度并进 prepareCall 控件'
-        等级=信息.推理
-        if 力度 is not None:
-            支持=等级.包含力度(力度) if 等级 is not None else False
-            if 支持:
-                返回=dict(控件)
-                返回['reasoningEffort']=力度
-                return 返回
-            消息=声明.标识+': '+目标.提供方+'/'+目标.模型+' 不支持推理力度 "'+力度+'"'
-            if 继承警告 is None:
-                raise 语言模型错误(消息,'UNSUPPORTED_REASONING_EFFORT')
-            继承警告(消息)
-        最低=等级.默认力度 if (声明.默认力度=='lowest' and 等级 is not None) else None
-        if 最低 is None:
-            return 控件
-        返回=dict(控件)
-        返回['reasoningEffort']=最低
-        return 返回
-    return 辅助选择(目标,力度,配置)
+class 辅助模型工具:
+    '辅助选择捕获与槽位绑定'
+    @staticmethod
+    def 捕获(声明:任务声明,目标:路由|None,力度:str|None,继承警告:可调用|None)->辅助选择:
+        '把路由与力度收成一次选择'
+        if 目标 is None:
+            raise 辅助模型错误('请选择主模型，或设置辅助模型。','AUXILIARY_MODEL_UNAVAILABLE')
+        def 配置(控件:dict,信息:object)->dict:
+            '把力度并进 prepareCall 控件'
+            等级=信息.推理
+            if 力度 is not None:
+                支持=等级.包含力度(力度) if 等级 is not None else False
+                if 支持:
+                    返回=dict(控件)
+                    返回['reasoningEffort']=力度
+                    return 返回
+                消息=声明.标识+': '+目标.提供方+'/'+目标.模型+' 不支持推理力度 "'+力度+'"'
+                if 继承警告 is None:
+                    raise 语言模型错误(消息,'UNSUPPORTED_REASONING_EFFORT')
+                继承警告(消息)
+            最低=等级.默认力度 if (声明.默认力度=='lowest' and 等级 is not None) else None
+            if 最低 is None:
+                return 控件
+            返回=dict(控件)
+            返回['reasoningEffort']=最低
+            return 返回
+        return 辅助选择(目标,力度,配置)
+
+    @staticmethod
+    def 绑定槽位(上下文:上下文,任务:任务声明)->辅助模型槽位:
+        '''为调用方的生命周期声明一个任务，交回跟着服务替换与偏好编辑走的槽位。
+
+        没有加载服务的组合跟随主模型。'''
+        已有=上下文.获取服务('auxiliaryModel',False)
+        if 已有 is not None:
+            已有.校验声明(任务)
+            已有.登记声明(任务)
+        最后一次警告=[None]
+        def 警告(消息:str):
+            if 最后一次警告[0]==消息:
+                return
+            最后一次警告[0]=消息
+            上下文.日志.警告(消息)
+        def 解析(主模型:object=None)->辅助选择:
+            '解析这次操作要用的路由'
+            服务=上下文.获取服务('auxiliaryModel',False)
+            if 服务 is None:
+                return 辅助模型工具.捕获(任务,主模型() if callable(主模型) else 主模型,None,None)
+            if 任务.行标识 is not None and 任务.标识 not in 服务._偏好:
+                警告('缺少或已停用 '+任务.设置键+' 行；改用声明的模型政策。')
+            return 服务.选择(任务,警告,主模型)
+        return 辅助模型槽位(任务,解析)
 
 
 class 辅助模型插件(服务):
@@ -197,7 +225,7 @@ class 辅助模型插件(服务):
         else:
             力度=None if 偏好 is None else 偏好.推理力度
         def 选路由(路由值:路由|None)->辅助选择:
-            return _捕获(任务,路由值,力度,警告 if 继承 else None)
+            return 辅助模型工具.捕获(任务,路由值,力度,警告 if 继承 else None)
         if isinstance(选择值,dict):
             return 选路由(路由(选择值['provider'],选择值['model']))
         if 选择值=='automatic':
@@ -220,31 +248,6 @@ class 辅助模型插件(服务):
             结果=信息 is not None
         自身._查询缓存[键]=结果
         return 结果
-
-
-def 绑定槽位(上下文:上下文,任务:任务声明)->辅助模型槽位:
-    '''为调用方的生命周期声明一个任务，交回跟着服务替换与偏好编辑走的槽位。
-
-    没有加载服务的组合跟随主模型。'''
-    已有=上下文.获取服务('auxiliaryModel',False)
-    if 已有 is not None:
-        已有.校验声明(任务)
-        已有.登记声明(任务)
-    最后一次警告=[None]
-    def 警告(消息:str):
-        if 最后一次警告[0]==消息:
-            return
-        最后一次警告[0]=消息
-        上下文.日志.警告(消息)
-    def 解析(主模型:object=None)->辅助选择:
-        '解析这次操作要用的路由'
-        服务=上下文.获取服务('auxiliaryModel',False)
-        if 服务 is None:
-            return _捕获(任务,主模型() if callable(主模型) else 主模型,None,None)
-        if 任务.行标识 is not None and 任务.标识 not in 服务._偏好:
-            警告('缺少或已停用 '+任务.设置键+' 行；改用声明的模型政策。')
-        return 服务.选择(任务,警告,主模型)
-    return 辅助模型槽位(任务,解析)
 
 
 default=辅助模型插件

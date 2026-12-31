@@ -1,9 +1,9 @@
 '迟到的提问回复：把 user-question-reply 收成问题和答案'
 from __future__ import annotations
-import json
-from dataclasses import dataclass
-from .异常 import 用户提问错误
-from .约定.槽位 import 提问选项,提问问题,提问答案
+lazy import json
+lazy from dataclasses import dataclass
+lazy from .异常 import 用户提问错误
+lazy from .约定.槽位 import 提问选项,提问问题,提问答案
 
 __all__=['问题回复定义','回复答案值','回复数据','读回复问题','回复种类']
 

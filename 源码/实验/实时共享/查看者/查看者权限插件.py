@@ -1,10 +1,10 @@
 '作曲家上的权限席。说出这一分享的档，不能改'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ....客户端.ui_基础界面组件 import 组件
-from ..分享选项 import 获取文案
-from .查看者状态 import 查看者变了
-from .ui_查看者席位 import 席位描述,查看者席位优先级
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..分享选项 import 分享选项工具
+lazy from .查看者状态 import 查看者变了
+lazy from .ui_查看者席位 import 席位描述,查看者席位优先级
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ..查看者能力 import 查看者能力
@@ -15,9 +15,9 @@ __all__=['查看者权限插件','档文案','查看者权限席位']
 def 档文案(能力:查看者能力,译函数:object)->str:
     '还没确认就说没确认，不把最窄的档说成分享的回答'
     if 能力.未确认 is True:
-        return 获取文案(译函数,'viewer.permission.unconfirmed')
+        return 分享选项工具.获取文案(译函数,'viewer.permission.unconfirmed')
     模式=能力.模式 or 'view'
-    return 获取文案(译函数,'dialog.sessionMode.'+模式)
+    return 分享选项工具.获取文案(译函数,'dialog.sessionMode.'+模式)
 
 
 class 查看者权限插件:
@@ -69,6 +69,6 @@ class 查看者权限席位(组件):
         译函数=属性.get('t')
         return 席位描述(
             'permission',档文案(能力,译函数),
-            获取文案(译函数,'viewer.permission.title'),
-            获取文案(译函数,'viewer.permission.locked'),True,
+            分享选项工具.获取文案(译函数,'viewer.permission.title'),
+            分享选项工具.获取文案(译函数,'viewer.permission.locked'),True,
         )

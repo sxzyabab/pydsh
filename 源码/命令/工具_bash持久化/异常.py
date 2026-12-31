@@ -3,7 +3,7 @@
 description 为空是参数问题，码用 INVALID_ARGS。消息保持抛出处原文，
 不用工具参数错误的英文前缀。'''
 from __future__ import annotations
-from ...模型后端.llm import harness错误
+lazy from ...模型后端.llm import harness错误
 
 __all__=['持久命令错误']
 

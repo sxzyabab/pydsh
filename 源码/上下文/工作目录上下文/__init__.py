@@ -1,12 +1,12 @@
 '把会话的工作目录作为必需的运行时上下文交给模型。目录本身归 workingDirectory 服务所有，本包只登记 working-directory:current 条目，并在每次组装前确保目录可用'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 紧凑json编码
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from . import (
     异常,
 )
-from .异常 import 工作目录上下文错误
+lazy from .异常 import 工作目录上下文错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话

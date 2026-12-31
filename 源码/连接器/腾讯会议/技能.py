@@ -1,6 +1,6 @@
 '打包的腾讯会议入口技能与上游指南钉'
-from ...连接器.上游技能 import 上游技能集
-import os
+lazy from ...连接器.上游技能 import 上游技能集
+lazy import os
 
 __all__=['入口路径','腾讯会议技能集']
 

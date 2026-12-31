@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     浏览器呈现形式,
     内嵌帧呈现形式,
     浏览器规格,

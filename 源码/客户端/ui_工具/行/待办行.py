@@ -1,10 +1,10 @@
 '待办行。计划更新一行，取消的调用不显示成已完成'
 from __future__ import annotations
-from dataclasses import replace as 替换
-from typing import TYPE_CHECKING as 仅类型检查
-from ..模型.待办差异 import 待办差异解析
-from ..模型.工具块 import 工具块读取
-from .工具行 import 工具行
+lazy from dataclasses import replace as 替换
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..模型.待办差异 import 待办差异解析
+lazy from ..模型.工具块 import 工具块读取
+lazy from .工具行 import 工具行
 if 仅类型检查:
     from ..模型.工具行材料 import 工具行材料
     from ..模型.详情形状 import 详情卡

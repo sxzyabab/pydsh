@@ -1,37 +1,14 @@
 '''有界周期取回的部署配置。地址不带凭据与片段，间隔与上限在装载时校验'''
 from __future__ import annotations
-from urllib.parse import urlsplit as 拆分URL,urlunsplit as 拼回URL
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...工具.超时 import 定时器延迟上限毫秒
-from .异常 import 远程配置错误
+lazy from urllib.parse import urlsplit as 拆分URL,urlunsplit as 拼回URL
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from .异常 import 远程配置错误
 __all__=['配置端点','取回策略']
 
 配置端点='https://harness.deepseek.com/api/v0/config'#公开配置端点，部署可覆盖
 间隔上限=定时器延迟上限毫秒*2//3#给最大正抖动留余量，等于 floor(定时器上限 / 1.5)
 默认重试间隔=[120000,300000,600000,1200000,1800000]#失败退避，最后一项重复
-
-def 规范化端点(文本:object)->str:
-    '只接受不带凭据、不带片段的 HTTP(S) 地址；返回小写主机、补根路径的地址'
-    if type(文本) is not str or len(文本)==0:
-        raise 远程配置错误('远程配置端点必须是非空字符串')
-    try:#拆分与取端口都会因畸形地址失败
-        拆开=拆分URL(文本)
-        端口=拆开.port
-    except ValueError:
-        raise 远程配置错误('远程配置端点必须是 HTTP(S) 地址，且不带凭据与片段') from None
-    if 拆开.scheme not in ('http','https') or not 拆开.hostname:
-        raise 远程配置错误('远程配置端点必须是 HTTP(S) 地址，且不带凭据与片段')
-    if 拆开.username or 拆开.password or 拆开.fragment!='':
-        raise 远程配置错误('远程配置端点必须是 HTTP(S) 地址，且不带凭据与片段')
-    主机=拆开.hostname.lower()
-    if ':' in 主机:#IPv6 字面量在地址里要带方括号
-        主机='['+主机+']'
-    默认端口=(拆开.scheme=='http' and 端口==80) or (拆开.scheme=='https' and 端口==443)
-    if 端口 is not None and not 默认端口:
-        主机=f'{主机}:{端口}'
-    路径=拆开.path if len(拆开.path)>0 else '/'
-    return 拼回URL((拆开.scheme,主机,路径,拆开.query,''))
-
 
 class 取回策略(BaseModel):
     '有界周期取回的部署配置：端点、成功后间隔、失败退避、抖动、超时与响应上限'
@@ -47,7 +24,26 @@ class 取回策略(BaseModel):
     @classmethod
     def 核对端点(类,待验:str)->str:
         '端点在这里规范化，控制器与请求只读规范写法'
-        return 规范化端点(待验)
+        文本=待验
+        if type(文本) is not str or len(文本)==0:
+            raise 远程配置错误('远程配置端点必须是非空字符串')
+        try:#拆分与取端口都会因畸形地址失败
+            拆开=拆分URL(文本)
+            端口=拆开.port
+        except ValueError:
+            raise 远程配置错误('远程配置端点必须是 HTTP(S) 地址，且不带凭据与片段') from None
+        if 拆开.scheme not in ('http','https') or not 拆开.hostname:
+            raise 远程配置错误('远程配置端点必须是 HTTP(S) 地址，且不带凭据与片段')
+        if 拆开.username or 拆开.password or 拆开.fragment!='':
+            raise 远程配置错误('远程配置端点必须是 HTTP(S) 地址，且不带凭据与片段')
+        主机=拆开.hostname.lower()
+        if ':' in 主机:#IPv6 字面量在地址里要带方括号
+            主机='['+主机+']'
+        默认端口=(拆开.scheme=='http' and 端口==80) or (拆开.scheme=='https' and 端口==443)
+        if 端口 is not None and not 默认端口:
+            主机=f'{主机}:{端口}'
+        路径=拆开.path if len(拆开.path)>0 else '/'
+        return 拼回URL((拆开.scheme,主机,路径,拆开.query,''))
 
     @field_validator('重试间隔表')
     @classmethod

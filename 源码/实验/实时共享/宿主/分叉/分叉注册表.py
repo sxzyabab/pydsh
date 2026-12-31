@@ -1,13 +1,13 @@
 '分叉孩子的持久记录。改动在跨进程写锁里重读再提交'
 from __future__ import annotations
-import json
-import os
-import threading
-from dataclasses import dataclass as 数据类
-from dataclasses import replace as 替换
-from .....工具.原子写入 import 写锁工具,原子替换工具
-from .....基础设施.通用工具 import 是否整值数
-from .分叉策略 import 分叉决定
+lazy import json
+lazy import os
+lazy import threading
+lazy from dataclasses import dataclass as 数据类
+lazy from dataclasses import replace as 替换
+lazy from .....工具.原子写入 import 写锁工具,原子替换工具
+lazy from .....基础设施.通用工具 import 是否整值数
+lazy from .分叉策略 import 分叉决定
 __all__=['分叉孩子','分叉操作','注册表差量','分叉注册表']
 
 孩子键=('childSessionId','shareId','sourceSessionId','boundary','creator','createdAt','revokedAt')

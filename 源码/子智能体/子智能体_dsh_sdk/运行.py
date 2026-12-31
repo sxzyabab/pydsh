@@ -1,11 +1,11 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import threading,uuid
-from concurrent.futures import Future as 未来
-from ...内核.会话 import 会话标识
-from ...sdk.sdk客户端 import DeepSeekHarness
-from ..子智能体 import 子智能体没有目录,子智能体结果,子智能体启动请求
-from .配置 import sdk配置,默认关闭超时毫秒,默认处置eof宽限毫秒,默认处置宽限毫秒
+lazy from collections.abc import Callable as 可调用
+lazy import threading,uuid
+lazy from concurrent.futures import Future as 未来
+lazy from ...内核.会话 import 会话标识
+lazy from ...sdk.sdk客户端 import DeepSeekHarness
+lazy from ..子智能体 import 子智能体没有目录,子智能体结果,子智能体启动请求
+lazy from .配置 import sdk配置,默认关闭超时毫秒,默认处置eof宽限毫秒,默认处置宽限毫秒
 
 __all__=['默认关闭超时毫秒','默认处置eof宽限毫秒','默认处置宽限毫秒','启动sdk运行']
 

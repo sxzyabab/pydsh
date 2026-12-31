@@ -1,77 +1,25 @@
 '浏览器正文份额的形状与读取。外部状态只在这里读一次'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from ..浏览器.帧 import 空浏览器帧
-from ..浏览器.浏览器持久化 import 当前浏览器目标
+lazy from dataclasses import dataclass as 数据类
+lazy from ..浏览器.帧 import 帧工具
+lazy from ..浏览器.浏览器持久化 import 导航工具
 
-__all__=['空帧','地址失败文','浏览器规格','读浏览器规格']
-
-
-def 地址失败文(失败:str)->str:
-    '地址栏下面的那一句'
-    if 失败=='empty':
-        return '请输入地址。'
-    if 失败=='invalid':
-        return '这个地址无效或过长。'
-    if 失败=='protocol':
-        return '只支持 HTTP 和 HTTPS 地址；本地文件请使用文档预览。'
-    if 失败=='credentials':
-        return '地址不能包含用户名或密码。'
-    if 失败=='application-origin':
-        return '不能在嵌入浏览器中打开 DSH 应用自身。'
-    return 失败
+__all__=['空帧','浏览器规格']
 
 
-空帧=空浏览器帧()
+空帧=帧工具.空浏览器帧()
 
 
-def 计算取保存(标识:str)->可调用:
-    '把存储快照读成这一签已保存的导航'
-    def 取保存(状态:object)->dict|None:
-        if 状态 is None:
+class 目标工具:
+    '从恢复目标里读网址'
+
+    @staticmethod
+    def 读目标址(目标:dict|None)->str|None:
+        '恢复目标里的网址。没有则 None'
+        if 目标 is None:
             return None
-        if 'byTab' not in 状态:
-            return None
-        按签=状态['byTab']
-        if 按签 is None:
-            return None
-        if 标识 not in 按签:
-            return None
-        return 按签[标识]
-    return 取保存
-
-
-def 读初址(签:dict)->object|None:
-    '新签导航参数里的 url。没有则 None'
-    if 'navigation' not in 签 or 签['navigation'] is None:
-        return None
-    导航=签['navigation']
-    if 'params' not in 导航 or 导航['params'] is None:
-        return None
-    参数=导航['params']
-    if 'url' not in 参数:
-        return None
-    return 参数['url']
-
-
-def 读目标址(目标:dict|None)->str|None:
-    '恢复目标里的网址。没有则 None'
-    if 目标 is None:
-        return None
-    网址=目标.get('url')
-    return None if 网址 is None else str(网址)
-
-
-def 读错误文(错误:dict|None)->str|None:
-    '加载失败的一句。带码与说明时一起写出来'
-    if 错误 is None:
-        return None
-    码=错误.get('code')
-    说明=错误.get('description')
-    if 码 is not None and 说明 is not None:
-        return '页面加载失败 ('+str(码)+'): '+str(说明)
-    return '页面加载失败；请刷新重试或在系统浏览器中打开。'
+        网址=目标.get('url')
+        return None if 网址 is None else str(网址)
 
 
 ################################ 份额 ################################
@@ -126,7 +74,7 @@ def 读浏览器规格(属性:dict)->浏览器规格:
     address 为 unknown 时地址栏标未知；canGoBack、canGoForward、loading
     只有 True 才算；sandboxEnabled 缺席时没有沙箱开关。
     error 里 code 与 description 都在时合成带码的句子，否则用通用句。
-    addressFailure 经 地址失败文 换成给人看的句子。
+    addressFailure 经地址失败文换成给人看的句子。
     占位只在既无恢复目标、又无错误、且目标缺席或正在加载时显示。
     refreshShortcut 的 keys 接在「刷新」后面，aria 作为无障碍快捷键。
     window 与其余键忽略。
@@ -145,13 +93,29 @@ def 读浏览器规格(属性:dict)->浏览器规格:
     动作=签.get('actions')
     打开页签=None if 动作 is None else 动作.get('openTab')
     出现标识=签.get('出现标识')
-    初始址=读初址(签)
+    初始址=None
+    if 'navigation' in 签 and 签['navigation'] is not None:
+        导航=签['navigation']
+        if 'params' in 导航 and 导航['params'] is not None:
+            参数=导航['params']
+            if 'url' in 参数:
+                初始址=参数['url']
     保存目标=None
     浏览器存储=属性.get('浏览器存储')
     if 浏览器存储 is not None:
-        取保存=计算取保存(标识)
+        def 取保存(状态:object)->dict|None:
+            if 状态 is None:
+                return None
+            if 'byTab' not in 状态:
+                return None
+            按签=状态['byTab']
+            if 按签 is None:
+                return None
+            if 标识 not in 按签:
+                return None
+            return 按签[标识]
         已存=取保存(浏览器存储.读快照())
-        保存目标=当前浏览器目标(已存)
+        保存目标=导航工具.当前浏览器目标(已存)
     桥错误文=None
     读错=属性.get('bridgeError')
     if callable(读错):
@@ -172,16 +136,37 @@ def 读浏览器规格(属性:dict)->浏览器规格:
     可前进=帧.get('canGoForward') is True
     加载中=帧.get('loading') is True
     错误=帧.get('error')
-    错误文=读错误文(错误)
+    错误文=None
+    if 错误 is not None:
+        码=错误.get('code')
+        说明=错误.get('description')
+        if 码 is not None and 说明 is not None:
+            错误文='页面加载失败 ('+str(码)+'): '+str(说明)
+        else:
+            错误文='页面加载失败；请刷新重试或在系统浏览器中打开。'
     失败=None if 状态 is None else 状态.get('addressFailure')
-    地址失败=None if 失败 is None else 地址失败文(失败)
-    目标址=读目标址(目标)
+    地址失败=None
+    if 失败 is not None:
+        if 失败=='empty':
+            地址失败='请输入地址。'
+        elif 失败=='invalid':
+            地址失败='这个地址无效或过长。'
+        elif 失败=='protocol':
+            地址失败='只支持 HTTP 和 HTTPS 地址；本地文件请使用文档预览。'
+        elif 失败=='credentials':
+            地址失败='地址不能包含用户名或密码。'
+        elif 失败=='application-origin':
+            地址失败='不能在嵌入浏览器中打开 DSH 应用自身。'
+        else:
+            地址失败=失败
+    目标址=目标工具.读目标址(目标)
     外部址=None if 未知 or 目标 is None else 目标址
     恢复题=None
     恢复址=None
     if 恢复目标 is not None:
-        恢复题=读目标题(恢复目标)
-        恢复址=读目标址(恢复目标)
+        题=恢复目标.get('title')
+        恢复题='' if 题 is None else str(题)
+        恢复址=目标工具.读目标址(恢复目标)
     沙箱开启=帧.get('sandboxEnabled')
     #占位和刷新提示最后算，再交回整份规格
     显示占位=(
@@ -238,9 +223,3 @@ def 读浏览器规格(属性:dict)->浏览器规格:
         恢复动作=属性['restore'],
         设沙箱动作=属性['setSandbox'],
     )
-
-
-def 读目标题(目标:dict)->str:
-    '恢复目标的标题。没有则空串'
-    题=目标.get('title')
-    return '' if 题 is None else str(题)

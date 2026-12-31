@@ -1,5 +1,5 @@
 from __future__ import annotations
-from ..子智能体 import 子智能体未实现,子智能体启动请求
+lazy from ..子智能体 import 子智能体未实现,子智能体启动请求
 默认处置eof宽限毫秒=6000
 默认处置宽限毫秒=3000
 

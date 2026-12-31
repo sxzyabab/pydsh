@@ -1,18 +1,18 @@
 '卡片启动记住的命令解释器，菜单里可以另选'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,kbd,span,text
-from pywebbridge.元素.SVG import svg
-from ..ui_基础界面组件 import path
-from ..ui_基础界面组件 import 菜单
-from ..ui_基础界面组件 import 组件
-from ..ui_侧边栏_右侧 import 页签变了,快捷键变了
-from .终端图标 import 终端图形
-from .样式_终端引导 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,kbd,span,text
+lazy from pywebbridge.元素.SVG import svg
+lazy from ..ui_基础界面组件 import path
+lazy from ..ui_基础界面组件 import 菜单
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_侧边栏_右侧 import 页签变了,快捷键变了
+lazy from .终端图标 import 终端图形
+lazy from .样式_终端引导 import 样式模块,所有样式
 
 __all__=[
     '终端引导','终端引导规格','解释器','解释器目录','菜单态',
-    '读终端引导规格','读解释器目录','挑出新建终端','新建终端引导',
+    '新建终端引导',
     '样式模块','所有样式',
 ]
 
@@ -55,84 +55,6 @@ class 终端引导规格:
     选择解释器:object=None
 
 
-def 读终端引导规格(属性:dict)->终端引导规格:
-    '''外部份额只在这里读一次。
-    属性不是 dict 时抛 TypeError。
-    title 缺席或为 None 时是空串，其余值转成字符串。
-    description 缺席或为 None 时没有说明行。
-    kind 缺席或为 None 时是空串，其余值转成字符串。
-    快捷键 服务的目录里 terminal.new 那条只取 aria 与 keys；缺席或不是 dict 时没有快捷键。
-    页签、载入命令解释器与选择命令解释器必需。
-    window 与其余键忽略。
-    '''
-    #类型不对或四个必需份额缺席，就在这一下抛
-    if type(属性) is not dict:
-        raise TypeError('终端引导份额必须是 dict')
-    标题=属性.get('title')
-    标题='' if 标题 is None else str(标题)
-    说明=属性.get('description')
-    if 说明 is not None:
-        说明=str(说明)
-    种类=属性.get('kind')
-    种类='' if 种类 is None else str(种类)
-    无障碍=None
-    键列=()
-    if '页签' not in 属性 or 属性['页签'] is None:
-        raise ValueError('终端引导缺少 页签')
-    if '快捷键' not in 属性 or 属性['快捷键'] is None:
-        raise ValueError('终端引导缺少 快捷键')
-    if '载入命令解释器' not in 属性 or 属性['载入命令解释器'] is None:
-        raise ValueError('终端引导缺少 载入命令解释器')
-    if '选择命令解释器' not in 属性 or 属性['选择命令解释器'] is None:
-        raise ValueError('终端引导缺少 选择命令解释器')
-    行=挑出新建终端(属性['快捷键'].读目录())
-    if 行 is not None and type(行) is dict:
-        if 行.get('aria') is not None:
-            无障碍=str(行['aria'])
-        if 行.get('keys') is not None:
-            键列=tuple(str(键) for 键 in 行['keys'])
-    return 终端引导规格(
-        标题=标题,
-        说明=说明,
-        种类=种类,
-        快捷键=键列,
-        无障碍快捷键=无障碍,
-        页签=属性['页签'],
-        载入解释器=属性['载入命令解释器'],
-        选择解释器=属性['选择命令解释器'],
-    )
-
-
-def 读解释器目录(结果:dict)->解释器目录:
-    '''命令解释器钩子的返回值只在这里读一次。
-    结果不是 dict 时抛 TypeError。
-    shells 缺席或为 None 时是空列，否则每项必须是带 path 与 name 的 dict。
-    selectedShell 缺席或为 None 时没有默认项。
-    '''
-    if type(结果) is not dict:
-        raise TypeError('命令解释器目录必须是 dict')
-    解释器列=[]
-    if 结果.get('shells') is not None:
-        for 项 in 结果['shells']:
-            if type(项) is not dict:
-                raise TypeError('命令解释器目录的每项必须是 dict')
-            路径=str(项['path'])
-            名称=str(项['name'])
-            解释器列.append(解释器(路径=路径,名称=名称))
-    选中=结果.get('selectedShell')
-    if 选中 is not None:
-        选中=str(选中)
-    return 解释器目录(解释器列=tuple(解释器列),选中=选中)
-
-
-def 挑出新建终端(条目表:list)->dict|None:
-    '目录里 id 为 terminal.new 的那一条。没有就返回 None'
-    for 条目 in 条目表:
-        if 条目['id']=='terminal.new':
-            return 条目
-    return None
-
-
 ################################ 卡片 ################################
 
 class 终端引导(组件):
@@ -155,7 +77,46 @@ class 终端引导(组件):
         '份额整份换过才重读'
         if 自身.规格源 is 自身.属性:
             return 自身.规格
-        自身.规格=读终端引导规格(自身.属性)
+        属性=自身.属性
+        if type(属性) is not dict:
+            raise TypeError('终端引导份额必须是 dict')
+        标题=属性.get('title')
+        标题='' if 标题 is None else str(标题)
+        说明=属性.get('description')
+        if 说明 is not None:
+            说明=str(说明)
+        种类=属性.get('kind')
+        种类='' if 种类 is None else str(种类)
+        无障碍=None
+        键列=()
+        if '页签' not in 属性 or 属性['页签'] is None:
+            raise ValueError('终端引导缺少 页签')
+        if '快捷键' not in 属性 or 属性['快捷键'] is None:
+            raise ValueError('终端引导缺少 快捷键')
+        if '载入命令解释器' not in 属性 or 属性['载入命令解释器'] is None:
+            raise ValueError('终端引导缺少 载入命令解释器')
+        if '选择命令解释器' not in 属性 or 属性['选择命令解释器'] is None:
+            raise ValueError('终端引导缺少 选择命令解释器')
+        行=None
+        for 条目 in 属性['快捷键'].读目录():
+            if 条目['id']=='terminal.new':
+                行=条目
+                break
+        if 行 is not None and type(行) is dict:
+            if 行.get('aria') is not None:
+                无障碍=str(行['aria'])
+            if 行.get('keys') is not None:
+                键列=tuple(str(键) for 键 in 行['keys'])
+        自身.规格=终端引导规格(
+            标题=标题,
+            说明=说明,
+            种类=种类,
+            快捷键=键列,
+            无障碍快捷键=无障碍,
+            页签=属性['页签'],
+            载入解释器=属性['载入命令解释器'],
+            选择解释器=属性['选择命令解释器'],
+        )
         自身.规格源=自身.属性
         return 自身.规格
 
@@ -188,7 +149,20 @@ class 终端引导(组件):
         except Exception as 错误:
             自身.菜单态=菜单态(阶段='failed',消息=str(错误))
             return
-        目录=读解释器目录(结果)
+        if type(结果) is not dict:
+            raise TypeError('命令解释器目录必须是 dict')
+        解释器列=[]
+        if 结果.get('shells') is not None:
+            for 项 in 结果['shells']:
+                if type(项) is not dict:
+                    raise TypeError('命令解释器目录的每项必须是 dict')
+                路径=str(项['path'])
+                名称=str(项['name'])
+                解释器列.append(解释器(路径=路径,名称=名称))
+        选中=结果.get('selectedShell')
+        if 选中 is not None:
+            选中=str(选中)
+        目录=解释器目录(解释器列=tuple(解释器列),选中=选中)
         自身.菜单态=菜单态(
             阶段='ready',
             解释器列=目录.解释器列,

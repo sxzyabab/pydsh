@@ -2,9 +2,13 @@
 from __future__ import annotations
 
 
-def 命令定义标识(标识:str)->str:
+class 命令定义标识工具:
     '插件自己的命令定义身份，与命令名和文案无关'
-    return 标识
+
+    @staticmethod
+    def 命令定义标识(标识:str)->str:
+        '插件自己的命令定义身份，与命令名和文案无关'
+        return 标识
 
 
 def 命令标识(标识:str)->str:

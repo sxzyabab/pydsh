@@ -1,7 +1,7 @@
 '耐久附件词汇。线路键只出现在从原始与转字典'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .异常 import 附件错误
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 附件错误
 
 __all__=[
     '图像媒体类型','投影尺寸','图像附件限额','规范化策略',

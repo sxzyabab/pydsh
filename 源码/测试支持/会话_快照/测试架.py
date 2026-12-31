@@ -1,11 +1,10 @@
 from __future__ import annotations
-import hashlib,json,os,shutil,tempfile,time,threading
-from collections.abc import Callable as 可调用
-from .启动器 import 启动ACP测试智能体
-from .工作区 import 捕获工作区快照
-from .会话文件 import 最新持久会话路径,断言持久会话版本
-from ..加载器_冒烟 import 清代理环境
-from .异常 import 会话快照错误
+lazy import hashlib,json,os,shutil,tempfile,time,threading
+lazy from collections.abc import Callable as 可调用
+lazy from .启动器 import 启动ACP测试智能体
+lazy from .工作区 import 捕获工作区快照
+lazy from .会话文件 import 最新持久会话路径,断言持久会话版本
+lazy from .异常 import 会话快照错误
 
 __all__=['快照溢出根','运行场景']
 
@@ -290,7 +289,7 @@ def 运行场景(输入:dict,选项:dict)->dict:
         # 环境带上快照根和溢出根。权限答案按给出的顺序逐个消费
         环境={
             **(选项.get('env') or {}),
-            **清代理环境(),
+            **{名:None for 名 in ('http_proxy','HTTP_PROXY','https_proxy','HTTPS_PROXY','no_proxy','NO_PROXY','all_proxy','ALL_PROXY')},
             'DSH_SNAPSHOT':选项['mode'],
             'DSH_SNAPSHOT_FILE':选项['fixtureFile'],
             'DSH_SNAPSHOT_SESSIONS_ROOT':会话根,

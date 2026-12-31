@@ -1,12 +1,12 @@
 '一张签的正文或标题。没有登记的类型就用后备'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,p,span,text
-from ...ui_基础界面组件 import 组件
-from ..约定.槽位 import 席名右侧签正文,席名右侧签标题
-from ..标签.标签信息 import 页签信息
-from .样式_右侧侧栏 import 样式模块,所有样式
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,p,span,text
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..约定.槽位 import 席名右侧签正文,席名右侧签标题
+lazy from ..标签.标签信息 import 页签信息
+lazy from .样式_右侧侧栏 import 样式模块,所有样式
 if 仅类型检查:
     from .侧栏面板 import 面板规格
 

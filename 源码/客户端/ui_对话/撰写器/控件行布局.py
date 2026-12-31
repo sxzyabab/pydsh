@@ -1,6 +1,6 @@
 '撰写器两排控件放不下一行时，收起模型文字'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
+lazy from collections.abc import Callable as 可调用
 
 __all__=['控件行观察工具']
 

@@ -1,14 +1,14 @@
 '轨迹账本：把轮次摊成行，连同可选的详情侧栏一次画出'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,元素,span,table,tbody,td,tr
-from ...ui_基础界面组件 import 状态点标记#加载中的点
-from ...ui_基础界面组件 import 组件
-from ..支撑.轨迹记录 import 账本记录,请求行
-from .轨迹表工具 import 轨迹表规格,记录索引,记录折叠
-from .轨迹表行 import 账本行构造
-from .轨迹表详情 import 账本态,详情侧栏,详情构造
-from .样式_轨迹表 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,元素,span,table,tbody,td,tr
+lazy from ...ui_基础界面组件 import 状态点标记#加载中的点
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..支撑.轨迹记录 import 账本记录,请求行
+lazy from .轨迹表工具 import 轨迹表规格,记录索引,记录折叠
+lazy from .轨迹表行 import 账本行构造
+lazy from .轨迹表详情 import 账本态,详情侧栏,详情构造
+lazy from .样式_轨迹表 import 样式模块,所有样式
 
 __all__=['轨迹表','账本态','状态行','更早历史行','账本表','样式模块','所有样式']
 

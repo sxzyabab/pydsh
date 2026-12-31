@@ -1,64 +1,55 @@
 '点按录音。识别文字仍写回原来的会话草稿'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,span#采集行与不占布局的壳
-from pywebbridge.元素.SVG import svg
-from ...客户端.ui_基础界面组件 import 组件
-from ...客户端.ui_基础界面组件 import 按钮,按钮所有样式#麦克风、停止、取消
-from ...客户端.ui_基础界面组件 import 摆位规格,锚名工具#听写说明按 CSS 锚点贴在按钮上
-from ...客户端.ui_基础界面组件 import 状态点标记,状态点所有样式#进行中
-from ...客户端.ui_基础界面组件 import 提示泡样式模块 as 提示泡模块,提示泡样式表 as 提示泡样式
-from ...客户端.ui_基础界面组件 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,span#采集行与不占布局的壳
+lazy from pywebbridge.元素.SVG import svg
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from ...客户端.ui_基础界面组件 import 按钮,按钮所有样式#麦克风、停止、取消
+lazy from ...客户端.ui_基础界面组件 import 摆位规格,锚名工具#听写说明按 CSS 锚点贴在按钮上
+lazy from ...客户端.ui_基础界面组件 import 状态点标记,状态点所有样式#进行中
+lazy from ...客户端.ui_基础界面组件 import 提示泡样式模块 as 提示泡模块,提示泡样式表 as 提示泡样式
+lazy from ...客户端.ui_基础界面组件 import (
     描边图标集,
     path,
     rect,
 )#关闭和停止
-from ...工具.线程调度 import 线程调度器#到达最长时长的停止定时走进程内定时堆
-from .音频 import 逐项,音频base64#设备列表和 base64
-from .就绪度 import 就绪变了#共享就绪广播
-from .故障文本 import 失败文本
-from .波形图 import 波形图
-from .语音输入安装对话框 import 语音输入安装对话框#还不能录时的引导
-from .样式_语音输入 import 样式模块,所有样式 as 语音输入所有样式
-from ...实验.api_语音转写 import 控制器转写请求
+lazy from ...工具.线程调度 import 线程调度器#到达最长时长的停止定时走进程内定时堆
+lazy import base64
+lazy from .就绪度 import 就绪变了#共享就绪广播
+lazy from .故障文本 import 失败文本工具
+lazy from .波形图 import 波形图
+lazy from .语音输入安装对话框 import 语音输入安装对话框#还不能录时的引导
+lazy from .样式_语音输入 import 样式模块,所有样式 as 语音输入所有样式
+lazy from ...实验.api_语音转写 import 控制器转写请求
 if 仅类型检查:
     from .就绪度 import 就绪状态
 
-__all__=['语音输入','拆录音','麦克风图标']
+__all__=['语音输入','语音输入工具','麦克风图标']
 
 可用阶段=('ready','standby','waking')#可以开始录音的阶段
 
 所有样式=(*语音输入所有样式,*按钮所有样式,*状态点所有样式,*提示泡样式)#本包加三颗原语的样式
 
 
-def 读取字段(对象:object,字段名:str,默认:object=None)->object:
-    '字典用键，对象用同名属性'
-    if 对象 is None:
-        return 默认
-    if isinstance(对象,dict):
-        return 对象[字段名] if 字段名 in 对象 else 默认
-    return getattr(对象,字段名,默认)
+class 语音输入工具:
+    '听写界面读字段与拆除采集'
 
+    @staticmethod
+    def 读取字段(对象:object,字段名:str,默认:object=None)->object:
+        '字典用键，对象用同名属性'
+        if 对象 is None:
+            return 默认
+        if isinstance(对象,dict):
+            return 对象[字段名] if 字段名 in 对象 else 默认
+        return getattr(对象,字段名,默认)
 
-def 拆录音(采集:object):
-    '关闭失败不得盖住识别结果'
-    try:
-        采集.拆除()
-    except Exception as 关闭错误:#AudioContext 关闭失败
-        关闭错误=None
-
-
-def 听写气泡(锚名:str,打开:bool)->object:
-    '听写说明。位置按锚名算，显隐交给 data-shown，收起时也不能用 hidden 否则量不到尺寸'
-    return span({
-        'class':'bubble',
-        'data-dsh-css':提示泡模块,
-        'role':'tooltip',
-        'data-side':'top',
-        'data-align':'center',
-        'data-shown':'true' if 打开 else None,
-    },span({'class':'label','data-dsh-css':提示泡模块},'听写'),
-        样式=摆位规格(锚点侧='top',对齐='center').定位样式(锚名))
+    @staticmethod
+    def 拆录音(采集:object):
+        '关闭失败不得盖住识别结果'
+        try:
+            采集.拆除()
+        except Exception as 关闭错误:#AudioContext 关闭失败
+            关闭错误=None
 
 
 class 麦克风图标(svg):
@@ -158,7 +149,7 @@ class 语音输入(组件):
             return
         if 活动.get('计时') is not None:
             活动['计时']()
-        拆录音(活动['capture'])
+        语音输入工具.拆录音(活动['capture'])
 
     def 同步会话(自身):
         '换了会话就作废采集，并清掉这一轮的说明'
@@ -208,7 +199,7 @@ class 语音输入(组件):
 
     def 按下逃逸(自身,事件:object):
         '有进行中的采集时，Escape 取消并阻止默认'
-        if 读取字段(事件,'key')=='Escape' and 自身.当前 is not None:
+        if 语音输入工具.读取字段(事件,'key')=='Escape' and 自身.当前 is not None:
             if hasattr(事件,'preventDefault'):
                 事件.preventDefault()
             自身.取消()
@@ -249,7 +240,7 @@ class 语音输入(组件):
         自身.当前=None
         if 活动.get('计时') is not None:
             活动['计时']()
-        自身.反馈(失败文本(失败))
+        自身.反馈(失败文本工具.失败文本(失败))
 
     def 结束(自身):
         '停止录音并识别。轮次变了就丢掉结果'
@@ -272,7 +263,7 @@ class 语音输入(组件):
                 自身.反馈('录音超过服务限制，请缩短录音后重试。')
                 return
             选择=活动['selection']
-            请求=控制器转写请求(音频base64(音频),选择.提供方标识,选择.语言)
+            请求=控制器转写请求(base64.b64encode(音频).decode('ascii'),选择.提供方标识,选择.语言)
             #识别失败留给反馈，不让它掉进外层的停录失败
             try:
                 结果=自身.属性['transcribe'](请求)
@@ -290,7 +281,7 @@ class 语音输入(组件):
                 return
             #插不进当前草稿就留下文字
             动作=自身.属性.get('inputActions')
-            插入=读取字段(动作,'insertText')
+            插入=语音输入工具.读取字段(动作,'insertText')
             插上=False
             if callable(插入):
                 插上=插入(文字,活动['span']) is True
@@ -301,9 +292,9 @@ class 语音输入(组件):
             自身.阶段='idle'
             自身.刷新()
         except Exception as 失败:
-            拆录音(活动['capture'])
+            语音输入工具.拆录音(活动['capture'])
             if 轮次==自身.代:
-                自身.反馈(失败文本(失败))
+                自身.反馈(失败文本工具.失败文本(失败))
         finally:#这一轮结束就摘掉当前采集
             if 轮次==自身.代:
                 自身.当前=None
@@ -320,7 +311,7 @@ class 语音输入(组件):
         自身.代=自身.代+1
         轮次=自身.代
         动作=自身.属性.get('inputActions')
-        捕获=读取字段(动作,'captureInsertion')
+        捕获=语音输入工具.读取字段(动作,'captureInsertion')
         跨度=捕获() if callable(捕获) else None
         活动={
             'capture':自身.属性['createRecording'](自身.窗口()),
@@ -357,10 +348,10 @@ class 语音输入(组件):
 
             活动['计时']=线程调度器.排期(活动['maxDurationSeconds']*1000,到时)
         except Exception as 失败:
-            拆录音(活动['capture'])
+            语音输入工具.拆录音(活动['capture'])
             if 轮次==自身.代:
                 自身.当前=None
-                自身.反馈(失败文本(失败))
+                自身.反馈(失败文本工具.失败文本(失败))
 
     def 点击_触发按钮(自身):
         '能录就开始，否则打开引导'
@@ -373,8 +364,8 @@ class 语音输入(组件):
     def 插入待定(自身):
         '草稿冲突后，按现在的光标插入留下的文字'
         动作=自身.属性.get('inputActions')
-        插入=读取字段(动作,'insertText')
-        捕获=读取字段(动作,'captureInsertion')
+        插入=语音输入工具.读取字段(动作,'insertText')
+        捕获=语音输入工具.读取字段(动作,'captureInsertion')
         跨度=捕获() if callable(捕获) else None
         if callable(插入) and 插入(自身.待插入,跨度) is True:
             自身.待插入=''
@@ -447,7 +438,15 @@ class 语音输入(组件):
                 按下=自身.点击_触发按钮,
                 额外属性=钮属性,
             ),
-            听写气泡(自身.提示锚名,自身.悬停 and 可用),
+            span({
+                'class':'bubble',
+                'data-dsh-css':提示泡模块,
+                'role':'tooltip',
+                'data-side':'top',
+                'data-align':'center',
+                'data-shown':'true' if 自身.悬停 and 可用 else None,
+            },span({'class':'label','data-dsh-css':提示泡模块},'听写'),
+                样式=摆位规格(锚点侧='top',对齐='center').定位样式(自身.提示锚名)),
         )
 
     def 子组件(自身)->tuple:

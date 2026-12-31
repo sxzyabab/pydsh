@@ -1,13 +1,13 @@
 '把新产出的会话日志与磁盘夹具对齐：消息身份、易变字段与打包成员时间'
 from __future__ import annotations
-import json
-from ...内核.会话 import 表面查询工具
-from .归一化 import (
+lazy import json
+lazy from ...内核.会话 import 表面查询工具
+lazy from .归一化 import (
     提取快照溢出路径,归一化会话日志,
 )
-from .套件断言 import 打包块行类型,UUID模式,断言相等
-from .套件快照 import 解析JSONL记录
-from .异常 import 会话快照错误
+lazy from .套件断言 import 打包块行类型,UUID模式,断言相等
+lazy from .套件快照 import 解析JSONL记录
+lazy from .异常 import 会话快照错误
 
 __all__=[
     '完整消息','表面事件消息','列出记录消息','规范JSON','唯一消息标识',

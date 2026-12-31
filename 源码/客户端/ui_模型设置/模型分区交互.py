@@ -1,8 +1,8 @@
 '模型分区页的交互块：编辑开关、添加方式与删除确认'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .存储 import 已写入,就绪阶段
-from .模型设置规格 import 编辑目标
+lazy from collections.abc import Callable as 可调用
+lazy from .存储 import 已写入,就绪阶段
+lazy from .模型设置规格 import 编辑目标
 
 __all__=['模型分区交互']
 

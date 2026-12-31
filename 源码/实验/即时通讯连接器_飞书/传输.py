@@ -1,10 +1,10 @@
 '飞书连接器的 HTTP 传输：表单与 JSON 的 POST、带租户令牌的 GET，每一路都交出解码后的 JSON 体，不管 HTTP 状态'
 from __future__ import annotations
-import json
-from urllib.error import HTTPError,URLError
-from urllib.parse import urlencode
-from urllib.request import Request,urlopen
-from .异常 import 即时通讯连接器飞书协议错误
+lazy import json
+lazy from urllib.error import HTTPError,URLError
+lazy from urllib.parse import urlencode
+lazy from urllib.request import Request,urlopen
+lazy from .异常 import 即时通讯连接器飞书协议错误
 
 __all__=['http传输','传输协议']
 

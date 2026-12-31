@@ -1,9 +1,9 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...计算机操作.计算机操作 import 计算机操作提供方名
-from ...mcp import mcp客户端
-from .配置 import 驱动mcp配置
-from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...计算机操作.计算机操作 import 计算机操作提供方名
+lazy from ...mcp import mcp客户端
+lazy from .配置 import 驱动mcp配置
+lazy from collections.abc import Callable as 可调用
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

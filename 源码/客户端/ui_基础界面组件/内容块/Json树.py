@@ -1,16 +1,16 @@
 'Json树：整棵描述重建。展开、复制与菜单是本地状态'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge import JavaScript对象
-from pywebbridge.元素 import button,div,span,元素
-from ..组件 import 组件
-from ...样式工具 import 写剪贴板
-from ..样式_Json树 import 样式模块,所有样式 as Json树样式表
-from ..样式_菜单 import (
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge import JavaScript对象
+lazy from pywebbridge.元素 import button,div,span,元素
+lazy from ..组件 import 组件
+lazy from ...样式工具 import 剪贴板工具
+lazy from ..样式_Json树 import 样式模块,所有样式 as Json树样式表
+lazy from ..样式_菜单 import (
     样式模块 as 菜单模块,
     所有样式 as 菜单样式表,
 )
-from .Json树格式 import (
+lazy from .Json树格式 import (
     对象预览上限,
     数组预览上限,
     预览深度上限,
@@ -207,7 +207,7 @@ class Json树(组件):
         复制节点=自身.读取复制节点()
         if 复制节点 is None:
             return
-        自身.复制态='copied' if 写剪贴板(复制节点.复制文本(模式)) else 'failed'
+        自身.复制态='copied' if 剪贴板工具.写剪贴板(复制节点.复制文本(模式)) else 'failed'
         自身.刷新()
 
     def 复制标题(自身,复制目标:结构化树节点)->str:

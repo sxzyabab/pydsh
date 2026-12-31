@@ -3,13 +3,13 @@
 码只在这里出现：工具结果、回放与界面按 name 与 code 路由，领域层不带码。
 码从领域类型映射产生，一个类型一个码'''
 from __future__ import annotations
-from ...模型后端.llm import harness错误
-from ..智能体团队 import (
+lazy from ...模型后端.llm import harness错误
+lazy from ..智能体团队 import (
     团队根不可达,团队身份不足,团队未启用,团队目标不存在,
     团队参数非法,团队状态不允许,团队状态损坏,团队写入未确认,团队依赖缺席,
 )
 
-__all__=['工具团队错误','取团队失败码']
+__all__=['工具团队错误','团队失败码工具']
 
 _失败码表=(
     (团队根不可达,'TEAM_UNAUTHORIZED'),
@@ -32,11 +32,15 @@ class 工具团队错误(harness错误):
         自身.name='TeamToolError'
 
 
-def 取团队失败码(错误:object)->str:
-    '''把团队失败映射成工具结果里的稳定码。
+class 团队失败码工具:
+    '把团队失败映射成工具结果里的稳定码'
 
-    未登记的类型当场 KeyError，新增失败种类必须同时决定它的线上身份'''
-    for 类型,码 in _失败码表:
-        if isinstance(错误,类型):
-            return 码
-    raise KeyError('没有登记工具边界的团队失败类型：'+type(错误).__name__)
+    @staticmethod
+    def 取团队失败码(错误:object)->str:
+        '''把团队失败映射成工具结果里的稳定码。
+
+        未登记的类型当场 KeyError，新增失败种类必须同时决定它的线上身份'''
+        for 类型,码 in _失败码表:
+            if isinstance(错误,类型):
+                return 码
+        raise KeyError('没有登记工具边界的团队失败类型：'+type(错误).__name__)

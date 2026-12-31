@@ -1,11 +1,11 @@
 '启动环境：继承的进程环境之上，调用目录与 Harness 主目录的两层 .env'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os,sys
-from ....工具.主目录路径 import 解析主目录
-from ....工具.启动环境 import 创建启动环境快照
-from ..异常 import 启动错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os,sys
+lazy from ....工具.主目录路径 import 主目录路径工具
+lazy from ....工具.启动环境 import 启动环境工具
+lazy from ..异常 import 启动错误
 if 仅类型检查:
     from ....工具.启动环境 import 启动环境快照
 
@@ -125,7 +125,7 @@ def 加载分层环境(二进制名:str,工作目录:str|None=None,警告:可调
             '写标准错误'
             sys.stderr.write(警告行)
         警告=写警告
-    主目录=解析主目录()
+    主目录=主目录路径工具.解析主目录()
     继承=dict(os.environ)
     项目=读取环境层(二进制名,工作目录,警告,主目录)
     用户=None if 主目录==os.path.abspath(工作目录) else 读取环境层(二进制名,主目录,警告,主目录)
@@ -140,4 +140,4 @@ def 加载分层环境(二进制名:str,工作目录:str|None=None,警告:可调
         各层.append({'source':'project-env','path':项目['path'],'values':项目['values']})
     if 用户 is not None:
         各层.append({'source':'user-env','path':用户['path'],'values':用户['values']})
-    return 创建启动环境快照(各层)
+    return 启动环境工具.创建启动环境快照(各层)

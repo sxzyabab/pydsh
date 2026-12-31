@@ -1,19 +1,16 @@
 'JSONL 会话持久化后端的磁盘格式辅助'
 from __future__ import annotations
-import json,os,re
-from ....基础设施.通用工具 import 紧凑json编码
-from ....内核.会话 import 会话格式版本,已知会话事件类型
-from ...会话格式 import 会话格式不支持迁移错误
-from ...会话格式 import (
-    会话格式日志文件名,
-    解析会话格式日志文件名,
-)
-from ...会话格式目录 import 会话格式目录
-from ...会话格式 import 断言v4行准入
-from ...会话格式 import 已发布v4产物校验
-from ...会话持久化 import 会话格式不支持错误
-from ..异常 import 会话文件错误
-from dataclasses import dataclass as 数据类
+lazy import json,os,re
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ....内核.会话 import 会话格式版本,已知会话事件类型
+lazy from ...会话格式 import 会话格式不支持迁移错误
+lazy from ...会话格式 import 会话格式文件名工具
+lazy from ...会话格式目录 import 会话格式目录
+lazy from ...会话格式 import 会话格式编解码工具
+lazy from ...会话格式 import 已发布v4产物校验
+lazy from ...会话持久化 import 会话格式不支持错误
+lazy from ..异常 import 会话文件错误
+lazy from dataclasses import dataclass as 数据类
 
 __all__=[
     '默认压缩','产物路径工具','物理头工具','事件行工具','日志扫描结果','日志扫描工具',
@@ -38,7 +35,7 @@ class 产物路径工具:
     @staticmethod
     def 代次日志文件名(版本:int,压缩:str)->str:
         '返回一代不可变会话格式的规范文件名'
-        return 会话格式日志文件名(版本)+产物路径工具.压缩后缀(压缩)
+        return 会话格式文件名工具.会话格式日志文件名(版本)+产物路径工具.压缩后缀(压缩)
 
     @staticmethod
     def 解析代次日志文件名(文件名:str,压缩:str)->int|None:
@@ -46,7 +43,7 @@ class 产物路径工具:
         后缀=产物路径工具.压缩后缀(压缩)
         if not 文件名.endswith(后缀):
             return None
-        return 解析会话格式日志文件名(文件名[:len(文件名)-len(后缀)])
+        return 会话格式文件名工具.解析会话格式日志文件名(文件名[:len(文件名)-len(后缀)])
 
     @staticmethod
     def 编码路径分量(原始:str)->str:
@@ -281,7 +278,7 @@ class 日志扫描工具:
                     延迟错误=问题
                 continue
             try:#当前代结构准入必须先于可恢复尾抑制
-                断言v4行准入(行对象,已知会话事件类型)
+                会话格式编解码工具.断言v4行准入(行对象,已知会话事件类型)
             except 会话格式不支持迁移错误 as 错误:
                 raise 会话格式不支持错误(str(错误))
             if 延迟错误 is not None:

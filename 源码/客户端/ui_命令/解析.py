@@ -3,12 +3,12 @@
 第一方命令是宿主侧实现、客户端只换中文拼写的那几条。上游用 definitionId 认，
 菜单与解析都只在这里认一次。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ...交互.命令 import 命令描述记录
 
-__all__=['第一方命令','第一方命令表','第一方命令录','命令行工具','第一方命令名','第一方定义','拼写别名']
+__all__=['第一方命令','第一方命令表','第一方命令录','命令行工具','第一方定义','拼写别名']
 
 
 @数据类(frozen=True)
@@ -56,13 +56,13 @@ class 第一方命令录:
                 return 命令
         return None
 
-
-def 第一方命令名(描述符:命令描述记录)->str|None:
-    '描述符对上的第一方命令名。对不上则 None'
-    命中=第一方命令录.按定义标识(描述符)
-    if 命中 is None:
-        return None
-    return 命中.名
+    @staticmethod
+    def 第一方命令名(描述符:命令描述记录)->str|None:
+        '描述符对上的第一方命令名。对不上则 None'
+        命中=第一方命令录.按定义标识(描述符)
+        if 命中 is None:
+            return None
+        return 命中.名
 
 
 class 命令行工具:
@@ -84,3 +84,10 @@ class 命令行工具:
         if 空==-1:
             return 文本,''
         return 文本[:空],文本[空:]
+
+    @staticmethod
+    def 会话标识(会话:object)->str:
+        '触发源传来的投影是 dict，会话面是对象'
+        if isinstance(会话,dict):
+            return 会话['sessionId']
+        return 会话.sessionId

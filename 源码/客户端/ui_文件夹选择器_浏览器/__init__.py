@@ -1,7 +1,7 @@
 '页内目录对话框插件。浏览流登记进主屏与侧栏两个目录流空洞'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import (
     异常,
     流,
     目录列举,
@@ -10,9 +10,9 @@ from . import (
     目录浏览器组件,
     样式_目录浏览器,
 )
-from .流 import 浏览目录流
-from .目录浏览器组件 import 目录浏览器
-from .样式_目录浏览器 import 所有样式,样式模块
+lazy from .流 import 浏览目录流
+lazy from .目录浏览器组件 import 目录浏览器
+lazy from .样式_目录浏览器 import 所有样式,样式模块
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...宿主.目录选择器 import 目录列表

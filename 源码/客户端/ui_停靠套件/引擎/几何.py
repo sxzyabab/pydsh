@@ -1,7 +1,7 @@
 '拖拽用的纯几何。组件量完矩形再叫进来'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .约束 import 停靠边带份额,区位
+lazy from dataclasses import dataclass as 数据类
+lazy from .约束 import 停靠边带份额,区位
 
 __all__=[
     '含点','矩形区位','插入下标','分割下限','半格可放',

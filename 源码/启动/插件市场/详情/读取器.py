@@ -1,14 +1,16 @@
 '条目详细介绍的读取与缓存：包文档、仓库 README，以及文档旁的图片'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import json,hashlib,threading
-from dataclasses import dataclass as 数据类
-from ....基础设施.通用工具 import 当前毫秒
-from ....基础设施.通用工具 import 紧凑json编码
-from ....工具.标识构造 import 标识构造#运行时原样返回，不当成待解析标识
-from ....工具.插件详情 import 详情过大,详情拒绝,详情无效,详情图片,拼接路径,取markdown,读包文档
-from .仓库地址 import 清单仓库
-from .仓库文件 import 仓库文件,等到结果
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json,hashlib,threading
+lazy from dataclasses import dataclass as 数据类
+lazy from ....基础设施.通用工具 import 当前毫秒
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ....工具.标识构造 import 标识构造工具#运行时原样返回，不当成待解析标识
+lazy from ....工具.插件详情 import 详情过大,详情拒绝,详情无效,详情图片,详情路径工具,包文档工具,读包文档
+lazy import posixpath
+lazy from dataclasses import replace as 换字段
+lazy from .仓库地址 import 仓库地址工具
+lazy from .仓库文件 import 仓库文件工具,期约结果工具
 if 仅类型检查:
     from .仓库地址 import 详情位置,仓库读取选项,仓库记录
 
@@ -94,11 +96,11 @@ class 详情读取器:
 
     def 图片(自身,标识:object,书写路径:str)->dict|None:
         '读文档旁的一张图。浏览器放弃请求也不会中断共享克隆'
-        文档=自身.使用(标识构造(标识))
+        文档=自身.使用(标识构造工具.标识构造(标识))
         图片=None if 文档 is None else 详情图片(文档['path'],书写路径)
         if 文档 is None or 图片 is None:
             return None
-        字节=等到结果(文档['files'].读取(图片['path'],自身.限度.图片上限,自身.仓库选项.寿命))
+        字节=期约结果工具.等到结果(文档['files'].读取(图片['path'],自身.限度.图片上限,自身.仓库选项.寿命))
         if 字节 is None:
             return None
         return {'bytes':字节,'mediaType':图片['mediaType']}
@@ -128,22 +130,22 @@ class 详情读取器:
         目录=位置.目录 or ''
         仓库=None if 位置.仓库=='manifest' else 位置.仓库
         if 文件源 is not None:
-            文档=等到结果(读包文档(文件源,目录,语言表,自身.限度.文档上限,信号))
+            文档=期约结果工具.等到结果(读包文档(文件源,目录,语言表,自身.限度.文档上限,信号))
             if 文档 is not None:
                 return 自身.找到(文档['origin'],文件源,文档['path'],文档['markdown'])
             if 位置.仓库=='manifest':
                 仓库=自身.清单仓库于(文件源,目录,信号)
         if 仓库 is None:
             return {'status':'none'}
-        来源=仓库文件(仓库,None,自身.仓库选项)
-        自述=等到结果(来源.读自述(仓库.目录,自身.限度.文档上限,信号))
+        来源=仓库文件工具.仓库文件(仓库,None,自身.仓库选项)
+        自述=期约结果工具.等到结果(来源.读自述(仓库.目录,自身.限度.文档上限,信号))
         if 自述 is None:
             return {'status':'none'}
-        return 自身.找到('repository',来源,自述['path'],取markdown(自述['bytes']))
+        return 自身.找到('repository',来源,自述['path'],包文档工具.取markdown(自述['bytes']))
 
     def 清单仓库于(自身,文件源:object,目录:str,信号:object)->仓库记录|None:
         '从包的 package.json 读 repository。读不懂则没有仓库'
-        字节=等到结果(文件源.读取(拼接路径(目录,'package.json'),自身.限度.文档上限,信号))
+        字节=期约结果工具.等到结果(文件源.读取(详情路径工具.拼接路径(目录,'package.json'),自身.限度.文档上限,信号))
         if 字节 is None:
             return None
         try:
@@ -152,12 +154,32 @@ class 详情读取器:
             return None
         if not isinstance(清单,dict):
             return None
-        return 清单仓库(清单.get('repository'))
+        值=清单.get('repository')
+        if isinstance(值,dict):
+            声明=值.get('url')
+            目录值=值.get('directory')
+        else:
+            声明=值
+            目录值=None
+        if not isinstance(声明,str):
+            return None
+        仓库=仓库地址工具.仓库于(声明)
+        if 仓库 is None:
+            return None
+        目录=''
+        if isinstance(目录值,str):
+            规范=posixpath.normalize(目录值.replace('\\','/')).rstrip('/')
+            if 规范 in ('.',''):
+                规范=''
+            elif 规范=='..' or 规范.startswith('../') or posixpath.isabs(规范):
+                规范=None
+            目录='' if 规范 is None else 规范
+        return 换字段(仓库,目录=目录)
 
     def 找到(自身,来源:str,文件源:object,路径:str,markdown:str)->dict:
         '登记文档标识。标识在 ttl 内被读到或被图片引用就继续有效'
         摘要=hashlib.sha256((str(文件源.键)+'\0'+路径).encode('utf-8')).hexdigest()[:32]
-        标识=标识构造(摘要)
+        标识=标识构造工具.标识构造(摘要)
         自身.文档表[标识]={'files':文件源,'path':路径,'usedAt':当前毫秒()}
         自身.使用(标识)#顺手清掉过期标识
         return {'status':'found','origin':来源,'markdown':markdown,'document':标识}

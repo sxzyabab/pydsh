@@ -1,17 +1,17 @@
 '用配置档模块解析、不启动插件地检查已声明 Config 模式'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import os
-from ....基础设施.通用工具 import 紧凑json编码
-from ....依赖.loader import 组,是组插件,模块加载器
-from ....依赖.include import 包含插件,应用插件补丁,读取yaml配置,读取json配置
-from ....依赖.工具 import 是否表达式节点,路径转文件url,文件url转路径
-from ..包解析.包路由 import 安装包路由
-from .模式识别 import 是否pydantic模式
-from .模式文档 import 构建模式文档
-from ..配置档.目录与清单 import 配置文件路径
-from ..异常 import 启动错误
-from ....依赖.cordis import 读协议槽,配置模式槽,默认插件槽
+lazy from collections.abc import Callable as 可调用
+lazy import os
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from ....依赖.loader import 组,是组插件,模块加载器
+lazy from ....依赖.include import 包含插件,应用插件补丁,读取yaml配置,读取json配置
+lazy from ....依赖.工具 import 是否表达式节点,路径转文件url,文件url转路径
+lazy from ..包解析.包路由 import 安装包路由
+lazy from .模式识别 import 是否pydantic模式
+lazy from .模式文档 import 构建模式文档
+lazy from ..配置档.目录与清单 import 配置文件路径
+lazy from ..异常 import 启动错误
+lazy from ....依赖.cordis import 读协议槽,配置模式槽,默认插件槽
 
 __all__=['收集配置模式']
 

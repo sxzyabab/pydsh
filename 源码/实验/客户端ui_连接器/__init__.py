@@ -1,5 +1,5 @@
 '上游连接器界面的迁移：官方连接器名录、自定义 MCP 服务器表单、两台工具的配置导入，以及页签本身'
-from . import (
+lazy from . import (
     导入,
     导入_claude,
     导入_codex,
@@ -14,7 +14,7 @@ from . import (
     装配,
     页面,
 )
-from .装配 import 连接器界面插件
+lazy from .装配 import 连接器界面插件
 
 __all__=['连接器界面插件']
 

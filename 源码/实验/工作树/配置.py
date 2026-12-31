@@ -1,9 +1,9 @@
 '工作树服务的部署配置：检出池、命令与三处上限'
 from __future__ import annotations
-import sys
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...工具.超时 import 定时器延迟上限毫秒
-from .类型 import 是相对路径
+lazy import sys
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from .类型 import 工作树路径工具
 
 __all__=['工作树配置','默认目录','默认名称前缀','默认git命令','默认python命令','默认超时毫秒','默认宽限毫秒','默认输出字节']
 
@@ -31,7 +31,7 @@ class 工作树配置(BaseModel):
     @classmethod
     def 核对目录(类,待验:str)->str:
         '检出池必须是不含点段的相对目录，否则会落到仓库外面'
-        if not 是相对路径(待验):
+        if not 工作树路径工具.是相对路径(待验):
             raise ValueError('directory 必须是不含点段的相对目录')
         return 待验
 
@@ -39,6 +39,6 @@ class 工作树配置(BaseModel):
     @classmethod
     def 核对名称前缀(类,待验:str)->str:
         '前缀要和 UUID 拼成相对分支名，不能以短横开头'
-        if 待验.startswith('-') or not 是相对路径(待验+'name'):
+        if 待验.startswith('-') or not 工作树路径工具.是相对路径(待验+'name'):
             raise ValueError('namePrefix 必须能生成相对分支名')
         return 待验

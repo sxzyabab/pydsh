@@ -1,9 +1,9 @@
 '''图标与画稿：代码文件类型分类、文件类型字形、权限图标、引用图标与插件画稿'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from itertools import count as 计数
-from pywebbridge.元素 import div
-from ..icons.图标库 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from itertools import count as 计数
+lazy from pywebbridge.元素 import div
+lazy from ..icons.图标库 import (
     clipPath,
     defs,
     foreignObject,

@@ -1,9 +1,9 @@
 '点加号之后的纯文本评论框。只有点按钮才提交'
 from __future__ import annotations
-from pywebbridge.元素 import div,form,text,textarea
-from ....客户端.ui_基础界面组件 import 按钮
-from ....客户端.ui_基础界面组件 import 组件
-from ..样式_评审编写 import 所有样式,样式模块
+lazy from pywebbridge.元素 import div,form,text,textarea
+lazy from ....客户端.ui_基础界面组件 import 按钮
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..样式_评审编写 import 所有样式,样式模块
 
 __all__=['评审编写']
 

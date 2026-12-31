@@ -1,9 +1,9 @@
 '智能体循环设置插件：命名空间被服务时登记设置页'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 设置页
-from .表单 import 智能体循环表单,注入,智能体循环命名空间
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 设置页
+lazy from .表单 import 智能体循环表单,智能体循环表单工具,智能体循环命名空间
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -41,7 +41,7 @@ class 智能体循环设置界面插件:
 
                 def 注入份额(*位置参数:object)->dict:
                     '把这一轮的快照与动作交给设置页'
-                    return 注入(表单)
+                    return 智能体循环表单工具.注入(表单)
                 return 上下文.slots.register({
                     'name':'plugins.item',
                     'id':'agent-loop',

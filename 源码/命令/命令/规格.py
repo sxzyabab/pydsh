@@ -1,8 +1,8 @@
 '命令解释器共用的数据形态：收集流、规格与前台结果'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...配置.配置 import 设置命名空间
-from .渲染 import 一路输出
+lazy from dataclasses import dataclass as 数据类
+lazy from ...配置.配置 import 设置命名空间工具
+lazy from .渲染 import 一路输出
 
 __all__=[
     '托管环境前缀','命令解释器设置命名空间','收集流','隔离事实','到期分类',
@@ -10,7 +10,7 @@ __all__=[
 ]
 
 托管环境前缀='DSH_'
-命令解释器设置命名空间=设置命名空间('shell')
+命令解释器设置命名空间=设置命名空间工具.设置命名空间('shell')
 
 @数据类(frozen=True)
 class 收集流:

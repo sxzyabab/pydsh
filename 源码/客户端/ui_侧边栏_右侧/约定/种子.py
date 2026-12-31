@@ -1,6 +1,6 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 右侧侧栏错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 右侧侧栏错误
 if 仅类型检查:
     from ..标签.标签注册表 import 右侧侧栏标签注册表
 

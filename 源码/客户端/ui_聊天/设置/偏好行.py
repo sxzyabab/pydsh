@@ -1,9 +1,9 @@
 from __future__ import annotations
-from pywebbridge.元素 import button,div,text
-from ...ui_基础界面组件 import 描边图标集
-from ...ui_基础界面组件 import 菜单
-from ...ui_基础界面组件 import 组件
-from .样式_偏好行 import 样式模块,所有样式
+lazy from pywebbridge.元素 import button,div,text
+lazy from ...ui_基础界面组件 import 描边图标集
+lazy from ...ui_基础界面组件 import 菜单
+lazy from ...ui_基础界面组件 import 组件
+lazy from .样式_偏好行 import 样式模块,所有样式
 
 __all__=['偏好行','所有样式']
 

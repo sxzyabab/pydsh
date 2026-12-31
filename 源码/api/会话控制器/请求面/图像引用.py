@@ -1,8 +1,8 @@
 '会话日志图像引用的内部查找'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ....模型后端.llm import 助手流工具
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....模型后端.llm import 助手流工具
 if 仅类型检查:
     from ....内核.会话 import 会话事件
 

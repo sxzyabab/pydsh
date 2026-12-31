@@ -1,6 +1,6 @@
 'JSONL 持久化后端的 Zstandard 帧原语'
 from __future__ import annotations
-from compression import zstd#标准库 Zstandard 绑定，3.14 起随 CPython 提供
+lazy from compression import zstd#标准库 Zstandard 绑定，3.14 起随 CPython 提供
 from dataclasses import dataclass as 数据类
 from ..异常 import 会话文件错误
 

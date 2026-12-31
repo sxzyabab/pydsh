@@ -1,10 +1,10 @@
 '把窗口里的步骤收成轮次行'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类,replace as 替换
-from .合计 import 会话合计,统计度量
-from .折叠 import 调用上限,工具区间并,统计工具次
-from .折叠文本 import 是代码模式
-from .用量 import 是数
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from .合计 import 会话合计,统计度量
+lazy from .折叠 import 调用上限,工具区间并,统计工具次
+lazy from .折叠文本 import 是代码模式
+lazy from .用量 import 是数
 
 __all__=['统计提问','统计轮次','汇总轮次','回合上下文','汇总合计']
 

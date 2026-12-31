@@ -1,7 +1,7 @@
 '已归档会话准入闸门：已归档会话及其子智能体后代在还原前不得跑模型步骤'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

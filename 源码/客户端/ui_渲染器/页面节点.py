@@ -3,15 +3,15 @@
 这一层只回答两件事：一个结果里到底有哪些真节点，以及这一格崩了画什么。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from traceback import format_exception as 格式化异常#完整栈上报
-from pywebbridge.元素 import details,div,pre,span,summary#锚点标签与故障面骨架
-from pywebbridge.异常 import 桥接服务异常#连接断开不能拿崩溃盒兜
-from ..ui_基础界面组件 import 组件工具#节点判定
-from .异常 import 槽组装错误#没有页面时装配失败
-from .样式_故障面 import 所有样式 as 故障面样式表#故障面的样式只在样式文件里
-from .样式_出口 import 所有样式 as 槽盒样式表#占位盒的样式只在样式文件里
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from traceback import format_exception as 格式化异常#完整栈上报
+lazy from pywebbridge.元素 import details,div,pre,span,summary#锚点标签与故障面骨架
+lazy from pywebbridge.异常 import 桥接服务异常#连接断开不能拿崩溃盒兜
+lazy from ..ui_基础界面组件 import 组件工具#节点判定
+lazy from .异常 import 槽组装错误#没有页面时装配失败
+lazy from .样式_故障面 import 所有样式 as 故障面样式表#故障面的样式只在样式文件里
+lazy from .样式_出口 import 所有样式 as 槽盒样式表#占位盒的样式只在样式文件里
 if 仅类型检查:
     from .渲染会话 import 渲染会话
 

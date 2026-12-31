@@ -1,5 +1,5 @@
 '登记 / 技能源、词表，以及按 skill 键的工具行和引用方框'
-from . import (
+lazy from . import (
     技能行,
     技能引用,
     用户文本规则,
@@ -7,7 +7,7 @@ from . import (
     装配,
     异常,
 )
-from .装配 import 技能界面插件
+lazy from .装配 import 技能界面插件
 
 __all__=[
     '技能行','技能引用','用户文本规则','样式_技能行','装配','异常',

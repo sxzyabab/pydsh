@@ -1,9 +1,9 @@
 '提示内容与收件箱准入的内部步骤'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ....附件.附件 import 准入编码图像批次
-from ..异常 import 远程错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....附件.附件 import 准入工具
+lazy from ..异常 import 远程错误
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话
@@ -78,7 +78,7 @@ class 提示准入工具:
                     结果.append(内容块)
             return 结果
         图像列表=[内容块 for 内容块 in 内容 if isinstance(内容块,dict) and 'type' in 内容块 and 内容块['type']=='image']
-        引用列表=准入编码图像批次(附件服务,图像列表)
+        引用列表=准入工具.准入编码图像批次(附件服务,图像列表)
         游标=0
         结果=[]
         for 内容块 in 内容:

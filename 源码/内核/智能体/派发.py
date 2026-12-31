@@ -1,17 +1,13 @@
 'Agent 作用域派发器：把 Agent 主体接到它的作用域载体上'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ..作用域 import 作用域载体
-from ...依赖.工具 import 获取内部数据#读事件总线内部成员
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..作用域 import 作用域载体
+lazy from ...依赖.工具 import 获取内部数据#读事件总线内部成员
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-__all__=('智能体载体','派发器','发出智能体事件','为组装构建上下文')
-
-def 智能体载体(智能体:object)->作用域载体:
-    '为一个 Agent 主体构建融合作用域载体'
-    return 作用域载体.为目标构建(智能体,智能体)#以 Agent 自身为键
+__all__=('派发器','派发工具')
 
 class 派发器:
     '三路派发都注入主体。调用方给的 agent 盖不过真实主体'
@@ -21,7 +17,7 @@ class 派发器:
         '记下上下文、主体与载体；载体缺席时当场铸一个'
         自身._上下文=上下文
         自身._智能体=智能体
-        自身._载体=智能体载体(智能体) if 载体 is None else 载体
+        自身._载体=派发工具.智能体载体(智能体) if 载体 is None else 载体
         自身._事件总线=获取内部数据(上下文,'属性链')['事件']#构造期解析一次，热路径不再读内部数据
         自身._解析监听器=获取内部数据(自身._事件总线,'解析监听器')#监听器解析器
 
@@ -57,10 +53,6 @@ class 派发器:
             自身._载体,名称,自身._融合(载荷),*剩余
         )
 
-def 发出智能体事件(上下文:上下文,智能体:object,名称:str,载荷:dict):
-    '发出一条受控 Agent 通知，不分配常驻派发器'
-    派发器(上下文,智能体).发出(名称,载荷)
-
 @数据类(frozen=True)
 class 组装上下文:
     '提示词组装要的智能体与作用域。系统提示词仍按 agent、scope 读字典'
@@ -71,6 +63,20 @@ class 组装上下文:
         '交给系统提示词前按原键组回'
         return {'agent':自身.智能体,'scope':自身.作用域}
 
-def 为组装构建上下文(智能体:object)->dict:
-    '构建把 Agent 与作用域一起设好的提示词组装上下文'
-    return 组装上下文(智能体,智能体).转字典()
+class 派发工具:
+    '围绕提示词组装上下文构造的操作'
+
+    @staticmethod
+    def 为组装构建上下文(智能体:object)->dict:
+        '构建把 Agent 与作用域一起设好的提示词组装上下文'
+        return 组装上下文(智能体,智能体).转字典()
+
+    @staticmethod
+    def 智能体载体(智能体:object)->作用域载体:
+        '为一个 Agent 主体构建融合作用域载体'
+        return 作用域载体.为目标构建(智能体,智能体)#以 Agent 自身为键
+
+    @staticmethod
+    def 发出智能体事件(上下文:上下文,智能体:object,名称:str,载荷:dict):
+        '发出一条受控 Agent 通知，不分配常驻派发器'
+        派发器(上下文,智能体).发出(名称,载荷)

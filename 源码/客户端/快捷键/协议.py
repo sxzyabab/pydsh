@@ -1,5 +1,5 @@
 'Client 与 Desktop main 共享的物理键与版本化偏好协议'
-from .绑定 import (
+lazy from .绑定 import (
     键名表,
     修饰键序,
     规范化绑定,
@@ -7,7 +7,7 @@ from .绑定 import (
     呈现绑定,
     Web绑定是否准入,
 )
-from .配置文档 import (
+lazy from .配置文档 import (
     命令标识模式,
     解析绑定,
     解析快捷键文档,
@@ -19,7 +19,7 @@ from .配置文档 import (
     解析快捷键编辑,
     解析快捷键定义,
 )
-from .持久化 import 初始快捷键配置,快捷键持久化
+lazy from .持久化 import 初始快捷键配置,快捷键持久化
 
 __all__=[
     '键名表','修饰键序','规范化绑定','绑定键','呈现绑定','Web绑定是否准入',

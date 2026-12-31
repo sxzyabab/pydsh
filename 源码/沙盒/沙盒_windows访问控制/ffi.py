@@ -1,9 +1,9 @@
 'Win32 ACL 沙盒后端的惰性 ctypes 绑定'
 from __future__ import annotations
-import ctypes#Win32 FFI
-from ctypes import wintypes#Windows类型
-from .异常 import Win32错误,访问控制错误#带API名与错误码的失败、布局错误
-from . import win32_abi as abi#头文件探针钉死的尺寸与常量
+lazy import ctypes#Win32 FFI
+lazy from ctypes import wintypes#Windows类型
+lazy from .异常 import Win32错误,访问控制错误#带API名与错误码的失败、布局错误
+lazy from . import win32_abi as abi#头文件探针钉死的尺寸与常量
 
 class 启动信息输入:#stdio相关字段
     '写入已清零 STARTUPINFOW 的字段子集'
@@ -62,116 +62,172 @@ if ctypes.sizeof(STARTUPINFOW)!=abi.启动信息W大小:#ctypes算出的尺寸�
 if ctypes.sizeof(PROCESS_INFORMATION)!=abi.进程信息大小:#同上
     raise 访问控制错误('PROCESS_INFORMATION 布局不符：ctypes 算出 '+str(ctypes.sizeof(PROCESS_INFORMATION))+'，头探针说是 '+str(abi.进程信息大小))#加载失败
 
-def 是否空指针(值:object)->bool:
-    '对 NULL 指针为真（None 或 0）'
-    return 值 is None or 值==0
+class Win32指针工具:
+    'Win32 指针、槽与结构编解码'
 
-def 是否无效句柄(句柄:object)->bool:
-    '对 CreateFileW 的 INVALID_HANDLE_VALUE 失败标记为真'
-    if 是否空指针(句柄):
+    @staticmethod
+    def 是否空指针(值:object)->bool:
+        '对 NULL 指针为真（None 或 0）'
+        return 值 is None or 值==0
+
+    @staticmethod
+    def 是否无效句柄(句柄:object)->bool:
+        '对 CreateFileW 的 INVALID_HANDLE_VALUE 失败标记为真'
+        if Win32指针工具.是否空指针(句柄):
+            return True
+        return 句柄==0xFFFFFFFFFFFFFFFF or 句柄==-1#INVALID_HANDLE_VALUE 与 -1
+
+    @staticmethod
+    def 分配指针槽()->object:
+        '分配一个指针大小的槽（给 `T **` 出参）'
+        return ctypes.c_void_p()
+
+    @staticmethod
+    def 分配无符号32()->object:
+        '分配一个 uint32 槽'
+        return ctypes.c_uint32(0)
+
+    @staticmethod
+    def 编码无符号32(槽:object,值:int):
+        '把一个 uint32 值写入槽指针'
+        槽.value=值&0xFFFFFFFF
+
+    @staticmethod
+    def 解码指针(槽:object)->object|None:
+        '解码指针大小槽里存的指针（NULL 变成 None）'
+        值=槽.value
+        if Win32指针工具.是否空指针(值):
+            return None
+        return 值
+
+    @staticmethod
+    def 解码无符号32(槽:object)->int:
+        '在槽指针处解码一个 uint32'
+        return int(槽.value)
+
+    @staticmethod
+    def 指针地址(指针:object)->int:
+        '把指针转成其数值地址（用于原始结构打包）'
+        if 指针 is None:
+            return 0
+        return int(指针)
+
+    @staticmethod
+    def 分配字节(长度:int)->object:
+        '分配一块原始字节（用于 SID 拷贝和变长数组）'
+        return (ctypes.c_ubyte*长度)()
+
+    @staticmethod
+    def 解码缓冲内指针(缓冲:object,偏移:int)->object|None:
+        '解码 `缓冲[偏移]` 处内存里存的指针值'
+        视图=memoryview(缓冲)[偏移:偏移+8]
+        地址=int.from_bytes(视图,'little')
+        if Win32指针工具.是否空指针(地址):
+            return None
+        return 地址
+
+    @staticmethod
+    def 解码偏移无符号8(指针:object,偏移:int)->int:
+        '在原生指针加字节偏移处解码一个 uint8'
+        return ctypes.c_ubyte.from_address(int(指针)+偏移).value
+
+    @staticmethod
+    def 解码偏移无符号16(指针:object,偏移:int)->int:
+        '在原生指针加字节偏移处解码一个 uint16'
+        return ctypes.c_uint16.from_address(int(指针)+偏移).value
+
+    @staticmethod
+    def 解码偏移无符号32(指针:object,偏移:int)->int:
+        '在原生指针加字节偏移处解码一个 uint32'
+        return ctypes.c_uint32.from_address(int(指针)+偏移).value
+
+    @staticmethod
+    def 同SID于(左字节:object,左偏移:int,右字节:object,右偏移:int)->bool:
+        '经有界偏移读取逐字段比较两个 SID'
+        左修订=Win32指针工具.解码偏移无符号8(左字节,左偏移)
+        右修订=Win32指针工具.解码偏移无符号8(右字节,右偏移)
+        if 左修订!=右修订:
+            return False
+        左个数=Win32指针工具.解码偏移无符号8(左字节,左偏移+1)
+        右个数=Win32指针工具.解码偏移无符号8(右字节,右偏移+1)
+        if 左个数!=右个数 or 左个数>abi.最大子权威:#个数越界就当不相等
+            return False
+        for 下标 in range(6):#IdentifierAuthority 是 6 字节
+            if Win32指针工具.解码偏移无符号8(左字节,左偏移+2+下标)!=Win32指针工具.解码偏移无符号8(右字节,右偏移+2+下标):
+                return False
+        for 下标 in range(左个数):
+            if Win32指针工具.解码偏移无符号32(左字节,左偏移+8+下标*4)!=Win32指针工具.解码偏移无符号32(右字节,右偏移+8+下标*4):
+                return False
         return True
-    return 句柄==0xFFFFFFFFFFFFFFFF or 句柄==-1#INVALID_HANDLE_VALUE 与 -1
 
-def 分配指针槽()->object:
-    '分配一个指针大小的槽（给 `T **` 出参）'
-    return ctypes.c_void_p()
+    @staticmethod
+    def 分配启动信息()->STARTUPINFOW:
+        '分配一个已清零的 STARTUPINFOW'
+        return STARTUPINFOW()
 
-def 分配无符号32()->object:
-    '分配一个 uint32 槽'
-    return ctypes.c_uint32(0)
+    @staticmethod
+    def 编码启动信息(启动信息:STARTUPINFOW,字段:启动信息输入):
+        '把与 stdio 相关的字段写入已清零的 STARTUPINFOW'
+        启动信息.cb=字段.cb
+        启动信息.dwFlags=字段.dwFlags
+        启动信息.hStdInput=字段.hStdInput
+        启动信息.hStdOutput=字段.hStdOutput
+        启动信息.hStdError=字段.hStdError
 
-def 编码无符号32(槽:object,值:int):
-    '把一个 uint32 值写入槽指针'
-    槽.value=值&0xFFFFFFFF
+    @staticmethod
+    def 分配进程信息()->PROCESS_INFORMATION:
+        '分配一个已清零的 PROCESS_INFORMATION'
+        return PROCESS_INFORMATION()
 
-def 解码指针(槽:object)->object|None:
-    '解码指针大小槽里存的指针（NULL 变成 None）'
-    值=槽.value
-    if 是否空指针(值):
-        return None
-    return 值
+    @staticmethod
+    def 解码进程信息(进程信息:PROCESS_INFORMATION)->进程信息输出:
+        '在 CreateProcessAsUserW 之后解码 PROCESS_INFORMATION'
+        进程=进程信息.hProcess
+        线程=进程信息.hThread
+        if Win32指针工具.是否空指针(进程):
+            进程=None
+        if Win32指针工具.是否空指针(线程):
+            线程=None
+        return 进程信息输出(进程,线程,进程信息.dwProcessId,进程信息.dwThreadId)
 
-def 解码无符号32(槽:object)->int:
-    '在槽指针处解码一个 uint32'
-    return int(槽.value)
+    @staticmethod
+    def 绑定表()->Win32绑定表:
+        '解析惰性 Win32 绑定'
+        global _缓存
+        if _缓存 is not None:
+            return _缓存
+        _缓存=Win32绑定表()
+        return _缓存
 
-def 指针地址(指针:object)->int:
-    '把指针转成其数值地址（用于原始结构打包）'
-    if 指针 is None:
-        return 0
-    return int(指针)
+    @staticmethod
+    def 解析绑定()->Win32绑定表:
+        '解析惰性 Win32 绑定。底层加载是同步的'
+        return Win32指针工具.绑定表()
 
-def 分配字节(长度:int)->object:
-    '分配一块原始字节（用于 SID 拷贝和变长数组）'
-    return (ctypes.c_ubyte*长度)()
+    @staticmethod
+    def 同步解析绑定()->Win32绑定表:
+        '同步解析惰性 Win32 绑定'
+        return Win32指针工具.绑定表()
 
-def 分配重叠结构()->object:
-    '分配一个已清零的 OVERLAPPED（x64 上 32 字节）'
-    return 分配字节(32)
+    @staticmethod
+    def 错误文本(接口:Win32绑定表,win32码:int)->str:
+        '经 FormatMessageW 把 Win32 错误码变成可读文本'
+        缓冲=ctypes.create_unicode_buffer(512)
+        长度=接口.formatMessageW(abi.格式化系统消息|abi.格式化忽略插入,None,win32码,0,缓冲,512,None)
+        if 长度==0:
+            return ''
+        return 缓冲.value.strip()
 
-def 解码缓冲内指针(缓冲:object,偏移:int)->object|None:
-    '解码 `缓冲[偏移]` 处内存里存的指针值'
-    视图=memoryview(缓冲)[偏移:偏移+8]
-    地址=int.from_bytes(视图,'little')
-    if 是否空指针(地址):
-        return None
-    return 地址
+    @staticmethod
+    def 抛上次错误(接口:Win32绑定表,名称:str,细节:str|None=None):
+        '为 BOOL 风格 API 失败抛出 Win32Error'
+        win32码=接口.getLastError()#必须立刻读，下一调用会盖掉它
+        raise Win32错误(名称,win32码,细节 if 细节 is not None else Win32指针工具.错误文本(接口,win32码))
 
-def 解码偏移无符号8(指针:object,偏移:int)->int:
-    '在原生指针加字节偏移处解码一个 uint8'
-    return ctypes.c_ubyte.from_address(int(指针)+偏移).value
-
-def 解码偏移无符号16(指针:object,偏移:int)->int:
-    '在原生指针加字节偏移处解码一个 uint16'
-    return ctypes.c_uint16.from_address(int(指针)+偏移).value
-
-def 解码偏移无符号32(指针:object,偏移:int)->int:
-    '在原生指针加字节偏移处解码一个 uint32'
-    return ctypes.c_uint32.from_address(int(指针)+偏移).value
-
-def 同SID于(左字节:object,左偏移:int,右字节:object,右偏移:int)->bool:
-    '经有界偏移读取逐字段比较两个 SID'
-    左修订=解码偏移无符号8(左字节,左偏移)
-    右修订=解码偏移无符号8(右字节,右偏移)
-    if 左修订!=右修订:
-        return False
-    左个数=解码偏移无符号8(左字节,左偏移+1)
-    右个数=解码偏移无符号8(右字节,右偏移+1)
-    if 左个数!=右个数 or 左个数>abi.最大子权威:#个数越界就当不相等
-        return False
-    for 下标 in range(6):#IdentifierAuthority 是 6 字节
-        if 解码偏移无符号8(左字节,左偏移+2+下标)!=解码偏移无符号8(右字节,右偏移+2+下标):
-            return False
-    for 下标 in range(左个数):
-        if 解码偏移无符号32(左字节,左偏移+8+下标*4)!=解码偏移无符号32(右字节,右偏移+8+下标*4):
-            return False
-    return True
-
-def 分配启动信息()->STARTUPINFOW:
-    '分配一个已清零的 STARTUPINFOW'
-    return STARTUPINFOW()
-
-def 编码启动信息(启动信息:STARTUPINFOW,字段:启动信息输入):
-    '把与 stdio 相关的字段写入已清零的 STARTUPINFOW'
-    启动信息.cb=字段.cb
-    启动信息.dwFlags=字段.dwFlags
-    启动信息.hStdInput=字段.hStdInput
-    启动信息.hStdOutput=字段.hStdOutput
-    启动信息.hStdError=字段.hStdError
-
-def 分配进程信息()->PROCESS_INFORMATION:
-    '分配一个已清零的 PROCESS_INFORMATION'
-    return PROCESS_INFORMATION()
-
-def 解码进程信息(进程信息:PROCESS_INFORMATION)->进程信息输出:
-    '在 CreateProcessAsUserW 之后解码 PROCESS_INFORMATION'
-    进程=进程信息.hProcess
-    线程=进程信息.hThread
-    if 是否空指针(进程):
-        进程=None
-    if 是否空指针(线程):
-        线程=None
-    return 进程信息输出(进程,线程,进程信息.dwProcessId,进程信息.dwThreadId)
+    @staticmethod
+    def 抛Win32(接口:Win32绑定表,名称:str,win32码:int,细节:str|None=None):
+        '为返回 Win32 码的 API 抛出 Win32Error'
+        raise Win32错误(名称,win32码,细节 if 细节 is not None else Win32指针工具.错误文本(接口,win32码))
 
 class Win32绑定表:#按用途分组的stdcall
     '惰性 ctypes 绑定表：ACL 后端用到的每一个 Win32 调用'
@@ -416,47 +472,3 @@ class Win32绑定表:#按用途分组的stdcall
 
 _缓存=None
 
-def 绑定表()->Win32绑定表:
-    '解析惰性 Win32 绑定'
-    global _缓存
-    if _缓存 is not None:
-        return _缓存
-    _缓存=Win32绑定表()
-    return _缓存
-
-def 解析绑定()->Win32绑定表:
-    '解析惰性 Win32 绑定。底层加载是同步的'
-    return 绑定表()
-
-def 同步解析绑定()->Win32绑定表:
-    '同步解析惰性 Win32 绑定'
-    return 绑定表()
-
-def 错误文本(接口:Win32绑定表,win32码:int)->str:
-    '经 FormatMessageW 把 Win32 错误码变成可读文本'
-    缓冲=ctypes.create_unicode_buffer(512)
-    长度=接口.formatMessageW(abi.格式化系统消息|abi.格式化忽略插入,None,win32码,0,缓冲,512,None)
-    if 长度==0:
-        return ''
-    return 缓冲.value.strip()
-
-def 获取临时路径(接口:Win32绑定表)->str:
-    '经 GetTempPathW 读进程临时目录'
-    容量=abi.最大路径+1
-    缓冲=ctypes.create_unicode_buffer(容量)
-    长度=接口.getTempPathW(容量,缓冲)
-    if 长度==0:
-        抛上次错误(接口,'GetTempPathW')
-    if 长度>容量:#长度超过缓冲时缓冲里没有路径
-        raise Win32错误('GetTempPathW',abi.错误缓冲不足,
-            f'需要 {长度} 个字符，超过 {容量} 字符的缓冲；没有写入任何内容')
-    return 缓冲.value
-
-def 抛上次错误(接口:Win32绑定表,名称:str,细节:str|None=None):
-    '为 BOOL 风格 API 失败抛出 Win32Error'
-    win32码=接口.getLastError()#必须立刻读，下一调用会盖掉它
-    raise Win32错误(名称,win32码,细节 if 细节 is not None else 错误文本(接口,win32码))
-
-def 抛Win32(接口:Win32绑定表,名称:str,win32码:int,细节:str|None=None):
-    '为返回 Win32 码的 API 抛出 Win32Error'
-    raise Win32错误(名称,win32码,细节 if 细节 is not None else 错误文本(接口,win32码))

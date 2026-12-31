@@ -1,6 +1,6 @@
 '整段会话合计。宿主 projection 还在时不随客户端分页丢掉'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['会话合计','统计投影视图','用量投影视图','统计度量','投影合计']
 

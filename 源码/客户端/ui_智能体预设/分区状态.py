@@ -1,9 +1,9 @@
 '预设分区的两处只读浮层：一份组装与一份帮助'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类, replace as 替换字段
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 预设名册
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类, replace as 替换字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 预设名册
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -61,13 +61,20 @@ class 分区存储:
             帮助标识='',帮助页='说明',
             焦点来源标识=标识,焦点来源动作='查看',
         ))
-        结果=预设名册.读组装(自身.上下文,标识)
-        if 结果[0] is not True:
-            自身.替换快照(替换字段(自身.快照,查看状态='失败',查看失败=结果[1]))
+        try:
+            文档=自身.上下文.agentPresets.读取文档(标识)
+        except Exception as 错误:
+            自身.替换快照(替换字段(
+                自身.快照,查看状态='失败',
+                查看失败=预设名册.预设名册工具.取失败说明(错误),
+            ))
             return
+        标题=文档.名称
+        if not isinstance(标题,str) or 标题=='':
+            标题=标识
         自身.替换快照(替换字段(
             自身.快照,
-            查看状态='已读',查看标题=结果[1].标题,查看正文=结果[1].正文,
+            查看状态='已读',查看标题=标题,查看正文=文档.内容,
         ))
 
     def 关闭查看(自身):

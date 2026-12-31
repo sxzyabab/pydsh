@@ -1,18 +1,18 @@
 '把本包的节点渲染器登记到 conversation.chat.node'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .助手节点视图 import 助手节点视图
-from .命令节点视图 import 命令节点视图,手动压缩节点视图
-from ..行与项.消息项 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .助手节点视图 import 助手节点视图
+lazy from .命令节点视图 import 命令节点视图,手动压缩节点视图
+lazy from ..行与项.消息项 import (
     上下文消息节点视图,压缩节点视图,回合满令牌节点视图,回合错误节点视图,
     未知节点视图,用户消息节点视图,重试节点视图,
 )
-from ..行与项.推理内容 import 推理内容,默认推理体
-from ..行与项.系统提示行 import 系统提示节点视图
-from .回合过程节点视图 import 回合过程节点视图
-from .回合尾节点视图 import 回合尾节点视图
-from .回合触发节点视图 import 回合触发节点视图
+lazy from ..行与项.推理内容 import 推理内容,默认推理体
+lazy from ..行与项.系统提示行 import 系统提示节点视图
+lazy from .回合过程节点视图 import 回合过程节点视图
+lazy from .回合尾节点视图 import 回合尾节点视图
+lazy from .回合触发节点视图 import 回合触发节点视图
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ...性能用量 import 性能用量策略

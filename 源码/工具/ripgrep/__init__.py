@@ -1,43 +1,42 @@
 '打包的 ripgrep。不走系统里的 rg，也不走远程下载'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os,sys,threading
-from ...子进程.子进程 import 启动规格
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os,sys,threading
+lazy from ...子进程.子进程 import 启动规格
 if 仅类型检查:
     from ...子进程.子进程 import 子进程运行时,句柄
-__all__=['解析路径','启动','读取行']
+__all__=['ripgrep工具','启动','读取行']
 
 路径锁=threading.Lock()
 已解析路径=None
 
-def 附属路径()->str:
-    '单文件运行时优先用可执行文件旁边的 -rg。Electron 则解开 asar'
-    可执行=sys.executable
-    if os.name=='nt':
-        目录,文件名=os.path.split(可执行)
-        名字,_扩展=os.path.splitext(文件名)
-        路径=os.path.join(目录,名字+'-rg.exe')
-    else:
-        路径=可执行+'-rg'
-    if '.asar' in 路径:
-        路径=路径.replace('.asar','.asar.unpacked',1)
-    return 路径
+class ripgrep工具:
+    '打包 ripgrep 可执行文件的进程内解析'
 
-def 解析路径()->str:
-    '进程内只解析一次。没有附属程序就拒绝，不改用 PATH 里的 rg'
-    global 已解析路径
-    with 路径锁:
-        if 已解析路径 is None:
-            路径=附属路径()
-            if not os.path.isfile(路径):
-                raise RuntimeError('packaged ripgrep executable was not found')
-            已解析路径=os.path.abspath(路径)
-        return 已解析路径
+    @staticmethod
+    def 解析路径()->str:
+        '进程内只解析一次。没有附属程序就拒绝，不改用 PATH 里的 rg'
+        global 已解析路径
+        with 路径锁:
+            if 已解析路径 is None:
+                可执行=sys.executable
+                if os.name=='nt':
+                    目录,文件名=os.path.split(可执行)
+                    名字,_扩展=os.path.splitext(文件名)
+                    路径=os.path.join(目录,名字+'-rg.exe')
+                else:
+                    路径=可执行+'-rg'
+                if '.asar' in 路径:
+                    路径=路径.replace('.asar','.asar.unpacked',1)
+                if not os.path.isfile(路径):
+                    raise RuntimeError('packaged ripgrep executable was not found')
+                已解析路径=os.path.abspath(路径)
+            return 已解析路径
 
 def 启动(子进程:子进程运行时,规格:启动规格)->句柄:
     'argv 只含 rg 参数。这里补上可执行文件和 --no-config，避免外部环境打开预处理器'
-    可执行=解析路径()
+    可执行=ripgrep工具.解析路径()
     return 子进程.启动(启动规格(
         tuple([可执行,'--no-config',*list(规格.参数)]),
         规格.工作目录,

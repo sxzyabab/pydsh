@@ -1,5 +1,5 @@
 '个性化页面卡片的浏览器入口'
-from . import (
+lazy from . import (
     挂载,
     卡片行为,
     卡片正文,
@@ -8,7 +8,7 @@ from . import (
     解析,
     装配,
 )
-from .装配 import 创建推荐界面插件
+lazy from .装配 import 创建推荐界面插件
 
 __all__=[
     '挂载','卡片行为','卡片正文','样式_卡片','位置选择','解析','装配',

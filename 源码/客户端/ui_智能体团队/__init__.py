@@ -1,5 +1,5 @@
 '智能体团队。会话里的共享任务板与团队模式开关'
-from . import (
+lazy from . import (
     关闭确认,
     命令回执,
     任务板,
@@ -13,7 +13,7 @@ from . import (
     模式开关,
     装配,
 )
-from .装配 import 智能体团队界面插件
+lazy from .装配 import 智能体团队界面插件
 
 __all__=['智能体团队界面插件']
 

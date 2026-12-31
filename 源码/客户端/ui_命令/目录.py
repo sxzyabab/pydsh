@@ -1,9 +1,9 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 命令错误
-import threading
-from .解析 import 第一方定义,拼写别名
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 命令错误
+lazy import threading
+lazy from .解析 import 第一方定义,拼写别名
 if 仅类型检查:
     from ...交互.命令 import 命令描述记录
 

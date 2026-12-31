@@ -1,12 +1,12 @@
 '对话框里的所有者身份，以及这一页上的一次中继登录'
 from __future__ import annotations
-import threading
-from datetime import datetime
-from ..所有者身份 import 获取身份主体标签
-from ..分享选项 import 获取文案
-from ..所有者分享 import 调用分享,读远程
-from .所有者身份 import 读所有者身份,未知所有者身份
-from .所有者登录 import (
+lazy import threading
+lazy from datetime import datetime
+lazy from ..所有者身份 import 获取身份主体标签
+lazy from ..分享选项 import 分享选项工具
+lazy from ..所有者分享 import 所有者分享工具
+lazy from .所有者身份 import 读所有者身份,未知所有者身份
+lazy from .所有者登录 import (
     开始所有者登录,宿主所有者登录,登录已取消,登录已过期,登录不符,
     登录重放,登录不可用,登录被拦,
 )
@@ -80,8 +80,8 @@ class 所有者身份登录:
         def 读取身份():
             '不挡住对话框'
             try:
-                结果=调用分享(自身.分享,'identity',{'relay':中继})
-                成功,数据,_=读远程(结果)
+                结果=所有者分享工具.调用分享(自身.分享,'identity',{'relay':中继})
+                成功,数据,_=所有者分享工具.读远程(结果)
                 读到=读所有者身份(数据 if 成功 else None,中继)
             except Exception:
                 读到={'state':'unknown','relay':中继}
@@ -144,45 +144,45 @@ class 所有者身份登录:
         '还没 verified 时，这一行说明差什么'
         状态=自身.状态.get('state')
         if 状态=='expired':
-            return 获取文案(自身.译函数,'dialog.identity.expired')
+            return 分享选项工具.获取文案(自身.译函数,'dialog.identity.expired')
         if 状态=='relay-changed':
-            return 获取文案(自身.译函数,'dialog.identity.relayChanged')
+            return 分享选项工具.获取文案(自身.译函数,'dialog.identity.relayChanged')
         if 状态=='relay-unsupported':
-            return 获取文案(自身.译函数,'dialog.identity.relayUnsupported')
+            return 分享选项工具.获取文案(自身.译函数,'dialog.identity.relayUnsupported')
         if 状态=='unverified':
-            return 获取文案(自身.译函数,'dialog.identity.unverified')
-        return 获取文案(自身.译函数,'dialog.identity.unknown')
+            return 分享选项工具.获取文案(自身.译函数,'dialog.identity.unverified')
+        return 分享选项工具.获取文案(自身.译函数,'dialog.identity.unknown')
 
     def 提示(自身)->str|None:
         '已登录时，到期时间放在提示里'
         if 自身.状态.get('state')!='verified' or 自身.状态.get('expiresAt') is None:
             return None
-        到期=获取文案(自身.译函数,'dialog.identity.expires',{'time':本地时间(自身.状态['expiresAt'])})
+        到期=分享选项工具.获取文案(自身.译函数,'dialog.identity.expires',{'time':本地时间(自身.状态['expiresAt'])})
         if 自身.状态.get('renewed') is True:
-            return 到期+' · '+获取文案(自身.译函数,'dialog.identity.renewed')
+            return 到期+' · '+分享选项工具.获取文案(自身.译函数,'dialog.identity.renewed')
         return 到期
 
     def 阶段行(自身,阶段:str,失败:object)->str:
         '进行中的阶段，以及失败原因'
         if 阶段=='opening':
-            return 获取文案(自身.译函数,'dialog.identity.loginOpening')
+            return 分享选项工具.获取文案(自身.译函数,'dialog.identity.loginOpening')
         if 阶段=='waiting':
-            return 获取文案(自身.译函数,'dialog.identity.loginWaiting')
+            return 分享选项工具.获取文案(自身.译函数,'dialog.identity.loginWaiting')
         if 阶段=='verifying':
-            return 获取文案(自身.译函数,'dialog.identity.loginVerifying')
+            return 分享选项工具.获取文案(自身.译函数,'dialog.identity.loginVerifying')
         if isinstance(失败,登录已取消):
-            return 获取文案(自身.译函数,'dialog.identity.loginCancelled')
+            return 分享选项工具.获取文案(自身.译函数,'dialog.identity.loginCancelled')
         if isinstance(失败,登录已过期):
-            return 获取文案(自身.译函数,'dialog.identity.loginExpired')
+            return 分享选项工具.获取文案(自身.译函数,'dialog.identity.loginExpired')
         if isinstance(失败,登录不符):
-            return 获取文案(自身.译函数,'dialog.identity.loginMismatch')
+            return 分享选项工具.获取文案(自身.译函数,'dialog.identity.loginMismatch')
         if isinstance(失败,登录重放):
-            return 获取文案(自身.译函数,'dialog.identity.loginReplayed')
+            return 分享选项工具.获取文案(自身.译函数,'dialog.identity.loginReplayed')
         if isinstance(失败,登录不可用):
-            return 获取文案(自身.译函数,'dialog.identity.loginUnavailable')
+            return 分享选项工具.获取文案(自身.译函数,'dialog.identity.loginUnavailable')
         if isinstance(失败,登录被拦):
-            return 获取文案(自身.译函数,'dialog.identity.loginBlocked')
-        return 获取文案(自身.译函数,'dialog.identity.loginFailed')
+            return 分享选项工具.获取文案(自身.译函数,'dialog.identity.loginBlocked')
+        return 分享选项工具.获取文案(自身.译函数,'dialog.identity.loginFailed')
 
     def 启动(自身):
         '回到这一页时重读身份'

@@ -1,15 +1,15 @@
 'web 的 HTTP(S) 检索：校验 URL，用 requests 发 GET，限制时间、跳数和体积，分类文本'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from requests import Session as 会话
-from requests import Timeout as 超时异常
-from requests import TooManyRedirects as 重定向过多
-from requests import RequestException as 请求异常
-from ..web import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from requests import Session as 会话
+lazy from requests import Timeout as 超时异常
+lazy from requests import TooManyRedirects as 重定向过多
+lazy from requests import RequestException as 请求异常
+lazy from ..web import (
     网络错误,抓取超时,重定向被拒,提供方失败,内容类型不支持,响应过大,
     抓取正文,抓取结果,
 )
-from .策略 import 校验抓取网址,分类内容类型
+lazy from .策略 import 校验抓取网址,分类内容类型
 if 仅类型检查:
     from ..web import 抓取上限,抓取请求
 

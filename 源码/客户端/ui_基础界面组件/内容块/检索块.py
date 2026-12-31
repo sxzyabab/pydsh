@@ -1,19 +1,19 @@
 '内容卡片：检索块、网页块与读块，渲染只算一棵描述'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge import JavaScript对象
-from pywebbridge.元素 import a,button,div,span,元素
-from ..组件 import 组件
-from ..品牌与图标.图标与画稿 import 材料图标
-from ..markdown import 样式_Markdown文本
-from ..markdown.渲染解析.Markdown文本 import 定稿渲染器
-from ..markdown.渲染解析.纯文本 import 视图描述器
-from .ansi import 文本度量工具
-from ...样式工具 import 写剪贴板
-from ..样式_检索块 import 样式模块,所有样式
-from ..样式_网页块 import 样式模块 as 网页块样式模块,所有样式 as 网页块样式表
-from ..样式_读块 import 样式模块 as 读块样式模块,所有样式 as 读块样式表
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge import JavaScript对象
+lazy from pywebbridge.元素 import a,button,div,span,元素
+lazy from ..组件 import 组件
+lazy from ..品牌与图标.图标与画稿 import 材料图标
+lazy from ..markdown import 样式_Markdown文本
+lazy from ..markdown.渲染解析.Markdown文本 import 定稿渲染器
+lazy from ..markdown.渲染解析.纯文本 import 视图描述器
+lazy from .ansi import 文本度量工具
+lazy from ...样式工具 import 剪贴板工具
+lazy from ..样式_检索块 import 样式模块,所有样式
+lazy from ..样式_网页块 import 样式模块 as 网页块样式模块,所有样式 as 网页块样式表
+lazy from ..样式_读块 import 样式模块 as 读块样式模块,所有样式 as 读块样式表
 
 __all__=[
     '检索块','网页块','读块',
@@ -302,7 +302,7 @@ class 检索块(组件):
 
     def 点击_复制按钮(自身,_事件:JavaScript对象|None=None):
         '把整段检索结果写进剪贴板。宿主拒收时什么都不做'
-        写剪贴板(检索规格.从份额(自身.属性).复制文本())
+        剪贴板工具.写剪贴板(检索规格.从份额(自身.属性).复制文本())
 
 
 @数据类(frozen=True)
@@ -573,5 +573,5 @@ class 读块(组件):
 
     def 点击_复制按钮(自身,_事件:JavaScript对象|None=None):
         '把窗口原文写进剪贴板。宿主拒收时什么都不做'
-        写剪贴板(读块规格.从份额(自身.属性).复制文本())
+        剪贴板工具.写剪贴板(读块规格.从份额(自身.属性).复制文本())
 

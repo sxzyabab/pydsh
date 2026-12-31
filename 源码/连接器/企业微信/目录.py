@@ -1,6 +1,6 @@
 '定位托管的 wecom-cli'
 from __future__ import annotations
-import os,sys
+lazy import os,sys
 
 __all__=['程序名','解析可执行']
 

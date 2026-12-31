@@ -1,25 +1,15 @@
 '一个委派工具为每个任务选择已配置的外部提供方'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行
-from ...内核.工具 import 工具参数错误,线上键
-from ...子智能体.子智能体 import 子智能体错误,子智能体启动请求,子智能体激活规格
-from ...子智能体.子智能体工具 import 作为工具失败
-from .配置 import oar配置
+lazy from ...内核.工具 import 工具参数错误,线上键
+lazy from ...子智能体.子智能体 import 子智能体错误,子智能体启动请求,子智能体激活规格
+lazy from ...子智能体.子智能体工具 import 子智能体工具失败工具
+lazy from .配置 import oar配置
 
 __all__=['工具_子智能体_oar插件','oar配置']
-
-def 提供方可续或继承(提供方:object)->bool:
-    '一次性且上下文独立才允许'
-    if 提供方 is None:
-        return False
-    if hasattr(提供方,'准备可续运行') and 提供方.准备可续运行 is not None:
-        return True
-    if hasattr(提供方,'继承父上下文'):
-        return 提供方.继承父上下文 is True
-    return False
 
 class 工具_子智能体_oar插件:
     '注册一个工具，每次调用选择一个已配置的外部提供方'
@@ -44,7 +34,14 @@ class 工具_子智能体_oar插件:
                 raise ValueError('subagent_oar requires a calling agent')
             提供方名=提供方表[运行时]
             提供方=上下文.subagents.取提供方(提供方名)
-            if 提供方可续或继承(提供方):
+            可续或继承=False
+            if 提供方 is None:
+                可续或继承=False
+            elif hasattr(提供方,'准备可续运行') and 提供方.准备可续运行 is not None:
+                可续或继承=True
+            elif hasattr(提供方,'继承父上下文'):
+                可续或继承=提供方.继承父上下文 is True
+            if 可续或继承:
                 raise ValueError('subagent_oar 需要一个拥有独立对话上下文的一次性提供方')
             请求=子智能体启动请求(
                 ({'type':'text','text':任务说明},),父,目录,
@@ -54,7 +51,7 @@ class 工具_子智能体_oar插件:
                     提供方名,简述,请求,'parent',
                 ))
             except 子智能体错误 as 错误:
-                作为工具失败(错误)
+                子智能体工具失败工具.作为工具失败(错误)
             return {'kind':'activation','subagentId':激活.子标识}
 
         def 呈现调用(运行时:str,简述:str,任务说明:str,目录:str|None)->dict:

@@ -1,35 +1,35 @@
 'GIO 查询的 Linux 文件关联，配合共享 XDG 元数据与图标查找'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import os,re
-from .桌面条目 import 桌面应用程序图标,桌面数据目录,桌面条目字段
-
-def 桌面文件(根目录:str,标识:str,目录:str|None=None)->str|None:
-    '查找桌面 id，含从嵌套应用目录派生的 id'
-    if 目录 is None:
-        目录=根目录
-    try:
-        名字表=os.listdir(目录)
-    except OSError:
-        return None
-    路径与是否目录表=[]
-    for 子项名 in 名字表:
-        路径=os.path.join(目录,子项名)
-        路径与是否目录表.append((路径,os.path.isdir(路径)))
-    for 路径,是目录 in 路径与是否目录表:
-        if not 是目录:
-            相对=os.path.relpath(路径,根目录).replace(os.sep,'-')
-            if 相对==标识:
-                return 路径
-    for 路径,是目录 in 路径与是否目录表:
-        if 是目录:
-            找到=桌面文件(根目录,标识,路径)
-            if 找到 is not None:
-                return 找到
-    return None
+lazy from collections.abc import Callable as 可调用
+lazy import os,re
+lazy from .桌面条目 import 桌面条目工具
 
 def 发行版文件应用程序(路径:str,信号:object,运行:可调用,环境:object)->list:
     '从 GIO 查询全部已注册文件处理程序，不执行桌面条目命令文本'
+    def 桌面文件(根目录:str,标识:str,目录:str|None=None)->str|None:
+        '查找桌面 id，含从嵌套应用目录派生的 id'
+        if 目录 is None:
+            目录=根目录
+        try:
+            名字表=os.listdir(目录)
+        except OSError:
+            return None
+        路径与是否目录表=[]
+        for 子项名 in 名字表:
+            路径项=os.path.join(目录,子项名)
+            路径与是否目录表.append((路径项,os.path.isdir(路径项)))
+        for 路径项,是目录 in 路径与是否目录表:
+            if not 是目录:
+                相对=os.path.relpath(路径项,根目录).replace(os.sep,'-')
+                if 相对==标识:
+                    return 路径项
+        for 路径项,是目录 in 路径与是否目录表:
+            if 是目录:
+                找到=桌面文件(根目录,标识,路径项)
+                if 找到 is not None:
+                    return 找到
+        return None
+
     信息=运行('gio',['info','-a','standard::content-type',路径],信号)
     媒体类型匹配=re.search(r'standard::content-type:\s*(\S+)',信息['stdout'])
     if 媒体类型匹配 is None:
@@ -49,7 +49,7 @@ def 发行版文件应用程序(路径:str,信号:object,运行:可调用,环境
             if 修剪 not in 标识表:
                 标识表.append(修剪)
     家目录=环境.get('HOME') or os.path.expanduser('~')
-    目录列表=桌面数据目录(家目录,环境)
+    目录列表=桌面条目工具.桌面数据目录(家目录,环境)
     语言=(环境.get('LC_ALL') or 环境.get('LC_MESSAGES') or 环境.get('LANG') or '')
     语言=re.sub(r'\..*$','',语言)
     应用程序表=[]
@@ -62,11 +62,11 @@ def 发行版文件应用程序(路径:str,信号:object,运行:可调用,环境
         if 条目路径 is None:
             continue
         with open(条目路径,'r',encoding='utf-8') as 文件:
-            字段=桌面条目字段(文件.read())
+            字段=桌面条目工具.桌面条目字段(文件.read())
         名称=字段.get('Name['+语言+']') or 字段.get('Name['+re.sub(r'_.*','',语言)+']') or 字段.get('Name')
         if 名称 is None or 字段.get('Hidden')=='true':
             continue
-        图标=None if 字段.get('Icon') is None else 桌面应用程序图标(字段['Icon'],目录列表)
+        图标=None if 字段.get('Icon') is None else 桌面条目工具.桌面应用程序图标(字段['Icon'],目录列表)
         import base64
         图标数据=None if 图标 is None else 'data:'+图标['contentType']+';base64,'+base64.b64encode(图标['bytes']).decode('ascii')
         应用程序表.append({'id':条目路径,'name':名称,'default':标识==首选,'icon':图标数据})

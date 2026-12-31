@@ -1,11 +1,11 @@
 '可搜索的目录树。只有一个子目录的路径会合并'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,input
-from ....客户端.ui_基础界面组件 import 组件
-from .文件树 import 建立变更文件树,筛选文件树
-from .文件标签 import 文件标签
-from ..样式_变更文件 import 所有样式,样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,input
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from .文件树 import 建立变更文件树,筛选文件树
+lazy from .文件标签 import 文件标签
+lazy from ..样式_变更文件 import 所有样式,样式模块
 
 __all__=['变更文件']
 

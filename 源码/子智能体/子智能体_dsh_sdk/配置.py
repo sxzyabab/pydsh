@@ -1,7 +1,7 @@
 'SDK 子智能体的部署配置：家目录、配置档、默认模型与三处超时'
 from __future__ import annotations
-import os
-from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy import os
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
 
 __all__=['sdk配置','默认关闭超时毫秒','默认处置eof宽限毫秒','默认处置宽限毫秒']
 

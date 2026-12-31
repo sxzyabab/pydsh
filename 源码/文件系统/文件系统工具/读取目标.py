@@ -1,9 +1,9 @@
 '面向模型的读工具共享的路径解析与普通文件校验'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ..文件系统 import 路径不存在,不是普通文件,缺失观察载荷
-from .会话工作目录 import 会话目录工具
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ..文件系统 import 路径不存在,不是普通文件,缺失观察载荷
+lazy from .会话工作目录 import 会话目录工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行

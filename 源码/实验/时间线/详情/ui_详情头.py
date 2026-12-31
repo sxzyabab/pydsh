@@ -1,8 +1,8 @@
 '详情页顶上的返回和标题'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,h2
-from ..样式_时间线 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,h2
+lazy from ..样式_时间线 import 样式模块
 
 __all__=['详情头视图']
 

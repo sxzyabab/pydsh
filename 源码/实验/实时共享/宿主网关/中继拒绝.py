@@ -1,6 +1,6 @@
 '中继握手用这些状态永久结束一次注册。其它失败仍按普通节奏重连'
 from __future__ import annotations
-import re
+lazy import re
 __all__=['中继拒绝','中继拒绝状态']
 
 拒绝状态=(401,403,410,426)

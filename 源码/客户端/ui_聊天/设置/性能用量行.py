@@ -1,7 +1,7 @@
 from __future__ import annotations
-from pywebbridge.元素 import span
-from ...ui_基础界面组件 import 组件
-from .偏好行 import 偏好行
+lazy from pywebbridge.元素 import span
+lazy from ...ui_基础界面组件 import 组件
+lazy from .偏好行 import 偏好行
 
 __all__=['性能用量行']
 

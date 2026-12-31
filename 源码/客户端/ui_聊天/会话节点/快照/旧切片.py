@@ -1,7 +1,7 @@
 from __future__ import annotations
-from ...约定.聊天节点 import 聊天节点契约
-from ..节点工厂 import 聊天节点工具
-from .快照基 import 空列表,快照比较
+lazy from ...约定.聊天节点 import 聊天节点契约
+lazy from ..节点工厂 import 聊天节点工具
+lazy from .快照基 import 空列表,快照比较
 
 __all__=['旧切片工具','旧切片构建器']
 

@@ -3,16 +3,17 @@
 界面只读这里的一份快照；写入全在这一层，写完广播一次，界面自己重读。
 慢活（装包、读配置文件、写回配置档）都不在渲染栈上做。'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...工具.主目录路径 import 解析主目录
-from ...工具.启动环境 import 取启动环境,来源_进程
-from ...工具.线程调度 import 线程调度器
-from ...客户端.ui_入口 import 客户端版本
-from .异常 import 连接器界面错误
-from .目录 import 官方连接器清单,安装规格
-from .表单 import 含表达式,写出条目
-from .导入 import 读取来源,目录存在表,显示路径
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy from ...工具.主目录路径 import 主目录路径工具
+lazy from ...工具.启动环境 import 启动环境工具,来源_进程
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...客户端.ui_入口 import 客户端版本
+lazy from .异常 import 连接器界面错误
+lazy from .目录 import 官方连接器清单
+lazy from .表单 import 表单工具,服务器草稿
+lazy from .导入 import 适配器表,表达式模式
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .表单 import 服务器草稿
@@ -37,7 +38,7 @@ class 服务器条目:
         '表单读得懂这一条：传输认识，且不含 !!js 表达式'
         if 自身.配置.get('transport') not in 可识传输:
             return False
-        return not 含表达式(自身.配置)
+        return not 表单工具.含表达式(自身.配置)
 
     def 摘要(自身)->str:
         '列表上那一行地址：本地命令给命令，远端给 URL'
@@ -171,7 +172,7 @@ class 连接器控制:
         try:
             表=自身.服务器表()
             原配置=表.get(原名) if 原名 is not None else None
-            表[草稿.名称]=写出条目(草稿,原配置)
+            表[草稿.名称]=表单工具.写出条目(草稿,原配置)
             if 原名 is not None and 原名!=草稿.名称:
                 表.pop(原名,None)
             自身._写服务器表(表)
@@ -236,7 +237,7 @@ class 连接器控制:
                 条目=候选条目
         if 条目 is None or 版本 is None:
             return
-        规格=安装规格(条目,版本)
+        规格=条目.包名+'@'+版本
         自身._发({'忙碌':True})
 
         def 跑安装():
@@ -257,9 +258,62 @@ class 连接器控制:
 
         def 跑扫描():
             '读文件并摊成预览表'
-            主目录=解析主目录()
+            主目录=主目录路径工具.解析主目录()
             try:
-                预览=自身._摊预览(读取来源(自身._继承变量,主目录),主目录)
+                来源=[]
+                for 适配器 in 适配器表:
+                    路径=适配器['定位'](自身._继承变量,主目录)
+                    try:
+                        文件=open(路径,'r',encoding='utf-8')
+                        try:
+                            文本=文件.read()
+                        finally:
+                            文件.close()
+                    except FileNotFoundError:
+                        阅读={'state':'missing'}
+                    except OSError:
+                        阅读={'state':'unreadable','reason':'access'}
+                    else:
+                        try:
+                            找到=适配器['读取'](文本)
+                        except (ValueError,TypeError):
+                            #解析器的消息会引到文件原文，原文可能有密钥，所以失败原因只记成解析不了
+                            阅读={'state':'unreadable','reason':'syntax'}
+                        else:
+                            服务器=[]
+                            for 项 in 找到:
+                                if 'blocked' in 项:
+                                    服务器.append(项)
+                                    continue
+                                if 项['transport']=='stdio':
+                                    草稿=服务器草稿(
+                                        名称=项['name'],传输='stdio',命令=项['command'],
+                                        参数='\n'.join(项['args']),工作目录=项['cwd'],
+                                    )
+                                else:
+                                    草稿=服务器草稿(名称=项['name'],网址=项['url'])
+                                阻断=None
+                                if any(行=='' or 行!=行.strip() for 行 in 草稿.参数.split('\n') if 行!=''):
+                                    阻断={'kind':'entry','detail':'args'}
+                                if 阻断 is None:
+                                    #管理器把这些文本里的 ${…} 当凭据引用展开，导入写不出这种引用
+                                    for 文本项 in [草稿.命令,草稿.参数,草稿.工作目录,草稿.网址]:
+                                        if 表达式模式.search(文本项) is not None:
+                                            阻断={'kind':'template'}
+                                            break
+                                if 阻断 is None:
+                                    问题=表单工具.校验草稿(草稿,())
+                                    if len(问题)>0:
+                                        阻断={'kind':'draft','problems':tuple(问题)}
+                                候选={'name':项['name'],'project':项['project'],'disabled':项['disabled']}
+                                if 阻断 is not None:
+                                    候选['blocked']=阻断
+                                else:
+                                    候选['draft']=草稿
+                                服务器.append(候选)
+                            阅读={'state':'read','servers':服务器}
+                    来源.append({'种类':适配器['种类'],'路径':路径,'reading':阅读})
+                预览=自身._摊预览(来源,主目录)
             except Exception as 错误:
                 自身._发({'导入':{'阶段':'失败','说明':str(错误)}})
                 return
@@ -268,7 +322,7 @@ class 连接器控制:
 
     def _继承变量(自身,名称:str)->str|None:
         '进程继承下来的环境变量。`.env` 里的值不算，两台工具也都不读它'
-        条目=取启动环境(自身.上下文).从中取(名称,(来源_进程,))
+        条目=启动环境工具.取启动环境(自身.上下文).从中取(名称,(来源_进程,))
         return None if 条目 is None else 条目['value']
 
     def _摊预览(自身,来源:list,主目录:str)->dict:
@@ -278,7 +332,15 @@ class 连接器控制:
         目录候选=[]
         for 一份 in 来源:
             阅读=一份['reading']
-            项={'种类':一份['种类'],'路径':显示路径(一份['路径'],主目录),
+            绝对=os.path.abspath(一份['路径'])
+            家=os.path.abspath(主目录)
+            if 绝对==家:
+                显示='~'
+            elif 绝对.startswith(家+os.sep):
+                显示='~'+os.sep+os.path.relpath(绝对,家)
+            else:
+                显示=os.path.basename(绝对)
+            项={'种类':一份['种类'],'路径':显示,
                 '状态':阅读['state']}
             if 阅读['state']=='unreadable':
                 项['原因']=阅读['reason']
@@ -296,7 +358,10 @@ class 连接器控制:
                         目录候选.append(候选项['project'])
                 项['条目']=列出
             文件.append(项)
-        存在=目录存在表(目录候选)
+        存在=set()
+        for 路径 in dict.fromkeys(目录候选):
+            if os.path.isdir(路径):
+                存在.add(路径)
         for 项 in 条目表:
             项目=项['项目']
             if 项['阻断'] is None and 项目 is not None and 项目 not in 存在:
@@ -314,7 +379,7 @@ class 连接器控制:
         '服务器表里已经有同一台：同名的可编辑行，且地址或命令一致'
         if 'draft' not in 候选项:
             return False
-        写法=写出条目(候选项['draft'])
+        写法=表单工具.写出条目(候选项['draft'])
         for 行 in 自身.状态['服务器']:
             if 行.名称!=候选项['name'] or not 行.可编辑():
                 continue
@@ -341,7 +406,7 @@ class 连接器控制:
                     结果.append({'名称':项['名称'],'结果':'跳过',
                         '说明':'这一条已变化，或名称已被占用'})
                     continue
-                表[草稿.名称]=写出条目(草稿)
+                表[草稿.名称]=表单工具.写出条目(草稿)
                 结果.append({'名称':项['名称'],'结果':'已导入','说明':''})
             自身._写服务器表(表)
         except Exception as 错误:

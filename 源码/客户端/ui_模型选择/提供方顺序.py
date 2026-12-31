@@ -1,6 +1,6 @@
 '撰写器和 /model 共用的提供方显示顺序'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from .规格 import 提供方规格
 

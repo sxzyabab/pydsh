@@ -5,18 +5,18 @@
 目录在全部签发方给出结论之前一直留着那一行。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from .异常 import 设备中心错误
-from .类型 import 登出结果,登出签发结果,登出失败报告
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from .异常 import 设备中心错误
+lazy from .类型 import 登出结果,登出签发结果,登出失败报告
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .类型 import 登出提供方
 
-__all__=['设备登出','公开详情检查','不可传']
+__all__=['设备登出','详情工具','不可传']
 
-不可传=object()#递归里表示这份值不能原样传出去
+不可传=sentinel('不可传')#递归里表示这份值不能原样传出去
 
 
 class 登记项:
@@ -180,7 +180,7 @@ class 设备登出:
         状态=结局.状态
         if 详情 is None:
             return 登出签发结果(名称,状态)
-        快照=公开详情检查(详情)
+        快照=详情工具.公开详情检查(详情)
         if 快照 is 不可传:
             自身._报告(
                 一项.登记,设备标识,'DEVICE_HUB_INVALID_REVOKE_DETAILS',
@@ -201,32 +201,30 @@ class 设备登出:
             自身.上下文.日志.警告('设备登出的失败报告没能送达',错误)
 
 
-def 公开详情检查(详情:object)->object:
-    '公开详情必须是普通 JSON 对象。不能原样传出去时返回 不可传'
-    return _可传(详情)
-
-
-def _可传(取值:object)->object:
-    '递归检查一份值能不能原样传到请求方'
-    if 取值 is None or isinstance(取值,(bool,int,float,str)):
-        return 取值
-    if isinstance(取值,list):
-        结果=[]
-        for 一项 in 取值:
-            检查=_可传(一项)
-            if 检查 is 不可传:
-                return 不可传
-            结果.append(检查)
-        return 结果
-    if isinstance(取值,dict):
-        结果={}
-        for 键名,一项 in 取值.items():
-            #__proto__ 在远端解码时会被当成原型键，传出去就丢了这一项
-            if not isinstance(键名,str) or 键名=='__proto__':
-                return 不可传
-            检查=_可传(一项)
-            if 检查 is 不可传:
-                return 不可传
-            结果[键名]=检查
-        return 结果
-    return 不可传
+class 详情工具:
+    '公开详情与属性值能否原样传出'
+    @staticmethod
+    def 公开详情检查(详情:object)->object:
+        '公开详情必须是普通 JSON 对象。不能原样传出去时返回 不可传'
+        if 详情 is None or isinstance(详情,(bool,int,float,str)):
+            return 详情
+        if isinstance(详情,list):
+            结果=[]
+            for 一项 in 详情:
+                检查=详情工具.公开详情检查(一项)
+                if 检查 is 不可传:
+                    return 不可传
+                结果.append(检查)
+            return 结果
+        if isinstance(详情,dict):
+            结果={}
+            for 键名,一项 in 详情.items():
+                #__proto__ 在远端解码时会被当成原型键，传出去就丢了这一项
+                if not isinstance(键名,str) or 键名=='__proto__':
+                    return 不可传
+                检查=详情工具.公开详情检查(一项)
+                if 检查 is 不可传:
+                    return 不可传
+                结果[键名]=检查
+            return 结果
+        return 不可传

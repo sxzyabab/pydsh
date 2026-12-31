@@ -1,18 +1,18 @@
 '侧边聊天的装配：宿主服务与界面面都在这一处挂进同一棵树'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...客户端.ui_基础界面组件 import 具名图标
-from .服务 import 侧边聊天服务
-from .异常 import 侧边聊天错误
-from .引导入口 import 对话气泡字形,快捷标识,侧边对话引导入口
-from .控制器 import 侧边聊天控制器
-from .插入动作 import 侧边插入动作
-from .标签标题 import 侧边会话标题
-from .面板分区 import 登记分区
-from .通知浮层 import 侧边聊天浮层
-from .页面_侧边会话 import 侧边对话内容,侧边会话页
-from .资源 import 注册侧边会话资源,解析侧边会话地址,侧边会话地址前缀
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...客户端.ui_基础界面组件 import 具名图标
+lazy from .服务 import 侧边聊天服务
+lazy from .异常 import 侧边聊天错误
+lazy from .引导入口 import 对话气泡字形,快捷标识,侧边对话引导入口
+lazy from .控制器 import 侧边聊天控制器
+lazy from .插入动作 import 侧边插入动作
+lazy from .标签标题 import 侧边会话标题
+lazy from .面板分区 import 登记分区
+lazy from .通知浮层 import 侧边聊天浮层
+lazy from .页面_侧边会话 import 侧边对话内容,侧边会话页
+lazy from .资源 import 注册侧边会话资源,解析侧边会话地址,侧边会话地址前缀
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

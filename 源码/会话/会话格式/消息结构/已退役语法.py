@@ -1,7 +1,7 @@
 '已退役原生语法即使在可恢复的物理行失败之后仍硬性拒绝'
 from __future__ import annotations
-from ..异常 import 会话格式错误,会话格式不支持迁移错误
-from ..json import 是否会话格式json对象
+lazy from ..异常 import 会话格式错误,会话格式不支持迁移错误
+lazy from ..json import 会话格式json工具
 
 __all__=['已退役语法校验']
 
@@ -11,7 +11,7 @@ class 已退役语法校验:
     @staticmethod
     def 断言块(内容块:object,主语:str):
         '拒绝已发布 tool-result 包装'
-        if 是否会话格式json对象(内容块) and 内容块.get('type')=='tool-result':
+        if 会话格式json工具.是否会话格式json对象(内容块) and 内容块.get('type')=='tool-result':
             raise 会话格式错误(主语+' 不得包含已退役的 tool-result 包装')
 
     @staticmethod
@@ -24,16 +24,16 @@ class 已退役语法校验:
     @staticmethod
     def 断言消息内容(消息:object,主语:str):
         '断言消息对象上的内容'
-        if 是否会话格式json对象(消息):
+        if 会话格式json工具.是否会话格式json对象(消息):
             已退役语法校验.断言内容(消息.get('content'),主语)
 
     @staticmethod
     def 断言流分块(条目:object,主语:str):
         '断言助手流里一块分块'
-        if not 是否会话格式json对象(条目) or 条目.get('type')!='chunk':
+        if not 会话格式json工具.是否会话格式json对象(条目) or 条目.get('type')!='chunk':
             return
         分块=条目.get('chunk')
-        if not 是否会话格式json对象(分块):
+        if not 会话格式json工具.是否会话格式json对象(分块):
             return
         if 分块.get('type')=='block-end':
             已退役语法校验.断言块(分块.get('block'),主语)
@@ -44,7 +44,7 @@ class 已退役语法校验:
     def 断言(行:object):
         '拒绝已退役头、PTC 标签，以及解释槽里的 tool-result 块'
         #不是对象就返回；仍必需的前代 PTC 事件拒绝迁移
-        if not 是否会话格式json对象(行):
+        if not 会话格式json工具.是否会话格式json对象(行):
             return
         if (行.get('type')=='tool/code-dispatch-start' or 行.get('type')=='tool/code-dispatch') and 行.get('ignorable') is not True:
             raise 会话格式不支持迁移错误(f'format v4 拒绝已退役事件类型 {行.get("type")}')
@@ -52,14 +52,14 @@ class 已退役语法校验:
         #request/header 在返回前拒绝退役的 header.system
         数据=行.get('data')
         if 行.get('type')=='request/header':
-            if not 是否会话格式json对象(数据) or not 是否会话格式json对象(数据.get('header')):
+            if not 会话格式json工具.是否会话格式json对象(数据) or not 会话格式json工具.是否会话格式json对象(数据.get('header')):
                 raise 会话格式错误('format v4 的 request/header 需要 data 和 header 对象')
             if 'system' in 数据['header']:
                 raise 会话格式错误('format v4 的 request/header 拒绝已退役的 header.system')
             return
 
         #没有对象载荷就返回；其余类型检查内容里的 tool-result
-        if not 是否会话格式json对象(数据):
+        if not 会话格式json工具.是否会话格式json对象(数据):
             return
         主语=f'format v4 {行.get("type")} at seq {行.get("seq")} content'
         类型=行.get('type')

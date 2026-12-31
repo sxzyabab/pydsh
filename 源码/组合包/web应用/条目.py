@@ -1,6 +1,6 @@
 '网页应用的行表：web 专属宿主行加浏览器界面行，基础行来自嵌入式'
 from __future__ import annotations
-from ...依赖.cordis import 取入口
+lazy from ...依赖.cordis import 取入口
 
 __all__=['网页条目表']
 
@@ -21,7 +21,7 @@ class 网页条目表:
     @staticmethod
     def 宿主(主目录:str,工作根:str,监听配置:dict,网页应用行配置:dict|None=None)->list:
         '宿主层：监听器、web-app，再接嵌入式基础行与 web 专属行'
-        from ..嵌入式 import 基础条目
+        from ..嵌入式 import 基础条目工具
         from .应用 import 网页应用插件
         from ...宿主.web服务器 import 网页服务器
         from ...客户端 import 文件上传 as 文件上传包
@@ -47,7 +47,7 @@ class 网页条目表:
             ('webserver',网页服务器,监听配置),
             ('web-app',网页应用插件,网页应用行配置),
         ]
-        条目.extend(基础条目(主目录,工作根))
+        条目.extend(基础条目工具.基础条目(主目录,工作根))
         条目.extend([
             #七、网页专属的宿主侧服务。界面直接读它们，不经过线路协议
             ('file-uploads',文件上传包,None),#宿主服务 fileUploads

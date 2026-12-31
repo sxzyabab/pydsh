@@ -1,7 +1,7 @@
 '命令解释器共用的配置形态：本地外壳的时限与输出预算'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field,model_validator
-from ...工具.超时 import 定时器延迟上限毫秒
+lazy from pydantic import BaseModel,ConfigDict,Field,model_validator
+lazy from ...工具.超时 import 定时器延迟上限毫秒
 
 __all__=['外壳配置','默认宽限毫秒','默认溢出字节']
 

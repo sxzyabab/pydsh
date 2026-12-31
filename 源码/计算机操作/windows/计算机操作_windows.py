@@ -1,30 +1,21 @@
 'Windows 原生计算机操作提供方。先准备辅助程序，再交给共享执行器登记工具'
 from __future__ import annotations
-import os,platform
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import Field
-from ..cua import 计算机操作后端,计算机操作配置,安装计算机操作,整数上限
-from .原生构建 import 本机原生架构,准备原生可执行文件
-from .原生运行时 import 视窗原生运行时
-from .宿主 import 视窗宿主,准备视窗子系统,留存视窗辅助
-from .指引 import 指引
-from ...工具.超时 import 定时器延迟上限毫秒
+lazy import os,platform
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import Field
+lazy from ..cua import 计算机操作后端,计算机操作配置,安装计算机操作,整数上限
+lazy from .原生构建 import 本机原生架构,准备原生可执行文件
+lazy from .原生运行时 import 视窗原生运行时
+lazy from .宿主 import 视窗宿主,准备视窗子系统,留存视窗辅助
+lazy from .指引 import 指引
+lazy from ...工具.超时 import 定时器延迟上限毫秒
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..cua import 原生运行配置
 __all__=['计算机操作_windows插件','说明','视窗配置']
 
 说明='检查 Windows 权限，选择应用程序和窗口，读取 UI Automation 树或截取截图。使用 listApps 的 AUMID。模拟的鼠标和键盘输入还不完整。'
-
-def 节点架构()->str:
-    '把 Python 的机器名收成 arm64 或 x64'
-    机器=platform.machine().lower()
-    if 机器 in ('arm64','aarch64'):
-        return 'arm64'
-    if 机器 in ('x86_64','amd64','x64'):
-        return 'x64'
-    return 机器
 
 class 视窗配置(计算机操作配置):
     '共享限额之外，多 PowerShell 路径和轮询间隔。连接超时与文本事件间隔的缺省跟 macOS 不同'
@@ -63,7 +54,14 @@ class 计算机操作_windows插件:
             })
             架构=视窗['architecture']
         else:
-            架构=本机原生架构('win32',节点架构())
+            机器=platform.machine().lower()
+            if 机器 in ('arm64','aarch64'):
+                架构名='arm64'
+            elif 机器 in ('x86_64','amd64','x64'):
+                架构名='x64'
+            else:
+                架构名=机器
+            架构=本机原生架构('win32',架构名)
         辅助路径=配置值.辅助路径
         if 辅助路径 is None:
             包根=os.path.dirname(os.path.abspath(__file__))

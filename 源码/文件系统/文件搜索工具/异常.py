@@ -3,11 +3,11 @@
 码只在工具结果出口出现：参数非法是 ToolArgsError，其余是 SearchError。
 SEARCH_* 字符串保持原样，由这里从类型映射产生'''
 from __future__ import annotations
-from ...模型后端.llm import harness错误
+lazy from ...模型后端.llm import harness错误
 
 __all__=[
     '搜索工具错误','搜索参数非法','搜索模式非法','搜索输出过大','搜索失败',
-    '搜索工具失败','收成搜索失败',
+    '搜索工具失败','搜索失败投影工具',
 ]
 
 class 搜索工具错误(Exception):
@@ -32,16 +32,21 @@ class 搜索工具失败(harness错误):
         super().__init__(消息,码)
         自身.name=名字
 
-def 收成搜索失败(错误:Exception):
-    '''执行函数出口。未登记的类型当场 KeyError。
 
-    参数非法与三种运行失败的线上身份不同，不能合成一个码'''
-    if isinstance(错误,搜索参数非法):
-        raise 搜索工具失败(str(错误),'INVALID_ARGS','ToolArgsError') from 错误
-    if isinstance(错误,搜索模式非法):
-        raise 搜索工具失败(str(错误),'SEARCH_INVALID_PATTERN','SearchError') from 错误
-    if isinstance(错误,搜索输出过大):
-        raise 搜索工具失败(str(错误),'SEARCH_RAW_OUTPUT_OVERFLOW','SearchError') from 错误
-    if isinstance(错误,搜索失败):
-        raise 搜索工具失败(str(错误),'SEARCH_FAILED','SearchError') from 错误
-    raise KeyError('没有登记工具边界的搜索失败类型：'+type(错误).__name__)
+class 搜索失败投影工具:
+    '执行函数出口的失败分类：领域失败收成工具结果上的投影'
+
+    @staticmethod
+    def 收成搜索失败(错误:Exception):
+        '''执行函数出口。未登记的类型当场 KeyError。
+
+        参数非法与三种运行失败的线上身份不同，不能合成一个码'''
+        if isinstance(错误,搜索参数非法):
+            raise 搜索工具失败(str(错误),'INVALID_ARGS','ToolArgsError') from 错误
+        if isinstance(错误,搜索模式非法):
+            raise 搜索工具失败(str(错误),'SEARCH_INVALID_PATTERN','SearchError') from 错误
+        if isinstance(错误,搜索输出过大):
+            raise 搜索工具失败(str(错误),'SEARCH_RAW_OUTPUT_OVERFLOW','SearchError') from 错误
+        if isinstance(错误,搜索失败):
+            raise 搜索工具失败(str(错误),'SEARCH_FAILED','SearchError') from 错误
+        raise KeyError('没有登记工具边界的搜索失败类型：'+type(错误).__name__)

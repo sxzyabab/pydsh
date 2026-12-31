@@ -1,15 +1,15 @@
 '一次 Cordis 激活结果。运行中给包的业务视图留座位'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div,pre,span
-from ...客户端.ui_基础界面组件 import 组件
-from .卡片模型 import 运行卡片
-from .状态 import 可见状态,清单变了,运行卡变了,运行卡指针
-from .ui_准备行 import 准备卡
-from .ui_构件 import 代码图标,分隔点,行图标座
-from .槽位 import 业务视图槽
-from .样式_运行行 import 样式模块,所有样式
-from ...客户端.ui_基础界面组件 import 文字闪烁所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div,pre,span
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from .卡片模型 import 运行卡,卡片工具
+lazy from .状态 import 状态工具,清单变了,运行卡变了,运行卡指针
+lazy from .ui_准备行 import 准备卡
+lazy from .ui_构件 import 代码图标,分隔点,行图标座
+lazy from .槽位 import 业务视图槽
+lazy from .样式_运行行 import 样式模块,所有样式
+lazy from ...客户端.ui_基础界面组件 import 文字闪烁所有样式
 
 __all__=['运行行']
 
@@ -46,7 +46,40 @@ class 运行行(组件):
         if 属性.get('phase')=='preparing':
             return 准备卡(属性.get('toolName'),'运行 Cordis 插件',样式模块)
         #先从份额算出读数、是否被后一次激活取代、要不要展示业务视图
-        卡片=运行卡片(属性['block'])
+        调用块=属性['block']
+        已落定='kind' in 调用块
+        原文=卡片工具.参数原文(调用块,已落定)
+        参数=卡片工具.解析参数(原文)
+        元=卡片工具.元对象(调用块)
+        状态=卡片工具.调用状态(调用块)
+        输出=卡片工具.结果文本(调用块) if 已落定 else None
+        模式原文=None if 参数 is None else 卡片工具.串字段(参数,'mode')
+        参数插件=None if 参数 is None else 卡片工具.串字段(参数,'pluginId')
+        参数包=None if 参数 is None else 卡片工具.串字段(参数,'packageId')
+        #元数据里的插件和包优先，空了才用参数
+        if 元 is None:
+            插件=参数插件
+            包=参数包
+        else:
+            元插件=卡片工具.串字段(元,'pluginId')
+            元包=卡片工具.串字段(元,'packageId')
+            插件=参数插件 if 元插件 is None else 元插件
+            包=参数包 if 元包 is None else 元包
+        #只认 run 和 update
+        if 模式原文=='run' or 模式原文=='update':
+            模式=模式原文
+        else:
+            模式=None
+        卡片=运行卡(
+            插件,
+            包,
+            None if 元 is None else 卡片工具.串字段(元,'pluginRunId'),
+            模式,
+            调用块.get('seq') if 已落定 else None,
+            输出,
+            卡片工具.首行(输出) if 状态=='error' and 输出 is not None else None,
+            状态,
+        )
         清单快照=属性['清单'].读快照()
         已加载=属性['已加载'].读快照()
         最新=属性['运行卡'].读快照()
@@ -187,7 +220,7 @@ class 运行行(组件):
         if 尝试 is not None and 尝试.状态=='failed':
             return 'failed'
         if 行数据 is not None and 卡片.包标识 is not None:
-            return 可见状态(行数据,卡片.包标识,已加载)
+            return 状态工具.可见状态(行数据,卡片.包标识,已加载)
         return 'idle'
 
     def 算摘要(自身,卡片:object,调用标识:object)->object:

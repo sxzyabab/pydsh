@@ -1,11 +1,11 @@
 '上下文注入正文。按形态画好，读不出字段就退回不透明体'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import code,dd,div,dl,dt,li,p,pre,span,text,ul
-from ....ui_基础界面组件 import 结构化块规格,结构化块视图
-from ..样式_上下文体 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import code,dd,div,dl,dt,li,p,pre,span,text,ul
+lazy from ....ui_基础界面组件 import 结构化块规格,结构化块视图
+lazy from ..样式_上下文体 import 样式模块,所有样式
 
 __all__=['正文画法','上下文形态选择','所有样式']
 

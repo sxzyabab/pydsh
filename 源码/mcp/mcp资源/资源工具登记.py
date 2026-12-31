@@ -1,8 +1,8 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from ...内核.工具 import 线上键
-from .渲染 import 渲染资源结果
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from ...内核.工具 import 线上键
+lazy from .渲染 import 渲染资源结果
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

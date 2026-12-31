@@ -1,17 +1,17 @@
 '共享弹窗与一条会留下来的提示。菜单和吐司都由这一棵描述交出去'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,span
-from ..ui_基础界面组件 import 菜单
-from ..ui_基础界面组件 import 吐司
-from ..ui_基础界面组件 import 组件
-from .存储 import 菜单变了,菜单状态
-from .触发 import 菜单位置
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,span
+lazy from ..ui_基础界面组件 import 菜单
+lazy from ..ui_基础界面组件 import 吐司
+lazy from ..ui_基础界面组件 import 组件
+lazy from .存储 import 菜单变了,菜单状态
+lazy from .触发 import 菜单位置
 
 __all__=[
-    '菜单浮层','菜单条目',
-    '弹窗快照','弹窗通知','通知动作','读弹窗快照',
+    '菜单浮层','菜单条目工具',
+    '弹窗快照','弹窗通知','通知动作',
 ]
 
 快捷键变了='shortcuts/changed'#快捷键服务广播
@@ -43,61 +43,39 @@ class 弹窗快照:
     通知:弹窗通知|None=None
 
 
-def 读弹窗快照(值:菜单状态)->弹窗快照:
-    '''把存储的菜单状态折成这一轮的只读快照。
+class 菜单条目工具:
+    '把展示动作收成菜单条目'
 
-    值就是 菜单存储.读快照() 交回来的 菜单状态，同包内不跨边界，不再按 dict 校验。
-    目标为 None 表示没开。
-    '''
-    出现=值.出现
-    目标=值.目标
-    位置=值.位置
-    if 位置 is None:
-        位置=菜单位置(0,0)
-    条目=值.条目
-    if 条目 is None:
-        条目=()
-    else:
-        条目=tuple(条目)
-    通知=值.通知
-    return 弹窗快照(
-        出现=出现,
-        目标=目标,
-        位置=位置,
-        条目=条目,
-        通知=通知,
-    )
-
-
-def 菜单条目(动作列:object,目录:object,渲染槽:可调用)->list:
-    '把展示动作收成菜单条目。分隔线单独成行'
-    结果=[]
-    for 动作 in 动作列:
-        条={'id':动作['id'],'label':动作['label']}
-        命令=动作.get('commandId')
-        if 命令 is not None:
-            for 项 in 目录:
-                if 项['id']==命令:
-                    条['shortcut']=项
-                    break
-        if 'disabled' in 动作:
-            条['disabled']=动作['disabled']
-        if 'danger' in 动作:
-            条['danger']=动作['danger']
-        图标=动作.get('icon')
-        if 图标 is not None:
-            条['icon']=渲染槽(
-                'contextMenu.icon',
-                {'icon':图标},
-                {'entryKey':图标['key']},
-            )
-        子=动作.get('children')
-        if 子 is not None:
-            条['submenu']=菜单条目(子,目录,渲染槽)
-        if 'separatorBefore' in 动作 and 动作['separatorBefore']:
-            结果.append({'type':'separator','id':动作['id']+':separator'})
-        结果.append(条)
-    return 结果
+    @staticmethod
+    def 菜单条目(动作列:object,目录:object,渲染槽:可调用)->list:
+        '把展示动作收成菜单条目。分隔线单独成行'
+        结果=[]
+        for 动作 in 动作列:
+            条={'id':动作['id'],'label':动作['label']}
+            命令=动作.get('commandId')
+            if 命令 is not None:
+                for 项 in 目录:
+                    if 项['id']==命令:
+                        条['shortcut']=项
+                        break
+            if 'disabled' in 动作:
+                条['disabled']=动作['disabled']
+            if 'danger' in 动作:
+                条['danger']=动作['danger']
+            图标=动作.get('icon')
+            if 图标 is not None:
+                条['icon']=渲染槽(
+                    'contextMenu.icon',
+                    {'icon':图标},
+                    {'entryKey':图标['key']},
+                )
+            子=动作.get('children')
+            if 子 is not None:
+                条['submenu']=菜单条目工具.菜单条目(子,目录,渲染槽)
+            if 'separatorBefore' in 动作 and 动作['separatorBefore']:
+                结果.append({'type':'separator','id':动作['id']+':separator'})
+            结果.append(条)
+        return 结果
 
 
 class 菜单浮层(组件):
@@ -107,7 +85,25 @@ class 菜单浮层(组件):
 
     def 读快照(自身)->弹窗快照:
         '当前存储快照'
-        return 读弹窗快照(自身.属性['存储'].读快照())
+        值=自身.属性['存储'].读快照()
+        出现=值.出现
+        目标=值.目标
+        位置=值.位置
+        if 位置 is None:
+            位置=菜单位置(0,0)
+        条目=值.条目
+        if 条目 is None:
+            条目=()
+        else:
+            条目=tuple(条目)
+        通知=值.通知
+        return 弹窗快照(
+            出现=出现,
+            目标=目标,
+            位置=位置,
+            条目=条目,
+            通知=通知,
+        )
 
     def 菜单标识(自身,快照:弹窗快照)->str:
         '这一轮菜单实例的身份。条目换过就换实例，列才不会停在上一份'
@@ -157,8 +153,8 @@ class 菜单浮层(组件):
         渲染槽=自身.属性['renderSlot']
         return {
             'open':True,
-            'items':菜单条目(普通,目录,渲染槽),
-            'footer':菜单条目(脚,目录,渲染槽),
+            'items':菜单条目工具.菜单条目(普通,目录,渲染槽),
+            'footer':菜单条目工具.菜单条目(脚,目录,渲染槽),
             'onSelect':自身.选中,
             'onClose':自身.关上,
         }

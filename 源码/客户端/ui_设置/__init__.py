@@ -1,10 +1,10 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from pydantic import BaseModel,ConfigDict,Field
-from ...配置.配置 import 转成朴素配置,页面策略,易变#组合入口转基线
-from .开发者工具设置 import 开发者工具设置
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...配置.配置 import 转成朴素配置,页面策略,易变#组合入口转基线
+lazy from .开发者工具设置 import 开发者工具设置
+lazy from . import (
     配置表单,
     开发者工具,
     模式,
@@ -13,7 +13,7 @@ from . import (
     异常,
     开发者工具设置,
 )
-from .配置表单 import 设置解析值变了,设置文档变了,设置命名空间变了
+lazy from .配置表单 import 设置解析值变了,设置文档变了,设置命名空间变了
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

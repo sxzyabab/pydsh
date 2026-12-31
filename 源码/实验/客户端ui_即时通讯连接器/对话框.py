@@ -2,24 +2,24 @@
 每个方法只拼描述，状态与动作都由绑定页交进来；回调在拼描述这一轮按位造好
 '''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import (
     img,
     input,
     label,
     p,
     span,
 )
-from pywebbridge.元素.SVG import path,svg
-from ...客户端.ui_基础界面组件 import 具名图标
-from .文案 import 文案工具
-from .部件 import 部件工具
-from .智能体字段 import 智能体字段工具
-from .样式_对话框 import 样式模块
-from .选择 import 候选名单
-from .数据 import (
+lazy from pywebbridge.元素.SVG import path,svg
+lazy from ...客户端.ui_基础界面组件 import 具名图标
+lazy from .文案 import 文案工具
+lazy from .部件 import 部件工具
+lazy from .智能体字段 import 智能体字段工具
+lazy from .样式_对话框 import 样式模块
+lazy from .选择 import 候选名单
+lazy from .数据 import (
     所有人准入,
     仅创建者准入,
     保留名单准入,
@@ -30,13 +30,13 @@ from .数据 import (
     机器人修改,
     机器人准入,
 )
-from .控制器 import (
+lazy from .控制器 import (
     操作成功,
     操作失败,
     开通进行中,
     创建进行中,
 )
-from .异常 import 即时通讯绑定界面错误
+lazy from .异常 import 即时通讯绑定界面错误
 if 仅类型检查:
     from .数据 import 准入方案,机器人视图,连接器快照
     from .控制器 import 检查记录,操作结果

@@ -1,12 +1,12 @@
 '具名识别器注册表，消费者先解析再执行'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Any
-import threading
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from .类型 import (
-    语音提供方标识,准备状态,提供方视图,语音选择,语音快照,语音输入,转写结果,
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Any
+lazy import threading
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from .类型 import (
+    语音提供方标识工具,准备状态,提供方视图,语音选择,语音快照,语音输入,转写结果,
 )
 if 仅类型检查:
     from ...依赖.cordis import 上下文
@@ -21,11 +21,14 @@ class 语音转写配置(BaseModel):
     提供方:str=Field(alias='defaultProvider',min_length=1,description='默认识别器名')
     语言:Any=Field('auto',alias='language',description='默认识别语言，可指向实时设置')
 
-def 读取易失(字段:object)->object:
-    '插件配置易失字段；有 get 则调，否则当值'
-    if hasattr(字段,'get') and callable(字段.get):
-        return 字段.get()
-    return 字段
+class 易失字段工具:
+    '插件配置里可能带 get 的易失字段'
+    @staticmethod
+    def 读取易失(字段:object)->object:
+        '插件配置易失字段；有 get 则调，否则当值'
+        if hasattr(字段,'get') and callable(字段.get):
+            return 字段.get()
+        return 字段
 
 class 语音转写(服务):
     '具名识别器注册表，消费者先解析再执行'
@@ -136,8 +139,8 @@ class 语音转写(服务):
         return 语音快照(
             tuple(视图),
             语音选择(
-                语音提供方标识(读取易失(自身.配置.提供方)),
-                读取易失(自身.配置.语言),
+                语音提供方标识工具.语音提供方标识(易失字段工具.读取易失(自身.配置.提供方)),
+                易失字段工具.读取易失(自身.配置.语言),
             ),
         )
 
@@ -147,8 +150,8 @@ class 语音转写(服务):
         条目=自身.条目标识
         if 设置 is None or 条目 is None:
             raise RuntimeError('语音选择需要设置服务与配置档条目')
-        标识=补丁.提供方标识 if 补丁.提供方标识 is not None else 语音提供方标识(读取易失(自身.配置.提供方))
-        语言=补丁.语言 if 补丁.语言 is not None else 读取易失(自身.配置.语言)
+        标识=补丁.提供方标识 if 补丁.提供方标识 is not None else 语音提供方标识工具.语音提供方标识(易失字段工具.读取易失(自身.配置.提供方))
+        语言=补丁.语言 if 补丁.语言 is not None else 易失字段工具.读取易失(自身.配置.语言)
         自身.选定提供方(标识,语言)
         更新={}
         if 补丁.提供方标识 is not None:
@@ -185,8 +188,8 @@ class 语音转写(服务):
 
     def 解析(自身,请求:语音请求)->语音规格:
         '套组合默认并钉死已登记提供方'
-        标识=请求.提供方标识 if 请求.提供方标识 is not None else 语音提供方标识(读取易失(自身.配置.提供方))
-        语言=请求.语言 if 请求.语言 is not None else 读取易失(自身.配置.语言)
+        标识=请求.提供方标识 if 请求.提供方标识 is not None else 语音提供方标识工具.语音提供方标识(易失字段工具.读取易失(自身.配置.提供方))
+        语言=请求.语言 if 请求.语言 is not None else 易失字段工具.读取易失(自身.配置.语言)
         return 语音规格(自身.选定提供方(标识,语言),请求.音频,语言)
 
     def 转写(自身,规格:语音规格)->转写结果:

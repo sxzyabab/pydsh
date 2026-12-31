@@ -1,20 +1,20 @@
 '会话命令：各 Remote 方法上的显式激活策略'
 from __future__ import annotations
-import base64
-import uuid
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ....工具.时间 import 规范化客户端时区
-from ....模型后端.llm import 消息工具
-from ....附件.附件 import 附件错误
-from ....会话检索.会话查询 import 会话不存在
-from ..异常 import 会话控制器错误,错误文案工具,远程错误,会话未找到
-from ..智能体与模型.智能体 import 会话智能体控制器
-from ..智能体与模型.模型选择投影 import 模型选择
-from ....内核.智能体_默认模型 import 模型选择记录
-from .图像引用 import 图像引用工具
-from .提示准入 import 提示准入工具
-from .远程错误与并发 import 远程错误工具
+lazy import base64
+lazy import uuid
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....工具.时间 import 时区工具
+lazy from ....模型后端.llm import 消息工具
+lazy from ....附件.附件 import 附件错误
+lazy from ....会话检索.会话查询 import 会话不存在
+lazy from ..异常 import 会话控制器错误,错误文案工具,远程错误,会话未找到
+lazy from ..智能体与模型.智能体 import 会话智能体控制器
+lazy from ..智能体与模型.模型选择投影 import 模型选择
+lazy from ....内核.智能体_默认模型 import 模型选择记录
+lazy from .图像引用 import 图像引用工具
+lazy from .提示准入 import 提示准入工具
+lazy from .远程错误与并发 import 远程错误工具
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -251,7 +251,7 @@ class 会话命令控制器:
             )
         客户端时区=None
         if 'clientTimeZone' in 请求 and 请求['clientTimeZone'] is not None:
-            客户端时区=规范化客户端时区(请求['clientTimeZone'])
+            客户端时区=时区工具.规范化客户端时区(请求['clientTimeZone'])
             if 客户端时区 is None:
                 raise 远程错误(
                     'session/invalid-time-zone',

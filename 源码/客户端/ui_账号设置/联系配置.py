@@ -1,6 +1,6 @@
 from __future__ import annotations
-import re
-from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy import re
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
 
 __all__=['联系配置全局键','联系配置']
 
@@ -26,6 +26,10 @@ class 联系配置(BaseModel):
         return 待验
 
 
-def 联系字段(原始:object=None)->dict:
-    '校验问卷地址、来源和赠金确认重试间隔，交出浏览器侧认的字典'
-    return 联系配置.model_validate({} if 原始 is None else 原始).model_dump(by_alias=True)
+class 联系配置工具:
+    '问卷与赠金确认配置的校验'
+
+    @staticmethod
+    def 联系字段(原始:object=None)->dict:
+        '校验问卷地址、来源和赠金确认重试间隔，交出浏览器侧认的字典'
+        return 联系配置.model_validate({} if 原始 is None else 原始).model_dump(by_alias=True)

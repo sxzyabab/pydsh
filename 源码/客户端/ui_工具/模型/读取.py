@@ -1,9 +1,9 @@
 '读取的解析。读信封与行窗口都从已结算结果里取'
 from __future__ import annotations
-import re
-from dataclasses import dataclass as 数据类
-from ....工具 import 工作区路径
-from .工具块 import 工具块读取
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from ....工具 import 工作区路径
+lazy from .工具块 import 工具块读取
 
 __all__=['读取行','读取卡片','读取元数据','读取解析']
 
@@ -130,8 +130,8 @@ class 读取解析:
         if 文本 is None or 读信封.search(文本) is None:
             return None
         return 读取卡片(
-            标签=工作区路径.缩写家目录路径(
-                工作区路径.相对化到工作目录(元数据.路径,会话工作区),主目录),
+            标签=工作区路径.工作区路径工具.缩写家目录路径(
+                工作区路径.工作区路径工具.相对化到工作目录(元数据.路径,会话工作区),主目录),
             行列表=元数据.行列表,
             总行=元数据.总行,
             语言=元数据.语言,

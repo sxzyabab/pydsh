@@ -1,10 +1,10 @@
 '插件行清单：从声明展平出来，或从已挂载的树读实际状态'
 from __future__ import annotations
-from ...依赖.cordis import 纤程状态
-from ...依赖.工具 import 是否表达式节点,取表达式
-from .定义 import 查找插件行问题
-from .异常 import 预设注册表错误
-from .类型 import 声明行,挂载行,活动模块
+lazy from ...依赖.cordis import 纤程状态
+lazy from ...依赖.工具 import 是否表达式节点,取表达式
+lazy from .定义 import 插件行校验工具
+lazy from .异常 import 预设注册表错误
+lazy from .类型 import 声明行,挂载行,活动模块
 
 __all__=['声明行清单','挂载行清单','活动模块清单']
 
@@ -12,26 +12,30 @@ __all__=['声明行清单','挂载行清单','活动模块清单']
 
 def 声明行清单(行列表:list)->tuple:
     '激活前把声明展平成行清单。组行只提供结构，子行才进清单'
-    问题=查找插件行问题(行列表)
+    问题=插件行校验工具.查找插件行问题(行列表)
     if 问题 is not None:
         raise 预设注册表错误(问题)
     行清单=[]
-    _展平声明(行列表,False,行清单)
+    声明展平工具.展平声明(行列表,False,行清单)
     return tuple(行清单)
 
-def _展平声明(行列表:list,祖先禁用态:object,行清单:list):
-    '递归展平。祖先组的禁用态传下来与本行合并'
-    for 行 in 行列表:
-        本行禁用态=_禁用态(行['disabled'] if 'disabled' in 行 else None)
-        禁用态=_合并禁用态(祖先禁用态,本行禁用态)
-        if 'group' in 行 and 行['group'] is True:
-            _展平声明(行['config'] if 'config' in 行 else [],禁用态,行清单)
-            continue
-        条件=None
-        禁用项=行['disabled'] if 'disabled' in 行 else None
-        if 是否表达式节点(禁用项):
-            条件=取表达式(禁用项)
-        行清单.append(声明行(_条目编号(行),行['name'],_启用态(禁用态),条件))
+class 声明展平工具:
+    '把带组行的声明递归展平成清单行'
+
+    @staticmethod
+    def 展平声明(行列表:list,祖先禁用态:object,行清单:list):
+        '递归展平。祖先组的禁用态传下来与本行合并'
+        for 行 in 行列表:
+            本行禁用态=_禁用态(行['disabled'] if 'disabled' in 行 else None)
+            禁用态=_合并禁用态(祖先禁用态,本行禁用态)
+            if 'group' in 行 and 行['group'] is True:
+                声明展平工具.展平声明(行['config'] if 'config' in 行 else [],禁用态,行清单)
+                continue
+            条件=None
+            禁用项=行['disabled'] if 'disabled' in 行 else None
+            if 是否表达式节点(禁用项):
+                条件=取表达式(禁用项)
+            行清单.append(声明行(_条目编号(行),行['name'],_启用态(禁用态),条件))
 
 def _禁用态(禁用值:object)->object:
     '一行 disabled 的贡献：表达式留给挂载时才定，其余按真假'

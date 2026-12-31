@@ -2,7 +2,7 @@
 from __future__ import annotations
 __all__=[
     '终端控制器错误','终端上限错误','终端不可用','终端控制拒绝',
-    '终端视图错误','终端输出非法','取终端控制器错误',
+    '终端视图错误','终端输出非法','终端控制器错误工具',
 ]
 
 class 终端控制器错误(Exception):
@@ -40,6 +40,9 @@ class 终端输出非法(终端视图错误,ValueError):
         '产品键固定为 invalidOutput'
         super().__init__('invalidOutput',消息)
 
-def 取终端控制器错误(错误:object)->终端控制器错误|None:
-    '已是本包失败则原样返回，否则 None'
-    return 错误 if isinstance(错误,终端控制器错误) else None
+class 终端控制器错误工具:
+    '从任意失败里取出本包的终端控制器错误'
+    @staticmethod
+    def 取终端控制器错误(错误:object)->终端控制器错误|None:
+        '已是本包失败则原样返回，否则 None'
+        return 错误 if isinstance(错误,终端控制器错误) else None

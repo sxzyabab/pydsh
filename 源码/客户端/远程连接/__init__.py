@@ -1,19 +1,19 @@
 '远程连接：二维码、私密链接与配对登录的所有者授权'
 #单树里没有 connection 对端认证；浏览器页面由 pywebbridge 在同一进程绘制
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import ipaddress
-from threading import Lock as 锁
-from urllib.parse import urlsplit,parse_qs
-from pydantic import BaseModel,ConfigDict,Field,model_validator
-from ...依赖.cordis import 服务
-from ...宿主.web服务器 import 桥接响应
-from pywebbridge.桥接服务 import 获取请求信息
-from . import 服务端
-from .异常 import 远程连接错误
-from ...工具.超时 import 定时器延迟上限毫秒
-from .服务端 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import ipaddress
+lazy from threading import Lock as 锁
+lazy from urllib.parse import urlsplit,parse_qs
+lazy from pydantic import BaseModel,ConfigDict,Field,model_validator
+lazy from ...依赖.cordis import 服务
+lazy from ...宿主.web服务器 import 桥接响应
+lazy from pywebbridge.桥接服务 import 获取请求信息
+lazy from . import 服务端
+lazy from .异常 import 远程连接错误
+lazy from ...工具.超时 import 定时器延迟上限毫秒
+lazy from .服务端 import (
     类型,
     编解码,
     登录票据,
@@ -23,13 +23,13 @@ from .服务端 import (
     配对申请,
     配对路由,
 )
-from .服务端.登录票据 import 登录票据仓
-from .服务端.远程认证 import 远程浏览器认证
-from .服务端.宿主路由 import 处理登录,是二维码登录
-from .服务端.登录页 import 渲染登录页,画不可用页
-from .服务端.配对申请 import 配对申请仓
-from .服务端.配对路由 import 登记配对路由
-from . import (
+lazy from .服务端.登录票据 import 登录票据仓
+lazy from .服务端.远程认证 import 远程浏览器认证
+lazy from .服务端.宿主路由 import 处理登录,是二维码登录
+lazy from .服务端.登录页 import 渲染登录页,画不可用页
+lazy from .服务端.配对申请 import 配对申请仓
+lazy from .服务端.配对路由 import 登记配对路由
+lazy from . import (
     远程连接控制器,
     登录链接控制器,
     配对审批,
@@ -41,14 +41,14 @@ from . import (
     样式_配对申请,
 )
 
-from .远程连接控制器 import 远程连接控制器 as 控制器类
-from .远程连接控制器 import 变化事件
-from .登录链接控制器 import 登录链接控制器 as 链接类
-from .配对审批 import 配对审批 as 审批类
-from .远程连接设置 import 远程连接设置
-from .远程连接分区 import 远程连接分区
-from .登录链接吐司 import 登录链接吐司
-from .配对申请界面 import 配对申请列表,配对吐司
+lazy from .远程连接控制器 import 远程连接控制器 as 控制器类
+lazy from .远程连接控制器 import 变化事件
+lazy from .登录链接控制器 import 登录链接控制器 as 链接类
+lazy from .配对审批 import 配对审批 as 审批类
+lazy from .远程连接设置 import 远程连接设置
+lazy from .远程连接分区 import 远程连接分区
+lazy from .登录链接吐司 import 登录链接吐司
+lazy from .配对申请界面 import 配对申请列表,配对吐司
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

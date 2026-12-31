@@ -1,25 +1,32 @@
 '配置档插件装载服务：服务登记、装载变更事务、包管理运行与配置档重载'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import os,threading
-from ....基础设施.通用工具 import 紧凑json编码
-from uuid import uuid4 as 生成uuid4
-from pydantic import BaseModel,ConfigDict,Field
-from ....工具.原子写入 import 写锁工具,原子替换工具
-from ....依赖.cordis import 服务
-from ...app启动 import 读取配置清单
-from ..安装流程.安装失败 import 分类安装失败
-from ..安装流程.配置补丁 import 读取配置补丁,调和配置补丁
-from ..注册表与操作.注册表 import PyPI镜像索引,规范化注册表
-from ..注册表与操作.操作 import 组合包清单,运行配置档包管理,配置档解释器
-from ..配置档.已装组合包 import 写入配置组合包
-from ..配置档.插件声明 import 模块可寻址,插件入口点组
-from ..配置档.模块回退 import 装上配置档路径,摘掉配置档路径
-from ..异常 import 装载失败
-from .变更事务 import _变更事务
-from .查询面 import _查询面,读取错误消息,构造装载错误
-from .规格检查 import _规格检查
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os,threading,tempfile,subprocess,re
+lazy from ....基础设施.通用工具 import 保留utf8尾部字节,截断utf8字节
+lazy from ....工具.线程调度 import 线程调度器
+lazy from ....子进程.子进程 import 父环境工具
+lazy from ..注册表与操作.操作 import 子进程流工具
+lazy from ...app启动 import 加载覆盖补丁,解析组合包目录
+lazy from ....基础设施.通用工具 import 紧凑json编码
+lazy from uuid import uuid4 as 生成uuid4
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ....工具.原子写入 import 写锁工具,原子替换工具
+lazy from ....依赖.cordis import 服务
+lazy from ...app启动 import 读取配置清单
+lazy from ..安装流程.安装失败 import 安装失败工具
+lazy from ..安装流程.配置补丁 import 配置补丁工具
+lazy from ...app启动 import 未激活条目,激活诊断,应用数据补丁
+lazy from ..异常 import 注册表错误
+lazy from ..注册表与操作.注册表 import PyPI镜像索引,规范化注册表
+lazy from ..注册表与操作.操作 import 组合包清单工具,配置档解释器工具
+lazy from ...app启动.配置档.已装组合包 import 写入配置组合包
+lazy from ...app启动.配置档.插件声明 import 模块可寻址,插件入口点组
+lazy from ...app启动.配置档.模块回退 import 装上配置档路径,摘掉配置档路径
+lazy from ..异常 import 装载失败
+lazy from .变更事务 import _变更事务
+lazy from .查询面 import _查询面,装载错误工具
+lazy from .规格检查 import _规格检查
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -80,7 +87,7 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
         '本配置档的包管理可执行名。省略时用配置档 venv 的解释器'
         if 自身.包管理命令 is not None:
             return 自身.包管理命令
-        return 配置档解释器(自身.配置档['dir'])
+        return 配置档解释器工具.配置档解释器(自身.配置档['dir'])
 
     def _装配置档路径(自身):
         '把配置档 venv 的库目录挂到 sys.path 末尾，装进去的插件才 import 得到'
@@ -134,7 +141,93 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
         }
         try:
             #每段输出和空的收尾都广播 install-log；非成功时按日志分类
-            结果=运行配置档包管理(上下文,参数列表,选项)
+            相对路径规格=re.compile(r'^(?P<prefix>(?:file|link):)?(?P<path>\.{1,2}(?:[/\\].*)?)$')
+            目录=上下文['dir'] if 上下文.get('dir') is not None else os.path.abspath(上下文['profile'])
+            之前=读取配置清单('pydsh',目录)
+            日志根=os.path.join(目录,'.plugin-manager','logs')
+            os.makedirs(日志根,exist_ok=True)
+            日志目录=tempfile.mkdtemp(prefix='operation-',dir=日志根)
+            日志路径=os.path.join(日志目录,'pip.log')
+            日志句柄=open(日志路径,'xb')
+            状态={'output':b''}
+            写出锁=threading.Lock()
+            命令=选项.get('command') or 配置档解释器工具.配置档解释器(目录)
+            前缀=list(选项.get('args') or ['-m','pip'])
+            锚定=[]
+            for 参数项 in 参数列表:
+                匹配=相对路径规格.match(参数项)
+                if 匹配 is None or 匹配.group('path') is None:
+                    锚定.append(参数项)
+                else:
+                    前缀规格=匹配.group('prefix') or ''
+                    锚定.append(前缀规格+os.path.abspath(os.path.join(上下文['cwd'],匹配.group('path'))))
+            环境=dict(os.environ) if 选项['execution']=='cli' else 父环境工具.擦洗父环境()
+            if 选项.get('env') is not None:
+                环境.update(选项['env'])
+            标准输入=None if 选项['execution']=='cli' else subprocess.DEVNULL
+            子进程=subprocess.Popen(
+                [命令]+前缀+锚定,
+                cwd=目录,
+                env=环境,
+                stdin=标准输入 if 选项['execution']!='cli' else None,
+                stdout=None if 选项['execution']=='cli' else subprocess.PIPE,
+                stderr=None if 选项['execution']=='cli' else subprocess.PIPE,
+                bufsize=0,
+            )
+            线程表=[]
+            try:
+                if 子进程.stdout is not None:
+                    def 收集标准输出():
+                        '读子进程标准输出并写入日志'
+                        子进程流工具.收集流(子进程.stdout,'stdout',日志句柄,写出锁,状态,选项)
+                    线程表.append(线程调度器.启动线程('D2',收集标准输出,'收集标准输出'))
+                if 子进程.stderr is not None:
+                    def 收集标准错误():
+                        '读子进程标准错误并写入日志'
+                        子进程流工具.收集流(子进程.stderr,'stderr',日志句柄,写出锁,状态,选项)
+                    线程表.append(线程调度器.启动线程('D2',收集标准错误,'收集标准错误'))
+                退出码=子进程.wait()
+                for 线程 in 线程表:
+                    线程.join()
+                if 退出码 is None:
+                    退出码=1
+                if 退出码!=0 and len(状态['output'])==0:
+                    诊断='pip 失败'
+                    日志句柄.write(诊断.encode('utf-8'))
+                    状态['output']=截断utf8字节(诊断,选项['outputBytes']).encode('utf-8')
+                if 退出码==0 and 选项.get('activateNewBundles') is not False:
+                    锚点=上下文['installAnchor']
+                    之后=读取配置清单('pydsh',目录)
+                    依赖=list(之后.依赖.keys())
+                    之前依赖=set(之前.依赖.keys())
+                    先前=list(之后.组合包)
+                    组合包=[]
+                    for 名称 in 先前:
+                        if 名称 not in 之前依赖 and 名称 not in 依赖:
+                            组合包.append(名称)
+                            continue
+                        if 名称 in 依赖 and 组合包清单工具.组合包清单(名称,目录,锚点) is not None:
+                            组合包.append(名称)
+                    for 名称 in 依赖:
+                        if 名称 in 之前依赖:
+                            continue
+                        元数据=组合包清单工具.组合包清单(名称,目录,锚点)
+                        if 元数据 is None:
+                            回调=选项.get('onOutput')
+                            if 回调 is not None:
+                                回调('pydsh: 警告: '+名称+' 未声明 pydsh.bundle — 已作为普通依赖安装，不是配置档层\n','stderr')
+                            continue
+                        加载覆盖补丁('pydsh',os.path.join(解析组合包目录('pydsh',名称,锚点,目录),元数据['patch']))
+                        if 名称 not in 组合包:
+                            组合包.append(名称)
+                    if 紧凑json编码(先前)!=紧凑json编码(组合包):
+                        写入配置组合包(目录,之后,组合包)
+            finally:
+                日志句柄.close()
+            结果={
+                'exitCode':退出码,
+                'output':状态['output'].decode('utf-8',errors='replace'),
+            }
             退出=结果['exitCode']
             尾=dict(身份)
             尾.update({'jobId':作业标识,'argv':参数行,'cwd':工作目录,'stream':'stdout','text':'','exitCode':退出})
@@ -145,11 +238,11 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
             事实={'log':结果.get('output') or ''}
             if 结果.get('timedOut') is True:
                 事实['timedOut']=True
-            分类['kind']=分类安装失败(事实)
+            分类['kind']=安装失败工具.分类安装失败(事实)
             return 分类
         except Exception as 错误:
             错块=dict(身份)
-            错块.update({'jobId':作业标识,'argv':参数行,'cwd':工作目录,'stream':'stderr','text':读取错误消息(错误),'exitCode':None})
+            错块.update({'jobId':作业标识,'argv':参数行,'cwd':工作目录,'stream':'stderr','text':装载错误工具.读取错误消息(错误),'exitCode':None})
             自身.拥有上下文.广播('plugin-manager/install-log',错块)
             raise
         finally:
@@ -186,7 +279,7 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
         '改写配置档的组合包有序列表'
         清单=读取配置清单('pydsh',自身.配置档['dir'])
         先前=list(清单.组合包)
-        if (启用 or 名称 not in 先前) and 组合包清单(名称,自身.配置档['dir'],自身.配置档['installAnchor']) is None:
+        if (启用 or 名称 not in 先前) and 组合包清单工具.组合包清单(名称,自身.配置档['dir'],自身.配置档['installAnchor']) is None:
             raise 装载失败('not-bundle')
         if (not 启用) and 名称 in 先前:
             if 自身.判定保护装载(名称):
@@ -229,7 +322,52 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
             必需编号=[]
         if getattr(自身.拥有上下文,'hmr',None) is None:
             return []
-        return 调和配置补丁(自身.拥有上下文.根,读取配置补丁('pydsh',自身.配置档),'pydsh',必需编号)
+        根上下文=自身.拥有上下文.根
+        补丁=配置补丁工具.读取配置补丁('pydsh',自身.配置档)
+        二进制名='pydsh'
+        if 必需编号 is None:
+            必需编号=[]
+        先前失败=[]
+        for 失败 in 未激活条目(根上下文):
+            纤程=失败['entry'].纤程
+            先前失败.append({
+                'entry':失败['entry'],
+                'diagnostic':失败['diagnostic'],
+                'fiber':纤程,
+                'options':紧凑json编码(失败['entry'].选项),
+            })
+        先前纤程=[]
+        for 配置 in 根上下文.loader.列出插件配置():
+            if 配置.纤程 is not None:
+                先前纤程.append({'fiber':配置.纤程,'failed':配置.纤程.状态 in (3,4)})#FAILED/DISPOSED
+        应用数据补丁(根上下文,补丁,二进制名)
+        拒绝原因=[]
+        for 先前项 in 先前纤程:
+            try:
+                先前项['fiber'].等待()
+            except Exception as 错误:
+                if not 先前项['failed']:
+                    拒绝原因.append(错误)
+        根上下文.loader.等待()
+        失败=未激活条目(根上下文)
+        引入=[]
+        for 失败项 in 失败:
+            编号=失败项['entry'].选项.get('id')
+            必需=编号 in 必需编号
+            旧同=False
+            for 先前 in 先前失败:
+                if (先前['entry'] is 失败项['entry'] and 先前['fiber'] is 失败项['entry'].纤程
+                        and 先前['options']==紧凑json编码(失败项['entry'].选项)
+                        and 先前['diagnostic']==失败项['diagnostic']):
+                    旧同=True
+                    break
+            if 必需 or not 旧同:
+                引入.append(失败项)
+        if len(引入)>0:
+            raise 注册表错误(激活诊断(二进制名,'warning',引入).rstrip())#与上游 activationDiagnostic 字面一致
+        if len(拒绝原因)>0:
+            raise 拒绝原因[0]
+        return [失败项['diagnostic'] for 失败项 in 失败]
 
     def 执行装载变更(自身,操作:可调用,请求:dict,原因:str)->dict:
         '持配置档清单锁跑一次变更并发 plugin-manager/changed'
@@ -243,7 +381,7 @@ class 装载服务(_查询面,_规格检查,_变更事务,服务):
                     结果['application']=应用
             except Exception as 错误:
                 结果['application']='failed'
-                结果['error']=构造装载错误(错误)
+                结果['error']=装载错误工具.构造装载错误(错误)
             自身.拥有上下文.广播('plugin-manager/changed',{'reason':原因})
             return 结果
         return 写锁工具.带文件锁(os.path.join(自身.配置档['dir'],'pyproject.toml'),持锁)

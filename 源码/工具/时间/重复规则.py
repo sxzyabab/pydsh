@@ -3,10 +3,10 @@
 BYSETPOS 先丢掉周期锚点之前的墙钟，再按位置选取，和 dateutil 的第一周期截断一致。
 '''
 from __future__ import annotations
-from ..值 import 解析元类
-from .异常 import 发生计算错误
-from .周期 import 到期发生,到期决策工具
-from .瞬间 import (
+lazy from ..值 import 解析元类
+lazy from .异常 import 发生计算错误
+lazy from .周期 import 到期发生,到期决策工具
+lazy from .瞬间 import (
     四位年下界毫秒,
     四位年上界毫秒,
     瞬间工具,
@@ -14,7 +14,7 @@ from .瞬间 import (
     本地日历时刻,
     日毫秒,
 )
-from .重复规则解析 import 重复规则解析工具,重复准备
+lazy from .重复规则解析 import 重复规则解析工具,重复准备
 
 
 class 发生窗:

@@ -5,22 +5,22 @@
 界面直接读这个服务，不经过线路协议，也不为浏览器另建一棵树。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from uuid import uuid4 as 生成标识
-from ...依赖.cordis import 服务
-from .异常 import 设备目录不可用错误,设备身份非法错误,设备中心错误,设备重复登记错误
-from .识别 import 浏览器配置来源,识别设备标识
-from .浏览器详情 import 合并详情
-from .观察 import 设备观察台
-from .登出 import 设备登出,公开详情检查,不可传
-from .行 import 已登出,绑定,行投影,新行,设备行
-from .设备配置 import 主机标识变量,设备中心配置,识别策略
-from .设备登记面 import 设备登记面
-from .设备属性面 import 设备属性面,复制值
-from .设备在线面 import 设备在线面
-from .类型 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from uuid import uuid4 as 生成标识
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 设备目录不可用错误,设备身份非法错误,设备中心错误,设备重复登记错误
+lazy from .识别 import 浏览器配置来源,识别工具
+lazy from .浏览器详情 import 详情合并工具
+lazy from .观察 import 设备观察台
+lazy from .登出 import 设备登出,详情工具,不可传
+lazy from .行 import 已登出,绑定,行工具,设备行
+lazy from .设备配置 import 主机标识变量,设备中心配置,识别策略
+lazy from .设备登记面 import 设备登记面
+lazy from .设备属性面 import 设备属性面,属性工具
+lazy from .设备在线面 import 设备在线面
+lazy from .类型 import (
     设备身份,设备加入事件,设备绑定事件,设备解绑事件,设备识别事件,设备移除事件,
     设备登录,设备目录行,
 )
@@ -89,7 +89,7 @@ class 设备中心(设备登记面,设备属性面,设备在线面,服务):
                     '设备登录时刻必须是非负的 Unix 毫秒','DEVICE_HUB_INVALID_LOGIN_TIME')
         身份=登录.身份
         先前=自身.行表[身份.标识] if 身份.标识 in 自身.行表 else None
-        目录行=先前 if 先前 is not None else 新行(身份)
+        目录行=先前 if 先前 is not None else 行工具.新行(身份)
         绑定项=绑定(目录行,身份,来源)
         绑定项.上次设备标识=登录.上次设备标识
         绑定项.登录毫秒=登录毫秒
@@ -104,7 +104,7 @@ class 设备中心(设备登记面,设备属性面,设备在线面,服务):
         事件=[]
         if 自身.观察台.有生命周期观察:
             if 先前 is None:
-                事件.append(设备加入事件('added',行投影(目录行)))
+                事件.append(设备加入事件('added',行工具.行投影(目录行)))
             事件.append(设备绑定事件('bound',身份.标识,对等.标识))
         自身._发布变更(事件,身份.标识)
         return 停止
@@ -136,7 +136,7 @@ class 设备中心(设备登记面,设备属性面,设备在线面,服务):
         事件=[设备解绑事件('unbound',设备标识,对等.标识)]
         if len(当前.绑定集)==0:
             if 绑定项.页面详情 is not None:
-                当前.离身详情=合并详情(绑定项.页面详情,当前.离身详情)
+                当前.离身详情=详情合并工具.合并详情(绑定项.页面详情,当前.离身详情)
             #占位行在最后一个登录离开时退场；登录已认到别的设备时这一格也退场
             if 当前.占位 is True and (当前.已连接 is not True or 自身._有先前可列(绑定项) is True):
                 自身.行表.pop(设备标识,None)
@@ -166,7 +166,7 @@ class 设备中心(设备登记面,设备属性面,设备在线面,服务):
         if not isinstance(键,str) or 键=='':
             raise 设备身份非法错误(
                 '设备识别需要一个非空的键','DEVICE_HUB_INVALID_RECOGNITION')
-        标识=识别设备标识(来源,键)
+        标识=识别工具.识别设备标识(来源,键)
         先前=绑定项.行
         if 绑定项.识别来源 is not None and 先前.身份.标识!=标识:
             raise 设备中心错误(
@@ -183,7 +183,7 @@ class 设备中心(设备登记面,设备属性面,设备在线面,服务):
             绑定项.登记身份.浏览器,
         )
         已有=自身.行表[标识] if 标识 in 自身.行表 else None
-        设备=已有 if 已有 is not None else 新行(身份)
+        设备=已有 if 已有 is not None else 行工具.新行(身份)
         退掉=先前.占位 is True and len(先前.绑定集)==0
         if 退掉 is True:
             自身.行表.pop(先前.身份.标识,None)
@@ -193,7 +193,7 @@ class 设备中心(设备登记面,设备属性面,设备在线面,服务):
         自身._挂上(绑定项,设备,身份)
         事件=[]
         if 已有 is None and 自身.观察台.有生命周期观察:
-            事件.append(设备加入事件('added',行投影(设备)))
+            事件.append(设备加入事件('added',行工具.行投影(设备)))
         事件.append(设备识别事件('identified',先前.身份.标识,标识,对等.标识))
         if 退掉 is True:
             事件.append(设备移除事件('removed',先前.身份.标识))
@@ -212,11 +212,11 @@ class 设备中心(设备登记面,设备属性面,设备在线面,服务):
             if 合并 is None:
                 continue
             try:
-                结果=合并(复制值(设备.属性表[键名]),复制值(登录值))
+                结果=合并(属性工具.复制值(设备.属性表[键名]),属性工具.复制值(登录值))
             except Exception as 错误:
                 自身.上下文.日志.警告(f'设备属性「{键名}」没能合并，识别设备保留原值',错误)
                 continue
-            检查=公开详情检查(结果)
+            检查=详情工具.公开详情检查(结果)
             if 检查 is 不可传:
                 自身.上下文.日志.警告(f'设备属性「{键名}」的合并结果传不出去，识别设备保留原值')
                 continue
@@ -244,7 +244,7 @@ class 设备中心(设备登记面,设备属性面,设备在线面,服务):
         目录行=自身.行表[标识] if 标识 in 自身.行表 else None
         if 目录行 is None:
             return None
-        return 行投影(目录行)
+        return 行工具.行投影(目录行)
 
     def _发布设备(自身,标识:str):
         '发布一台设备的最新投影，变了就让界面知道'

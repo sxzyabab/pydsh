@@ -1,15 +1,15 @@
 '回合过程节点。回合收束后的用时和过程折叠'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,span,text
-from ....ui_基础界面组件 import 描边图标集
-from ....ui_基础界面组件 import 组件
-from ...异常 import 聊天错误
-from ...约定.回合过程 import 回合过程契约
-from ..卡片.消息铬 import 消息时钟
-from .渲染条目 import 聊天变了,会话变了,投影变了
-from ..样式_回合过程节点视图 import 样式模块,所有样式 as 过程样式
-from ..样式_无障碍 import 样式模块 as 无障碍模块,所有样式 as 无障碍样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,span,text
+lazy from ....ui_基础界面组件 import 描边图标集
+lazy from ....ui_基础界面组件 import 组件
+lazy from ...异常 import 聊天错误
+lazy from ...约定.回合过程 import 回合过程契约
+lazy from ..卡片.消息铬 import 消息时钟
+lazy from .渲染条目 import 聊天变了,会话变了,投影变了
+lazy from ..样式_回合过程节点视图 import 样式模块,所有样式 as 过程样式
+lazy from ..样式_无障碍 import 样式模块 as 无障碍模块,所有样式 as 无障碍样式
 
 __all__=['回合过程节点视图','所有样式']
 

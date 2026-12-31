@@ -1,12 +1,12 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from dataclasses import dataclass as 数据类
-from ...内核.工具 import 工具执行,线上键
-from ...内核.会话 import 会话标识
-from ..子智能体 import 子智能体错误
-from ..子智能体工具 import 工具子智能体错误,作为工具失败
-from ..子智能体 import 标记相邻智能体发消息工具
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from dataclasses import dataclass as 数据类
+lazy from ...内核.工具 import 工具执行,线上键
+lazy from ...内核.会话 import 会话标识
+lazy from ..子智能体 import 子智能体错误
+lazy from ..子智能体工具 import 工具子智能体错误,子智能体工具失败工具
+lazy from ..子智能体 import 标记相邻智能体发消息工具
+lazy from . import (
     列举智能体,
 )
 if 仅类型检查:
@@ -41,7 +41,7 @@ class 子智能体控制工具插件:
             '渲染投递确认文本块'
             return [{'type':'text','text':'消息已投递给智能体 '+智能体标识}]
 
-        @上下文.tools.登记(名称='subagent_send',渲染=渲染)
+        @上下文.tools.登记(名称='send_message',渲染=渲染)
         def 投递(
             智能体标识:Annotated[str,线上键('agent_id'),'你的直接可续跑子体的智能体 id，或者当你自己是常驻可续跑子体时，你的直接父体的 id。'],
             消息:Annotated[str,线上键('message'),'要投递给该智能体的消息。'],
@@ -68,7 +68,7 @@ class 子智能体控制工具插件:
                     {},
                 )#收件箱已接受
             except 子智能体错误 as 错误:
-                作为工具失败(错误)
+                子智能体工具失败工具.作为工具失败(错误)
             return 投递确认(消息标识)
 
         #装饰器已登记并交回定义，这里只补相邻投递身份，不能再登记一次

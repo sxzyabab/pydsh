@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from .表格正文 import 表格正文
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .表格正文 import 表格正文
+lazy from . import (
     xls,
     xlsx,
     xlsx归档,

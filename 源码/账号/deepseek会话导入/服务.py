@@ -1,14 +1,14 @@
 '宿主插件。导入服务挂在上下文上，界面直接调用它，不经线路'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from threading import Event as 事件门闩,Lock as 锁
-from typing import TYPE_CHECKING as 仅类型检查
-from uuid import uuid4 as 生成uuid4
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from ...工具.线程调度 import 默认等待毫秒
-from .协议 import 服务名
-from .导入 import 导入依赖,导入导出压缩包,导入请求,导入限额,导入工作区
+lazy from collections.abc import Callable as 可调用
+lazy from threading import Event as 事件门闩,Lock as 锁
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from uuid import uuid4 as 生成uuid4
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from ...工具.线程调度 import 默认等待毫秒
+lazy from .协议 import 服务名
+lazy from .导入 import 导入依赖,导入导出压缩包,导入请求,导入限额,导入工作区
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .导入 import 导入结果

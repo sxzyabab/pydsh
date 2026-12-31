@@ -1,11 +1,11 @@
 '卡片底部动作条，以及模型分区共用的一份样式'
 from __future__ import annotations
-from dataclasses import dataclass
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div
-from ..ui_基础界面组件 import 开关所有样式 as 开关样式表
-from ..ui_基础界面组件 import 复选框所有样式 as 复选框样式表
-from .样式_模型分区 import 样式模块,所有样式 as 分区样式
+lazy from dataclasses import dataclass
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div
+lazy from ..ui_基础界面组件 import 开关所有样式 as 开关样式表
+lazy from ..ui_基础界面组件 import 复选框所有样式 as 复选框样式表
+lazy from .样式_模型分区 import 样式模块,所有样式 as 分区样式
 
 __all__=[
     '编辑器页脚规格','编辑器页脚',

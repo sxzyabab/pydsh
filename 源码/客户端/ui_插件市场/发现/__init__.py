@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     发现区,
     发现浏览,
     发现筛选,

@@ -1,7 +1,7 @@
 '交互上限和停靠区位。模型本身不设限，这些是交互层在派发前用的规则'
 from __future__ import annotations
-from ..异常 import 未处理
-from .树 import 停靠窗格标识列表
+lazy from ..异常 import 未处理
+lazy from .树 import 停靠窗格标识列表
 
 __all__=[
     '最大停靠窗格数','最小窗格份额','浮动默认尺寸','浮动最小尺寸',

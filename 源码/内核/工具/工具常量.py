@@ -1,10 +1,10 @@
 '工具运行时的常量、并行上限解析、守卫层与执行器层登记'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ..作用域 import 匿名条目
-from .异常 import 工具错误
-from .执行 import 预执行允许,后执行接受
-from .python类型 import python类型渲染器
+lazy from dataclasses import dataclass as 数据类
+lazy from ..作用域 import 匿名条目
+lazy from .异常 import 工具错误
+lazy from .执行 import 预执行允许,后执行接受
+lazy from .python类型 import python类型渲染器
 
 __all__=[
     '默认最大并行调用','仅代码指令','sdk渲染器','呈现方式','工具常量工具',

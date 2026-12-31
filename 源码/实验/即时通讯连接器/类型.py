@@ -1,10 +1,10 @@
 '连接器的记录与协议：机器人记录、机器人准入、平台登记与运行状态。外部字典只在入口与出口各转换一次'
 from __future__ import annotations
-from typing import Any
-from pydantic import BaseModel,ConfigDict,Field,ValidationError
-from ...工具.值 import 解析数据类,字段,任意json
-from .异常 import 即时通讯连接器配置错误
-from .键 import 连接器键工具
+lazy from typing import Any
+lazy from pydantic import BaseModel,ConfigDict,Field,ValidationError
+lazy from ...工具.值 import 解析数据类,字段,任意json
+lazy from .异常 import 即时通讯连接器配置错误
+lazy from .键 import 连接器键工具
 
 __all__=[
     '域名称','域版本','机器人记录模式',

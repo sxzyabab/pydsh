@@ -1,11 +1,11 @@
 '工作区导航服务：打开会话、新建会话、归档、置顶，以及宿主目录能力。数据全部来自内核服务'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from datetime import datetime
-from ...依赖.cordis import 服务
-from .异常 import 目录浏览错误
-from .置顶顺序 import 置顶账本键,置顶顺序来源
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from datetime import datetime
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 目录浏览错误
+lazy from .树 import 浏览树工具,未分组键,扁平会话顺序键
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...宿主.目录选择器 import 目录选择器
@@ -13,35 +13,37 @@ if 仅类型检查:
     from ...内核.会话 import 会话存储
     from .存储 import 工作区查看存储
 
-__all__=['工作区界面服务','最近工作区']
+__all__=['工作区界面服务','最近工作区工具']
 
 
-def 最近工作区(工作区列:tuple,摘要表:dict)->str|None:
-    '最近有会话更新的工作区。都没有会话时间时用创建时间，并列保持宿主顺序'
-    选中=None
-    选中时间=float('-inf')
-    for 工作区 in 工作区列:
-        最近=float('-inf')
-        for 会话号 in 工作区.会话标识:
-            摘要=摘要表.get(会话号)
-            if 摘要 is not None:
-                最近=max(最近,摘要['updatedAt'])
-        if 最近==float('-inf'):
-            最近=创建时间毫秒(工作区.创建时刻)
-        if 选中 is None or 最近>选中时间:
-            选中=工作区.标识
-            选中时间=最近
-    return 选中
+class 最近工作区工具:
+    '按会话更新时间挑最近工作区'
 
+    @staticmethod
+    def 最近工作区(工作区列:tuple,摘要表:dict)->str|None:
+        '最近有会话更新的工作区。都没有会话时间时用创建时间，并列保持宿主顺序'
+        选中=None
+        选中时间=float('-inf')
+        for 工作区 in 工作区列:
+            最近=float('-inf')
+            for 会话号 in 工作区.会话标识:
+                摘要=摘要表.get(会话号)
+                if 摘要 is not None:
+                    最近=max(最近,摘要['updatedAt'])
+            if 最近==float('-inf'):
+                原文=工作区.创建时刻
+                if type(原文) is not str or 原文=='':
+                    最近=float('-inf')
+                else:
+                    try:
+                        最近=datetime.fromisoformat(原文.replace('Z','+00:00')).timestamp()*1000
+                    except ValueError:
+                        最近=float('-inf')
+            if 选中 is None or 最近>选中时间:
+                选中=工作区.标识
+                选中时间=最近
+        return 选中
 
-def 创建时间毫秒(原文:object)->float:
-    '宿主记录里的 ISO-8601 时间串折成毫秒。解析不了按没有时间算'
-    if type(原文) is not str or 原文=='':
-        return float('-inf')
-    try:
-        return datetime.fromisoformat(原文.replace('Z','+00:00')).timestamp()*1000
-    except ValueError:
-        return float('-inf')
 
 
 class 工作区界面服务(服务):
@@ -188,7 +190,7 @@ class 工作区界面服务(服务):
         最近=None
         if (工作区快照.阶段=='ready'
                 and 会话快照.get('phase')=='ready'):
-            最近=最近工作区(工作区快照.条目,会话快照['byId'])
+            最近=最近工作区工具.最近工作区(工作区快照.条目,会话快照['byId'])
         目标=工作区号
         if 目标 is None:
             目标=当前工作区 if 当前工作区 is not None else 最近
@@ -244,13 +246,28 @@ class 工作区界面服务(服务):
         自身.工作区.钉住会话(会话号)
         快照=自身.工作区.读列表()
         工作区列=[一项.转字典() for 一项 in 快照.条目]
+        列表=自身.会话.list.取快照()
+        行态={
+            'pinnedSessionIds':list(快照.钉住会话标识),
+            'archivedSessionIds':list(快照.归档会话标识),
+        }
+        已入账=set()
+        for 工作区 in 工作区列:
+            for 成员号 in 工作区['sessionIds']:
+                已入账.add(成员号)
+        未分组=[]
+        for 标识 in 列表['ids']:
+            if 标识 in 列表['byId'] and 标识 not in 已入账:
+                未分组.append(标识)
+        成员={}
+        for 工作区 in 工作区列:
+            成员[工作区['workspaceId']]=工作区['sessionIds']
+        成员[未分组键]=未分组
+        成员[扁平会话顺序键]=浏览树工具.会话成员标识(列表)
         自身.视图.置顶会话顺序(
             会话号,
-            置顶账本键(工作区列,会话号),
-            置顶顺序来源(工作区列,自身.会话.list.取快照(),{
-                'pinnedSessionIds':list(快照.钉住会话标识),
-                'archivedSessionIds':list(快照.归档会话标识),
-            }),
+            [浏览树工具.会话所属组(工作区列,会话号),扁平会话顺序键],
+            {'members':成员,'summaries':列表['byId'],'rowState':行态},
         )
 
     def 取消置顶会话(自身,会话号:object):
@@ -341,7 +358,7 @@ class 工作区界面服务(服务):
                 and 摘要.get('cwd')==所在.路径
                 and 摘要['id'] not in 工作区.归档会话标识):
             会话号=自身.恢复空白(所在.标识,摘要['id'])
-        目标=所在.标识 if 所在 is not None else 最近工作区(
+        目标=所在.标识 if 所在 is not None else 最近工作区工具.最近工作区(
             工作区.条目,会话['byId'])
         if 目标 is None and len(工作区.条目)==0 and len(会话['ids'])==0:
             准备=自身.初始化默认工作区()

@@ -1,13 +1,13 @@
 '子智能体名录投影：父会话上的直接子发现事实与兄弟名预留'
 from __future__ import annotations
-import json,re,time
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ....基础设施.通用工具 import 获取内部数据,设置内部数据
-from ....工具.分块列表 import 追加分块列表,迭代分块列表,分块列表模式
-from ..异常 import 子智能体名称非法,子智能体名称重复
-from ....会话.会话投影 import 投影定义
-from ..类型.投影类型 import 名录条目
+lazy import json,re,time
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from ....工具.分块列表 import 追加分块列表,迭代分块列表,分块列表模式
+lazy from ..异常 import 子智能体名称非法,子智能体名称重复
+lazy from ....会话.会话投影 import 投影定义
+lazy from ..类型.投影类型 import 名录条目
 if 仅类型检查:
     from ....内核.会话 import 会话,会话事件
     from .描述符 import 可续运行子智能体描述符数据
@@ -15,13 +15,13 @@ if 仅类型检查:
 __all__=[
     '子智能体名录版本',
     '根智能体名',
-    '是智能体名',
+    '智能体名工具',
     '名录名字',
     '兄弟名预留',
     '子智能体名录投影定义',
     '建立名录子体',
     '建立外部名录子体',
-    '名录条目于状态',
+    '名录状态工具',
     '名录线视图',
 ]
 
@@ -29,9 +29,13 @@ __all__=[
 根智能体名='lead'#根的固定名，子体不能占用
 名字模式=re.compile(r'^[a-z][a-z0-9-]{0,31}\Z')#一段小写名，最长 32，对不上 UUID
 
-def 是智能体名(值:object)->bool:
-    '1 到 32 个小写字母、数字或连字符，以字母开头，且不是根名'
-    return isinstance(值,str) and 名字模式.fullmatch(值) is not None and 值!=根智能体名
+class 智能体名工具:
+    '判断一段文本是不是合法的子智能体名'
+
+    @staticmethod
+    def 是智能体名(值:object)->bool:
+        '1 到 32 个小写字母、数字或连字符，以字母开头，且不是根名'
+        return isinstance(值,str) and 名字模式.fullmatch(值) is not None and 值!=根智能体名
 
 def 名录名字(条目表:tuple)->set:
     '已写入目录的名字；旧条目没有名字'
@@ -93,7 +97,7 @@ class 名录事件工具:
         #v3 还要兄弟间唯一的 name
         if 版本==3 and (模式=='continuable' or 模式=='external'):
             名字=数据['name'] if 'name' in 数据 else None
-            if not 是智能体名(名字):
+            if not 智能体名工具.是智能体名(名字):
                 raise ValueError('子智能体名录 v3 需要合法 name')
             规范['name']=名字
             if 模式=='continuable':
@@ -110,19 +114,23 @@ class 名录事件工具:
 
 _头模式=分块列表模式(名录事件工具.校验)
 
-def 名录条目于状态(状态:dict)->tuple:
-    '按父名录事件顺序返回当前直接子。状态是落盘折叠字典'
-    头=状态['head'] if 'head' in 状态 else None
-    条目表=[]
-    for 数据 in 迭代分块列表(头):
-        标签=数据['label'] if 'label' in 数据 else None
-        名字=数据['name'] if 'name' in 数据 else None
-        条目表.append(名录条目(数据['childId'],数据['childCreatedAt'],数据['mode'],标签,名字))
-    return tuple(条目表)
+class 名录状态工具:
+    '从落盘折叠字典取出当前直接子'
+
+    @staticmethod
+    def 名录条目于状态(状态:dict)->tuple:
+        '按父名录事件顺序返回当前直接子。状态是落盘折叠字典'
+        头=状态['head'] if 'head' in 状态 else None
+        条目表=[]
+        for 数据 in 迭代分块列表(头):
+            标签=数据['label'] if 'label' in 数据 else None
+            名字=数据['name'] if 'name' in 数据 else None
+            条目表.append(名录条目(数据['childId'],数据['childCreatedAt'],数据['mode'],标签,名字))
+        return tuple(条目表)
 
 def 名录线视图(状态:dict)->list:
     '把折叠状态收成客户端可见的名录行。线协议字典只在这里出现'
-    return [条目.转字典() for 条目 in 名录条目于状态(状态)]
+    return [条目.转字典() for 条目 in 名录状态工具.名录条目于状态(状态)]
 
 class 名录投影工具:
     '目录投影单元的折叠函数'
@@ -201,7 +209,7 @@ class 兄弟名预留:
         if 请求名 is None:
             名字=自身.取空闲序号名(已提交,在途)
         else:
-            if not 是智能体名(请求名):
+            if not 智能体名工具.是智能体名(请求名):
                 raise 子智能体名称非法(
                     f'智能体名称 {json.dumps(请求名)} 非法；请使用 1 到 32 个小写字母、数字或连字符，'
                     +f'以字母开头，且不能是 "{根智能体名}"',

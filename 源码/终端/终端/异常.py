@@ -3,7 +3,7 @@
 调用方不按旧的 DUPLICATE_*、NO_SESSION 这些词分支，消息里写明是哪一种。
 清理失败要同时看见搭建和清理两段，所以单独一类。'''
 from __future__ import annotations
-from ...依赖.工具 import 聚合错误
+lazy from ...依赖.工具 import 聚合错误
 
 __all__=['终端错误','终端后端清理错误']
 

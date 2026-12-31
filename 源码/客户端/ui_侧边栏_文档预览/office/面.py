@@ -1,6 +1,6 @@
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .存储 import Office存储
+lazy from collections.abc import Callable as 可调用
+lazy from .存储 import Office存储
 
 __all__=['office面']
 

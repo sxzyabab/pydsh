@@ -3,13 +3,13 @@
 三个都只算描述、不建节点、不订阅，所以是纯描述而不是组件。
 '''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,dd,details,div,dl,dt,li,p,span,summary,ul
-from ...ui_基础界面组件 import icons,markdown,原语控件
-from .样式_退出代码角标 import 样式模块 as 角标样式,所有样式 as 角标所有样式
-from .样式_询问问题卡片 import 样式模块 as 问答样式,所有样式 as 问答所有样式
-from .样式_工具详情 import 样式模块 as 详情样式,所有样式 as 详情所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,dd,details,div,dl,dt,li,p,span,summary,ul
+lazy from ...ui_基础界面组件 import icons,markdown,原语控件
+lazy from .样式_退出代码角标 import 样式模块 as 角标样式,所有样式 as 角标所有样式
+lazy from .样式_询问问题卡片 import 样式模块 as 问答样式,所有样式 as 问答所有样式
+lazy from .样式_工具详情 import 样式模块 as 详情样式,所有样式 as 详情所有样式
 if 仅类型检查:
     from ..模型.提问 import 提问卡
     from ..模型.详情形状 import 详情卡,详情项,详情位置

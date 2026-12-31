@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     上下文体,
     助手节点视图,
     命令节点视图,

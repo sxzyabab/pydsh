@@ -1,11 +1,11 @@
 '设备中心的在线状态、凭据登出与取消检查'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import threading
-from uuid import uuid4 as 生成标识
-from .异常 import 设备中心错误,设备目录不可用错误,设备身份非法错误
-from .类型 import 来源保留名,在线状态,在线帧,登出结果,登出提供方
-from .行 import 已登出,绑定,设备行
+lazy from collections.abc import Callable as 可调用
+lazy import threading
+lazy from uuid import uuid4 as 生成标识
+lazy from .异常 import 设备中心错误,设备目录不可用错误,设备身份非法错误
+lazy from .类型 import 来源保留名,在线状态,在线帧,登出结果,登出提供方
+lazy from .行 import 已登出,绑定,设备行
 
 __all__=['设备在线面']
 

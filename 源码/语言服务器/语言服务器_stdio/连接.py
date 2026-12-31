@@ -1,29 +1,24 @@
 '一条 stdio JSON-RPC 连接。未决是按请求 id 挂起的回包；成帧坏了只停解码，不停进程'
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..语言服务器 import 语言服务器内部错误,语言服务器协议错误
-from .成帧 import 编码消息,消息解码器
-from ...子进程.子进程 import 启动规格,三路输入输出,收集模式,进程环境
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..语言服务器 import 语言服务器内部错误,语言服务器协议错误
+lazy from .成帧 import 消息解码器
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...子进程.子进程 import 启动规格,三路输入输出,收集模式,进程环境
 if 仅类型检查:
     from .实例 import 实例规格
 
-def 收成错误(抛出值:object)->Exception:
-    '把未知抛出值强制成本缝错误。已是异常则原样'
-    if isinstance(抛出值,Exception):
-        return 抛出值
-    return 语言服务器内部错误(str(抛出值))
+class 连接错误工具:
+    '把未知抛出值收成连接错误'
 
-def 默认写连接消息(标准入:object,消息:object,完成:可调用):
-    '向子进程 stdin 写一条成帧 JSON-RPC 消息'
-    try:
-        数据=编码消息(消息)
-        标准入.write(数据)
-        标准入.flush()
-        完成(None)
-    except Exception as 错误:
-        完成(收成错误(错误))
+    @staticmethod
+    def 收成错误(抛出值:object)->Exception:
+        '把未知抛出值强制成本缝错误。已是异常则原样'
+        if isinstance(抛出值,Exception):
+            return 抛出值
+        return 语言服务器内部错误(str(抛出值))
 
 class 语言服务器连接:
     '绑到一个子进程上的活 JSON-RPC 端点。句柄是子进程包自造对象。规格是实例规格'
@@ -35,7 +30,21 @@ class 语言服务器连接:
         自身.关闭原因=None
         自身.成帧已坏=False
         自身.服务器请求处理器=服务器请求处理器
-        自身.写入器=写入器 if 写入器 is not None else 默认写连接消息
+        if 写入器 is not None:
+            自身.写入器=写入器
+        else:
+            def 默认写连接消息(标准入:object,消息:object,完成:可调用):
+                '向子进程 stdin 写一条成帧 JSON-RPC 消息'
+                try:
+                    正文=紧凑json编码(消息).encode('utf-8')
+                    头=b'Content-Length: '+str(len(正文)).encode('ascii')+b'\r\n\r\n'
+                    数据=头+正文
+                    标准入.write(数据)
+                    标准入.flush()
+                    完成(None)
+                except Exception as 错误:
+                    完成(连接错误工具.收成错误(错误))
+            自身.写入器=默认写连接消息
         自身.锁=threading.Lock()
         参数=规格.参数
         环境=规格.环境
@@ -75,7 +84,7 @@ class 语言服务器连接:
                         break
                     自身.处理标准出(输出块)
             except Exception as 错误:#管道错误视为致命
-                自身.失败(收成错误(错误))
+                自身.失败(连接错误工具.收成错误(错误))
         threading.Thread(target=读标准出,daemon=True).start()
 
     @property
@@ -146,7 +155,7 @@ class 语言服务器连接:
             消息列表=自身.解码器 << 输出块
         except Exception as 错误:
             自身.成帧已坏=True
-            原因=收成错误(错误)
+            原因=连接错误工具.收成错误(错误)
             with 自身.锁:
                 if 自身.关闭原因 is None:#等进程自己退出时再拒绝未决
                     自身.关闭原因=原因
@@ -177,7 +186,7 @@ class 语言服务器连接:
         '调用宿主处理器并写回响应；处理器拒绝或结果写不出去时改写错误响应，错误响应也写不出去则只留给连接记录的致命失败'
         def 写入错误响应(错误:object):
             '处理器拒绝：写方法未找到风格错误'
-            消息=收成错误(错误).args[0] if 收成错误(错误).args else str(错误)
+            消息=连接错误工具.收成错误(错误).args[0] if 连接错误工具.收成错误(错误).args else str(错误)
             try:
                 自身.写入({'jsonrpc':'2.0','id':标识,'error':{'code':-32601,'message':消息}})#-32601 是方法未找到
             except Exception:#连接已经因写入失败失效
@@ -216,13 +225,13 @@ class 语言服务器连接:
         def 完成(错误:object=None):
             '写入回调'
             if 错误 is not None:
-                盒子['错误']=收成错误(错误)
+                盒子['错误']=连接错误工具.收成错误(错误)
                 自身.失败(盒子['错误'])
             完成门.set()
         try:
             自身.写入器(自身.标准入,消息,完成)
         except Exception as 错误:#有的写入器同步抛，不走回调
-            失败=收成错误(错误)
+            失败=连接错误工具.收成错误(错误)
             自身.失败(失败)
             raise 失败
         完成门.wait()

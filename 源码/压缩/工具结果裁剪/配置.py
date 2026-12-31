@@ -1,6 +1,6 @@
 '确定性工具结果修剪的配置'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field,model_validator
+lazy from pydantic import BaseModel,ConfigDict,Field,model_validator
 
 __all__=['修剪预算','修剪标记','默认预算']
 

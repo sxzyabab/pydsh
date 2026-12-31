@@ -1,7 +1,7 @@
 '一条活动或已落定助手流的块层级'
 from __future__ import annotations
-from ..格式 import 检查器预览上限#折叠推理头的长度上限
-from .....基础设施.通用工具 import 重载运算符#运算符重载
+lazy from ..格式 import 检查器预览上限#折叠推理头的长度上限
+lazy from .....基础设施.通用工具 import 重载运算符#运算符重载
 
 class 助手日志流:
     '原始增量留在各自的块下面，折叠的推理头只留有限前缀'

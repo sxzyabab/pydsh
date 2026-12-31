@@ -1,12 +1,12 @@
 '向导签的标题：罗盘加上类型的字'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import span,text
-from pywebbridge.元素.SVG import svg
-from ...ui_基础界面组件 import path
-from ...ui_基础界面组件 import 组件
-from ..状态.存储 import 页签变了
-from .向导.样式_向导体 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import span,text
+lazy from pywebbridge.元素.SVG import svg
+lazy from ...ui_基础界面组件 import path
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..状态.存储 import 页签变了
+lazy from .向导.样式_向导体 import 样式模块,所有样式
 
 __all__=[
     '罗盘字形','立方字形','向导标题','向导标题规格','读向导标题规格',

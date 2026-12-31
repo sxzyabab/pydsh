@@ -1,11 +1,11 @@
 '侧边会话的界面控制：开一场侧边会话、打开它、改名、复制标识、归档与撤销，以及把侧边回复插回主对话'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...客户端.样式工具 import 写剪贴板
-from ...工作区.工作区.异常 import 工作区活动会话错误
-from .异常 import 侧边聊天错误
-from .资源 import 生成侧边会话地址, 解析侧边会话地址
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...客户端.样式工具 import 剪贴板工具
+lazy from ...工作区.工作区.异常 import 工作区活动会话错误
+lazy from .异常 import 侧边聊天错误
+lazy from .资源 import 生成侧边会话地址, 解析侧边会话地址
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .服务 import 侧边聊天服务
@@ -165,7 +165,7 @@ class 侧边聊天控制器:
 
     def 复制会话标识(自身,会话标识:str):
         '写进发起这一页的剪贴板，并说明成没成'
-        if 写剪贴板(str(会话标识)) is True:
+        if 剪贴板工具.写剪贴板(str(会话标识)) is True:
             自身.发布('会话标识已复制',成功=True)
             return
         自身.发布('复制失败，请检查剪贴板权限')

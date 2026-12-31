@@ -1,9 +1,9 @@
 '下一场会话的预设选择：暂存、写入空白会话、介绍标记与拒绝说明'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类, replace as 替换字段
-from typing import TYPE_CHECKING as 仅类型检查
-from . import 预设名册
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类, replace as 替换字段
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import 预设名册
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -90,7 +90,7 @@ class 选择存储:
             return
         #先取走暂存，选择过程中的会话通知不会再选一次
         自身.替换快照(替换字段(自身.快照,暂存标识=''))
-        结果=预设名册.选择预设(自身.上下文,会话标识,暂存标识)
+        结果=预设名册.预设名册工具.选择预设(自身.上下文,会话标识,暂存标识)
         if 结果[0] is True:
             自身.替换快照(替换字段(自身.快照,主视图预设标识=结果[1]))
             return
@@ -102,7 +102,7 @@ class 选择存储:
         会话标识=自身.快照.主视图会话标识
         if 会话标识=='' or 自身.快照.主视图空白 is not True:
             return None
-        结果=预设名册.选择预设(自身.上下文,会话标识,标识)
+        结果=预设名册.预设名册工具.选择预设(自身.上下文,会话标识,标识)
         if 结果[0] is not True:
             return 结果[1]
         自身.替换快照(替换字段(自身.快照,主视图预设标识=结果[1]))

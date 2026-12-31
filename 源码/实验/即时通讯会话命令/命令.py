@@ -1,15 +1,15 @@
 '会话命令的派发：在即时通讯会话宿主、人类命令注册表、智能体注册表与耐久命令回执之上的一层。每条命令先把首条应答与受影响的会话落盘，再发出去，所以重投只会重放原来的应答，不会按改过的会话状态重算'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Literal
-import threading
-from pydantic import BaseModel,ConfigDict,Field
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Literal
+lazy import threading
+lazy from pydantic import BaseModel,ConfigDict,Field
 if 仅类型检查:
     from ...依赖.cordis import 上下文
-from ...基础设施.通用工具 import 当前毫秒
-from ...存储.存储域 import 域声明,域表
-from .异常 import 即时通讯会话命令错误
-from .文案 import 内置命令顺序,取文案,填数量,描述时长
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...存储.存储域 import 域声明,域表
+lazy from .异常 import 即时通讯会话命令错误
+lazy from .文案 import 内置命令顺序,文案表,文案工具
 
 __all__=['命令域声明','会话命令','归属名','内置命令集']
 
@@ -40,7 +40,7 @@ class 会话命令:
         '记下上下文与已校验配置'
         自身.上下文=上下文
         自身.配置=配置
-        自身.文案=取文案(配置.语言)
+        自身.文案=文案表[配置.语言]
         自身.透传集=set(配置.透传命令)
         自身.可重置集=set(配置.可重置项)
         自身.锁=threading.RLock()
@@ -145,7 +145,7 @@ class 会话命令:
     def 停止(自身,消息:dict,记录表:list,待定:dict,表:object)->dict:
         '/stop：清空该聊天绑定会话的排队输入。本仓没有取消通道，正在跑的那一轮不受影响'
         目标=自身.命中(记录表,消息)
-        记下待定(表,消息['key'],待定,[记录['sessionId'] for 记录 in 目标])
+        命令回执工具.记下待定(表,消息['key'],待定,[记录['sessionId'] for 记录 in 目标])
         受影响=[]
         清掉=0
         for 记录 in 目标:
@@ -153,15 +153,15 @@ class 会话命令:
             受影响.append(记录['sessionId'])
         if 清掉==0:
             return {'reply':自身.文案['nothingToStop']}
-        return {'reply':填数量(自身.文案['stopped'],清掉),'sessions':受影响}
+        return {'reply':文案工具.填数量(自身.文案['stopped'],清掉),'sessions':受影响}
 
     def 重置(自身,消息:dict,记录表:list,聊天:str,名字:str,待定:dict,表:object)->dict:
         '/clear、/new：重置这个聊天的家会话，按消息键幂等'
         目标=[]
         for 记录 in 记录表:
-            if 记录['owner'] in 自身.可重置集 and 是家绑定(记录,聊天):
+            if 记录['owner'] in 自身.可重置集 and 会话绑定工具.是家绑定(记录,聊天):
                 目标.append(记录)
-        记下待定(表,消息['key'],待定,[记录['sessionId'] for 记录 in 目标])
+        命令回执工具.记下待定(表,消息['key'],待定,[记录['sessionId'] for 记录 in 目标])
         替换=[]
         操作标识=归属名+':'+消息['key']
         for 记录 in 目标:
@@ -173,7 +173,7 @@ class 会话命令:
                 替换.append(会话标识)
         if len(替换)==0:
             return {'reply':自身.文案['nothingToReset']}
-        return {'reply':填数量(自身.文案['reset'],len(替换)),'sessions':替换}
+        return {'reply':文案工具.填数量(自身.文案['reset'],len(替换)),'sessions':替换}
 
     def 状态应答(自身,消息:dict,记录表:list,聊天:str)->dict:
         '/status：身份、模型、运行状态、排队输入与最近活动的时间'
@@ -189,12 +189,22 @@ class 会话命令:
             运行=标签['running']
         else:
             运行=标签['idle']
+        距今毫秒=当前毫秒()-家['lastActiveAt']
+        秒=max(0,int(距今毫秒//1000))
+        if 秒<60:
+            活动文=文案工具.填数量(自身.文案['age']['seconds'],秒)
+        else:
+            分=秒//60
+            if 分<60:
+                活动文=文案工具.填数量(自身.文案['age']['minutes'],分)
+            else:
+                活动文=文案工具.填数量(自身.文案['age']['hours'],分//60)
         行列表=[
-            一行(标签['session'],家['sessionId'],自身.文案['colon']),
-            一行(标签['model'],家['composition']['model'],自身.文案['colon']),
-            一行(标签['state'],运行,自身.文案['colon']),
-            一行(标签['queued'],str(排队),自身.文案['colon']),
-            一行(标签['activity'],描述时长(当前毫秒()-家['lastActiveAt'],自身.文案),自身.文案['colon']),
+            状态行工具.一行(标签['session'],家['sessionId'],自身.文案['colon']),
+            状态行工具.一行(标签['model'],家['composition']['model'],自身.文案['colon']),
+            状态行工具.一行(标签['state'],运行,自身.文案['colon']),
+            状态行工具.一行(标签['queued'],str(排队),自身.文案['colon']),
+            状态行工具.一行(标签['activity'],活动文,自身.文案['colon']),
         ]
         return {'reply':'\n'.join(行列表),'sessions':[家['sessionId']]}
 
@@ -231,7 +241,7 @@ class 会话命令:
                 break
         if not 已登记:
             return None
-        记下待定(表,消息['key'],待定,[家['sessionId']])
+        命令回执工具.记下待定(表,消息['key'],待定,[家['sessionId']])
         执行结果=自身.上下文.commands.执行(智能体,'/'+名字+原文输入,[],None)
         if 执行结果 is None:
             return None
@@ -297,7 +307,7 @@ class 会话命令:
     def 找家(自身,记录表:list,消息:dict,聊天:str)->dict|None:
         '消息目标范围内，这个聊天的家会话'
         for 记录 in 自身.命中(记录表,消息):
-            if 是家绑定(记录,聊天):
+            if 会话绑定工具.是家绑定(记录,聊天):
                 return 记录
         return None
 
@@ -317,22 +327,31 @@ class 会话命令:
         return 自身.域
 
 
-def 记下待定(表:object,键:str,待定:dict,会话表:list):
-    '把 pending 回执写进去，带上受影响的会话'
-    记录=dict(待定)
-    if len(会话表)>0:
-        记录['sessions']=list(会话表)
-    表[键]=记录
+class 命令回执工具:
+    '命令回执表上的 pending 写入'
+    @staticmethod
+    def 记下待定(表:object,键:str,待定:dict,会话表:list):
+        '把 pending 回执写进去，带上受影响的会话'
+        记录=dict(待定)
+        if len(会话表)>0:
+            记录['sessions']=list(会话表)
+        表[键]=记录
 
 
-def 是家绑定(记录:dict,聊天:str)->bool:
-    '这条记录是不是把这个聊天当成主场'
-    for 绑定 in 记录['bindings']:
-        if 绑定['chat']==聊天 and 绑定.get('home') is True:
-            return True
-    return False
+class 会话绑定工具:
+    '托管会话记录上的家绑定判定'
+    @staticmethod
+    def 是家绑定(记录:dict,聊天:str)->bool:
+        '这条记录是不是把这个聊天当成主场'
+        for 绑定 in 记录['bindings']:
+            if 绑定['chat']==聊天 and 绑定.get('home') is True:
+                return True
+        return False
 
 
-def 一行(标签:str,值:str,冒号:str)->str:
-    '一条 /status 的行'
-    return 标签+冒号+值
+class 状态行工具:
+    '/status 应答行'
+    @staticmethod
+    def 一行(标签:str,值:str,冒号:str)->str:
+        '一条 /status 的行'
+        return 标签+冒号+值

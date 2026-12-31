@@ -1,6 +1,6 @@
 '''一条通道的帧数与字节预算。消费者共享窗口的字节预算。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['通道预算','预算超限错误']
 

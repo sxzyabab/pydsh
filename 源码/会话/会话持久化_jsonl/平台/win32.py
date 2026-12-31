@@ -1,10 +1,10 @@
 'JSONL 后端的 Windows 耐久命名空间辅助（ctypes 最小 MoveFileEx）'
 from __future__ import annotations
-import ctypes
-import errno
-import os
-import sys
-from ctypes import wintypes
+lazy import ctypes
+lazy import errno
+lazy import os
+lazy import sys
+lazy from ctypes import wintypes
 
 __all__=['MOVEFILE_WRITE_THROUGH','视窗发布工具']
 

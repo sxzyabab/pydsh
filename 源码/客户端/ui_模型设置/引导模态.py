@@ -1,10 +1,10 @@
 '引导步的模态外壳：挡住后面的应用根，步骤自己放正文和动作'
 from __future__ import annotations
-from dataclasses import dataclass
-from pywebbridge.元素 import div,h2
-from ..ui_基础界面组件 import 模态样式表
-from ..ui_基础界面组件 import 模态样式模块
-from .样式_引导模态 import 样式模块,所有样式 as 引导样式表
+lazy from dataclasses import dataclass
+lazy from pywebbridge.元素 import div,h2
+lazy from ..ui_基础界面组件 import 模态样式表
+lazy from ..ui_基础界面组件 import 模态样式模块
+lazy from .样式_引导模态 import 样式模块,所有样式 as 引导样式表
 
 __all__=[
     '引导模态规格','引导模态','所有样式',

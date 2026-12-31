@@ -1,7 +1,7 @@
 '分块列表是定容块的单向链。头 dict 用 values 放本块的值，用 previous 指向较旧块。空列表用 None。追加至多复制一块，较旧块共享'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from .异常 import 分块列表错误
+lazy from collections.abc import Callable as 可调用
+lazy from .异常 import 分块列表错误
 __all__=['块容量','追加分块列表','迭代分块列表','分块列表模式','分块列表错误']
 
 块容量=64

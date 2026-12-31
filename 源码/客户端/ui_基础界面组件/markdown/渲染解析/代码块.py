@@ -1,14 +1,14 @@
 '代码块与 Json 块：围栏正文、复制按钮与可折叠 JSON。复制只写剪贴板'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from json import dumps as 编码
-from pywebbridge import JavaScript对象
-from pywebbridge.元素 import button,code,div,pre,span,元素
-from ...组件 import 组件
-from ....样式工具 import 写剪贴板
-from ..样式_代码块 import 样式模块,所有样式
-from ..样式_json块 import 样式模块 as Json样式模块,所有样式 as 结构化块所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from json import dumps as 编码
+lazy from pywebbridge import JavaScript对象
+lazy from pywebbridge.元素 import button,code,div,pre,span,元素
+lazy from ...组件 import 组件
+lazy from ....样式工具 import 剪贴板工具
+lazy from ..样式_代码块 import 样式模块,所有样式
+lazy from ..样式_json块 import 样式模块 as Json样式模块,所有样式 as 结构化块所有样式
 
 __all__=[#仅中文公开名
     '代码块','代码块规格','代码块视图','所有样式',
@@ -68,7 +68,7 @@ class 代码块视图(div):
     def __init__(自身,规格:代码块规格):
         def 复制(_事件:JavaScript对象|None=None):
             '把显示中的源码写进宿主剪贴板。宿主拒收时什么都不做'
-            写剪贴板(规格.代码)
+            剪贴板工具.写剪贴板(规格.代码)
         横幅子=[]
         if 规格.语言 is not None:
             横幅子.append(span({

@@ -1,15 +1,15 @@
 '分叉孩子和共享源会话的真实约束。读替换没装上就不算约束成功'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
 if 仅类型检查:
     from ....依赖.cordis import 上下文
-from .分叉策略 import 只读分叉上限,可写分叉上限
-from .分叉工具守卫 import 分叉工具守卫,安装孩子执行,守卫端口,孩子执行输入,执行端口
-from .共享工具 import 共享工具档案表,补上默认搜索根
-from ..线路json import 是记录
-from .....文件系统.文件系统 import 沙箱拒绝
+lazy from .分叉策略 import 只读分叉上限,可写分叉上限
+lazy from .分叉工具守卫 import 分叉工具守卫,安装孩子执行,守卫端口,孩子执行输入,执行端口
+lazy from .共享工具 import 共享工具档案表,补上默认搜索根
+lazy from ..线路json import 线路json工具
+lazy from .....文件系统.文件系统 import 沙箱拒绝
 
 __all__=['登记失败','安装失败','分叉执行目标','预检分叉孩子','安装宿主分叉执行','安装分叉执行']
 
@@ -138,7 +138,7 @@ def 安装分叉执行(目标:分叉执行目标,失败:安装失败|None=None)-
             if 刷新 is not None:
                 刷新()
             要求仍许可(档案.名称)
-            输入=参数 if 是记录(参数) else {}
+            输入=参数 if 线路json工具.是记录(参数) else {}
             调用=档案.解析调用(输入)
             if 调用 is None:
                 raise RuntimeError('分叉只能把 '+档案.名称+' 用于它声明的路径')

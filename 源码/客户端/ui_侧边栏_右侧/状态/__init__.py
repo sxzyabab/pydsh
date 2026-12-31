@@ -1,3 +1,3 @@
-from . import 存储
+lazy from . import 存储
 
 __all__=['存储']

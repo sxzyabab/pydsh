@@ -1,16 +1,16 @@
 '查看者分叉：能不能切、孩子准备、重放，以及列表和投影上的分支事实'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import sys
-from .....基础设施.通用工具 import 当前毫秒
-from dataclasses import dataclass as 数据类
-from ....liveshare协议 import 身份键
-from ...分叉谱系 import 分叉谱系键,构造分叉谱系值
-from ...查看者通道 import 获取查看者请求目标
-from ..分叉.分叉策略 import 决定分叉,分叉决定,分叉请求
-from ..分叉.分叉注册表 import 分叉孩子,分叉操作
-from ..线路json import 是记录
-from .查看者派发 import 请求的会话标识,请求的边界,请求的操作标识,请求的关联标识
+lazy from collections.abc import Callable as 可调用
+lazy import sys
+lazy from .....基础设施.通用工具 import 当前毫秒
+lazy from dataclasses import dataclass as 数据类
+lazy from ....liveshare协议 import 身份工具
+lazy from ...分叉谱系 import 分叉谱系键,构造分叉谱系值
+lazy from ...查看者通道 import 获取查看者请求目标
+lazy from ..分叉.分叉策略 import 决定分叉,分叉决定,分叉请求
+lazy from ..分叉.分叉注册表 import 分叉孩子,分叉操作
+lazy from ..线路json import 线路json工具
+lazy from .查看者派发 import 请求的会话标识,请求的边界,请求的操作标识,请求的关联标识
 
 __all__=['创建查看者分叉']
 
@@ -72,7 +72,7 @@ def 创建查看者分叉(输入:dict)->查看者分叉面:
         return isinstance(孩子,str) and 孩子!=''
 
     def 对齐回答(已记录:object,关联:object)->object:
-        if 关联 is None or not 是记录(已记录) or 'rpcId' not in 已记录:
+        if 关联 is None or not 线路json工具.是记录(已记录) or 'rpcId' not in 已记录:
             return 已记录
         副本=dict(已记录)
         副本['rpcId']=关联
@@ -99,10 +99,10 @@ def 创建查看者分叉(输入:dict)->查看者分叉面:
         }
 
     def 切出的会话(回答:dict)->str|None:
-        if 回答['status']!=200 or not 是记录(回答.get('body')):
+        if 回答['status']!=200 or not 线路json工具.是记录(回答.get('body')):
             return None
         结果=回答['body'].get('result')
-        if not 是记录(结果) or 结果.get('ok') is not True or not 是记录(结果.get('value')):
+        if not 线路json工具.是记录(结果) or 结果.get('ok') is not True or not 线路json工具.是记录(结果.get('value')):
             return None
         会话=结果['value'].get('sessionId')
         if isinstance(会话,str) and 会话!='':
@@ -213,13 +213,13 @@ def 创建查看者分叉(输入:dict)->查看者分叉面:
         孩子=分叉.查找孩子(会话标识)
         if 孩子 is None or 孩子.shareId!=分享标识:
             return None
-        if 身份键(孩子.creator)!=身份键(行动者):
+        if 身份工具.身份键(孩子.creator)!=身份工具.身份键(行动者):
             return None
         return 构造分叉谱系值(孩子.sourceSessionId)
 
     def 带值(投影块:object,谱系:dict)->dict:
-        记录=投影块 if 是记录(投影块) else {}
-        投影值=记录['values'] if 是记录(记录.get('values')) else {}
+        记录=投影块 if 线路json工具.是记录(投影块) else {}
+        投影值=记录['values'] if 线路json工具.是记录(记录.get('values')) else {}
         序号=记录['asOfSeq'] if isinstance(记录.get('asOfSeq'),(int,float)) and not isinstance(记录.get('asOfSeq'),bool) else 0
         副本=dict(记录)
         副本['asOfSeq']=序号
@@ -229,16 +229,16 @@ def 创建查看者分叉(输入:dict)->查看者分叉面:
         return 副本
 
     def 列表提示(投影块:object,谱系:dict)->dict:
-        记录=投影块 if 是记录(投影块) else {}
+        记录=投影块 if 线路json工具.是记录(投影块) else {}
         副本=带值(记录,谱系)
         副本['kind']='sequenced' if 记录.get('kind')=='sequenced' else 'cached'
         return 副本
 
     def 标注会话列表(回答:dict,分享标识:str,行动者:dict)->dict:
-        if 回答['status']!=200 or not 是记录(回答.get('body')):
+        if 回答['status']!=200 or not 线路json工具.是记录(回答.get('body')):
             return 回答
         结果=回答['body'].get('result')
-        if not 是记录(结果) or 结果.get('ok') is not True or not 是记录(结果.get('value')):
+        if not 线路json工具.是记录(结果) or 结果.get('ok') is not True or not 线路json工具.是记录(结果.get('value')):
             return 回答
         项列=结果['value'].get('items')
         if not isinstance(项列,list):
@@ -246,7 +246,7 @@ def 创建查看者分叉(输入:dict)->查看者分叉面:
         分叉=依赖.get('forks')
         新项=[]
         for 会话项 in 项列:
-            if not 是记录(会话项) or not isinstance(会话项.get('sessionId'),str):
+            if not 线路json工具.是记录(会话项) or not isinstance(会话项.get('sessionId'),str):
                 新项.append(会话项)
                 continue
             谱系=谱系于表(分享标识,会话项['sessionId'],行动者,分叉)
@@ -265,10 +265,10 @@ def 创建查看者分叉(输入:dict)->查看者分叉面:
         return {'status':回答['status'],'body':体}
 
     def 带谱系回答(回答:dict,谱系:dict)->dict:
-        if 回答['status']!=200 or not 是记录(回答.get('body')):
+        if 回答['status']!=200 or not 线路json工具.是记录(回答.get('body')):
             return 回答
         结果=回答['body'].get('result')
-        if not 是记录(结果) or 结果.get('ok') is not True or not 是记录(结果.get('value')):
+        if not 线路json工具.是记录(结果) or 结果.get('ok') is not True or not 线路json工具.是记录(结果.get('value')):
             return 回答
         体=dict(回答['body'])
         新结果=dict(结果)
@@ -284,7 +284,7 @@ def 创建查看者分叉(输入:dict)->查看者分叉面:
         '同步帧。投影块补上这个读者自己的分支事实'
         结果=[]
         for 帧 in 帧列:
-            if not 是记录(帧):
+            if not 线路json工具.是记录(帧):
                 结果.append(帧)
                 continue
             if 端点=='session/follow':
@@ -299,8 +299,8 @@ def 创建查看者分叉(输入:dict)->查看者分叉面:
                 continue
 
             #control 的 baseline 按会话补谱系
-            帧值=帧.get('value') if 是记录(帧.get('value')) else None
-            投影=帧值.get('projections') if 帧值 is not None and 是记录(帧值.get('projections')) else None
+            帧值=帧.get('value') if 线路json工具.是记录(帧.get('value')) else None
+            投影=帧值.get('projections') if 帧值 is not None and 线路json工具.是记录(帧值.get('projections')) else None
             if 帧.get('type')!='baseline' or 帧值 is None or 投影 is None:
                 结果.append(帧)
                 continue

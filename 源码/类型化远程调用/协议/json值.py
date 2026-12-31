@@ -1,6 +1,6 @@
 '远程载体共用的无损 JSON 检查'
 from __future__ import annotations
-import math
+lazy import math
 
 __all__=['远程json工具']
 

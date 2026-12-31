@@ -1,12 +1,12 @@
 '当前表面投影与按字节封顶的渲染。保留是字节预算内容得下的对话，固定数据仍装不下时返回空'
 from __future__ import annotations
-import math
-from dataclasses import dataclass as 数据类,replace as 替换
-from ...基础设施.通用工具 import utf8字节数
+lazy import math
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from ...基础设施.通用工具 import utf8字节数
 
-from ...工具.输出保留 import 文本保留器
-from .序列化 import 序列化标签安全JSON
-from .异常 import 会话引用读取失败
+lazy from ...工具.输出保留 import 文本保留器
+lazy from .序列化 import 会话引用序列化工具
+lazy from .异常 import 会话引用读取失败
 
 @数据类(frozen=True)
 class 对话项:
@@ -43,11 +43,11 @@ def 投影会话对话(快照:dict)->list:
             检查点=isinstance(出处,dict) and 出处.get('kind')=='compact-checkpoint'
             if (not 检查点) and (not isinstance(出处,dict) or 出处['kind']!='user'):
                 continue
-            文本=抽出文本(数据['content'] if 'content' in 数据 else None)
+            文本=会话引用投影工具.抽出文本(数据['content'] if 'content' in 数据 else None)
             if 文本!='':
                 对话.append(对话项('user',文本,检查点,文本,0))
         elif 种类=='assistant/message':
-            文本=抽出文本(事件.数据['message']['content'])
+            文本=会话引用投影工具.抽出文本(事件.数据['message']['content'])
             if 文本!='':
                 对话.append(对话项('assistant',文本,False,文本,0))
         elif 种类=='system/message' or 种类=='developer/message' or 种类=='tool/result':
@@ -74,7 +74,7 @@ def 保留引用会话(快照:dict,标签:str,最大字节:int)->引用保留|No
         }
     def 计算序列化尺寸()->int:
         '当前序列化对象的 UTF-8 字节'
-        return utf8字节数(序列化标签安全JSON(组装引用数据()))
+        return utf8字节数(会话引用序列化工具.序列化标签安全JSON(组装引用数据()))
     完整数据=组装引用数据()
     #先丢掉非检查点、且不是最新的整条消息
     while 计算序列化尺寸()>最大字节:
@@ -127,15 +127,19 @@ def 保留引用会话(快照:dict,标签:str,最大字节:int)->引用保留|No
         },
     )
 
-def 抽出文本(内容:object)->str:
-    '抽出文本块并换行拼接；非文本块丢掉'
-    if 内容 is None:
-        return ''
-    段列表=[]
-    for 内容块 in 内容:
-        if 内容块['type']=='text' and 'text' in 内容块 and isinstance(内容块['text'],str):
-            段列表.append(内容块['text'])
-    return '\n'.join(段列表)
+class 会话引用投影工具:
+    '围绕引用投影里文本块抽取的操作'
+
+    @staticmethod
+    def 抽出文本(内容:object)->str:
+        '抽出文本块并换行拼接；非文本块丢掉'
+        if 内容 is None:
+            return ''
+        段列表=[]
+        for 内容块 in 内容:
+            if 内容块['type']=='text' and 'text' in 内容块 and isinstance(内容块['text'],str):
+                段列表.append(内容块['text'])
+        return '\n'.join(段列表)
 
 def 附着通知截断(文本:str,最大输出字节:int)->截断文本:
     '头尾截断并附省略通知'

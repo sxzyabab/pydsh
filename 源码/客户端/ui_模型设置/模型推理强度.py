@@ -1,11 +1,11 @@
 '手写路由上一行模型的推理档位：开关，然后每个档位一行'
 from __future__ import annotations
-from dataclasses import dataclass
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,input,option,p,select,span
-from ..ui_基础界面组件 import 图标
-from ..ui_基础界面组件 import 开关标记
-from .编辑器页脚 import 样式模块
+lazy from dataclasses import dataclass
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,input,option,p,select,span
+lazy from ..ui_基础界面组件 import 图标
+lazy from ..ui_基础界面组件 import 开关标记
+lazy from .编辑器页脚 import 样式模块
 
 __all__=[
     '推理档','推理条目','模型推理强度规格','推理区','初始档位',

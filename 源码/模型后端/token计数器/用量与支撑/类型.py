@@ -1,6 +1,6 @@
 '回放 token 计量的值类型：测量基线、步坐标、用量锚点、回放折叠与测量结果'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=[
     '测量基线无','测量基线估算','测量基线用量',

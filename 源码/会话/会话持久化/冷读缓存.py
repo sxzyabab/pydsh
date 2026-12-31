@@ -1,9 +1,9 @@
 '有界共享的未发布 Session 冷读缓存：同一 id 的在途读取共享一次加载，就绪条目按 LRU 淘汰'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import threading#加载互斥与完成信号
-from dataclasses import dataclass as 数据类
-from ...基础设施.通用工具 import 重载运算符
+lazy from collections.abc import Callable as 可调用
+lazy import threading#加载互斥与完成信号
+lazy from dataclasses import dataclass as 数据类
+lazy from ...基础设施.通用工具 import 重载运算符
 
 
 @数据类(frozen=True)

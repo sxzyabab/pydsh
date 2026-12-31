@@ -1,8 +1,8 @@
 '把一次工具执行投影成 MCP 调用结果：文本留下，截图变成内联图像'
 from __future__ import annotations
-from base64 import b64encode as 编码base64
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from base64 import b64encode as 编码base64
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
 if 仅类型检查:
     from ...附件.附件 import 附件插件
 

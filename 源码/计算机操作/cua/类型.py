@@ -1,12 +1,35 @@
-'与求值器所有权和持久化无关的原生应用程序对象'
+'与求值器所有权和持久化无关的原生应用程序对象，以及本包的异常'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
 
-__all__=['应用程序句柄','快照标识','观察汇聚端','观察选项','辅助功能选项','原生运行配置','应用程序许可']
+__all__=[
+    '应用程序句柄','快照标识','观察汇聚端','观察选项','辅助功能选项','原生运行配置','应用程序许可',
+    '参数错误','协议错误',
+]
 
 应用程序句柄=str#辅助进程发出的应用程序选择
 快照标识=str#辅助进程发出的辅助功能观察身份
+
+
+class 参数错误(Exception):
+    '模型操作没通过准入'
+
+    def __init__(自身,消息:str):
+        '记下给调用方看的说明'
+        super().__init__(消息)
+        自身.name='Error'#与普通 Error 同一身份
+        自身.message=消息
+
+
+class 协议错误(Exception):
+    '原生结果没通过校验'
+
+    def __init__(自身,消息:str):
+        '记下说明'
+        super().__init__(消息)
+        自身.message=消息
+
 
 class 观察汇聚端:
     '调用方拥有的可选输出。持久化与图像准入在外部'
@@ -24,12 +47,14 @@ class 观察汇聚端:
         '发出已校验的编码图像'
         return 自身._image(截图)
 
+
 class 观察选项:
     '观察默认发出。返回值不受此选项影响'
 
     def __init__(自身,emit:bool=True):
         '缺省发出'
         自身.emit=emit#为假则只返回、不发给汇聚端
+
 
 class 辅助功能选项(观察选项):
     '完整观察请求的内容。每次读取替换该表面的索引'

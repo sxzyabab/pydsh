@@ -2,21 +2,21 @@
 键名沿用线协议原文。没有 ingest 与 CDP 的接收方，所以不建那些通道。
 '''
 from __future__ import annotations
-import json,uuid
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 服务
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.工具 import 获取内部数据,设置内部数据#父链与句柄字符串都在对象数据面
-from .异常 import 检查器配置非法,检查器状态不允许
+lazy import json,uuid
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 服务
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.工具 import 获取内部数据,设置内部数据#父链与句柄字符串都在对象数据面
+lazy from .异常 import 检查器配置非法,检查器状态不允许
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
     '模式版本','最大深度','默认节点上限','默认源帧字节',
     '源帧开销字节','状态记录开销字节',
-    '检查器配置','检查器规格','解析检查器选项','计算json字节数',
+    '检查器配置','检查器规格',
     '句柄表','采集进度','树采集器','检查器插件',
 ]
 
@@ -32,20 +32,6 @@ class 检查器规格:
     '一次运行用的采集上限。字节上限已扣掉组帧与记录两笔余量'
     节点上限:int
     字节上限:int
-
-def 解析检查器选项(配置值:检查器配置)->检查器规格:
-    '从已校验配置得出运行规格。预算不为正时拒绝启动，而不是先起来再静默截光'
-    帧上限=配置值.源帧字节
-    预算=帧上限-源帧开销字节-状态记录开销字节
-    if 预算<=0:
-        明细=f'{帧上限} 字节扣掉 {源帧开销字节} 字节组帧与 {状态记录开销字节} 字节记录余量后装不下快照'
-        raise 检查器配置非法('检查器配置：maxSourceFrameBytes 太小，'+明细)
-    return 检查器规格(节点上限=配置值.节点上限,字节上限=预算)
-
-def 计算json字节数(线协议值:object)->int:
-    '紧凑 JSON 的 UTF-8 字节数。对应上游 jsonByteLength，字节预算只在它上面比较'
-    文本=json.dumps(线协议值,ensure_ascii=False,separators=(',',':'),allow_nan=False)
-    return len(文本.encode('utf-8'))
 
 class 句柄表:
     '对象到句柄的稳定映射，按代保留对象。只有已提交那一代的对象才可按句柄反查'
@@ -118,7 +104,7 @@ class 树采集器:
             'root':根节点,
             'truncated':进度.已截断,
         }
-        while 计算json字节数(快照载荷)>自身.字节上限:
+        while len(json.dumps(快照载荷,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode('utf-8'))>自身.字节上限:
             if 自身.剪去末尾子树(根节点,本代强引用)==0:
                 raise 检查器状态不允许(f'检查器树采集：根上下文本身超过了状态负载预算 {自身.字节上限} 字节')
             快照载荷['truncated']=True
@@ -232,7 +218,12 @@ class 检查器插件(服务):
     def __init__(自身,上下文:上下文,配置值:检查器配置):
         '登记服务，建采集器；树形变化只标脏，真正重采留到下一次读取'
         super().__init__(上下文,'inspector')
-        规格=解析检查器选项(配置值)
+        帧上限=配置值.源帧字节
+        预算=帧上限-源帧开销字节-状态记录开销字节
+        if 预算<=0:
+            明细=f'{帧上限} 字节扣掉 {源帧开销字节} 字节组帧与 {状态记录开销字节} 字节记录余量后装不下快照'
+            raise 检查器配置非法('检查器配置：maxSourceFrameBytes 太小，'+明细)
+        规格=检查器规格(节点上限=配置值.节点上限,字节上限=预算)
         自身.采集器=树采集器(上下文.根,规格.节点上限,规格.字节上限)
         自身.待采集=True
         自身.已提交=None

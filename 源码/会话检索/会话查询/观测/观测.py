@@ -1,13 +1,13 @@
 '活优先会话观察：history/follow 与冷探测共用'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类#冷读缓存条目
-from ....会话.会话持久化 import 会话持久化未找到错误
-from ..异常 import 会话查询错误,会话已损坏,会话持久化失败,会话来源冲突
-from .配置 import 会话查询默认准备会话缓存大小#默认缓存
-from ..读取.语料库 import 会话语料库#未找到与错误消息
-from ..读取.冷读 import 冷读工具#句柄冷读 + 中断闭合
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类#冷读缓存条目
+lazy from ....会话.会话持久化 import 会话持久化未找到错误
+lazy from ..异常 import 会话查询错误,会话已损坏,会话持久化失败,会话来源冲突
+lazy from .配置 import 会话查询默认准备会话缓存大小#默认缓存
+lazy from ..读取.语料库 import 会话语料库#未找到与错误消息
+lazy from ..读取.冷读 import 冷读工具#句柄冷读 + 中断闭合
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话

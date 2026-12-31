@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     electron网页视图实现,
     electron网页视图呈现形式,
 )

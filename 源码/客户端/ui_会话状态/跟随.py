@@ -1,7 +1,7 @@
 '一代阅读跟随的帧队列。推入或关闭会唤醒正在读的一方'
 from __future__ import annotations
-import threading
-from collections import deque
+lazy import threading
+lazy from collections import deque
 
 __all__=['阅读跟随者']
 

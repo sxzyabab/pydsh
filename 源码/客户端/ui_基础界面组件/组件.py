@@ -1,9 +1,9 @@
 '''一次渲染算出一棵描述，刷新时整棵换上自己的根。
 坑由槽位系统管，组件只声明要听的事件，不建树也不订页面。'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import 元素
-from .异常 import 基础界面错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import 元素
+lazy from .异常 import 基础界面错误
 if 仅类型检查:
     from pywebbridge import JavaScript对象
 

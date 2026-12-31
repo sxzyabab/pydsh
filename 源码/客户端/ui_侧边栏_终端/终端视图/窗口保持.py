@@ -1,9 +1,9 @@
 '一条窗口保持，由这个终端的全部出现共用'
 from __future__ import annotations
-from threading import Event as 事件
-from threading import Thread as 线程
-from threading import current_thread as 当前线程#释放时不要等自己
-from ....api.终端控制器 import 终端不可用
+lazy from threading import Event as 事件
+lazy from threading import Thread as 线程
+lazy from threading import current_thread as 当前线程#释放时不要等自己
+lazy from ....api.终端控制器 import 终端不可用
 
 __all__=['终端窗口保持']
 

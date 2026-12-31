@@ -1,24 +1,24 @@
 '以 `$PYDSH_HOME/.credentials.yaml` 为文件后端的凭证提供方，按各层受信任程度叠在环境之上'
 from __future__ import annotations
-import os
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from threading import RLock as 可重入锁类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from ...模型后端.llm import 不变量错误
-from pydantic import BaseModel,ConfigDict,Field
-from ..凭据 import 凭证提供方,凭证引用,解析凭证键,记录描述,记录地址
-from ...工具.原子写入 import 原子替换工具,写锁工具
-from ...工具.主目录路径 import 规范化监视路径,解析主目录
-from ...工具.启动环境 import 取启动环境
-from .文档 import (
-    凭证文档,凭证文件名,文档版本,解析凭证文档,渲染扁平迁移,渲染引用,渲染记录,
-    是否缺席,读取文档文本,同json值,断言可存api密钥,断言json值,
+lazy import os
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from threading import RLock as 可重入锁类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from ...模型后端.llm import 不变量错误
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ..凭据 import 凭证提供方,凭证工具,记录描述,记录地址
+lazy from ...工具.原子写入 import 原子替换工具,写锁工具
+lazy from ...工具.主目录路径 import 主目录路径工具
+lazy from ...工具.启动环境 import 启动环境工具
+lazy from .文档 import (
+    凭证文档,凭证文件名,文档版本,文档工具,渲染引用,
+    断言可存api密钥,
 )
-from .监视 import 监视,监视选项
-from . import 文档,监视,异常
-from .异常 import 本地凭据错误
+lazy from .监视 import 监视选项
+lazy from . import 文档,监视,异常
+lazy from .异常 import 本地凭据错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..凭据 import 接口密钥记录,授权记录
@@ -59,7 +59,7 @@ class 引用描述:
 def 解析规格(配置:本地凭据配置)->运行规格:
     """从插件配置解析运行时规格：显式 `path` 胜出，否则文档位于 harness 主目录下的 `.credentials.yaml`。"""
     if 配置.路径 is None:
-        文件名=os.path.abspath(os.path.join(解析主目录(配置.家目录),凭证文件名))
+        文件名=os.path.abspath(os.path.join(主目录路径工具.解析主目录(配置.家目录),凭证文件名))
     else:
         文件名=os.path.abspath(配置.路径)
     return 运行规格(文件名,配置.监视,配置.防抖毫秒)
@@ -97,7 +97,7 @@ class 本地凭证提供方(凭证提供方):
         if not 自身.规格.监视:
             return
         稳定=自身.规格.防抖毫秒
-        监视器=监视(规范化监视路径(自身.规格.文件名),监视选项(稳定,max(1,min(稳定,10))))#轮询间隔夹在 1 与窗口之间且不超过 10
+        监视器=监视.监视(主目录路径工具.规范化监视路径(自身.规格.文件名),监视选项(稳定,max(1,min(稳定,10))))#轮询间隔夹在 1 与窗口之间且不超过 10
         def 收到全部(*位置参数:object):
             '任意文件系统事件'
             if 自身.已关闭:
@@ -123,7 +123,7 @@ class 本地凭证提供方(凭证提供方):
 
     def 继承值(自身,引用:str)->str|None:
         '一条引用的继承环境值；空或未设置时为 None'
-        条目=取启动环境(自身.ctx).从中取(引用,['process'])
+        条目=启动环境工具.取启动环境(自身.ctx).从中取(引用,['process'])
         if 条目 is None:
             return None
         值=条目['value']
@@ -134,7 +134,7 @@ class 本地凭证提供方(凭证提供方):
     def dotenv回退(自身,引用:str)->dict|None:
         """一条引用的 `.env` 回退——在托管存储之下，从不在其上。
         启动项目高于用户主目录文件，与环境分层一致：更具体的位置胜出"""
-        条目=取启动环境(自身.ctx).从中取(引用,['project-env','user-env'])
+        条目=启动环境工具.取启动环境(自身.ctx).从中取(引用,['project-env','user-env'])
         if 条目 is None:
             return None
         值=条目['value']
@@ -194,7 +194,7 @@ class 本地凭证提供方(凭证提供方):
 
     def 列举记录(自身)->list:
         '枚举每条已存记录的地址与种类'
-        return [记录地址(解析凭证键(键),记录.种类) for 键,记录 in 自身.记录表.items()]
+        return [记录地址(凭证工具.解析凭证键(键),记录.种类) for 键,记录 in 自身.记录表.items()]
 
     def 修改记录(自身,凭证键:str,变更:可调用)->接口密钥记录|授权记录|None:
         '对一条记录的读-改-写，持久进 versioned records 节'
@@ -213,10 +213,10 @@ class 本地凭证提供方(凭证提供方):
                 if 下一份 is None:
                     return 当前
                 if 下一份.种类=='grant':
-                    断言json值(f'凭证记录 "{凭证键}" 的 payload',下一份.载荷,set())
+                    文档工具.断言json值(f'凭证记录 "{凭证键}" 的 payload',下一份.载荷,set())
                 else:
                     断言可存api密钥(凭证键,下一份)
-                下一文本=渲染记录(自身.文本,凭证键,下一份)
+                下一文本=文档工具.渲染记录(自身.文本,凭证键,下一份)
                 原子替换工具.原子写文件(自身.规格.文件名,下一文本)
                 自身.文本=下一文本
                 自身.记录表[凭证键]=下一份
@@ -239,7 +239,7 @@ class 本地凭证提供方(凭证提供方):
                 自身.从盘面对账()
                 if 凭证键 not in 自身.记录表:
                     return None
-                下一文本=渲染记录(自身.文本,凭证键,None)
+                下一文本=文档工具.渲染记录(自身.文本,凭证键,None)
                 原子替换工具.原子写文件(自身.规格.文件名,下一文本)
                 自身.文本=下一文本
                 自身.记录表.pop(凭证键,None)
@@ -321,14 +321,14 @@ class 本地凭证提供方(凭证提供方):
         """启动读取：缺席文件是空存储；无效文件让插件激活失败。
         识别的预发布扁平布局先就地升级"""
         try:
-            文本=读取文档文本(自身.规格.文件名)
+            文本=文档工具.读取文档文本(自身.规格.文件名)
         except OSError as 错误:
-            if not 是否缺席(错误):
+            if not 文档工具.是否缺席(错误):
                 raise 错误
             return
-        if 渲染扁平迁移(文本) is not None:
+        if 文档工具.渲染扁平迁移(文本) is not None:
             文本=自身.迁移扁平文档()
-        文档=解析凭证文档(文本)
+        文档=文档工具.解析凭证文档(文本)
         自身._报告陌生键(文档.陌生键)
         自身.值表=文档.引用表
         自身.记录表=文档.记录表
@@ -338,8 +338,8 @@ class 本地凭证提供方(凭证提供方):
         '识别的预发布扁平布局的一次性升级'
         def 持锁()->str:
             '持锁迁移'
-            当前=读取文档文本(自身.规格.文件名)
-            迁移文本=渲染扁平迁移(当前)
+            当前=文档工具.读取文档文本(自身.规格.文件名)
+            迁移文本=文档工具.渲染扁平迁移(当前)
             if 迁移文本 is None:
                 return 当前
             原子替换工具.原子写文件(自身.规格.文件名,迁移文本)
@@ -364,15 +364,15 @@ class 本地凭证提供方(凭证提供方):
         缺席发布空存储；不可读或无效文档抛出，好让各调用方自选策略——重载警告并保留上一份好快照，写入大声失败而不是覆盖一份它读不懂的文档"""
         # 每次重载和每次写入前都重读盘面
         try:
-            文本=读取文档文本(自身.规格.文件名)
+            文本=文档工具.读取文档文本(自身.规格.文件名)
         except OSError as 错误:
-            if not 是否缺席(错误):
+            if not 文档工具.是否缺席(错误):
                 raise 错误
             文本=None
         # 未变内容（包括本提供方自己的写入）是空操作——文本缓存自我写入抑制。
         if 文本==自身.文本:
             return
-        下一=凭证文档({}, {}, ()) if 文本 is None else 解析凭证文档(文本)
+        下一=凭证文档({}, {}, ()) if 文本 is None else 文档工具.解析凭证文档(文本)
         自身._报告陌生键(下一.陌生键)
         变更引用=自身.变更引用(自身.值表,下一.引用表)
         变更记录=自身.变更记录(自身.记录表,下一.记录表)
@@ -408,7 +408,7 @@ class 本地凭证提供方(凭证提供方):
             下一值=下一[键] if 键 in 下一 else None
             if 先前值==下一值:
                 continue
-            变更.append(凭证引用(键))
+            变更.append(凭证工具.凭证引用(键))
         return 变更
 
     def 变更记录(自身,先前:dict,下一:dict)->list:
@@ -421,9 +421,9 @@ class 本地凭证提供方(凭证提供方):
             见过的键.add(键)
             先前值=先前[键] if 键 in 先前 else None
             下一值=下一[键] if 键 in 下一 else None
-            if 同json值(先前值,下一值):
+            if 文档工具.同json值(先前值,下一值):
                 continue
-            变更.append(解析凭证键(键))
+            变更.append(凭证工具.解析凭证键(键))
         return 变更
 
 default=本地凭证提供方#Cordis 默认导出

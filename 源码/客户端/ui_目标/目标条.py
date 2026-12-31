@@ -1,18 +1,18 @@
 '输入框上方的目标条。加载、没有目标和已完成都不画'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span,text
-from ..ui_基础界面组件 import 内联编辑器
-from ..ui_基础界面组件 import (
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span,text
+lazy from ..ui_基础界面组件 import 内联编辑器
+lazy from ..ui_基础界面组件 import (
     常规描边,
     描边图标工具,
     描边图标集,
 )
-from ..ui_基础界面组件 import 组件
-from .异常 import 目标错误
-from .槽位 import 目标条注入面
-from .样式_目标条 import 样式模块,所有样式
+lazy from ..ui_基础界面组件 import 组件
+lazy from .异常 import 目标错误
+lazy from .槽位 import 目标条注入面
+lazy from .样式_目标条 import 样式模块,所有样式
 
 __all__=[
     '目标坞','目标规格','动作区','所有样式',

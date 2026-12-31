@@ -1,13 +1,13 @@
 'SQLite 存储后端：一个库文件放下所有被路由过来的单元'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Literal
-from collections.abc import Callable as 可调用
-from pydantic import BaseModel,ConfigDict,Field
-from ..存储 import 版本不匹配错误
-from ..存储 import 存储后端
-from ..存储 import 存储后端服务键
-from . import 结构,单元
-from .结构 import 打开数据库,记录表名,存储sqlite结构版本
+lazy from typing import TYPE_CHECKING as 仅类型检查,Literal
+lazy from collections.abc import Callable as 可调用
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ..存储 import 版本不匹配错误
+lazy from ..存储 import 存储后端
+lazy from ..存储 import 存储后端键工具
+lazy from . import 结构,单元
+lazy from .结构 import 打开数据库,记录表名工具,存储sqlite结构版本
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..存储 import 键值单元描述符,键值单元
@@ -56,7 +56,7 @@ class Sqlite存储后端(存储后端):
             else:
                 库存版本=行[0]
             for 表 in 描述符.表名:
-                物理=记录表名(描述符.名称,表)
+                物理=记录表名工具.记录表名(描述符.名称,表)
                 自身._连接.execute(
                     'CREATE TABLE IF NOT EXISTS "'+物理+'" (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT'
                 )
@@ -105,6 +105,6 @@ class 存储sqlite插件:
                 后端.close()
             return 拆除
         上下文.副作用(副作用,'storage-sqlite.registerBackend')
-        上下文.提供服务(存储后端服务键('sqlite'),后端)
+        上下文.提供服务(存储后端键工具.存储后端服务键('sqlite'),后端)
 
 default=存储sqlite插件

@@ -1,7 +1,7 @@
 '浏览器本地的麦克风偏好，设置预览和听写共用'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['麦克风设备','麦克风设备存储','麦克风变了']
 麦克风变了='voice-input/microphone-changed'#麦克风设备存储一次写入广播一次

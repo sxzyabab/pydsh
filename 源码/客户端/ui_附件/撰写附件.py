@@ -1,17 +1,17 @@
 '撰写栏上的草稿附件：文件卡、图片缩略图与原图预览'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,img,span
-from ..ui_基础界面组件 import 描边图标工具
-from ..ui_基础界面组件 import 组件
-from .异常 import 附件错误
-from .文件卡 import 关闭路径,读上传规格,读文件卡规格,文件卡,附件规格
-from .附件轨 import 附件轨,轨道标签
-from .消息图席 import 原图灯箱,默认标签
-from .样式_撰写附件 import 样式模块,所有样式 as 撰写样式
-from .样式_附件轨 import 所有样式 as 轨道样式
-from .样式_文件卡 import 所有样式 as 文件卡样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,img,span
+lazy from ..ui_基础界面组件 import 描边图标工具
+lazy from ..ui_基础界面组件 import 组件
+lazy from .异常 import 附件错误
+lazy from .文件卡 import 关闭路径,读上传规格,读文件卡规格,文件卡,附件规格
+lazy from .附件轨 import 附件轨,轨道标签
+lazy from .消息图席 import 原图灯箱,默认标签
+lazy from .样式_撰写附件 import 样式模块,所有样式 as 撰写样式
+lazy from .样式_附件轨 import 所有样式 as 轨道样式
+lazy from .样式_文件卡 import 所有样式 as 文件卡样式
 
 __all__=['撰写附件','撰写规格','撰写动作','所有样式']
 

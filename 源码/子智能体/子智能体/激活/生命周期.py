@@ -1,11 +1,11 @@
 '生命周期边：subagent/start 与 subagent/end 的发出与停止原因折叠'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import uuid
-from ....依赖.工具 import 获取内部数据#读事件总线内部成员
-from ....内核.智能体 import 折叠已消费工作
-from ..类型.类型 import 子智能体运行信息,子智能体运行结束信息,子智能体结果
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import uuid
+lazy from ....依赖.工具 import 获取内部数据#读事件总线内部成员
+lazy from ....内核.智能体 import 已消费工作工具
+lazy from ..类型.类型 import 子智能体运行信息,子智能体运行结束信息,子智能体结果
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -28,7 +28,7 @@ class 生命周期工具:
     @staticmethod
     def 纪元停止原因(事件列表:list)->str:
         '本子体纪元为何结束，供终态生命周期边与管理器自己的父投递使用。子体自己的日志是权威'
-        折叠=折叠已消费工作(事件列表)
+        折叠=已消费工作工具.折叠已消费工作(事件列表)
         结束=折叠['end'] if isinstance(折叠,dict) and 'end' in 折叠 else None
         丢弃未跑=折叠['droppedUnrun'] if isinstance(折叠,dict) and 'droppedUnrun' in 折叠 else None
         种类=None

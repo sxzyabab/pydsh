@@ -1,10 +1,10 @@
 '委派出去的工作者不能改共享任务树。归属只看工具定义是不是这一份'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from json import dumps as 编码
-from ....内核.作用域 import 上下文作用域标签,作用域父链
-from ..异常 import 时间线错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from json import dumps as 编码
+lazy from ....内核.作用域 import 上下文作用域标签,作用域父链
+lazy from ..异常 import 时间线错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行

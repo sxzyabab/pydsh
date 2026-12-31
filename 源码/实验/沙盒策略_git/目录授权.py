@@ -1,12 +1,13 @@
 '按会话登记链接工作树所属仓库的 Git 目录，授权跟着会话目录走且从不落盘。移到新目录时，旧授权在提交移动的同一步结束，早于对新目录的读取'
 from __future__ import annotations
-import sys
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...文件系统.文件系统 import 文件系统错误
-from ...沙盒.沙盒策略 import 政策解析请求
-from .异常 import 沙盒策略git错误
-from .链接工作树 import 获取已存在目录,查找链接工作树,是否词法上位于根下
+lazy import sys
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...文件系统.文件系统 import 文件系统错误,解析选项
+lazy from ...沙盒.沙盒策略 import 政策解析请求
+lazy from .异常 import 沙盒策略git错误
+lazy import os
+lazy from .链接工作树 import 链接工作树,链接工作树工具,指针行模式
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -112,8 +113,8 @@ class 沙盒策略git插件:
         if 已授予表 is None:
             return False
         for 已授予 in 已授予表:
-            实在目录=获取已存在目录(自身.上下文.fs,已授予,已授予)
-            if 实在目录 is not None and 是否词法上位于根下(实在目录,找到.管理目录):
+            实在目录=链接工作树工具.获取已存在目录(自身.上下文.fs,已授予,已授予)
+            if 实在目录 is not None and 链接工作树工具.是否词法上位于根下(实在目录,找到.管理目录):
                 return True
         return False
 
@@ -126,7 +127,33 @@ class 沙盒策略git插件:
         if 登记 is not None and 登记.读取目录!=会话目录:
             自身.释放(会话)
         try:
-            找到=查找链接工作树(自身.上下文.fs,会话目录)
+            文件系统=自身.上下文.fs
+            根目录=会话目录
+            找到=None
+            检出=链接工作树工具.获取已存在目录(文件系统,根目录,根目录)
+            if 检出 is not None:
+                指针文本=链接工作树工具.读取指针文件(文件系统,'.git',检出)
+                if 指针文本 is not None:
+                    匹配=指针行模式.search(指针文本)
+                    if 匹配 is not None:
+                        管理目录=链接工作树工具.获取已存在目录(文件系统,匹配.group(1),检出)
+                        if 管理目录 is not None and os.path.basename(os.path.dirname(管理目录))=='worktrees':
+                            共享目录=os.path.dirname(os.path.dirname(管理目录))
+                            公共指针=链接工作树工具.读取指针文件(文件系统,'commondir',管理目录)
+                            if 公共指针 is not None and 链接工作树工具.获取已存在目录(文件系统,公共指针,管理目录)==共享目录:
+                                回指文本=链接工作树工具.读取指针文件(文件系统,'gitdir',管理目录)
+                                if 回指文本 is not None:
+                                    回指目标=文件系统.解析(回指文本,解析选项(管理目录))
+                                    if 文件系统.进程路径(回指目标)==os.path.join(检出,'.git'):
+                                        if (not 链接工作树工具.是否词法上位于根下(共享目录,检出)
+                                                and not 链接工作树工具.是否词法上位于根下(检出,共享目录)):
+                                            头=文件系统.链接状态('HEAD',解析选项(共享目录))
+                                            对象目录=文件系统.链接状态('objects',解析选项(共享目录))
+                                            引用目录=文件系统.链接状态('refs',解析选项(共享目录))
+                                            if (头 is not None and 头.类型=='file'
+                                                    and 对象目录 is not None and 对象目录.类型=='directory'
+                                                    and 引用目录 is not None and 引用目录.类型=='directory'):
+                                                找到=链接工作树(共享目录,管理目录)
             if 找到 is None or 自身.能否伪造(会话,找到):
                 目录=None
             else:

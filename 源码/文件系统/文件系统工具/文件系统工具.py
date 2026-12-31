@@ -1,9 +1,9 @@
 '登记面向模型的读、读图、写、编辑与目录列举工具'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
-from pydantic import BaseModel,ConfigDict,Field
-from ..文件系统 import 文件系统错误
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,Literal,NotRequired,TypedDict
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ..文件系统 import 文件系统错误
+lazy from . import (
     写,
     沙箱,
     编辑,
@@ -11,9 +11,9 @@ from . import (
     读取图,
     读取渲染,
 )
-from .会话工作目录 import 会话目录工具
-from .异常 import 工具文件系统错误,失败收成工具
-from ...内核.工具 import 线上键
+lazy from .会话工作目录 import 会话目录工具
+lazy from .异常 import 工具文件系统错误,失败收成工具
+lazy from ...内核.工具 import 线上键
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行

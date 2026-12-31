@@ -1,13 +1,13 @@
 '''可替换 PTY 后端与精确智能体会话的进程内注册表。'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-import threading
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 服务
-from ...依赖.工具 import 聚合错误,获取内部数据,设置内部数据
-from . import 异常
-from .异常 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy import threading
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 服务
+lazy from ...依赖.工具 import 聚合错误,获取内部数据,设置内部数据
+lazy from . import 异常
+lazy from .异常 import (
     终端后端清理错误,
     终端错误,
 )
@@ -15,15 +15,19 @@ if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
-    '终端会话服务','终端错误','终端后端清理错误','终端会话标识',
+    '终端会话服务','终端错误','终端后端清理错误','终端会话标识工具',
     '搭建请求','后端搭建规格','发送请求','读取请求','读取结果','发送读取','发送结果',
     '终端状态','会话快照','搭建结果',
 ]
 
 
-def 终端会话标识(标识文本:str)->str:
+class 终端会话标识工具:
     '把注册表签发的字符串打成 TerminalSessionId'
-    return 标识文本
+
+    @staticmethod
+    def 终端会话标识(标识文本:str)->str:
+        '把注册表签发的字符串打成 TerminalSessionId'
+        return 标识文本
 
 
 @数据类(frozen=True)
@@ -316,7 +320,7 @@ class 终端会话服务(服务):
         释放名=自身.预留名称(所有者,名称)
         搭建预留柄=自身.预留搭建(所有者)
         自身.下一序号=自身.下一序号+1
-        会话标识=终端会话标识('pty-'+str(自身.下一序号))
+        会话标识=终端会话标识工具.终端会话标识('pty-'+str(自身.下一序号))
         会话=None
         清理失败=None
         #名字占住之后才交给后端；发布前服务或所有者已失效就拒绝

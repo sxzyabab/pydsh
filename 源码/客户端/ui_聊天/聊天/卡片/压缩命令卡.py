@@ -1,10 +1,10 @@
 '''压缩命令卡：有检查点就画压缩标记，否则画通用命令卡'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div
-from ....ui_基础界面组件 import 组件
-from ..行与项.压缩项 import 压缩项,所有样式 as 压缩项样式
-from .泛型命令卡 import 泛型命令卡,所有样式 as 命令卡样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div
+lazy from ....ui_基础界面组件 import 组件
+lazy from ..行与项.压缩项 import 压缩项,所有样式 as 压缩项样式
+lazy from .泛型命令卡 import 泛型命令卡,所有样式 as 命令卡样式
 
 __all__=[
     '压缩命令卡','压缩命令规格','压缩命令规格读取','所有样式',

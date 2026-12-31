@@ -3,8 +3,8 @@
 工具结果上的 name 与 code 不在这里生成：操作异常离开模型工具的执行函数时，
 由文件系统工具的边界从类型映射。本包把 errno 收成那些类型'''
 from __future__ import annotations
-import errno
-from ...文件系统.文件系统 import (
+lazy import errno
+lazy from ...文件系统.文件系统 import (
     文件系统错误,路径不存在,不是普通文件,权限不足,读写失败,沙箱拒绝,
 )
 

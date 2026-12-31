@@ -1,9 +1,9 @@
 '$.ui.* 与 $.prompt.submit：日志、提示条、窗格、提问与提示投递'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...模型后端.llm import 消息工具
-from ...交互.用户提问 import 提问请求
-from .值 import 记录,要求字符串
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...模型后端.llm import 消息工具
+lazy from ...交互.用户提问 import 提问请求
+lazy from .值 import 值工具
 if 仅类型检查:
     from .宿主环境 import 宿主操作环境
 
@@ -15,8 +15,8 @@ def 创建界面操作(环境:宿主操作环境)->dict:
 
     def 界面日志(输入:object,操作上下文:dict):
         '$.ui.log 写到宿主日志'
-        字段=记录(输入)
-        日志行=操作上下文['mod']['name']+'：'+要求字符串(字段.get('text'),'$.ui.log text')
+        字段=值工具.记录(输入)
+        日志行=操作上下文['mod']['name']+'：'+值工具.要求字符串(字段.get('text'),'$.ui.log text')
         if 字段.get('to')=='debug':
             上下文.日志.调试(日志行)
         else:
@@ -24,15 +24,15 @@ def 创建界面操作(环境:宿主操作环境)->dict:
 
     def 提示条(输入:object,操作上下文:dict):
         '$.ui.toast 写到宿主日志'
-        上下文.日志.信息(操作上下文['mod']['name']+'（提示）：'+要求字符串(记录(输入).get('text'),'$.ui.toast text'))
+        上下文.日志.信息(操作上下文['mod']['name']+'（提示）：'+值工具.要求字符串(值工具.记录(输入).get('text'),'$.ui.toast text'))
 
     def 界面状态(输入:object,操作上下文:dict):
         '$.ui.status'
-        文本=记录(输入).get('text')
+        文本=值工具.记录(输入).get('text')
         if 文本 is None:
             上下文.日志.信息(操作上下文['mod']['name']+'（状态）：（已清除）')
         else:
-            上下文.日志.信息(操作上下文['mod']['name']+'（状态）：'+要求字符串(文本,'$.ui.status text'))
+            上下文.日志.信息(操作上下文['mod']['name']+'（状态）：'+值工具.要求字符串(文本,'$.ui.status text'))
 
     def 作废(输入:object,操作上下文:dict):
         '$.ui.invalidate'
@@ -41,7 +41,7 @@ def 创建界面操作(环境:宿主操作环境)->dict:
     def 打开窗格(输入:object,操作上下文:dict)->dict:
         '不放窗格。模组可以改画到条带'
         环境.重画(操作上下文['binding'].get('agent'))
-        return {'id':要求字符串(记录(输入).get('id'),'$.ui.open id'),'isPlaced':False,'reason':'这个宿主不放窗格；请画在 AbovePrompt'}
+        return {'id':值工具.要求字符串(值工具.记录(输入).get('id'),'$.ui.open id'),'isPlaced':False,'reason':'这个宿主不放窗格；请画在 AbovePrompt'}
 
     def 关闭窗格(输入:object,操作上下文:dict):
         '$.ui.close'
@@ -57,14 +57,14 @@ def 创建界面操作(环境:宿主操作环境)->dict:
         提问=环境.获取服务('userQuestions')
         if 提问 is None:
             raise RuntimeError('$.ui.ask 需要用户提问服务，这次部署没有装上')
-        字段=记录(输入)
+        字段=值工具.记录(输入)
         标签=字段.get('options')
         选项列表=None
         if isinstance(标签,(list,tuple)):
-            选项列表=[{'label':要求字符串(标签项,'$.ui.ask option')} for 标签项 in 标签]
+            选项列表=[{'label':值工具.要求字符串(标签项,'$.ui.ask option')} for 标签项 in 标签]
         题目={
             'id':'answer',#固定题号
-            'question':要求字符串(字段.get('question'),'$.ui.ask question'),
+            'question':值工具.要求字符串(字段.get('question'),'$.ui.ask question'),
         }
         if isinstance(字段.get('header'),str):
             题目['header']=字段['header']
@@ -88,8 +88,8 @@ def 创建界面操作(环境:宿主操作环境)->dict:
     def 提交提示(输入:object,操作上下文:dict)->dict:
         '$.prompt.submit'
         智能体=环境.要求智能体(操作上下文,'prompt.submit')
-        字段=记录(输入)
-        正文=要求字符串(字段.get('text'),'$.prompt.submit text')
+        字段=值工具.记录(输入)
+        正文=值工具.要求字符串(字段.get('text'),'$.prompt.submit text')
         if 字段.get('asUser') is True:#当成用户自己的话
             装框=正文
         else:

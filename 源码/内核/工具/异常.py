@@ -1,5 +1,5 @@
 from __future__ import annotations
-from ...模型后端.llm import harness错误 as 框架错误
+lazy from ...模型后端.llm import harness错误 as 框架错误
 #.name 保持上游线协议类名，供跨语言对照
 
 class 工具错误(框架错误):

@@ -1,9 +1,10 @@
 '从本机 Windows 或 WSL 控制 Windows 桌面'
 from __future__ import annotations
-import hashlib,json,os
-from ...工具.原生命令 import 是否视窗子系统
-from ..cua import 原生错误
-from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
+lazy import hashlib,json,os
+lazy from ...工具.原生命令 import 路径打开工具
+lazy from ...工具.原子写入 import 原子发布工具,耐久档_完整
+lazy from ..cua import 原生错误
+lazy from ...子进程.子进程 import 启动规格,三路输入输出,收集模式
 __all__=['视窗宿主','准备视窗子系统','留存视窗辅助']
 
 def 视窗宿主(平台:str|None=None)->str:
@@ -11,7 +12,7 @@ def 视窗宿主(平台:str|None=None)->str:
     实际=os.name if 平台 is None else 平台
     if 实际=='nt' or 平台=='win32':
         return 'windows'
-    if 是否视窗子系统():
+    if 路径打开工具.是否视窗子系统():
         return 'wsl'
     raise 原生错误('Windows 计算机操作需要原生 Windows 或 WSL；普通 Linux 不支持')
 
@@ -58,33 +59,7 @@ def 准备视窗子系统(规格:dict)->dict:
 
 def 原子写字节(文件名:str,内容:bytes):
     '原子写文件只接受文本。这里写辅助程序的字节'
-    父目录=os.path.dirname(文件名) or '.'
-    os.makedirs(父目录,exist_ok=True)
-    临时=文件名+'.'+os.urandom(6).hex()+'.tmp'
-    已建=False
-    try:
-        标志=os.O_CREAT|os.O_EXCL|os.O_WRONLY
-        if os.name=='nt':
-            标志|=os.O_BINARY
-        描述符=os.open(临时,标志)
-        已建=True
-        视图=内容
-        while len(视图)>0:
-            写出=os.write(描述符,视图)
-            视图=视图[写出:]
-        os.close(描述符)
-        os.replace(临时,文件名)
-        已建=False
-    finally:
-        if 已建:
-            try:
-                os.close(描述符)
-            except OSError:
-                pass
-            try:
-                os.unlink(临时)
-            except OSError:
-                pass
+    原子发布工具.发布(文件名,内容,耐久档_完整)
 
 def 留存视窗辅助(辅助路径:str,缓存目录:str)->str:
     '把辅助程序按内容摘要留在 Windows 文件系统上，资源管理器才能拉起共享服务'

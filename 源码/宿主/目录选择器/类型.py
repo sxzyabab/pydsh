@@ -1,7 +1,7 @@
 '目录选择缝的浏览一层长什么样。只有结构，没有运行时'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .异常 import 目录选择器错误
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 目录选择器错误
 
 __all__=['目录项','目录列表']
 

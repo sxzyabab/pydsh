@@ -1,14 +1,14 @@
 '经已有会话写入、与提供方无关的耐久翻译。翻译表按会话和身份记下还在写的尝试。身份键由提供方、原文、语言和配方合成'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from threading import Event as 完成事件,Lock as 互斥锁,get_ident as 获取线程标识
-from ...基础设施.通用工具 import 紧凑json编码
-from ...工具.值 import 深相等json
-from ...内核.会话 import 插件记录工具,会话事件
-from ...会话.会话持久化 import 会话持久化未找到错误
-from .异常 import 翻译错误,翻译会话未激活
-from .类型 import 翻译身份,翻译结果记录
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from threading import Event as 完成事件,Lock as 互斥锁,get_ident as 获取线程标识
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...工具.值 import json值工具
+lazy from ...内核.会话 import 插件记录工具,会话事件
+lazy from ...会话.会话持久化 import 会话持久化未找到错误
+lazy from .异常 import 翻译错误,翻译会话未激活
+lazy from .类型 import 翻译身份,翻译结果记录
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 __all__=['翻译存储','翻译日志']
@@ -111,7 +111,7 @@ class 翻译存储:
                         读回事件=自身.读取事件(标识,持久化,活着,序号,1)
                         活着()
                         记录=None if len(读回事件)==0 else 插件记录工具.解析插件记录(读回事件[0])
-                        if 记录 is None or 记录['type']!=类型 or not 深相等json(读回事件[0].数据,数据):
+                        if 记录 is None or 记录['type']!=类型 or not json值工具.深相等json(读回事件[0].数据,数据):
                             raise 自身.构造无效错误()
                         return 序号
                     except Exception as 错误:

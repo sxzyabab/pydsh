@@ -1,9 +1,9 @@
 '持久的 pi-ai 回放元数据与助手历史重建'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-from json import JSONDecodeError
-from ..llm import 语言模型错误,回放状态非法
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy from json import JSONDecodeError
+lazy from ..llm import 语言模型错误,回放状态非法
 
 __all__=('回放工具',)#仅中文公开名
 

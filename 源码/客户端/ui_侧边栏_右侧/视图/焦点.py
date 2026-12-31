@@ -1,8 +1,8 @@
 '停靠窗和浮动窗现在属于哪一页。读的时候才从页面把身份取回来'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...样式工具 import 开结构观察
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...样式工具 import 页面样式工具
 if 仅类型检查:
     from ..状态.存储 import 右栏表面
 
@@ -138,7 +138,7 @@ def 观察侧栏焦点(文档:object)->可调用:
         if 窗 is not None:
             窗.focus({'preventScroll':True})
 
-    移除观察[0]=开结构观察(文档.defaultView,移除回调)
+    移除观察[0]=页面样式工具.开结构观察(文档.defaultView,移除回调)
 
     def 捕获(事件:object=None):
         '记下当前焦点所在的窗。监听器会把事件传进来'

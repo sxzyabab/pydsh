@@ -1,8 +1,8 @@
 '指针按下时量一次房间。拖动全程不再读页面，命中判定都在 Python 里算'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ..引擎.几何 import 半格可放,半格测量,分割下限
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ..引擎.几何 import 半格可放,半格测量,分割下限
 if 仅类型检查:
     from pywebbridge import JavaScript对象
 

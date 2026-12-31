@@ -1,9 +1,9 @@
 '工厂级所有权账本，以及已解析配置与已发表/已准备句柄'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 纤程状态
-from ...依赖.工具 import 聚合错误
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 纤程状态
+lazy from ...依赖.工具 import 聚合错误
 if 仅类型检查:
     from .驱动器 import 循环智能体
 

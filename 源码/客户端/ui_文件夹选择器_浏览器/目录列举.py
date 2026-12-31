@@ -4,17 +4,16 @@
 刷新与节点由 目录浏览器 负责。
 '''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from .异常 import 文件夹选择器浏览器错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 文件夹选择器浏览器错误
 if 仅类型检查:
     from ...宿主.目录选择器 import 目录项,目录列表
 
 __all__=[
     '主目录名','慢扫描毫秒','草稿预览毫秒',
     '目录条目','目录列举','草稿读法','扫描记录','列举结果','目录规格',
-    '读目录规格','读条目','读列举','失败说明',
-    '展示面包屑','读草稿','可显示',
+    '目录规格工具','目录条目工具','目录列举工具','失败工具',
     '目录导航',
 ]
 
@@ -86,119 +85,133 @@ class 目录规格:
 
 ################################ 读外部数据 ################################
 
-def 读目录规格(属性:object)->目录规格:
-    '''外部份额只在这里读一次。
-    属性不是 dict 时抛 TypeError。
-    open 缺席或为假时按关着处理，busy 同理按不忙处理。
-    listDirectory、createDirectory、onPicked、onCancel 与 页面能力
-    缺任何一个都抛 文件夹选择器浏览器错误。
-    页面与 window 不进规格：页面能力由渲染器按组件声明补上。
-    '''
-    if type(属性) is not dict:
-        raise TypeError('目录浏览器份额必须是 dict')
-    必填=('listDirectory','createDirectory','onPicked','onCancel','页面能力')
-    for 键 in 必填:
-        if 属性.get(键) is None:
-            raise 文件夹选择器浏览器错误('目录浏览器份额缺少 '+键)
-    打开=bool(属性.get('open'))
-    忙碌=bool(属性.get('busy'))
-    return 目录规格(
-        打开=打开,
-        忙碌=忙碌,
-        列举目录=属性['listDirectory'],
-        创建目录=属性['createDirectory'],
-        采纳=属性['onPicked'],
-        取消=属性['onCancel'],
-        页面能力=属性['页面能力'],
-    )
+class 目录规格工具:
+    '把目录浏览器份额读成 目录规格'
+
+    @staticmethod
+    def 读目录规格(属性:object)->目录规格:
+        '''外部份额只在这里读一次。
+        属性不是 dict 时抛 TypeError。
+        open 缺席或为假时按关着处理，busy 同理按不忙处理。
+        listDirectory、createDirectory、onPicked、onCancel 与 页面能力
+        缺任何一个都抛 文件夹选择器浏览器错误。
+        页面与 window 不进规格：页面能力由渲染器按组件声明补上。
+        '''
+        if type(属性) is not dict:
+            raise TypeError('目录浏览器份额必须是 dict')
+        必填=('listDirectory','createDirectory','onPicked','onCancel','页面能力')
+        for 键 in 必填:
+            if 属性.get(键) is None:
+                raise 文件夹选择器浏览器错误('目录浏览器份额缺少 '+键)
+        打开=bool(属性.get('open'))
+        忙碌=bool(属性.get('busy'))
+        return 目录规格(
+            打开=打开,
+            忙碌=忙碌,
+            列举目录=属性['listDirectory'],
+            创建目录=属性['createDirectory'],
+            采纳=属性['onPicked'],
+            取消=属性['onCancel'],
+            页面能力=属性['页面能力'],
+        )
 
 
-def 读条目(值:目录项)->目录条目:
-    '一项目录。宿主交回的是目录项对象'
-    return 目录条目(名称=值.名称,路径=值.路径,隐藏=值.隐藏 is True)
+class 目录条目工具:
+    '读一项目录，并判断这一项这一轮画不画'
+
+    @staticmethod
+    def 读条目(值:目录项)->目录条目:
+        '一项目录。宿主交回的是目录项对象'
+        return 目录条目(名称=值.名称,路径=值.路径,隐藏=值.隐藏 is True)
+
+    @staticmethod
+    def 可显示(条目:目录条目,显示隐藏:bool,针:str)->bool:
+        '隐藏项默认不显示。点开头的前缀会把对得上的隐藏项放出来'
+        if 显示隐藏 or 条目.隐藏 is not True:
+            return True
+        return 针.startswith('.')
 
 
-def 读列举(值:目录列表)->目录列举:
-    '宿主的一层目录只在这里读一次。交回的是目录列表对象'
-    谱系=[]
-    for 项 in 值.屑:
-        谱系.append(读条目(项))
-    条目=[]
-    for 项 in 值.条目:
-        条目.append(读条目(项))
-    主目录=值.家目录
-    return 目录列举(
-        路径=值.路径,
-        主目录=主目录,
-        分隔符='\\' if '\\' in 主目录 else '/',
-        谱系=tuple(谱系),
-        条目=tuple(条目),
-        截断=值.截断 is True,
-    )
+class 目录列举工具:
+    '读一层目录，并据此算面包屑与草稿'
 
+    @staticmethod
+    def 读列举(值:目录列表)->目录列举:
+        '宿主的一层目录只在这里读一次。交回的是目录列表对象'
+        谱系=[]
+        for 项 in 值.屑:
+            谱系.append(目录条目工具.读条目(项))
+        条目=[]
+        for 项 in 值.条目:
+            条目.append(目录条目工具.读条目(项))
+        主目录=值.家目录
+        return 目录列举(
+            路径=值.路径,
+            主目录=主目录,
+            分隔符='\\' if '\\' in 主目录 else '/',
+            谱系=tuple(谱系),
+            条目=tuple(条目),
+            截断=值.截断 is True,
+        )
 
-def 失败说明(错误:object)->str:
-    '''宿主业务消息优先，否则用异常文本。
-    宿主失败把业务码与说明挂在 rpcError 上：说明可能在 dict 里，
-    也可能在对象属性上；两处都读不到时用异常自己的文字。
-    '''
-    挂载=vars(错误)
-    if 'rpcError' in 挂载:
-        远程=挂载['rpcError']
-        if type(远程) is dict:
-            消息=远程.get('message')
+    @staticmethod
+    def 展示面包屑(列举:目录列举,主目录标签:str)->tuple:
+        '主目录子树从主目录标签起，外面用完整谱系'
+        下标=-1
+        序=0
+        for 项 in 列举.谱系:
+            if 项.路径==列举.主目录:
+                下标=序
+                break
+            序+=1
+        if 下标==-1:
+            return 列举.谱系
+        头=目录条目(名称=主目录标签,路径=列举.主目录,隐藏=False)
+        return (头,)+列举.谱系[下标+1:]
+
+    @staticmethod
+    def 读草稿(列举:目录列举,草稿:str,已扫描:扫描记录|None)->草稿读法:
+        '''草稿的目录部分，以及这一层是否用末段做前缀过滤。
+        分隔符取自主目录：Windows 上两种斜杠都切开，POSIX 上反斜杠是名字。
+        '''
+        if 列举.分隔符=='\\':
+            切=max(草稿.rfind('\\'),草稿.rfind('/'))
         else:
-            消息=远程.message
-        if type(消息) is str and 消息!='':
-            return 消息
-    return str(错误)
+            切=草稿.rfind('/')
+        if 切==-1:
+            return 草稿读法(目录=None,末段=None)
+        目录=草稿[:切+1]
+        层目录=列举.路径
+        if not 层目录.endswith(列举.分隔符):
+            层目录=层目录+列举.分隔符
+        应答=目录==层目录
+        if not 应答 and 已扫描 is not None:
+            if 已扫描.目录==目录 and 已扫描.落地==列举.路径:
+                应答=True
+        if 应答:
+            return 草稿读法(目录=目录,末段=草稿[len(目录):])
+        return 草稿读法(目录=目录,末段=None)
 
 
-################################ 纯规则 ################################
+class 失败工具:
+    '把宿主失败收成给人看的一句话'
 
-def 展示面包屑(列举:目录列举,主目录标签:str)->tuple:
-    '主目录子树从主目录标签起，外面用完整谱系'
-    下标=-1
-    序=0
-    for 项 in 列举.谱系:
-        if 项.路径==列举.主目录:
-            下标=序
-            break
-        序+=1
-    if 下标==-1:
-        return 列举.谱系
-    头=目录条目(名称=主目录标签,路径=列举.主目录,隐藏=False)
-    return (头,)+列举.谱系[下标+1:]
-
-
-def 读草稿(列举:目录列举,草稿:str,已扫描:扫描记录|None)->草稿读法:
-    '''草稿的目录部分，以及这一层是否用末段做前缀过滤。
-    分隔符取自主目录：Windows 上两种斜杠都切开，POSIX 上反斜杠是名字。
-    '''
-    if 列举.分隔符=='\\':
-        切=max(草稿.rfind('\\'),草稿.rfind('/'))
-    else:
-        切=草稿.rfind('/')
-    if 切==-1:
-        return 草稿读法(目录=None,末段=None)
-    目录=草稿[:切+1]
-    层目录=列举.路径
-    if not 层目录.endswith(列举.分隔符):
-        层目录=层目录+列举.分隔符
-    应答=目录==层目录
-    if not 应答 and 已扫描 is not None:
-        if 已扫描.目录==目录 and 已扫描.落地==列举.路径:
-            应答=True
-    if 应答:
-        return 草稿读法(目录=目录,末段=草稿[len(目录):])
-    return 草稿读法(目录=目录,末段=None)
-
-
-def 可显示(条目:目录条目,显示隐藏:bool,针:str)->bool:
-    '隐藏项默认不显示。点开头的前缀会把对得上的隐藏项放出来'
-    if 显示隐藏 or 条目.隐藏 is not True:
-        return True
-    return 针.startswith('.')
+    @staticmethod
+    def 失败说明(错误:object)->str:
+        '''宿主业务消息优先，否则用异常文本。
+        宿主失败把业务码与说明挂在 rpcError 上：说明可能在 dict 里，
+        也可能在对象属性上；两处都读不到时用异常自己的文字。
+        '''
+        挂载=vars(错误)
+        if 'rpcError' in 挂载:
+            远程=挂载['rpcError']
+            if type(远程) is dict:
+                消息=远程.get('message')
+            else:
+                消息=远程.message
+            if type(消息) is str and 消息!='':
+                return 消息
+        return str(错误)
 
 
 ################################ 状态 ################################
@@ -236,7 +249,7 @@ class 目录导航:
         源=自身.当前源()
         if 源 is None:
             return None
-        屑=展示面包屑(源,主目录名)
+        屑=目录列举工具.展示面包屑(源,主目录名)
         if len(屑)==0:
             return None
         return 屑[len(屑)-1].路径
@@ -255,7 +268,7 @@ class 目录导航:
             return 自身.选中.名称
         if 自身.左层 is None:
             return ''
-        屑=展示面包屑(自身.左层,主目录名)
+        屑=目录列举工具.展示面包屑(自身.左层,主目录名)
         if len(屑)==0:
             return 自身.左层.路径
         return 屑[len(屑)-1].名称
@@ -279,8 +292,8 @@ class 目录导航:
         try:
             原始=自身.规格.列举目录(路径,None)
         except Exception as 原因:
-            return 列举结果(序号=序号,列举=None,错误=失败说明(原因))
-        return 列举结果(序号=序号,列举=读列举(原始),错误=None)
+            return 列举结果(序号=序号,列举=None,错误=失败工具.失败说明(原因))
+        return 列举结果(序号=序号,列举=目录列举工具.读列举(原始),错误=None)
 
     def 落单栏(自身,目标:目录列举,关编辑:bool):
         '只留下目标这一层'
@@ -317,7 +330,7 @@ class 目录导航:
         目标=发出.列举
         if not 关编辑 and 路径 is not None:
             自身.已扫描=扫描记录(目录=路径,落地=目标.路径)
-        if len(展示面包屑(目标,主目录名))<2:
+        if len(目录列举工具.展示面包屑(目标,主目录名))<2:
             自身.落单栏(目标,关编辑)
             return
         if len(目标.谱系)<2:
@@ -326,7 +339,7 @@ class 目录导航:
         父屑=目标.谱系[len(目标.谱系)-2]
         自身.新控制器()
         try:
-            父列举=读列举(自身.规格.列举目录(父屑.路径,None))
+            父列举=目录列举工具.读列举(自身.规格.列举目录(父屑.路径,None))
         except Exception:
             #上一层没列出来不展示这个错误：目标层已经可用，单栏就够
             if 发出.序号!=自身.请求序号:

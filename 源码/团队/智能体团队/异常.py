@@ -4,7 +4,7 @@
 由工具边界从这些类型映射产生。语义能用内置异常表达的就继承内置异常，
 调用方既能抓具体类，也能按 ValueError、LookupError 这类一口兜住'''
 from __future__ import annotations
-import reprlib
+lazy import reprlib
 __all__=[
     '团队错误','团队根不可达','团队身份不足','团队未启用',
     '团队目标不存在','团队参数非法','团队状态不允许',

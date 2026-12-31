@@ -1,14 +1,14 @@
 '审批插件。先记审计，再按会话策略决定问不问人'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Literal
-from dataclasses import dataclass as 数据类
-import uuid
-from pydantic import BaseModel,ConfigDict,Field
-from ...依赖.cordis import 服务
-from ...模型后端.llm import 消息工具
-from ...内核.作用域 import 作用域载体
-from . import 异常
-from .异常 import 用户审批错误
+lazy from typing import TYPE_CHECKING as 仅类型检查,Literal
+lazy from dataclasses import dataclass as 数据类
+lazy import uuid
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...依赖.cordis import 服务
+lazy from ...模型后端.llm import 消息工具
+lazy from ...内核.作用域 import 作用域载体
+lazy from . import 异常
+lazy from .异常 import 用户审批错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话

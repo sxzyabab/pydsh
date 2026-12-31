@@ -5,12 +5,12 @@
 调用状态，每站交回一份新状态，派发车道读到的就是那一刻的快照。
 '''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import replace as 替换
-from .管线 import 站
-from .执行 import 已落定
-from ...基础设施.通用工具 import 重载运算符
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import replace as 替换
+lazy from .管线 import 站
+lazy from .执行 import 已落定
+lazy from ...基础设施.通用工具 import 重载运算符
 if 仅类型检查:
     from .工具运行时 import 工具运行时
 

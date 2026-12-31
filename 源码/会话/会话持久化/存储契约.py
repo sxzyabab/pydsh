@@ -1,9 +1,9 @@
 '后端共享的存储校验：版本门、追加批物化与连续性（对齐 storage-contract.ts）'
 from __future__ import annotations
-from ...内核.会话 import 会话格式版本,已知会话事件类型,会话事件工具,会话事件
-from ...基础设施.通用工具 import 是否整值数
-from ...工具.值 import 快照json值
-from .异常 import 持久化错误,会话格式不支持错误,会话持久化损坏错误
+lazy from ...内核.会话 import 会话格式版本,已知会话事件类型,会话事件工具,会话事件
+lazy from ...基础设施.通用工具 import 是否整值数
+lazy from ...工具.值 import json值工具
+lazy from .异常 import 持久化错误,会话格式不支持错误,会话持久化损坏错误
 
 __all__=[
     '存储契约工具',
@@ -67,7 +67,7 @@ class 存储契约工具:
     def 物化会话头(会话头:dict)->dict:
         '单次遍历校验并深快照传给 create 的会话头。字段全集校验在 解码头'
         try:
-            快照=快照json值(会话头)
+            快照=json值工具.快照json值(会话头)
         except ValueError:
             raise TypeError('会话元数据必须能无损 JSON 序列化') from None
         if (not 是否整值数(快照['createdAt'])) or 快照['createdAt']<0:
@@ -78,7 +78,7 @@ class 存储契约工具:
     def 物化追加批(事件列表:list)->tuple:
         '校验并深快照追加批，交回冻结的会话事件'
         try:
-            批次=快照json值(事件列表)
+            批次=json值工具.快照json值(事件列表)
         except ValueError:
             raise TypeError('会话事件批含不能无损 JSON 序列化的数据') from None
         return tuple(会话事件.从原始(记录) for 记录 in 批次)

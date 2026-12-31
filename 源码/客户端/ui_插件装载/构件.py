@@ -1,10 +1,10 @@
 '页面共用的小构件：描述树、图标与预览地址'
 from __future__ import annotations
-import base64
-from collections.abc import Callable as 可调用
-from pathlib import Path as 路径
-from pywebbridge.元素 import span
-from .常量 import 样式模块
+lazy import base64
+lazy from collections.abc import Callable as 可调用
+lazy from pathlib import Path as 路径
+lazy from pywebbridge.元素 import span
+lazy from .常量 import 样式模块
 
 __all__=['画稿座','图标工具','预览资产']
 

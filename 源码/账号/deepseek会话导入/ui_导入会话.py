@@ -1,20 +1,20 @@
 '通用设置里的 DeepSeek 会话导入行。页面由 pywebbridge 画，文件字节直接交给宿主服务'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from concurrent.futures import Future as 承诺结果,TimeoutError as 等待超时
-from typing import TYPE_CHECKING as 仅类型检查
-from threading import Event as 事件门闩
-from pywebbridge.元素 import (
+lazy from collections.abc import Callable as 可调用
+lazy from concurrent.futures import Future as 承诺结果,TimeoutError as 等待超时
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from threading import Event as 事件门闩
+lazy from pywebbridge.元素 import (
     button,div,input,label,option,p,progress,select,span,
 )
-from pywebbridge.js import new as 新建
-from ...客户端.ui_基础界面组件 import (
+lazy from pywebbridge.js import new as 新建
+lazy from ...客户端.ui_基础界面组件 import (
     按钮,组件,模态规格,模态样式表,模态样式模块,文本度量工具,
 )
-from ...工具.线程调度 import 线程调度器#导入线程跑完的回页刷新走进程内定时堆
-from .导入 import 导入进度,阶段读取,阶段写入
-from .异常 import 导出来源错误,导入已停止,生成说明文本
-from .样式_导入会话 import 样式模块,所有样式 as 导入样式
+lazy from ...工具.线程调度 import 线程调度器#导入线程跑完的回页刷新走进程内定时堆
+lazy from .导入 import 导入进度,阶段读取,阶段写入
+lazy from .异常 import 导出来源错误,导入已停止,说明文本工具
+lazy from .样式_导入会话 import 样式模块,所有样式 as 导入样式
 if 仅类型检查:
     from .服务 import 导入服务,导入占位
     from .导入 import 导入结果
@@ -26,35 +26,47 @@ __all__=['导入会话行','样式模块']
 界面阶段完成='完成'#显示摘要
 
 
-def 取样式属性(类名:str|None=None,额外:dict|None=None)->dict:
-    '这一行的样式模块属性'
-    属性={'data-dsh-css':样式模块}
-    if isinstance(类名,str) and 类名!='':
-        属性['class']=类名
-    if 额外 is not None:
-        属性.update(额外)
-    return 属性
+class 导入界面工具:
+    '导入行的样式属性、失败说明与文件大小'
 
+    @staticmethod
+    def 取样式属性(类名:str|None=None,额外:dict|None=None)->dict:
+        '这一行的样式模块属性'
+        属性={'data-dsh-css':样式模块}
+        if isinstance(类名,str) and 类名!='':
+            属性['class']=类名
+        if 额外 is not None:
+            属性.update(额外)
+        return 属性
 
-def 格式化失败说明(原因:str,消息:str)->str:
-    '整包失败用固定中文。不认识的类别按导入失败带上宿主说明'
-    if 原因=='unreadable-archive':
-        return '该文件不是可读取的 ZIP 压缩包。'
-    if 原因=='missing-manifest':
-        return '这不是 DeepSeek 导出数据：缺少 manifest.json。'
-    if 原因=='missing-index':
-        return '这不是 DeepSeek 导出数据：缺少 chat_session_index.json，或该文件无法读取。'
-    if 原因=='unsupported-version':
-        return '不支持该导出格式版本。'
-    if 原因=='no-conversations':
-        return '导出数据中没有可导入的会话。'
-    if 原因=='workspace-not-found':
-        return '所选工作区已不存在，请重新选择。'
-    if 原因=='busy':
-        return '已有一个导入正在进行，请稍后再试。'
-    if 原因=='too-large':
-        return 消息
-    return f'导入失败：{消息}'
+    @staticmethod
+    def 格式化失败说明(原因:str,消息:str)->str:
+        '整包失败用固定中文。不认识的类别按导入失败带上宿主说明'
+        if 原因=='unreadable-archive':
+            return '该文件不是可读取的 ZIP 压缩包。'
+        if 原因=='missing-manifest':
+            return '这不是 DeepSeek 导出数据：缺少 manifest.json。'
+        if 原因=='missing-index':
+            return '这不是 DeepSeek 导出数据：缺少 chat_session_index.json，或该文件无法读取。'
+        if 原因=='unsupported-version':
+            return '不支持该导出格式版本。'
+        if 原因=='no-conversations':
+            return '导出数据中没有可导入的会话。'
+        if 原因=='workspace-not-found':
+            return '所选工作区已不存在，请重新选择。'
+        if 原因=='busy':
+            return '已有一个导入正在进行，请稍后再试。'
+        if 原因=='too-large':
+            return 消息
+        return f'导入失败：{消息}'
+
+    @staticmethod
+    def 读取文件字节数(文件:object)->int|None:
+        '页面 File 上的 size。不是数字时没有结果；桥上的 number 可能是浮点，交回前收成整数'
+        大小=getattr(文件,'size',None)
+        if isinstance(大小,bool) or not isinstance(大小,(int,float)) or 大小<0:
+            return None
+        return int(大小)
 
 
 def 读取文件字节(文件:object,窗口:object)->bytes:
@@ -80,14 +92,6 @@ def 读取文件字节(文件:object,窗口:object)->bytes:
     if not isinstance(字节,(bytes,bytearray)):
         raise 导出来源错误('unreadable-archive','读不出所选导出文件的字节')
     return bytes(字节)
-
-
-def 读取文件字节数(文件:object)->int|None:
-    '页面 File 上的 size。不是数字时没有结果；桥上的 number 可能是浮点，交回前收成整数'
-    大小=getattr(文件,'size',None)
-    if isinstance(大小,bool) or not isinstance(大小,(int,float)) or 大小<0:
-        return None
-    return int(大小)
 
 
 class 导入会话行(组件):
@@ -118,17 +122,17 @@ class 导入会话行(组件):
         界面节点列表=[自身.设置行()]
         if 自身.已打开 is True:
             界面节点列表.append(自身.对话框节点())
-        return div(取样式属性('shell'),*界面节点列表)
+        return div(导入界面工具.取样式属性('shell'),*界面节点列表)
 
     def 设置行(自身)->object:
         '通用设置数据管理区的一行'
-        return div(取样式属性('row'),
+        return div(导入界面工具.取样式属性('row'),
             div({},
-                div(取样式属性('title'),'导入 DeepSeek 会话记录'),
-                div(取样式属性('description'),'把 DeepSeek 官网导出的 ZIP 导入所选工作区。'),
+                div(导入界面工具.取样式属性('title'),'导入 DeepSeek 会话记录'),
+                div(导入界面工具.取样式属性('description'),'把 DeepSeek 官网导出的 ZIP 导入所选工作区。'),
             ),
             button(
-                取样式属性(None,{'type':'button','被点击时':自身.点击_打开按钮}),
+                导入界面工具.取样式属性(None,{'type':'button','被点击时':自身.点击_打开按钮}),
                 '导入',
             ),
         )
@@ -158,7 +162,7 @@ class 导入会话行(组件):
         if 自身.阶段==界面阶段运行:
             正文.append(自身.进度条())
         if 自身.阶段==界面阶段编辑 and 自身.错误 is not None:
-            正文.append(div(取样式属性('error'),自身.错误))
+            正文.append(div(导入界面工具.取样式属性('error'),自身.错误))
         return 正文
 
     def 对话框页脚(自身)->tuple:
@@ -198,16 +202,16 @@ class 导入会话行(组件):
 
     def 字段区(自身)->object:
         '文件和工作区两行'
-        return div(取样式属性('fields'),自身.文件行(),自身.工作区行())
+        return div(导入界面工具.取样式属性('fields'),自身.文件行(),自身.工作区行())
 
     def 文件行(自身)->object:
         '选择一个 zip。标签点开原生文件框，选中的 File 留在实例上'
         值节点列表=[]
         if 自身.文件 is not None:
-            值节点列表.append(span(取样式属性('fileName'),自身.文件名))
+            值节点列表.append(span(导入界面工具.取样式属性('fileName'),自身.文件名))
             if 自身.文件大小 is not None:
                 值节点列表.append(span(
-                    取样式属性('fileSize'),
+                    导入界面工具.取样式属性('fileSize'),
                     文本度量工具.文件大小文本(自身.文件大小),
                 ))
         跑着=自身.阶段==界面阶段运行
@@ -220,14 +224,14 @@ class 导入会话行(组件):
             'disabled':'true' if 跑着 else None,
         }
         值节点列表.append(label(
-            取样式属性(None),
+            导入界面工具.取样式属性(None),
             span({},'选择文件…' if 自身.文件 is None else '重新选择'),
-            input(取样式属性('hiddenInput',框属性)),
+            input(导入界面工具.取样式属性('hiddenInput',框属性)),
         ))
         return div(
-            取样式属性('field'),
-            span(取样式属性('label'),'导出文件'),
-            div(取样式属性('value'),*值节点列表),
+            导入界面工具.取样式属性('field'),
+            span(导入界面工具.取样式属性('label'),'导出文件'),
+            div(导入界面工具.取样式属性('value'),*值节点列表),
         )
 
     def 选择文件(自身,事件:object|None=None):
@@ -249,7 +253,7 @@ class 导入会话行(组件):
         自身.文件=选中
         名称=getattr(选中,'name',None)
         自身.文件名='' if 名称 == None else str(名称)
-        自身.文件大小=读取文件字节数(选中)
+        自身.文件大小=导入界面工具.读取文件字节数(选中)
         自身.阶段=界面阶段编辑
         自身.错误=None
         自身.刷新()
@@ -267,9 +271,9 @@ class 导入会话行(组件):
             'disabled':'true' if 自身.阶段==界面阶段运行 else None,
         }
         return div(
-            取样式属性('field'),
-            span(取样式属性('label'),'工作区'),
-            div(取样式属性('value'),select(取样式属性('workspaceButton',框属性),*选项)),
+            导入界面工具.取样式属性('field'),
+            span(导入界面工具.取样式属性('label'),'工作区'),
+            div(导入界面工具.取样式属性('value'),select(导入界面工具.取样式属性('workspaceButton',框属性),*选项)),
         )
 
     def 选择工作区(自身,事件:object|None=None):
@@ -307,7 +311,7 @@ class 导入会话行(组件):
 
     def 进度条(自身)->object:
         '读文件时不定进度，写入时按已完成的会话数'
-        进度条属性=取样式属性('progress',{'aria-label':自身.导入按钮文()})
+        进度条属性=导入界面工具.取样式属性('progress',{'aria-label':自身.导入按钮文()})
         if 自身.进度 is not None and 自身.进度.阶段==阶段写入:
             进度条属性['max']=自身.进度.总数 if 自身.进度.总数>0 else 1
             进度条属性['value']=自身.进度.已完成
@@ -321,7 +325,7 @@ class 导入会话行(组件):
             段落列表.append(p({},f'{结果.超限省略数} 个较早的会话超出导入上限，未导入。'))
         if len(结果.跳过)>0:
             段落列表.append(p({},f'{len(结果.跳过)} 个会话无法导入。'))
-        return div(取样式属性('summary'),*段落列表)
+        return div(导入界面工具.取样式属性('summary'),*段落列表)
 
     def 排回页面(自身,动作:可调用):
         '回页刷新走零延时微任务：导入线程不直接改组件，状态改动排到 D3 上再跑'
@@ -356,7 +360,7 @@ class 导入会话行(组件):
             except 导入已停止:
                 return
             except Exception as 错误:
-                自身.显示失败(停止门闩,格式化失败说明('',生成说明文本(错误)))
+                自身.显示失败(停止门闩,导入界面工具.格式化失败说明('',说明文本工具.生成说明文本(错误)))
 
         线程调度器.启动线程('D4',导入线程,'deepseek会话导入')
 
@@ -364,7 +368,7 @@ class 导入会话行(组件):
         '先查上限和大小，再占槽写入'
         过大文案=f'文件过大：最多 {文本度量工具.文件大小文本(最高上传字节)}。'
         #声明的大小先挡一次，省掉一次整包读取；读回来再按实际字节数挡一次
-        大小=读取文件字节数(文件)
+        大小=导入界面工具.读取文件字节数(文件)
         if 大小 is not None and 大小>最高上传字节:
             自身.显示失败(停止门闩,过大文案)
             return
@@ -374,14 +378,14 @@ class 导入会话行(组件):
         try:
             字节=读取文件字节(文件,窗口)
         except 导出来源错误 as 错误:
-            自身.显示失败(停止门闩,格式化失败说明(错误.原因,str(错误)))
+            自身.显示失败(停止门闩,导入界面工具.格式化失败说明(错误.原因,str(错误)))
             return
         if len(字节)>最高上传字节:
             自身.显示失败(停止门闩,过大文案)
             return
         占位=服务.认领()
         if 占位 is None:
-            自身.显示失败(停止门闩,格式化失败说明('busy',''))
+            自身.显示失败(停止门闩,导入界面工具.格式化失败说明('busy',''))
             return
         自身.占位=占位
         try:
@@ -405,7 +409,7 @@ class 导入会话行(组件):
         except 导入已停止:
             raise
         except 导出来源错误 as 错误:
-            自身.显示失败(停止门闩,格式化失败说明(错误.原因,str(错误)))
+            自身.显示失败(停止门闩,导入界面工具.格式化失败说明(错误.原因,str(错误)))
             return
         finally:
             #无论成败都放开槽，否则下一次导入会一直报 busy

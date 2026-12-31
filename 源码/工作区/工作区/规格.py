@@ -1,8 +1,8 @@
 '工作区域声明：记录形态与域规格。落盘字典只在从原始与转字典出现'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from ...存储.存储域 import 域声明,域表,全局槽
-from .异常 import 工作区错误
+lazy from dataclasses import dataclass as 数据类
+lazy from ...存储.存储域 import 域声明,域表,全局槽,校验函数模式
+lazy from .异常 import 工作区错误
 
 __all__=[
     '工作区记录字段','工作区域状态字段','工作区记录','目录工作区记录','工作区域状态',
@@ -216,25 +216,6 @@ class 工作区域状态:
         )
 
 
-def _校验工作区记录(记录:dict)->dict:
-    '''存储域模式入口：校验后仍按落盘字典交回。
-
-    版本 2 的旧记录也接受：它有 path 没有 defaultEnvironmentId，注册表启动时改写。'''
-    if 'defaultEnvironmentId' not in 记录 and 'path' in 记录:
-        return 目录工作区记录.从原始(记录).转字典()
-    return 工作区记录.从原始(记录).转字典()
-
-
-def _校验环境记录(记录:dict)->dict:
-    '存储域模式入口：校验后仍按落盘字典交回'
-    return 环境记录.从原始(记录).转字典()
-
-
-def _校验工作区域状态(状态:dict)->dict:
-    '存储域模式入口：校验后仍按落盘字典交回'
-    return 工作区域状态.从原始(状态).转字典()
-
-
 def 迁移版本2到版本3(表:dict)->dict:
     '''把版本 2 的「工作区记一个目录」改写成版本 3 的「工作区拥有一个环境」。
 
@@ -254,13 +235,35 @@ def 迁移版本2到版本3(表:dict)->dict:
     return 表
 
 
+class 工作区规格工具:
+    '存储域模式入口：校验后仍按落盘字典交回'
+
+    @staticmethod
+    def 校验工作区记录(记录:dict)->dict:
+        '''存储域模式入口：校验后仍按落盘字典交回。
+
+        版本 2 的旧记录也接受：它有 path 没有 defaultEnvironmentId，注册表启动时改写。'''
+        if 'defaultEnvironmentId' not in 记录 and 'path' in 记录:
+            return 目录工作区记录.从原始(记录).转字典()
+        return 工作区记录.从原始(记录).转字典()
+
+    @staticmethod
+    def 校验环境记录(记录:dict)->dict:
+        '存储域模式入口：校验后仍按落盘字典交回'
+        return 环境记录.从原始(记录).转字典()
+
+    @staticmethod
+    def 校验工作区域状态(状态:dict)->dict:
+        '存储域模式入口：校验后仍按落盘字典交回'
+        return 工作区域状态.从原始(状态).转字典()
+
 工作区域规格=域声明(
     名称='workspace',
     版本=3,
     兼容版本=(2,),
     表声明项=(
-        ('workspaces',域表(_校验工作区记录)),
-        ('environments',域表(_校验环境记录)),
+        ('workspaces',域表(校验函数模式(工作区规格工具.校验工作区记录))),
+        ('environments',域表(校验函数模式(工作区规格工具.校验环境记录))),
     ),
-    全局=全局槽(_校验工作区域状态,{'initialized':False,'workspaceIds':[],'archivedSessionIds':[],'pinnedSessionIds':[]}),
+    全局=全局槽(校验函数模式(工作区规格工具.校验工作区域状态),{'initialized':False,'workspaceIds':[],'archivedSessionIds':[],'pinnedSessionIds':[]}),
 )

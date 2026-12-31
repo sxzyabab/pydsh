@@ -1,14 +1,14 @@
 '从会话日志折出时间线。坏记录留着原状态，分叉切断之前的报告不带过来'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from .....内核.会话 import 插件记录工具
-from ...记录.校验视图 import 视图校验工具
-from ...策略.周期 import 周期工具
-from .折叠 import 批注折叠工具
-from .树 import 树折叠工具
-from .状态 import 状态工具
-from .....会话.会话投影 import 投影定义
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .....内核.会话 import 插件记录工具
+lazy from ...记录.校验视图 import 视图校验工具
+lazy from ...策略.周期 import 周期工具
+lazy from .折叠 import 批注折叠工具
+lazy from .树 import 树折叠工具
+lazy from .状态 import 状态工具
+lazy from .....会话.会话投影 import 投影定义
 if 仅类型检查:
     from .....依赖.cordis import 上下文
     from .....内核.会话 import 会话,会话事件

@@ -1,18 +1,13 @@
 'DeepSeek Search API：一次搜索一次直接请求，不另发模型请求'
 from __future__ import annotations
-import re
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from urllib.parse import urlparse as 解析网址
-from ..web import 搜索来源,搜索结果
+lazy import re
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from urllib.parse import urlparse as 解析网址
+lazy from ..web import 搜索来源,搜索结果
 if 仅类型检查:
     from ..web import 搜索请求
-from .传输 import (
-    派发深度求索网页,
-    有深度求索网页凭据,
-    无效响应,
-    是记录,
-)
+lazy from .传输 import 网页传输工具
 
 __all__=[
     '搜索接口提供方标识','网页接口基址','默认条数','网页接口指引',
@@ -58,18 +53,18 @@ def 有界问题(问题:object)->str|None:
 
 def 映射搜索响应(响应:object)->搜索结果:
     '校验 Search API 响应，并投影成网页服务的来源'
-    if not 是记录(响应) or not isinstance(响应.get('results'),list):
-        raise 无效响应()
+    if not 网页传输工具.是记录(响应) or not isinstance(响应.get('results'),list):
+        raise 网页传输工具.无效响应()
     来源列表=[]
     for 条目 in 响应['results']:
-        if not 是记录(条目) or not isinstance(条目.get('url'),str) or len(条目['url'])==0:
-            raise 无效响应()
+        if not 网页传输工具.是记录(条目) or not isinstance(条目.get('url'),str) or len(条目['url'])==0:
+            raise 网页传输工具.无效响应()
         if not isinstance(条目.get('title'),str) or not isinstance(条目.get('snippet'),str):
-            raise 无效响应()
+            raise 网页传输工具.无效响应()
         if 'summary' in 条目 and 条目['summary'] is not None and not isinstance(条目['summary'],str):
-            raise 无效响应()
+            raise 网页传输工具.无效响应()
         if 条目.get('date') is not None and not isinstance(条目.get('date'),str):
-            raise 无效响应()
+            raise 网页传输工具.无效响应()
         标题=条目['title'] if len(条目['title'])>0 else None
         摘要=条目['snippet'] if len(条目['snippet'])>0 else None
         总结=None
@@ -92,7 +87,7 @@ class 深度求索搜索接口提供方:
     def 可用(自身)->bool:
         '有凭据来源、基址可解析，且条数是正整数'
         选项=自身.解析选项()
-        return 有深度求索网页凭据(选项) and 可解析网址(选项.get('baseURL')) and 是正整数(选项.get('count'))
+        return 网页传输工具.有深度求索网页凭据(选项) and 可解析网址(选项.get('baseURL')) and 是正整数(选项.get('count'))
 
     def 搜索(自身,请求:搜索请求)->搜索结果:
         '按这一次的选项发一次搜索'
@@ -109,7 +104,7 @@ class 深度求索搜索接口提供方:
         if 问题 is not None:
             体['ori_question']=问题
         基址=re.sub(r'/+$','',选项['baseURL'])
-        return 派发深度求索网页(选项,{
+        return 网页传输工具.派发深度求索网页(选项,{
             'endpoint':基址+'/search',
             'body':体,
             'decode':映射搜索响应,

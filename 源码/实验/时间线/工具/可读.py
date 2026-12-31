@@ -1,8 +1,8 @@
 '计划、阅读和回复讨论。用户自己的编辑不从这些工具进去'
 from __future__ import annotations
-from ..异常 import 时间线错误
-from ..任务.进度 import 任务进度工具
-from ..任务.优先级 import 任务优先级工具
+lazy from ..异常 import 时间线错误
+lazy from ..任务.进度 import 任务进度工具
+lazy from ..任务.优先级 import 任务优先级工具
 
 __all__=['可读视图工具']
 

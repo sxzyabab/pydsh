@@ -1,11 +1,11 @@
 '命令注册、规范化默认绑定与同步分发'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...工具.线程调度 import 线程调度器#合并同一轮里的多次重算
-from .异常 import 快捷键错误,抛出重复快捷键命令
-from .协议 import (
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...工具.线程调度 import 线程调度器#合并同一轮里的多次重算
+lazy from .异常 import 快捷键错误,抛出重复快捷键命令
+lazy from .协议 import (
     绑定问题,
     绑定键,
     有效快捷键,

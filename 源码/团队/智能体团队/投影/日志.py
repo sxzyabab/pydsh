@@ -1,9 +1,9 @@
 '按 Lead 串行化的 Team 事务，以及已提交 Team 事件的发布'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import threading
-from ..异常 import 团队状态损坏,团队写入未确认
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import threading
+lazy from ..异常 import 团队状态损坏,团队写入未确认
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 

@@ -1,21 +1,21 @@
 'token 计量的插件装配：回放所有者与三个投影单元'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import replace as 替换
-from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import replace as 替换
+lazy from typing import TYPE_CHECKING as 仅类型检查
 
-from ....基础设施.通用工具 import 获取内部数据,设置内部数据,存在内部键
-from ....依赖.cordis import 服务
-from pydantic import BaseModel,ConfigDict
-from ...llm import 助手流工具
-from ....内核.会话 import 请求头工具, 表面查询工具
-from ..异常 import 计量错误
-from ..投影.分解投影 import 分解投影定义
-from ..投影.用量投影 import 用量投影定义, 压力投影定义, 用量桶工具
-from ..计价.计价 import 计价工具, 角色开销
-from ..投影.表面折叠 import 表面令牌折叠
-from ..计价.路由计价 import 已计价表面
-from .类型 import 测量基线无, 测量基线估算, 测量基线用量, 步坐标, 用量锚点, 回放折叠, 令牌测量
+lazy from ....基础设施.通用工具 import 获取内部数据,设置内部数据,存在内部键
+lazy from ....依赖.cordis import 服务
+lazy from pydantic import BaseModel,ConfigDict
+lazy from ...llm import 助手流工具
+lazy from ....内核.会话 import 请求头工具, 表面查询工具
+lazy from ..异常 import 计量错误
+lazy from ..投影.分解投影 import 分解投影定义
+lazy from ..投影.用量投影 import 用量投影定义, 压力投影定义, 用量桶工具
+lazy from ..计价.计价 import 计价工具, 角色开销
+lazy from ..投影.表面折叠 import 表面令牌折叠
+lazy from ..计价.路由计价 import 已计价表面
+lazy from .类型 import 测量基线无, 测量基线估算, 测量基线用量, 步坐标, 用量锚点, 回放折叠, 令牌测量
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话,会话事件

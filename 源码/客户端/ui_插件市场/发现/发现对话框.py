@@ -1,16 +1,16 @@
 '索引源对话框与安装确认。两张都登记在 shell.overlay 上，开关与选择都读发现存储'
 from __future__ import annotations
-from pywebbridge.元素 import button,code,dd,div,dl,dt,form,li,p,span,ul
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 模态规格,模态样式模块
-from ...ui_基础界面组件 import 模态样式表
-from ...ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式表
-from ...ui_基础界面组件 import 受控输入规格,受控输入
-from ...ui_基础界面组件 import 输入样式表
-from ...ui_基础界面组件 import 组件
-from ..市场.市场存储 import 发现变了,源地址无效,源重复,源不可保存
-from .呈现 import 条目标题,索引标签,来源事实
-from .发现浏览 import 图标边,市场图标,悬停说明,样式模块,读状态
+lazy from pywebbridge.元素 import button,code,dd,div,dl,dt,form,li,p,span,ul
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 模态规格,模态样式模块
+lazy from ...ui_基础界面组件 import 模态样式表
+lazy from ...ui_基础界面组件 import 按钮,按钮所有样式 as 按钮样式表
+lazy from ...ui_基础界面组件 import 受控输入规格,受控输入
+lazy from ...ui_基础界面组件 import 输入样式表
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..市场.市场存储 import 发现变了,源地址无效,源重复,源不可保存
+lazy from .呈现 import 条目标题,索引标签,来源事实
+lazy from .发现浏览 import 图标边,市场图标,悬停说明,样式模块,读状态
 
 __all__=['索引源对话框','安装确认对话框']
 

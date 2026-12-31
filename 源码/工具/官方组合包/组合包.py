@@ -1,5 +1,5 @@
 '安装方选择、提供、按需安装或退役的组合包名'
-from typing import TypedDict
+lazy from typing import TypedDict
 
 __all__=[#仅中文公开名
     '配置档模板','配置档模板表','安装持有配置档元组','退役组合包','默认配置档组合包','可选组合包','按需组合包',

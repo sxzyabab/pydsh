@@ -1,7 +1,7 @@
 '发表管道：会话追加时如何把事件同步通知给观察者，以及谁在线。存储与会话共用这一份，避免互相导入'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ....依赖.工具 import 获取内部数据
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....依赖.工具 import 获取内部数据
 if 仅类型检查:
     from threading import RLock as 重入锁
     from ....依赖.cordis import 上下文

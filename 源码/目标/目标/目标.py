@@ -1,17 +1,17 @@
 '同会话目标域：日志里的目标状态、比较交换变更，以及进程内续跑武装'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import uuid
-from dataclasses import dataclass as 数据类
-from pydantic import BaseModel,ConfigDict,Field
-from ...基础设施.通用工具 import 当前毫秒,是否整值数
-from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...内核.智能体 import 派发器
-from ...依赖.cordis import 服务
-from .异常 import 目标折叠错误,目标错误
-from ...会话.会话投影 import 投影定义
-from .折叠 import 折叠累加器
-from .类型 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import uuid
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...基础设施.通用工具 import 当前毫秒,是否整值数
+lazy from ...基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from ...内核.智能体 import 派发器
+lazy from ...依赖.cordis import 服务
+lazy from .异常 import 目标折叠错误,目标错误
+lazy from ...会话.会话投影 import 投影定义
+lazy from .折叠 import 折叠累加器
+lazy from .类型 import (
     目标快照,
     目标引用,
     目标视图,
@@ -23,7 +23,7 @@ from .类型 import (
     已武装,
     已解除,
 )
-from .域 import (
+lazy from .域 import (
     快照变更,
     清除变更,
     创建目标操作,
@@ -34,7 +34,7 @@ from .域 import (
     阻塞目标操作,
     目标已变更,
 )
-from .运行时 import 目标标识工具,进程内武装
+lazy from .运行时 import 目标标识工具,进程内武装
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -335,7 +335,7 @@ class 目标插件(服务):
             运行时.清除意图()
         操作=变更.操作
         通知=目标已变更(操作,引用,自身.视图(自身.状态(会话),运行时))
-        派发器(自身.ctx,智能体).发出('goal/changed',通知)
+        派发器(自身.ctx,智能体).发出('goal/changed',{'change':通知})
 
     def 视图(自身,状态:目标投影|None,运行时:进程内武装)->目标视图|None:
         '由持久投影和进程内武装拼一份脱离的当前视图'

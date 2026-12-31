@@ -13,11 +13,7 @@ __all__=['指引']
     'performAction':'使用精确的 Pattern.Action 名称。无参数操作省略 argument 或传入 null。单个参数作为其直接 JSON 值传入；多个参数作为对象传入，键使用它们的原生名称。枚举值使用精确名称字符串。示例：await win.performAction(id, "Value.SetValue", "hello"); await win.performAction(id, "Window.SetWindowVisualState", "Normal"); await win.performAction(id, "Transform.Resize", { width: 800, height: 600 })。',
 }
 
-def 拼说明()->str:
-    '平台限制在前，各方法的 Windows 细节跟在后面'
-    段=[平台说明,'']
-    for 方法,说明 in 方法说明.items():
-        段.append(方法+' '+说明)
-    return '\n'.join(段)
-
-指引=拼说明()
+段=[平台说明,'']
+for 方法,说明 in 方法说明.items():
+    段.append(方法+' '+说明)
+指引='\n'.join(段)

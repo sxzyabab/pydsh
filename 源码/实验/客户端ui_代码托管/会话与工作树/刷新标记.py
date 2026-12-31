@@ -1,8 +1,8 @@
 '刷新时旋转的图标。检查结束前一直转'
 from __future__ import annotations
-from ....客户端.ui_基础界面组件 import path,svg
-from ....客户端.ui_基础界面组件 import 组件
-from ..样式_刷新标记 import 所有样式,样式模块
+lazy from ....客户端.ui_基础界面组件 import path,svg
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..样式_刷新标记 import 所有样式,样式模块
 
 __all__=['刷新标记']
 

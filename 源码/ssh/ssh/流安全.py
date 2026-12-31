@@ -1,11 +1,11 @@
 '字节流面与 TLS-PSK 认证流。PSK-AES256-GCM-SHA384 的线协议与上游一致'
 from __future__ import annotations
-import socket,threading
-from collections.abc import Callable as 可调用
-from OpenSSL import SSL#标准库 ssl 没有服务端 PSK
-from .异常 import ssh错误
+lazy import socket,threading
+lazy from collections.abc import Callable as 可调用
+lazy from OpenSSL import SSL#标准库 ssl 没有服务端 PSK
+lazy from .异常 import ssh错误
 
-__all__=['流面','套接字流','文件流','客户端认证流','服务端认证流','一次性门','等待流关闭']
+__all__=['流面','套接字流','文件流','客户端认证流','服务端认证流','一次性门','流关闭工具']
 
 流身份=b'dsh-stream'#PSK 身份，两端必须一致
 套件='PSK-AES256-GCM-SHA384'#唯一允许的密码套件，没有未认证回落
@@ -47,21 +47,25 @@ class 一次性门:
             自身._结束.set()
 
 
-def 等待流关闭(流列表:list,关闭它们:bool=False):
-    '给每个还开着的流挂一次 close 门，然后逐个等到 close 到达。关闭它们 为真时顺手毁掉'
-    门列表=[]
-    for 流 in 流列表:
-        if not 流.已关:
-            结束门=threading.Event()
-            def 已关(*参数:object,结束门:object=结束门):
-                'close 到了'
-                结束门.set()
-            流.监听一次('close',已关)
-            门列表.append(结束门)
-        if 关闭它们:
-            流.销毁()
-    for 结束门 in 门列表:
-        结束门.wait()
+class 流关闭工具:
+    '等到一组流的 close 到达'
+
+    @staticmethod
+    def 等待流关闭(流列表:list,关闭它们:bool=False):
+        '给每个还开着的流挂一次 close 门，然后逐个等到 close 到达。关闭它们 为真时顺手毁掉'
+        门列表=[]
+        for 流 in 流列表:
+            if not 流.已关:
+                结束门=threading.Event()
+                def 已关(*参数:object,结束门:object=结束门):
+                    'close 到了'
+                    结束门.set()
+                流.监听一次('close',已关)
+                门列表.append(结束门)
+            if 关闭它们:
+                流.销毁()
+        for 结束门 in 门列表:
+            结束门.wait()
 
 class 流面:
     '把一条流收成 协议.py 与转发线程所用的读/写/关闭面'

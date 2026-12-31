@@ -1,8 +1,8 @@
 '共用的事件语义文档投影'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .抽取 import 事件文本抽取
-from ..观测.追踪 import 日志分析
+lazy from dataclasses import dataclass as 数据类
+lazy from .抽取 import 事件文本抽取
+lazy from ..观测.追踪 import 日志分析
 
 __all__=['搜索文档构建工具']
 

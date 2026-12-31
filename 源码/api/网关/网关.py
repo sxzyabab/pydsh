@@ -1,12 +1,12 @@
 '宿主上复用 Typert Remote 流的 WebSocket。帧由 pywebbridge 的增强 ws 连接收发'
 from __future__ import annotations
-from collections import deque
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from threading import Condition as 条件变量,Event as 事件门闩,Lock as 互斥锁,Thread as 线程
-from ...基础设施.通用工具 import 紧凑json编码,utf8字节数
-from ...类型化远程调用.协议 import 远程错误
-from .流协议 import 流协议工具
+lazy from collections import deque
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from threading import Condition as 条件变量,Event as 事件门闩,Lock as 互斥锁,Thread as 线程
+lazy from ...基础设施.通用工具 import 紧凑json编码,utf8字节数
+lazy from ...类型化远程调用.协议 import 远程错误
+lazy from .流协议 import 流协议工具
 
 __all__=['远程流复用服务器']
 

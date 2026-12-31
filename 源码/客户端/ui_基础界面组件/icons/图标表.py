@@ -1,8 +1,8 @@
-from .图标表_导航 import 导航画稿
-from .图标表_动作 import 动作画稿
-from .图标表_文件代码 import 文件代码画稿
-from .图标表_状态提示 import 状态提示画稿
-from .图标表_界面偏好 import 界面偏好画稿
+lazy from .图标表_导航 import 导航画稿
+lazy from .图标表_动作 import 动作画稿
+lazy from .图标表_文件代码 import 文件代码画稿
+lazy from .图标表_状态提示 import 状态提示画稿
+lazy from .图标表_界面偏好 import 界面偏好画稿
 
 __all__=['图标表']#仅中文公开名
 

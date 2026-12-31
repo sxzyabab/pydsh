@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     公开网址,
     启动,
     应用,
@@ -8,9 +8,9 @@ from . import (
     浏览器,
     页面,
 )
-from .条目 import 网页条目表
-from .启动 import 网页启动工具
-from .页面 import 大肥鱼图标_黑,页面装配器
+lazy from .条目 import 网页条目表
+lazy from .启动 import 网页启动工具
+lazy from .页面 import 大肥鱼图标_黑,页面装配器
 __all__=[
     '公开网址',
     '启动',

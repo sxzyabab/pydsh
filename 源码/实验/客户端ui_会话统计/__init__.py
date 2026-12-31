@@ -1,7 +1,7 @@
 '会话统计页签：六个事件定义、stats 目标与视图页签'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import (
     压缩,
     合计,
     定义,
@@ -20,10 +20,10 @@ from . import (
     样式_统计,
     滚动分页,
 )
-from .定义 import 登记统计定义
-from .快照构建 import 登记统计会话视图,统计源 as 统计快照源
-from .统计视图 import 统计视图 as 统计视图组件
-from collections.abc import Callable as 可调用
+lazy from .定义 import 登记统计定义
+lazy from .快照构建 import 登记统计会话视图,统计源 as 统计快照源
+lazy from .统计视图 import 统计视图 as 统计视图组件
+lazy from collections.abc import Callable as 可调用
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

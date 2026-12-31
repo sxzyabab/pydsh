@@ -1,9 +1,9 @@
 '侧边会话页签的正文与嵌入式对话内容'
 from __future__ import annotations
-from pywebbridge.元素 import div,span,text
-from ...客户端.ui_基础界面组件 import 组件
-from .资源 import 解析侧边会话地址
-from .样式_侧边聊天 import 样式模块,所有样式
+lazy from pywebbridge.元素 import div,span,text
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from .资源 import 解析侧边会话地址
+lazy from .样式_侧边聊天 import 样式模块,所有样式
 
 __all__=['侧边会话页','侧边对话内容','固定聊天视图','对话变了']
 

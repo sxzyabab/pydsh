@@ -3,13 +3,13 @@
 本仓没有原生构建链，native/bin 下不会出现 dsh-cua-animator；这个模块只有在
 别的构建产物恰好放在那个位置时才会真正拉起进程，否则调用方根本不会走到这里。'''
 from __future__ import annotations
-import json,os,platform,re,threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 紧凑json编码
-from ...工具.线程调度 import 线程调度器,线程调度错误
-from .异常 import 动画错误,动画师已退出错误,动画师诊断错误,动画师拒绝错误
-from ...子进程.子进程 import 启动规格,三路输入输出
+lazy import json,os,platform,re,threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 紧凑json编码
+lazy from ...工具.线程调度 import 线程调度器,线程调度错误
+lazy from .异常 import 动画错误,动画师已退出错误,动画师诊断错误,动画师拒绝错误
+lazy from ...子进程.子进程 import 启动规格,三路输入输出
 if 仅类型检查:
     from ...子进程.子进程 import 子进程运行时,句柄
 __all__=['动画师','动画师可执行路径','原生架构']

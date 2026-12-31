@@ -1,6 +1,6 @@
 '窗口级键盘序列时序。宿主注入前校验，浏览器服务在读到页面全局时再校验一次'
 from __future__ import annotations
-from pydantic import BaseModel,ConfigDict,Field
+lazy from pydantic import BaseModel,ConfigDict,Field
 
 __all__=['快捷键配置']
 

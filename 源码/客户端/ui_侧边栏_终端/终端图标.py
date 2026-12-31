@@ -1,7 +1,7 @@
 '引导卡片上的终端图形。调用处只传尺寸与类名'
 from __future__ import annotations
-from pywebbridge.元素.SVG import svg
-from ..ui_基础界面组件 import path#提示符笔画
+lazy from pywebbridge.元素.SVG import svg
+lazy from ..ui_基础界面组件 import path#提示符笔画
 
 __all__=['终端图形']
 

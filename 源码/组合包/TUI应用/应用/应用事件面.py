@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable as 可调用
 from typing import TYPE_CHECKING as 仅类型检查
 import time
+from traceback import format_exc as 取栈文本
 from ..模型.状态推导 import 状态推导
 from .应用常量 import 轮询秒, 响铃间隔, 最大重绘间隔
 from .审批 import 审批浮层
@@ -64,17 +65,22 @@ class 应用事件面:
         try:
             自身.订阅(上下文)
             自身._回灌(自身.活动)
-            while not 自身.要退出:
-                自身._抽队列()
-                自身._同步阻塞项()
-                现在=time.monotonic()
-                if 自身.脏 or 现在-自身._上次画>=最大重绘间隔:
-                    自身._画()
-                    自身.脏=False
-                    自身._上次画=现在
-                键=自身.终端.读键(轮询秒)
-                if 键 is not None:
-                    自身.派按键(键)
+            try:
+                while not 自身.要退出:
+                    自身._抽队列()
+                    自身._同步阻塞项()
+                    现在=time.monotonic()
+                    if 自身.脏 or 现在-自身._上次画>=最大重绘间隔:
+                        自身._画()
+                        自身.脏=False
+                        自身._上次画=现在
+                    键=自身.终端.读键(轮询秒)
+                    if 键 is not None:
+                        自身.派按键(键)
+            except BaseException:
+                #备用屏一退屏幕上就只剩退出后那几行，完整栈要在这里先留下
+                自身.记故障(取栈文本())
+                raise
         finally:
             自身.退订全部()
             自身.收件箱.全部放()

@@ -1,9 +1,9 @@
 '系统提示与运行时上下文两条表面投影：决定消息怎么到达表面，但不拥有提交'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...模型后端.llm import 消息工具
-from ..会话 import 表面查询工具
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...模型后端.llm import 消息工具
+lazy from ..会话 import 表面查询工具
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..会话 import 会话,会话事件

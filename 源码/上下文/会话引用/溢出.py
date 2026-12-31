@@ -1,8 +1,8 @@
 '有界引用预览的完整投影转录与模型可见溢出结果。省略通知告诉模型预览丢掉了多少全文'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import json,re
-from ...工具输出.溢出 import 保存请求,溢出来源
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json,re
+lazy from ...工具输出.溢出 import 保存请求,溢出来源
 if 仅类型检查:
     from .投影 import 引用保留
 
@@ -11,7 +11,7 @@ if 仅类型检查:
 
 码点切片=re.compile(r'[\s\S]{1,64}',re.UNICODE)#每行至多 64 个码点
 
-__all__=['引用警告','准备引用省略']
+__all__=['引用警告','准备引用省略','会话引用溢出工具']
 
 def 准备引用省略(存储:object,所有者标识:object,源:引用保留,输入下标:int)->dict|None:
     '仅在预览省略文本时保存完整捕获投影。完整预览返回 None'
@@ -29,24 +29,28 @@ def 准备引用省略(存储:object,所有者标识:object,源:引用保留,输
         try:
             已保存=存储.保存文本(请求)
         except Exception:
-            return 组装省略通知(源,{'status':'unavailable','reason':'save-failed'})
+            return 会话引用溢出工具.组装省略通知(源,{'status':'unavailable','reason':'save-failed'})
         完整快照={
             'status':'saved',
             'locator':已保存.定位器,
             'bytes':已保存.字节数,
             'retrievalHint':已保存.检索提示,
         }
-    return 组装省略通知(源,完整快照)
+    return 会话引用溢出工具.组装省略通知(源,完整快照)
 
-def 组装省略通知(源:引用保留,完整快照:dict)->dict:
-    '组装省略通知'
-    return {
-        'sessionId':源.完整数据['sessionId'],
-        'capturedThroughSeq':源.完整数据['capturedThroughSeq'],
-        'omittedMessages':源.统计['omittedMessages'],
-        'omittedBytes':源.统计['omittedBytes'],
-        'fullSnapshot':完整快照,
-    }
+class 会话引用溢出工具:
+    '围绕引用预览省略通知组装的操作'
+
+    @staticmethod
+    def 组装省略通知(源:引用保留,完整快照:dict)->dict:
+        '组装省略通知'
+        return {
+            'sessionId':源.完整数据['sessionId'],
+            'capturedThroughSeq':源.完整数据['capturedThroughSeq'],
+            'omittedMessages':源.统计['omittedMessages'],
+            'omittedBytes':源.统计['omittedBytes'],
+            'fullSnapshot':完整快照,
+        }
 
 def 渲染转录(数据:dict,捕获格式版本:object)->str:
     '把完整投影写成可按行阅读的转录'

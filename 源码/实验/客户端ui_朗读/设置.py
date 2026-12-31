@@ -3,14 +3,14 @@
 这一段只说宿主已经报出来的事实，不猜凭证状态。
 '''
 from __future__ import annotations
-from pywebbridge.元素 import a,div,label,option,p,select,span
-from ...客户端.ui_基础界面组件 import 组件
-from ...客户端.ui_基础界面组件 import 吐司,吐司样式表
-from ...客户端.ui_基础界面组件 import 描边图标工具
-from .音 import 朗读音
-from .控件 import 描述控件,警告路径
-from .状态 import 朗读变了,可读状态,提示保持毫秒
-from .样式_朗读 import 样式模块,所有样式 as 朗读样式表
+lazy from pywebbridge.元素 import a,div,label,option,p,select,span
+lazy from ...客户端.ui_基础界面组件 import 组件
+lazy from ...客户端.ui_基础界面组件 import 吐司,吐司样式表
+lazy from ...客户端.ui_基础界面组件 import 描边图标工具
+lazy from .音 import 朗读音
+lazy from .控件 import 控件工具,警告路径
+lazy from .状态 import 朗读变了,可读状态,提示保持毫秒
+lazy from .样式_朗读 import 样式模块,所有样式 as 朗读样式表
 
 __all__=['朗读设置']
 
@@ -79,7 +79,7 @@ class 朗读设置(组件):
         return div({'class':'voice','data-dsh-css':样式模块},
             label({'htmlFor':'read-aloud-voice'},'音色'),
             select(换属性,*项列),
-            描述控件(阶段,'试听','停止试听',自身.试听,状态!=可读状态),
+            控件工具.描述控件(阶段,'试听','停止试听',自身.试听,状态!=可读状态),
         )
 
     def 改音色(自身,事件:object=None):

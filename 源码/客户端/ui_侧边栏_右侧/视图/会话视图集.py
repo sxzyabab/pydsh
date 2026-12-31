@@ -1,9 +1,9 @@
 '选中的会话和还要留着的后台视图'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 右侧侧栏错误
-from .会话视图 import 侧栏会话视图
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 右侧侧栏错误
+lazy from .会话视图 import 侧栏会话视图
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话存储

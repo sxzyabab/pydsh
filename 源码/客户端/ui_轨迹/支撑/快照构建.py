@@ -1,10 +1,10 @@
 '轨迹快照构建器：按锚点折叠贡献，交出轨迹快照值对象'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ..异常 import 轨迹错误
-from .复制代码 import 压缩中断错误#写进被打断的压缩请求
-from .轨迹记录 import 轨迹键工具,运行态,请求记录
-from .轨迹节点 import (
+lazy from collections.abc import Callable as 可调用
+lazy from ..异常 import 轨迹错误
+lazy from .复制代码 import 压缩中断错误#写进被打断的压缩请求
+lazy from .轨迹记录 import 轨迹键工具,运行态,请求记录
+lazy from .轨迹节点 import (
     轨迹快照,请求头,工具块,
     系统提示贡献,请求头贡献,消息贡献,助手贡献,工具贡献,压缩贡献,
     会话结束贡献,回合结束贡献,

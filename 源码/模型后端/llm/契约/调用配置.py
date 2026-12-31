@@ -1,6 +1,6 @@
 '对话调用配置'
 from __future__ import annotations
-from copy import deepcopy
+lazy from copy import deepcopy
 
 请求来源键='请求来源'
 循环请求来源='智能体循环'

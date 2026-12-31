@@ -1,11 +1,11 @@
 '正文字号，展开后是三种字体以及代码、终端字号'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import div
-from ..ui_基础界面组件 import 组件
-from .字号行 import 字号行
-from .字体族行 import 字体族行
-from .样式_字体设置组 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import div
+lazy from ..ui_基础界面组件 import 组件
+lazy from .字号行 import 字号行
+lazy from .字体族行 import 字体族行
+lazy from .样式_字体设置组 import 样式模块,所有样式
 
 __all__=['字体设置组','所有样式']
 

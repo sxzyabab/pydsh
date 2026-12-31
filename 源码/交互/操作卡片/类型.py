@@ -4,7 +4,7 @@
 声明合并没有运行时：消息来源 kind=action-cards；插件记录 plugin:action-cards/decision；投影键 actionCards。
 '''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=['操作卡片提案','操作卡片决定','操作卡片视图']
 

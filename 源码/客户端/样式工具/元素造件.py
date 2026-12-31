@@ -1,14 +1,14 @@
 '元素构造器表与类名拼接：节点还没交给桥之前的那点工具'
 from __future__ import annotations
-from pywebbridge.元素 import (
+lazy from pywebbridge.元素 import (
     a,blockquote,br,button,code,dd,delElement,details,div,dl,dt,em,
     h1,h2,h3,h4,h5,h6,header,hr,img,input,li,main,nav,ol,p,pre,
     section,select,small,span,strong,summary,sup,table,tbody,
     td,textarea,tfoot,th,thead,tr,ul,
 )
-from pywebbridge.元素.SVG import svg
+lazy from pywebbridge.元素.SVG import svg
 
-__all__=['元素构造器表','拼类']
+__all__=['元素构造器表','元素造件工具']
 
 
 ################################ 元素构造器表 ################################
@@ -25,11 +25,15 @@ __all__=['元素构造器表','拼类']
 }#标签名到构造器，新增标签只改这一处
 
 
-def 拼类(*段:object)->str:
-    '拼出 class 文本。None、False 与空串丢掉，其余转字符串'
-    留下=[]
-    for 项 in 段:
-        if 项 is None or 项 is False or 项=='':
-            continue
-        留下.append(str(项))
-    return ' '.join(留下)
+class 元素造件工具:
+    '类名拼接。节点还没交给桥之前用'
+
+    @staticmethod
+    def 拼类(*段:object)->str:
+        '拼出 class 文本。None、False 与空串丢掉，其余转字符串'
+        留下=[]
+        for 项 in 段:
+            if 项 is None or 项 is False or 项=='':
+                continue
+            留下.append(str(项))
+        return ' '.join(留下)

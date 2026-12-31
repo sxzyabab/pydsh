@@ -1,17 +1,17 @@
 '子智能体目录下拉：触发器与一棵以根会话为顶的目录树'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span
-from pywebbridge.元素.SVG import svg
-from ..ui_基础界面组件 import 状态点标记
-from ..ui_基础界面组件 import path as 路径元素
-from ..ui_基础界面组件 import 摆位规格,锚名工具
-from ..ui_基础界面组件 import 组件
-from ..ui_会话 import 状态变了
-from .样式_子智能体报头谱系 import 样式模块,所有样式
-from .名录树行 import 线框图标,名录行,会话变了,会话列表变了
-from ...工具.线程调度 import 线程调度器#悬停定时走进程内定时堆
-__all__=['切换图标描述','名录下拉','会话变了','会话列表变了','状态变了']
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span
+lazy from pywebbridge.元素.SVG import svg
+lazy from ..ui_基础界面组件 import 状态点标记
+lazy from ..ui_基础界面组件 import path as 路径元素
+lazy from ..ui_基础界面组件 import 摆位规格,锚名工具
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_会话 import 状态变了
+lazy from .样式_子智能体报头谱系 import 样式模块,所有样式
+lazy from .名录树行 import 线框图标,名录行,会话变了,会话列表变了
+lazy from ...工具.线程调度 import 线程调度器#悬停定时走进程内定时堆
+__all__=['名录下拉','会话变了','会话列表变了','状态变了']
 
 
 @数据类(frozen=True)
@@ -28,17 +28,6 @@ class 名录本轮:
 
 
 下箭头路径='M4 6L7.29289 9.29289C7.68342 9.68342 8.31658 9.68342 8.70711 9.29289L12 6'
-
-
-def 切换图标描述()->object:
-    '切换器上的双箭头，16 像素双折线'
-    划=[路径元素({'d':项,'stroke':'currentColor','strokeWidth':'1.5'}) for 项 in (
-        'M5.99951 12.7L8.95546 14.9478C9.40011 15.2859 9.62244 15.455 9.87526 15.488C9.95774 15.4988 10.0413 15.4988 10.1238 15.488C10.3766 15.455 10.5989 15.2859 11.0436 14.9478L13.9995 12.7',
-        'M13.9995 7.7417L11.0436 5.49387C10.5989 5.15574 10.3766 4.98668 10.1238 4.95362C10.0413 4.94283 9.95775 4.94283 9.87527 4.95362C9.62245 4.98668 9.40012 5.15574 8.95547 5.49387L5.99952 7.7417',
-    )]
-    return svg({
-        'width':'16','height':'16','viewBox':'0 0 20 20','fill':'none','aria-hidden':'true',
-    },*划)
 
 
 class 名录下拉(组件):
@@ -189,7 +178,13 @@ class 名录下拉(组件):
                 'class':'switcherTitle',
                 'data-dsh-css':样式模块,
             },题文))
-            触发子.append(切换图标描述())
+            划=[路径元素({'d':路径,'stroke':'currentColor','strokeWidth':'1.5'}) for 路径 in (
+                'M5.99951 12.7L8.95546 14.9478C9.40011 15.2859 9.62244 15.455 9.87526 15.488C9.95774 15.4988 10.0413 15.4988 10.1238 15.488C10.3766 15.455 10.5989 15.2859 11.0436 14.9478L13.9995 12.7',
+                'M13.9995 7.7417L11.0436 5.49387C10.5989 5.15574 10.3766 4.98668 10.1238 4.95362C10.0413 4.94283 9.95775 4.94283 9.87527 4.95362C9.62245 4.98668 9.40012 5.15574 8.95547 5.49387L5.99952 7.7417',
+            )]
+            触发子.append(svg({
+                'width':'16','height':'16','viewBox':'0 0 20 20','fill':'none','aria-hidden':'true',
+            },*划))
         else:
             if 本轮.运行数>0:
                 触发子.append(span({

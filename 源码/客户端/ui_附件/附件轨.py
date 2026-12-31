@@ -1,8 +1,8 @@
 '草稿附件轨：横向滚动盒与两端的空标记'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div
-from .样式_附件轨 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div
+lazy from .样式_附件轨 import 样式模块,所有样式
 
 __all__=['附件轨','轨道标签','所有样式']
 

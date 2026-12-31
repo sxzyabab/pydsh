@@ -1,19 +1,18 @@
 '终端正文：屏幕、状态条与错误条。整棵描述每轮重算'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import div,p,section,text
-from pywebbridge.元素.SVG import svg
-from ..ui_基础界面组件 import path,rect
-from ..ui_基础界面组件 import 组件
-from ..ui_基础界面组件 import 按钮
-from ..ui_侧边栏_右侧 import 页签变了
-from .终端视图.模型 import 终端状态变了
-from .终端屏幕 import 终端屏幕,所有样式,样式模块
-from .终端状态条 import 归纳状态
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import div,p,section,text
+lazy from pywebbridge.元素.SVG import svg
+lazy from ..ui_基础界面组件 import path,rect
+lazy from ..ui_基础界面组件 import 组件
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_侧边栏_右侧 import 页签变了
+lazy from .终端视图.模型 import 终端状态变了
+lazy from .终端屏幕 import 终端屏幕,所有样式,样式模块
 
 __all__=[
-    '终端体','终端体规格','读终端体规格','新建终端体','页上实例键',
+    '终端体','终端体规格','新建终端体','页上实例键',
     '样式模块','所有样式',
 ]
 
@@ -41,64 +40,6 @@ class 终端体规格:
     原始:object=None
 
 
-def 读终端体规格(属性:dict)->终端体规格:
-    '''外部份额只在这里读一次。
-    属性不是 dict 时抛 TypeError。
-    页签 与 终端视图 必需。
-    页签的 tab 里 id、visible 与 actions.openTab 是必需键。
-    终端视图(标识) 的读状态返回 None 时没有状态，只留空屏。
-    issue 为 missingTerminal 时进入缺失态，只画新建入口。
-    其余字段取自 归纳状态：状态文、结束、可重试、只读、有无进程信息、错误。
-    模型原样留着，屏幕只读它。
-    window 与其余键忽略。
-    '''
-    if type(属性) is not dict:
-        raise TypeError('终端体份额必须是 dict')
-    for 名 in ('页签','终端视图'):
-        if 名 not in 属性 or 属性[名] is None:
-            raise ValueError('终端体缺少 '+名)
-    签=属性['页签'].读()['tab']
-    标识=str(签['id'])
-    模型=属性['终端视图'](标识)
-    状态=模型.读状态()
-    #状态还没来，或宿主上已经没有这一路，就停在这里
-    if 状态 is None:
-        return 终端体规格(
-            有状态=False,
-            页标识=标识,
-            可见=签['visible'] == True,
-            打开页签=签['actions']['openTab'],
-            模型=模型,
-        )
-    if 状态.get('issue')=='missingTerminal':
-        return 终端体规格(
-            有状态=True,
-            缺失=True,
-            页标识=标识,
-            可见=签['visible'] == True,
-            打开页签=签['actions']['openTab'],
-            模型=模型,
-            原始=状态,
-        )
-    阶段,状态文,结束,可重试,只读,信息,错误=归纳状态(状态)
-    return 终端体规格(
-        有状态=True,
-        缺失=False,
-        页标识=标识,
-        可见=签['visible'] == True,
-        阶段=阶段,
-        状态文=状态文,
-        结束=结束,
-        可重试=可重试,
-        只读=只读,
-        有信息=信息 is not None,
-        错误=None if 错误 is None else str(错误),
-        打开页签=签['actions']['openTab'],
-        模型=模型,
-        原始=状态,
-    )
-
-
 ################################ 正文 ################################
 
 class 终端体(组件):
@@ -120,7 +61,104 @@ class 终端体(组件):
         '份额整份换过才重读'
         if 自身.规格源 is 自身.属性:
             return 自身.规格
-        自身.规格=读终端体规格(自身.属性)
+        属性=自身.属性
+        if type(属性) is not dict:
+            raise TypeError('终端体份额必须是 dict')
+        for 名 in ('页签','终端视图'):
+            if 名 not in 属性 or 属性[名] is None:
+                raise ValueError('终端体缺少 '+名)
+        签=属性['页签'].读()['tab']
+        标识=str(签['id'])
+        模型=属性['终端视图'](标识)
+        状态=模型.读状态()
+        if 状态 is None:
+            自身.规格=终端体规格(
+                有状态=False,
+                页标识=标识,
+                可见=签['visible'] == True,
+                打开页签=签['actions']['openTab'],
+                模型=模型,
+            )
+            自身.规格源=自身.属性
+            return 自身.规格
+        if 状态.get('issue')=='missingTerminal':
+            自身.规格=终端体规格(
+                有状态=True,
+                缺失=True,
+                页标识=标识,
+                可见=签['visible'] == True,
+                打开页签=签['actions']['openTab'],
+                模型=模型,
+                原始=状态,
+            )
+            自身.规格源=自身.属性
+            return 自身.规格
+        阶段=状态['phase']
+        信息=状态.get('info')
+        状态文=None
+        if 阶段=='idle' or 阶段=='loading':
+            状态文='正在读取终端环境…'
+        elif 阶段=='creating':
+            状态文='正在启动…'
+        elif 阶段=='connecting':
+            状态文='正在连接…'
+        elif 阶段=='disconnected':
+            状态文='连接已断开。'
+        elif 信息 is not None and 信息['state']=='exited':
+            退出码=信息.get('exitCode')
+            if 退出码 is None:
+                退出码='—'
+            状态文='进程已退出（'+str(退出码)+'）'
+        elif 信息 is not None and 信息['state']=='failed':
+            状态文='不可用'
+        elif 阶段=='closed':
+            状态文='终端已关闭。'
+        结束=阶段=='closed' or (信息 is not None and 信息['state']=='exited')
+        可重试=(not 结束) and (阶段=='failed' or 阶段=='disconnected')
+        运行中=False
+        if 信息 is not None and 阶段=='connected' and 信息['state']=='running':
+            运行中=True
+        只读=运行中 and not 状态['writable']
+        错误=None
+        if 阶段!='disconnected':
+            问题=状态.get('issue')
+            if 问题 is not None:
+                if 问题=='recoveryFailed':
+                    错误='恢复终端失败。'
+                elif 问题=='inputFull':
+                    错误='输入缓冲区已满，请重新连接后重试。'
+                elif 问题=='cleanupFailed':
+                    错误='终端未能结束。'
+                elif 问题=='missingTerminal':
+                    错误='此终端已不存在，请新建终端。'
+                elif 问题=='attachmentEnded':
+                    错误='终端连接已结束，请重新连接。'
+                elif 问题=='invalidOutput':
+                    错误='终端画面传输异常，请重新连接。'
+                elif 问题=='terminalLimit':
+                    错误='终端数量已达上限，请关闭不用的终端后重试。已退出的终端也计入数量。'
+                else:
+                    错误=问题
+            elif 状态.get('error') is not None:
+                错误=状态['error']
+            elif 信息 is not None and 信息.get('error') is not None:
+                错误=信息['error']
+        自身.规格=终端体规格(
+            有状态=True,
+            缺失=False,
+            页标识=标识,
+            可见=签['visible'] == True,
+            阶段=阶段,
+            状态文=状态文,
+            结束=结束,
+            可重试=可重试,
+            只读=只读,
+            有信息=信息 is not None,
+            错误=None if 错误 is None else str(错误),
+            打开页签=签['actions']['openTab'],
+            模型=模型,
+            原始=状态,
+        )
         自身.规格源=自身.属性
         return 自身.规格
 

@@ -1,20 +1,20 @@
 '面向模型的 `web_fetch` 工具'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-import html
-import re
-from html.parser import HTMLParser
-from ...内核.工具 import 线上键
-from ..web import 抓取请求
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy import html
+lazy import re
+lazy from html.parser import HTMLParser
+lazy from ...内核.工具 import 线上键
+lazy from ..web import 抓取请求
 
-from .异常 import 网页工具错误,包成工具失败
+lazy from .异常 import 网页工具错误,包成工具失败
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
-    '应用网络抓取工具','格式化抓取输出','解析抓取参数',
-    '呈现抓取调用','呈现抓取结果','抓取元自值','抓取元自结果',
+    '应用网络抓取工具','抓取输出工具','解析抓取参数',
+    '呈现抓取调用','呈现抓取结果','抓取元自结果',
 ]
 
 最大转换深度=512#超过该嵌套深度就跳过转换、原样通过
@@ -226,122 +226,128 @@ def 获取单元格对齐(格子:转换节点)->str:
         return ':---:'
     return '---'
 
-def 渲染单元格(内容:str,下标:int)->str:
-    '渲染一个 GFM 表格单元格，不解释 HTML 的 span 计数'
-    前缀='| ' if 下标==0 else ' '
-    逃=内容.strip().replace('\n\r','<br>').replace('\n','<br>')
-    逃=竖线转义.sub('\\|',逃,count=0)#count=0 表示全部替换
-    if len(逃)<3:
-        逃=逃+' '*(3-len(逃))
-    return 前缀+逃+' |'
+class HTML转换工具:
+    'HTML 节点到 markdown 文本的转换'
+    @staticmethod
+    def 渲染单元格(内容:str,下标:int)->str:
+        '渲染一个 GFM 表格单元格，不解释 HTML 的 span 计数'
+        前缀='| ' if 下标==0 else ' '
+        逃=内容.strip().replace('\n\r','<br>').replace('\n','<br>')
+        逃=竖线转义.sub('\\|',逃,count=0)#count=0 表示全部替换
+        if len(逃)<3:
+            逃=逃+' '*(3-len(逃))
+        return 前缀+逃+' |'
 
-def 取纯文本(节点:转换节点)->str:
-    'pre/code 围栏内容：只要文本'
-    if 节点.种类=='text':
-        return 节点.文本
-    return ''.join([取纯文本(子节点) for 子节点 in 节点.子节点列表])
+    @staticmethod
+    def 取纯文本(节点:转换节点)->str:
+        'pre/code 围栏内容：只要文本'
+        if 节点.种类=='text':
+            return 节点.文本
+        return ''.join([HTML转换工具.取纯文本(子节点) for 子节点 in 节点.子节点列表])
 
-def 转行内(节点列表:list)->str:
-    '把子节点收成行内文本'
-    段=[]
-    for 子节点 in 节点列表:
-        段.append(转节点(子节点,块级=False))
-    return ''.join(段)
+    @staticmethod
+    def 转行内(节点列表:list)->str:
+        '把子节点收成行内文本'
+        段=[]
+        for 子节点 in 节点列表:
+            段.append(HTML转换工具.转节点(子节点,块级=False))
+        return ''.join(段)
 
-def 转节点(节点:转换节点,块级:bool=True)->str:
-    '按标签名转成面向模型的 markdown；表格忽略 colspan/rowspan'
-    if 节点.种类=='text':
-        return 节点.文本
-    标签名=节点.标签名
-    if 标签名 in ('script','style','noscript'):#建树应已丢掉，这里再挡一层
-        return ''
-    #标题、段落和行内标记
-    if 标签名 in ('h1','h2','h3','h4','h5','h6'):
-        标题级数=int(标签名[1])
-        内部文本=转行内(节点.子节点列表).strip()
-        return '\n'+('#'*标题级数)+' '+内部文本+'\n\n'
-    if 标签名=='p':
-        return '\n'+转行内(节点.子节点列表).strip()+'\n\n'
-    if 标签名=='br':
-        return '\n'
-    if 标签名=='hr':
-        return '\n---\n\n'
-    if 标签名 in ('strong','b'):
-        return '**'+转行内(节点.子节点列表)+'**'
-    if 标签名 in ('em','i'):
-        return '*'+转行内(节点.子节点列表)+'*'
-    if 标签名=='code':
-        return '`'+取纯文本(节点)+'`'
-    if 标签名=='pre':
-        纯文本=取纯文本(节点).strip('\n')
-        return '\n```\n'+纯文本+'\n```\n\n'
-    #链接、列表和引用
-    if 标签名=='a':
-        链接地址=节点.属性['href'] if 'href' in 节点.属性 else ''
-        锚文本=转行内(节点.子节点列表)
-        if 锚文本 is None or len(锚文本)==0:#空锚按原来的 || 改用 href
-            锚文本=链接地址
-        return '['+锚文本+']('+链接地址+')'
-    if 标签名 in ('ul','ol'):
-        行列表=[]
-        有序序号=1
-        for 子节点 in 节点.子节点列表:
-            if 子节点.种类!='element' or 子节点.标签名!='li':
-                continue
-            内部文本=转行内(子节点.子节点列表).strip()
-            if 标签名=='ul':
-                行列表.append('- '+内部文本)
-            else:
-                行列表.append(str(有序序号)+'. '+内部文本)
-                有序序号+=1
-        return '\n'+'\n'.join(行列表)+'\n\n'
-    if 标签名=='blockquote':
-        内部文本=转行内(节点.子节点列表).strip()
-        return '\n'+'\n'.join(['> '+行 for 行 in 内部文本.split('\n')])+'\n\n'
-    #表格收集行，表头后补分隔线
-    if 标签名=='table':
-        行项列表=[]
-        def 收集行(表格节:转换节点,在头区:bool):
-            '递归收集表格行，保留 thead 语义'
-            if 表格节.种类!='element':
-                return
-            if 表格节.标签名=='thead':
-                for 后代 in 表格节.子节点列表:
-                    收集行(后代,True)
-                return
-            if 表格节.标签名=='tr':
-                行项列表.append(表格行(表格节,在头区))
-                return
-            for 后代 in 表格节.子节点列表:
-                收集行(后代,在头区)
-        收集行(节点,False)
-        if len(行项列表)==0:
+    @staticmethod
+    def 转节点(节点:转换节点,块级:bool=True)->str:
+        '按标签名转成面向模型的 markdown；表格忽略 colspan/rowspan'
+        if 节点.种类=='text':
+            return 节点.文本
+        标签名=节点.标签名
+        if 标签名 in ('script','style','noscript'):#建树应已丢掉，这里再挡一层
             return ''
-        markdown行列表=[]
-        for 行下标,行项 in enumerate(行项列表):
-            行=行项.行节点
-            格子=[子节点 for 子节点 in 行.子节点列表 if 子节点.种类=='element' and 子节点.标签名 in ('th','td')]
-            内容列表=[转行内(单元格.子节点列表) for 单元格 in 格子]
-            markdown行列表.append(''.join([渲染单元格(内容列表[i] if i<len(内容列表) else '',i) for i in range(len(格子))]))
-            是头=(行项.在头区 or 行下标==0) and len(格子)>0 and all(单元格.标签名=='th' for 单元格 in 格子)#对齐 TS：THEAD 或首行且全 TH
-            if 是头:
-                markdown行列表.append(''.join([渲染单元格(获取单元格对齐(格子[i]),i) for i in range(len(格子))]))
-        return '\n'+'\n'.join(markdown行列表)+'\n\n'
-    if 标签名 in ('thead','tbody','tfoot','tr','th','td','li','root','div','span','section','article','main','header','footer','nav','figure','figcaption'):
+        #标题、段落和行内标记
+        if 标签名 in ('h1','h2','h3','h4','h5','h6'):
+            标题级数=int(标签名[1])
+            内部文本=HTML转换工具.转行内(节点.子节点列表).strip()
+            return '\n'+('#'*标题级数)+' '+内部文本+'\n\n'
+        if 标签名=='p':
+            return '\n'+HTML转换工具.转行内(节点.子节点列表).strip()+'\n\n'
+        if 标签名=='br':
+            return '\n'
+        if 标签名=='hr':
+            return '\n---\n\n'
+        if 标签名 in ('strong','b'):
+            return '**'+HTML转换工具.转行内(节点.子节点列表)+'**'
+        if 标签名 in ('em','i'):
+            return '*'+HTML转换工具.转行内(节点.子节点列表)+'*'
+        if 标签名=='code':
+            return '`'+HTML转换工具.取纯文本(节点)+'`'
+        if 标签名=='pre':
+            纯文本=HTML转换工具.取纯文本(节点).strip('\n')
+            return '\n```\n'+纯文本+'\n```\n\n'
+        #链接、列表和引用
+        if 标签名=='a':
+            链接地址=节点.属性['href'] if 'href' in 节点.属性 else ''
+            锚文本=HTML转换工具.转行内(节点.子节点列表)
+            if 锚文本 is None or len(锚文本)==0:#空锚按原来的 || 改用 href
+                锚文本=链接地址
+            return '['+锚文本+']('+链接地址+')'
+        if 标签名 in ('ul','ol'):
+            行列表=[]
+            有序序号=1
+            for 子节点 in 节点.子节点列表:
+                if 子节点.种类!='element' or 子节点.标签名!='li':
+                    continue
+                内部文本=HTML转换工具.转行内(子节点.子节点列表).strip()
+                if 标签名=='ul':
+                    行列表.append('- '+内部文本)
+                else:
+                    行列表.append(str(有序序号)+'. '+内部文本)
+                    有序序号+=1
+            return '\n'+'\n'.join(行列表)+'\n\n'
+        if 标签名=='blockquote':
+            内部文本=HTML转换工具.转行内(节点.子节点列表).strip()
+            return '\n'+'\n'.join(['> '+行 for 行 in 内部文本.split('\n')])+'\n\n'
+        #表格收集行，表头后补分隔线
+        if 标签名=='table':
+            行项列表=[]
+            def 收集行(表格节:转换节点,在头区:bool):
+                '递归收集表格行，保留 thead 语义'
+                if 表格节.种类!='element':
+                    return
+                if 表格节.标签名=='thead':
+                    for 后代 in 表格节.子节点列表:
+                        收集行(后代,True)
+                    return
+                if 表格节.标签名=='tr':
+                    行项列表.append(表格行(表格节,在头区))
+                    return
+                for 后代 in 表格节.子节点列表:
+                    收集行(后代,在头区)
+            收集行(节点,False)
+            if len(行项列表)==0:
+                return ''
+            markdown行列表=[]
+            for 行下标,行项 in enumerate(行项列表):
+                行=行项.行节点
+                格子=[子节点 for 子节点 in 行.子节点列表 if 子节点.种类=='element' and 子节点.标签名 in ('th','td')]
+                内容列表=[HTML转换工具.转行内(单元格.子节点列表) for 单元格 in 格子]
+                markdown行列表.append(''.join([HTML转换工具.渲染单元格(内容列表[序号] if 序号<len(内容列表) else '',序号) for 序号 in range(len(格子))]))
+                是头=(行项.在头区 or 行下标==0) and len(格子)>0 and all(单元格.标签名=='th' for 单元格 in 格子)#对齐 TS：THEAD 或首行且全 TH
+                if 是头:
+                    markdown行列表.append(''.join([HTML转换工具.渲染单元格(获取单元格对齐(格子[序号]),序号) for 序号 in range(len(格子))]))
+            return '\n'+'\n'.join(markdown行列表)+'\n\n'
+        if 标签名 in ('thead','tbody','tfoot','tr','th','td','li','root','div','span','section','article','main','header','footer','nav','figure','figcaption'):
+            if 块级:
+                return ''.join([HTML转换工具.转节点(子节点,块级=True) for 子节点 in 节点.子节点列表])
+            return HTML转换工具.转行内(节点.子节点列表)
+        #没有单独规则的标签只往下转
         if 块级:
-            return ''.join([转节点(子节点,块级=True) for 子节点 in 节点.子节点列表])
-        return 转行内(节点.子节点列表)
-    #没有单独规则的标签只往下转
-    if 块级:
-        return ''.join([转节点(子节点,块级=True) for 子节点 in 节点.子节点列表])
-    return 转行内(节点.子节点列表)
+            return ''.join([HTML转换工具.转节点(子节点,块级=True) for 子节点 in 节点.子节点列表])
+        return HTML转换工具.转行内(节点.子节点列表)
 
 def html转markdown(正文:str)->str:
     '共享的 HTML→markdown 转换：ATX 标题、围栏代码、短横列表；整段丢掉 script/style/noscript；表格忽略 colspan'
     解析=建树解析器()
     解析.feed(正文)
     解析.close()
-    文本=转节点(解析.根,块级=True)
+    文本=HTML转换工具.转节点(解析.根,块级=True)
     文本=多余空行.sub('\n\n',文本,count=0)#count=0 表示全部替换
     return 文本.strip()+('\n' if 文本.strip() else '')
 
@@ -374,28 +380,33 @@ def 计算抓取输出(结果:dict,最大输出字符:int)->抓取文本:
         return 抓取文本(完整[:最大输出字符],截断)
     return 抓取文本(前缀[:最大输出字符-len(截断页脚)]+截断页脚,截断)#给页脚留出位置再切前缀
 
-def 渲染抓取输出(结果:dict,最大输出字符:int)->抓取文本:
-    """把抓取结果渲染成有界的面向模型文本和有效截断标记。
-    结果是 dict，不能按身份缓存，否则回收后同一 id 会串到下一次抓取"""
-    return 计算抓取输出(结果,最大输出字符)
+class 抓取输出工具:
+    '抓取结果到模型文本与回放 meta 的投影'
+    @staticmethod
+    def 渲染抓取输出(结果:dict,最大输出字符:int)->抓取文本:
+        """把抓取结果渲染成有界的面向模型文本和有效截断标记。
+        结果是 dict，不能按身份缓存，否则回收后同一 id 会串到下一次抓取"""
+        return 计算抓取输出(结果,最大输出字符)
 
-def 格式化抓取输出(结果:dict,最大输出字符:int)->str:
-    '把抓取结果格式化成一块面向模型的文本，整块有界'
-    return 渲染抓取输出(结果,最大输出字符).文本
+    @staticmethod
+    def 格式化抓取输出(结果:dict,最大输出字符:int)->str:
+        '把抓取结果格式化成一块面向模型的文本，整块有界'
+        return 抓取输出工具.渲染抓取输出(结果,最大输出字符).文本
+
+    @staticmethod
+    def 抓取元自值(结果值:dict,最大输出字符:int)->dict:
+        """把已校验的 `web_fetch` 输出值投影成可回放的呈现 meta。
+        truncated 是面向模型文本所反映的有效截断。
+        值为 dict"""
+        return {
+            'url':结果值['url'],
+            'statusCode':结果值['statusCode'],
+            'truncated':抓取输出工具.渲染抓取输出(结果值,最大输出字符).截断,
+        }
 
 def 呈现抓取调用(网址:str)->dict:
     '进行中调用的呈现：一张以 URL 为标题的抓取卡片'
     return {'card':'generic','title':网址,'kind':'fetch','rawInput':网址}
-
-def 抓取元自值(结果值:dict,最大输出字符:int)->dict:
-    """把已校验的 `web_fetch` 输出值投影成可回放的呈现 meta。
-    truncated 是面向模型文本所反映的有效截断。
-    值为 dict"""
-    return {
-        'url':结果值['url'],
-        'statusCode':结果值['statusCode'],
-        'truncated':渲染抓取输出(结果值,最大输出字符).截断,
-    }
 
 def 抓取元自结果(元:object)->dict|None:
     """把不透明的现场或回放结果元数据收窄为 WebFetchMeta。
@@ -447,10 +458,10 @@ def 应用网络抓取工具(上下文:上下文,超时毫秒:int,最大输出�
     )
     def 渲染(_网址:str,结果值:dict)->list:
         '把结构化结果渲染成文本块'
-        return [{'type':'text','text':格式化抓取输出(结果值,最大输出字符)}]
+        return [{'type':'text','text':抓取输出工具.格式化抓取输出(结果值,最大输出字符)}]
     def 呈现元(_网址:str,结果值:dict)->dict:
         '投影可回放呈现 meta'
-        return 抓取元自值(结果值,最大输出字符)
+        return 抓取输出工具.抓取元自值(结果值,最大输出字符)
     def 并发安全()->bool:#提供方读取不改变父 agent 状态
         '始终可并发'
         return True

@@ -1,11 +1,11 @@
 '可安全重放、无模型的工具结果修剪服务'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from ...依赖.cordis import 服务
-from ...模型后端.llm import 消息工具
-from .异常 import 工具结果裁剪错误
-from .配置 import 默认预算,修剪标记,修剪预算
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from ...依赖.cordis import 服务
+lazy from ...模型后端.llm import 消息工具
+lazy from .异常 import 工具结果裁剪错误
+lazy from .配置 import 默认预算,修剪标记,修剪预算
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话

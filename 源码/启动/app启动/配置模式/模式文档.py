@@ -1,8 +1,8 @@
 '把 Loader 条目/补丁结构与发现的插件输入模式合成一份 JSON Schema 文档'
 from __future__ import annotations
-from .模式投影 import 创建配置投影器
-from .模式识别 import 装载器表达式模式
-from ....基础设施.通用工具 import 紧凑json编码
+lazy from .模式投影 import 创建配置投影器
+lazy from .模式识别 import 装载器表达式模式
+lazy from ....基础设施.通用工具 import 紧凑json编码
 
 __all__=['构建模式文档']
 

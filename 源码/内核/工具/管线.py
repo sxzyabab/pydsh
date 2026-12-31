@@ -3,7 +3,7 @@
 管线只排顺序，异常原样抛出。
 '''
 from __future__ import annotations
-from ...基础设施.通用工具 import 重载运算符
+lazy from ...基础设施.通用工具 import 重载运算符
 __all__=('站','管线')
 
 class 站:

@@ -1,11 +1,11 @@
 '检视类工具的结果卡。检索结果、事件阅读与追踪都从这里读'
 from __future__ import annotations
-import re
-from dataclasses import replace as 替换
-from ....工具输出 import 溢出策略
-from ....工具 import 时间
-from .工具块 import 工具块读取
-from .详情形状 import (
+lazy import re
+lazy from dataclasses import replace as 替换
+lazy from ....工具输出 import 溢出策略
+lazy from ....工具 import 时间
+lazy from .工具块 import 工具块读取
+lazy from .详情形状 import (
     详情字段,详情徽章,详情分组,详情项,代码段,详情卡,
 )
 
@@ -58,11 +58,11 @@ class 检视详情:
     @staticmethod
     def 日期文本(值:object)->str:
         '把纪元毫秒或 ISO 文本格式化成当地短日期。认不出则原文'
-        毫秒=值 if type(值) is int or type(值) is float else 时间.解析瞬间(值)
+        毫秒=值 if type(值) is int or type(值) is float else 时间.瞬间工具.解析瞬间(值)
         if 毫秒 is None:
             return str(值)
         try:
-            return 时间.年月日时分秒文本(int(毫秒))
+            return 时间.时间文本工具.年月日时分秒文本(int(毫秒))
         except (OverflowError,OSError,ValueError):
             return str(值)
 

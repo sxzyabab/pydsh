@@ -1,12 +1,12 @@
 '循环、会话日志与插件共用的规范、提供方中立消息与流式词表'
 from __future__ import annotations
-import math
-from dataclasses import dataclass as 数据类
-from functools import partial as 偏函数
-from typing import Literal,NotRequired,TypedDict
-from ....基础设施.通用工具 import 是否整值数
-from ....工具.值 import 解析数据类,字段
-from ..异常 import 语言模型错误
+lazy import math
+lazy from dataclasses import dataclass as 数据类
+lazy from functools import partial as 偏函数
+lazy from typing import Literal,NotRequired,TypedDict
+lazy from ....基础设施.通用工具 import 是否整值数
+lazy from ....工具.值 import 解析数据类,字段
+lazy from ..异常 import 语言模型错误
 
 __all__=(
     '语言模型失败',
@@ -18,6 +18,7 @@ __all__=(
     '结束原因','失败结束','错误结束','中止结束',
     '令牌用量','图片请求价格','提供方简介','可配置提供方','本地认证',
     '模型发现请求','发现到的模型','模型信息','模型上下文',
+    '模型描述',
     '推理力度信息','模型推理信息','已解析模型信息',
     '系统提示词更新','工具更新','工具历史更新','工具历史','图片请求预算','回放信封','工具模式','生成选项',
 )
@@ -241,14 +242,31 @@ class 发现到的模型(TypedDict):
     maxTokens:NotRequired[int]
     inputModalities:NotRequired[list]
 
-@解析数据类(错误=偏函数(语言模型错误,码='INVALID_CATALOG'))
-class 模型信息:
-    '适配器发现的一个模型。目录成员资格是建议性的'
+模型档位取值=('低','中','高')
+
+class 档位校验工具:
+    '智力与价位档位校验'
+    @staticmethod
+    def 校验档位(值:str)->str:
+        '智力与价位只收低中高三档。档位是相对描述，不是具体数值'
+        if 值 not in 模型档位取值:
+            raise ValueError('必须是 '+'、'.join(模型档位取值)+' 之一')
+        return 值
+
+@解析数据类(错误=偏函数(语言模型错误,码='INVALID_MODEL_INFO'))
+class 模型描述:
+    '一个模型的描述。提供方侧的一切模型描述类都继承它，不再各写一份'
     提供方:str=字段(键名='provider')
     标识:str=字段(键名='id',最小长度=1)
     名称:str=字段(键名='name',最小长度=1)
     描述:str|None=字段(键名='description',默认值=None)
     输入模态:tuple[str, ...]|None=字段(键名='inputModalities',默认值=None)
+    智力:str|None=字段(键名='intelligence',默认值=None,校验=档位校验工具.校验档位)
+    价位:str|None=字段(键名='priceTier',默认值=None,校验=档位校验工具.校验档位)
+
+@解析数据类(错误=偏函数(语言模型错误,码='INVALID_CATALOG'))
+class 模型信息(模型描述):
+    '适配器发现的一个模型。目录成员资格是建议性的'
 
     @classmethod
     def 从原始(类,提供方:str,原始:object)->模型信息:
@@ -267,9 +285,15 @@ class 模型信息:
         if 非法:
             raise 语言模型错误(
                 f'适配器为提供方 "{提供方}" 返回了非法或重复的模型元数据','INVALID_CATALOG')
-        输入模态=tuple(原始['inputModalities']) if 'inputModalities' in 原始 else None
-        描述=原始['description'] if 'description' in 原始 else None
-        return 类(提供方,标识,名称,描述,输入模态)
+        return 类(
+            提供方,
+            标识,
+            名称,
+            原始['description'] if 'description' in 原始 else None,
+            tuple(原始['inputModalities']) if 'inputModalities' in 原始 else None,
+            原始['intelligence'] if 原始.get('intelligence') is not None else None,
+            原始['priceTier'] if 原始.get('priceTier') is not None else None,
+        )
 
 class 图片请求预算(TypedDict):
     '一条精确视觉路由按请求版本字节执行的请求图预算'
@@ -336,13 +360,8 @@ class 工具历史(TypedDict):
     updates:list
 
 @解析数据类(错误=偏函数(语言模型错误,码='INVALID_MODEL_INFO'))
-class 已解析模型信息:
+class 已解析模型信息(模型描述):
     '由其拥有适配器解析的精确路由模型元数据'
-    提供方:str=字段(键名='provider')
-    标识:str=字段(键名='id')
-    名称:str=字段(键名='name',最小长度=1)
-    描述:str|None=字段(键名='description',默认值=None)
-    输入模态:tuple[str, ...]|None=字段(键名='inputModalities',默认值=None)
     上下文:模型上下文|None=字段(键名='context',默认值=None)
     默认最大令牌:int|None=字段(键名='defaultMaxTokens',最小值=1,默认值=None)
     推理:模型推理信息|None=字段(键名='reasoning',默认值=None)
@@ -447,6 +466,8 @@ class 已解析模型信息:
             解析结果['name'],
             解析结果['description'] if 'description' in 解析结果 else None,
             输入模态,
+            解析结果['intelligence'] if 解析结果.get('intelligence') is not None else None,
+            解析结果['priceTier'] if 解析结果.get('priceTier') is not None else None,
             上下文对象,
             None if 默认上限 is None else int(默认上限),
             推理对象,

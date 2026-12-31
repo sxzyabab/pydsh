@@ -1,15 +1,15 @@
 '右侧的迟到回复气泡。读不懂的正文退回模型看到的文本'
 from __future__ import annotations
-from datetime import datetime
-from pywebbridge.元素 import button,dd,div,dl,dt,li,p,span,text,ul
-from ..ui_基础界面组件 import 复制反馈毫秒#复制反馈时长
-from ..样式工具 import 写剪贴板#复制
-from ...工具.线程调度 import 线程调度器#复制定时走进程内定时堆
-from ..ui_基础界面组件 import (
+lazy from datetime import datetime
+lazy from pywebbridge.元素 import button,dd,div,dl,dt,li,p,span,text,ul
+lazy from ..ui_基础界面组件 import 复制反馈毫秒#复制反馈时长
+lazy from ..样式工具 import 剪贴板工具#复制
+lazy from ...工具.线程调度 import 线程调度器#复制定时走进程内定时堆
+lazy from ..ui_基础界面组件 import (
     描边图标集,具名图标)
-from ..ui_基础界面组件 import 组件
-from .问题回复 import 回复答案值,回复数据
-from .样式_问题回复视图 import 样式模块,所有样式
+lazy from ..ui_基础界面组件 import 组件
+lazy from .问题回复 import 回复答案值,回复数据
+lazy from .样式_问题回复视图 import 样式模块,所有样式
 
 __all__=['问题回复视图','复制动作','所有样式']
 
@@ -70,7 +70,7 @@ class 复制动作(组件):
         if 自身.已复制:
             return
         文本=自身.属性['取文本']()
-        if 写剪贴板(文本) is not True:
+        if 剪贴板工具.写剪贴板(文本) is not True:
             return
         自身.已复制=True
         自身.刷新()

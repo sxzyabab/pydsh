@@ -1,7 +1,7 @@
 '停靠面和浮动层共用的指针占用。文档上的三个监听才是手势本身'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
 if 仅类型检查:
     from pywebbridge import JavaScript对象
 

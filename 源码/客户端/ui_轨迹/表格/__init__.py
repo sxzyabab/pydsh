@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     布局,
     布局展开,
     布局生成,

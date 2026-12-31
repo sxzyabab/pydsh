@@ -1,11 +1,11 @@
 '一块停靠窗格：标签条在上，正文在下。正文由嵌入方回调交出，可能是一个页面节点'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import div,p,section
-from ...ui_基础界面组件 import 组件
-from ..引擎.树 import 取标签
-from .标签条 import 标签条
-from .渲染 import 停靠变了,所有样式,样式模块
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import div,p,section
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..引擎.树 import 取标签
+lazy from .标签条 import 标签条
+lazy from .渲染 import 停靠变了,所有样式,样式模块
 if 仅类型检查:
     from pywebbridge import 元素,JavaScript对象
 

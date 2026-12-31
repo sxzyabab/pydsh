@@ -1,10 +1,10 @@
 '侧边聊天挂在壳上的浮层：一条结果提示，以及改名与归档确认两张对话框'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import span
-from ...客户端.ui_基础界面组件 import 吐司,组件
-from .控制器 import 通知变了
-from .对话框 import 侧边归档确认框,侧边改名对话框
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import span
+lazy from ...客户端.ui_基础界面组件 import 吐司,组件
+lazy from .控制器 import 通知变了
+lazy from .对话框 import 侧边归档确认框,侧边改名对话框
 if 仅类型检查:
     from .控制器 import 侧边通知
 

@@ -1,6 +1,6 @@
 '浏览器面控制载荷：提示请求与回执。进程内只传这些对象，线协议字典只在从原始与转字典出现'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
+lazy from dataclasses import dataclass as 数据类
 
 __all__=[
     '子智能体地址','子智能体提示请求','子智能体提示回执','子智能体打断回执',

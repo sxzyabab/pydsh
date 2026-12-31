@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     日期选择,
     时钟选择,
     相对时钟,
@@ -6,7 +6,7 @@ from . import (
     目录源,
     目录反馈,
 )
-from .目录源 import 目录快照
+lazy from .目录源 import 目录快照
 
 __all__=[
     '日期选择','时钟选择','相对时钟','选择器弹出','目录源','目录反馈',

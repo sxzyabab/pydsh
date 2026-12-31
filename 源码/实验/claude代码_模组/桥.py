@@ -1,29 +1,30 @@
 '桥本体：把 Claude Code 模组的钩子接到宿主扩展点'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import json,threading
-from dataclasses import dataclass as 数据类
-from pydantic import BaseModel,ConfigDict,Field
-from ...基础设施.通用工具 import 当前毫秒
-from ...工具.线程调度 import 线程调度器
-from ...内核.会话 import 会话标识
-from ...内核.作用域 import 上下文作用域标签
-from ...类型化远程调用.协议 import 线模式校验
-from ...依赖.cordis import 服务
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json,threading
+lazy from dataclasses import dataclass as 数据类
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...工具.线程调度 import 线程调度器
+lazy from ...内核.会话 import 会话标识
+lazy from ...内核.作用域 import 上下文作用域标签
+lazy from ...类型化远程调用.协议 import 线模式校验
+lazy from ...依赖.cordis import 服务
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
     from ...内核.工具 import 工具执行
-from .值 import 记录,编码json
-from .链 import 改写被拒错误
-from .引擎 import 模组引擎
-from .宿主操作 import 创建宿主操作,工具调用结果来自,模组接口版本
-from .表面 import 表面表
-from .工具名 import 创建工具名别名,默认工具别名
-from .匹配器 import 已知事件
-from .定义模组 import 定义模组
-from .提示改写 import (
+lazy from .值 import 值工具
+lazy from .链 import 改写被拒错误
+lazy from .引擎 import 模组引擎
+lazy from .宿主操作 import 创建宿主操作,模组接口版本
+lazy from .宿主值 import 宿主值工具
+lazy from .表面 import 表面表
+lazy from .工具名 import 工具名工具,默认工具别名
+lazy from .匹配器 import 已知事件
+lazy from .定义模组 import 定义模组
+lazy from .提示改写 import (
     断言正数,块文本,人的消息,改写提示文本,附上上下文,收下提示提交,折助手,
     json值,读取键,严格同,模组代答,
 )
@@ -37,9 +38,14 @@ __all__=[
 ])#这个宿主会引发的事件。别的已知事件可以登记，但会报成未服务
 改写说明='.agents/notes/proposed/feature/2026-06-30-pre-tool-input-rewrite.md'#参数改写还没接上，错误里指向这份说明
 
-def 现在毫秒()->int:
+class 桥时钟工具:
     '墙钟毫秒，用来记回合开始与耗时'
-    return 当前毫秒()
+
+    @staticmethod
+    def 现在毫秒()->int:
+        '墙钟毫秒，用来记回合开始与耗时'
+        return 当前毫秒()
+
 
 @数据类(frozen=True)
 class 模组部署配置:
@@ -110,7 +116,7 @@ class 克劳德代码模组(服务):
         进程超时=部署.进程超时毫秒
         条带列=部署.条带列
         条带行=部署.条带行
-        别名=创建工具名别名(部署.工具别名)
+        别名=工具名工具.创建工具名别名(部署.工具别名)
         调用来源={}
         模组命令=set()
         模组工具=set()
@@ -347,7 +353,7 @@ class 克劳德代码模组(服务):
             if len(钩子)==0:
                 return 下一步()
             智能体=执行.智能体
-            原始参数=记录(执行.参数)
+            原始参数=值工具.记录(执行.参数)
             if not isinstance(原始参数,dict):
                 原始参数={}
             else:#拷成普通字典，键顺序留着
@@ -362,7 +368,7 @@ class 克劳德代码模组(服务):
             def 工具核(事件:object)->dict:
                 '真正执行一次，再投影成钩子看见的结果'
                 底下盒['结果']=下一步()
-                return 工具调用结果来自(底下盒['结果'])
+                return 宿主值工具.工具调用结果来自(底下盒['结果'])
             def 校验下一步(事件:object,钩子条:object=None):
                 '不许改工具名，也不许改已经记入日志的参数'
                 if not isinstance(事件,dict):
@@ -392,11 +398,11 @@ class 克劳德代码模组(服务):
             if isinstance(结果值,str):
                 文本=结果值
             else:
-                编=编码json(结果值)
+                编=值工具.编码json(结果值)
                 文本=编 if isinstance(编,str) else ''
             底下=底下盒['结果']
             if 底下 is not None:
-                映射=工具调用结果来自(底下)
+                映射=宿主值工具.工具调用结果来自(底下)
                 if 严格同(读取键(映射,'result'),读取键(答案,'result')) and 严格同(读取键(映射,'isError'),读取键(答案,'isError')):
                     return 底下
                 if isinstance(答案,dict) and 答案.get('isError') is True and not (isinstance(底下,dict) and 底下.get('isError')):#成功被标成失败
@@ -441,7 +447,7 @@ class 克劳德代码模组(服务):
                 数据=事件.数据 if isinstance(事件.数据,dict) else {}
                 回合表[会话.id]={
                     'turn':数据.get('turn'),
-                    'startedAt':现在毫秒(),
+                    'startedAt':桥时钟工具.现在毫秒(),
                     'answer':'',
                     'usage':None,
                 }
@@ -469,7 +475,7 @@ class 克劳德代码模组(服务):
             输入={
                 'turnId':str(回合),
                 'answer':'' if 折好 is None else 折好.get('answer') or '',
-                'durationMs':0 if 折好 is None else 现在毫秒()-折好['startedAt'],
+                'durationMs':0 if 折好 is None else 桥时钟工具.现在毫秒()-折好['startedAt'],
                 'isAborted':种类=='aborted',
                 'reason':'aborted' if 种类=='aborted' else ('error' if 种类=='error' else 'answer'),
             }

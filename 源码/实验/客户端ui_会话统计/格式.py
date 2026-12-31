@@ -1,8 +1,8 @@
 '统计表上的时间、词数、百分比'
 from __future__ import annotations
-import datetime
-import math
-from .用量 import 是数
+lazy import datetime
+lazy import math
+lazy from .用量 import 是数
 
 __all__=[
     '破折号','格式毫秒','格式词数','格式短词数','格式词数增量','格式字符',

@@ -1,7 +1,7 @@
 '回合和步骤边界的时间线重算'
 from __future__ import annotations
-from ...异常 import 对话错误
-from ...组件共用 import 组件身份工具
+lazy from ...异常 import 对话错误
+lazy from ...组件共用 import 组件身份工具
 
 __all__=['会话位置','时间线重建']
 

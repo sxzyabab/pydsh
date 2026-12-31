@@ -1,23 +1,23 @@
 '计划模式是按智能体记录的协作状态：激活时，每次模型请求都会带上部署方拥有的指导段落，`exit_plan_mode` 把完成的计划交给用户审阅，`/plan off` 则让用户直接离开'
 from __future__ import annotations
-import re
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from dataclasses import dataclass as 数据类,replace as 替换
-from ...基础设施.通用工具 import 获取内部数据,设置内部数据
-from ...依赖.cordis import 服务
-from ...模型后端.llm import 消息工具
-from ...交互.命令 import 命令定义标识,命令成功结果,命令失败结果,命令输入
-from ...内核.工具 import 工具参数错误,线上键
-from ...交互.用户提问 import 用户取消提问,提问请求
-from ...会话.会话投影 import 投影定义
-from . import (
+lazy import re
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from dataclasses import dataclass as 数据类,replace as 替换
+lazy from ...基础设施.通用工具 import 获取内部数据,设置内部数据
+lazy from ...依赖.cordis import 服务
+lazy from ...模型后端.llm import 消息工具
+lazy from ...交互.命令 import 命令定义标识工具,命令成功结果,命令失败结果,命令输入
+lazy from ...内核.工具 import 工具参数错误,线上键
+lazy from ...交互.用户提问 import 用户取消提问,提问请求
+lazy from ...会话.会话投影 import 投影定义
+lazy from . import (
     客户端,
     异常,
     类型,
 )
-from .异常 import 计划模式错误
-from .类型 import 计划投影
+lazy from .异常 import 计划模式错误
+lazy from .类型 import 计划投影
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.会话 import 会话,会话事件
@@ -329,7 +329,7 @@ class 计划模式控制器(服务):
                 名称='plan',
                 说明='进入或离开计划模式',
                 处理=处理,
-                定义标识=命令定义标识('@deepseek-ai/dsh-plan-mode'),
+                定义标识=命令定义标识工具.命令定义标识('@deepseek-ai/dsh-plan-mode'),
                 输入=命令输入('[off|message]',True),
             )
         上下文.依赖启动(['commands'],命令安装)

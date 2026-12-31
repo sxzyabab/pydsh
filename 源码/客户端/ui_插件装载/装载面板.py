@@ -1,21 +1,21 @@
 '装载页的渲染混入：整页描述、页头、分组与卡片'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,h1,h3,header,p,section,span,ul,元素
-from ..ui_基础界面组件 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,h1,h3,header,p,section,span,ul,元素
+lazy from ..ui_基础界面组件 import (
     描边图标集,
     具名图标,
 )
-from ..ui_基础界面组件 import 按钮
-from ..ui_基础界面组件 import 状态点标记
-from ...工具.线程调度 import 线程调度器
-from .常量 import 样式模块,高亮毫秒
-from .骨架 import 列表骨架
-from .卡片 import 包卡片,条目卡片
-from .详情 import 行详情,条目详情
-from .装载控制规格 import 装载页规格
-from .装载存储 import 组合包视图
+lazy from ..ui_基础界面组件 import 按钮
+lazy from ..ui_基础界面组件 import 状态点标记
+lazy from ...工具.线程调度 import 线程调度器
+lazy from .常量 import 样式模块,高亮毫秒
+lazy from .骨架 import 列表骨架
+lazy from .卡片 import 包卡片,条目卡片
+lazy from .详情 import 行详情,条目详情
+lazy from .装载控制规格 import 装载页规格
+lazy from .装载存储 import 组合包视图
 if 仅类型检查:
     from .装载存储 import 组合包快照
 

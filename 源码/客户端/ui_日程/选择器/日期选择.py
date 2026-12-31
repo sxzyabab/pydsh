@@ -1,14 +1,14 @@
 '单次日期的月历面板。视图与草稿由业主持有，这里只按它们交出描述'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import re
-from dataclasses import dataclass as 数据类
-from calendar import monthrange
-from datetime import date as 日期类型
-from pywebbridge.元素 import button,div,span
-from ...ui_基础界面组件 import 具名图标
-from .选择器弹出 import 选择器面板
-from ..样式_日期选择 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy import re
+lazy from dataclasses import dataclass as 数据类
+lazy from calendar import monthrange
+lazy from datetime import date as 日期类型
+lazy from pywebbridge.元素 import button,div,span
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from .选择器弹出 import 选择器面板
+lazy from ..样式_日期选择 import 样式模块,所有样式
 
 __all__=['日期面板','日期视图','日期格','日期点','月天数','组iso','所有样式']
 

@@ -1,11 +1,11 @@
 '窗口里的菜单能力，和盖在壳上的浮层'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import math
-from types import SimpleNamespace as 简易命名空间
-from pydantic import BaseModel,ConfigDict,Field
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import math
+lazy from types import SimpleNamespace as 简易命名空间
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from . import (
     存储,
     登记表,
     触发,
@@ -13,12 +13,12 @@ from . import (
     视图,
     异常,
 )
-from .异常 import 右键菜单错误
-from .存储 import 菜单存储
-from .登记表 import 菜单登记表
-from .触发 import 创建菜单绑定,菜单位置
-from .目标键 import 菜单目标键
-from .视图 import 菜单浮层,弹窗通知,通知动作
+lazy from .异常 import 右键菜单错误
+lazy from .存储 import 菜单存储
+lazy from .登记表 import 菜单登记表
+lazy from .触发 import 菜单位置
+lazy from .目标键 import 目标工具
+lazy from .视图 import 菜单浮层,弹窗通知,通知动作
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from .登记表 import 菜单解析
@@ -115,7 +115,7 @@ class 菜单服务:
         if 先前 is not None:
             距离=math.hypot(
                 先前.位置.横坐标-位置.横坐标,先前.位置.纵坐标-位置.纵坐标)
-            if 距离<=4 and 菜单目标键(先前.目标)==菜单目标键(目标):
+            if 距离<=4 and 目标工具.菜单目标键(先前.目标)==目标工具.菜单目标键(目标):
                 自身.关闭()
                 return
         自身.取消打开()
@@ -187,7 +187,71 @@ class 右键菜单界面插件:
             return 服务.拆除
 
         上下文.副作用(寿命,'右键菜单: 寿命')
-        绑定=创建菜单绑定(服务.打开,服务.还活着)
+        打开=服务.打开
+        仍在=服务.还活着
+        def 取触发属性(目标:object,处理器:dict|None=None)->dict:
+            '把右键与按键并进描述属性。已有处理器先跑，它 preventDefault 后不再打开'
+            if 处理器 is None:
+                处理器={}
+            if 目标 is None:
+                return 处理器
+            已有右键=处理器['上下文菜单时'] if '上下文菜单时' in 处理器 else None
+            已有按键=处理器['键按下时'] if '键按下时' in 处理器 else None
+
+            def 展示(事件:object,横坐标:int|float,纵坐标:int|float):
+                '捕获目标后再打开。插件已卸则不动'
+                if 事件.defaultPrevented or not 仍在():
+                    return
+                捕获=目标() if callable(目标) else 目标
+                事件.preventDefault()
+                事件.stopPropagation()
+                当前=事件.currentTarget
+                if 当前 != None and 当前.focus != None:
+                    当前.focus()
+                打开(捕获,菜单位置(横坐标,纵坐标))
+
+            def 右键(事件:object):
+                '坐标为 0,0 时改用触发元素的下沿'
+                if callable(已有右键):
+                    已有右键(事件)
+                横坐标=事件.clientX
+                纵坐标=事件.clientY
+                if 横坐标==0 and 纵坐标==0:
+                    当前=事件.currentTarget
+                    if 当前 != None and 当前.getBoundingClientRect != None:
+                        矩形=当前.getBoundingClientRect()
+                        展示(事件,矩形.left,矩形.bottom)
+                        return
+                展示(事件,横坐标,纵坐标)
+
+            def 按键(事件:object):
+                'ContextMenu 或 Shift+F10。重复、组合输入、修饰键都不动'
+                if callable(已有按键):
+                    已有按键(事件)
+                if 事件.defaultPrevented or 事件.repeat:
+                    return
+                原生=事件.nativeEvent
+                if 原生 != None and 原生.isComposing:
+                    return
+                if 事件.ctrlKey or 事件.altKey or 事件.metaKey:
+                    return
+                键=事件.key
+                if 键!='ContextMenu' and not (键=='F10' and 事件.shiftKey):
+                    return
+                当前=事件.currentTarget
+                if 当前 == None or 当前.getBoundingClientRect == None:
+                    return
+                矩形=当前.getBoundingClientRect()
+                展示(事件,矩形.left,矩形.bottom)
+
+            合并=dict(处理器)
+            if 'tabIndex' not in 合并 or 合并['tabIndex'] is None:
+                合并['tabIndex']=0
+            合并['上下文菜单时']=右键
+            合并['键按下时']=按键
+            合并['data-context-menu-trigger']=''
+            return 合并
+        绑定={'getTriggerProps':取触发属性}
         右键菜单=简易命名空间(
             register=服务.登记表.登记,
             resolve=服务.登记表.解析,

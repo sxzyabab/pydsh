@@ -1,20 +1,20 @@
 '模型选择座位的渲染：菜单表面补充样式、图标字形与菜单内容的构造'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from pywebbridge.元素 import button,div,input,section,span
-from pywebbridge.样式 import 样式,css变量 as 变量,像素
-from ..样式工具 import 拼类
-from ..ui_基础界面组件 import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pywebbridge.元素 import button,div,input,section,span
+lazy from pywebbridge.样式 import 样式,css变量 as 变量,像素
+lazy from ..样式工具 import 元素造件工具
+lazy from ..ui_基础界面组件 import (
     描边图标工具,
     常规描边,
     描边图标集,
 )
-from ..ui_基础界面组件 import 菜单组样式表 as 菜单组样式,菜单组样式模块
-from ..ui_基础界面组件 import 状态点标记
-from ..ui_基础界面组件 import 状态点所有样式 as 状态点样式
-from ..ui_基础界面组件 import 菜单表面样式模块
-from .样式_模型选择 import 样式模块,所有样式 as 模型选择样式
+lazy from ..ui_基础界面组件 import 菜单组样式表 as 菜单组样式,菜单组样式模块
+lazy from ..ui_基础界面组件 import 状态点标记
+lazy from ..ui_基础界面组件 import 状态点所有样式 as 状态点样式
+lazy from ..ui_基础界面组件 import 菜单表面样式模块
+lazy from .样式_模型选择 import 样式模块,所有样式 as 模型选择样式
 if 仅类型检查:
     from .座位 import 模型选择
     from .规格 import (
@@ -30,7 +30,7 @@ __all__=[
     '触发按钮','菜单层','状态句','空态句','模型分组列',
     '根格格子','搜索行','清除按钮','错误行','警示行',
     '分组节','模型选项按钮','力度选项按钮',
-    '拼类',
+    '元素造件工具',
     '菜单表面前缀','菜单表面样式文本','菜单表面补充样式','所有样式',
 ]
 
@@ -81,6 +81,18 @@ class 渲染工具:
         return 描边图标工具.描边图标(属性,'0 0 16 16',[
             'M6 12L9.29289 8.70711C9.68342 8.31658 9.68342 7.68342 9.29289 7.29289L6 4',
         ],14,常规描边)
+
+    @staticmethod
+    def 指标段(模型:模型规格)->str|None:
+        '模型行下方的智力与价位档文字。两项都没有时返回 None，调用方不画这一行'
+        段=[]
+        if 模型.智力 is not None:
+            段.append('智力 '+模型.智力)
+        if 模型.价位 is not None:
+            段.append('价位 '+模型.价位)
+        if len(段)==0:
+            return None
+        return ' · '.join(段)
 
 
 ################################ 触发钮 ################################
@@ -237,7 +249,7 @@ class 模型分组列(div):
         else:
             忙文='false'
         属性={
-            'class':拼类('groups','scrollable'),
+            'class':元素造件工具.拼类('groups','scrollable'),
             'data-dsh-css':样式模块,
             'id':座位.标识+'-models',
             'role':'menu',
@@ -308,7 +320,7 @@ class 搜索行(div):
         super().__init__(
             {'class':'searchRow','data-dsh-css':样式模块},
             div(
-                {'class':拼类(
+                {'class':元素造件工具.拼类(
                     'search',
                     'searchWithQuery' if 座位.查询!='' else '',
                 ),'data-dsh-css':样式模块},
@@ -402,6 +414,8 @@ class 分组节(section):
         )
 
 
+################################ 模型选项 ################################
+
 class 模型选项按钮(button):
     '一个模型选项。可点与否记在实例上，菜单层按它填行可点'
     def __init__(自身,座位:模型选择,提供方组:提供方规格,模型:模型规格,下标:int,状态:目录规格,派生:派生规格):
@@ -412,7 +426,7 @@ class 模型选项按钮(button):
             选中=True
         else:
             选中=False
-        行类=拼类(
+        行类=元素造件工具.拼类(
             'option','modelOption',
             'selected' if 选中 else '',
             'optionActive' if 下标==派生.活跃 else '',
@@ -446,13 +460,23 @@ class 模型选项按钮(button):
             勾描述=描边图标集.勾描边({})
             勾描述.属性['data-dsh-css']=样式模块
             勾子.append(勾描述)
+        #档位文字按模型声明拼；两项都缺席时不留空节点
+        指标=渲染工具.指标段(模型)
+        副本子=[
+            span(
+                {'class':'modelName','data-dsh-css':样式模块},
+                模型.名称,
+            ),
+        ]
+        if 指标 is not None:
+            副本子.append(span(
+                {'class':'modelMetrics','data-dsh-css':样式模块},
+                指标,
+            ))
         super().__init__(行属性,
             span(
                 {'class':'optionCopy','data-dsh-css':样式模块},
-                span(
-                    {'class':'modelName','data-dsh-css':样式模块},
-                    模型.名称,
-                ),
+                *副本子,
             ),
             span({'class':'check','data-dsh-css':样式模块},*勾子),
         )
@@ -466,7 +490,7 @@ class 力度选项按钮(button):
         #正在提交且力度对得上时画进行中的点，否则选中才打勾
         行属性={
             'type':'button',
-            'class':拼类('option','selected' if 选中 else ''),
+            'class':元素造件工具.拼类('option','selected' if 选中 else ''),
             'data-dsh-css':样式模块,
             'role':'menuitemradio',
             'aria-checked':'true' if 选中 else 'false',

@@ -1,11 +1,11 @@
 '一个查看者读者的寿命：流、调用、对等和分享拒绝。关掉分享或读者时不碰已经在跑的流、对等和调用'
 from __future__ import annotations
-from .....基础设施.通用工具 import 当前毫秒
-from dataclasses import dataclass as 数据类
-from ....liveshare协议 import 身份键
-from ..分叉.分叉策略 import 判断已过期
-from .查看者主体 import 构造分享查看者主体
-from .查看者访问策略 import 源写不可用
+lazy from .....基础设施.通用工具 import 当前毫秒
+lazy from dataclasses import dataclass as 数据类
+lazy from ....liveshare协议 import 身份工具
+lazy from ..分叉.分叉策略 import 判断已过期
+lazy from .查看者主体 import 构造分享查看者主体
+lazy from .查看者访问策略 import 源写不可用
 
 __all__=['分享寿命拒绝','创建查看者生命周期']
 
@@ -50,7 +50,7 @@ class 查看者寿命:
 
 def 同一行动者(左侧:object,右侧:object)->bool:
     '整条身份键相同才是同一个人'
-    return 身份键(左侧)==身份键(右侧)
+    return 身份工具.身份键(左侧)==身份工具.身份键(右侧)
 
 def 分享寿命拒绝(分享:object)->dict|None:
     '停了或过期就拒绝新请求。没有分享状态时不发明拒绝'
@@ -74,7 +74,7 @@ def 创建查看者生命周期(依赖:dict)->查看者寿命:
         return 分享标识+'\0'+str(标识)
 
     def 对等键(分享标识:str,行动者:dict)->str:
-        return 分享标识+'\0'+身份键(行动者)
+        return 分享标识+'\0'+身份工具.身份键(行动者)
 
     def 分享拒绝(分享标识:str,行动者:dict)->dict|None:
         '寿命拒绝在前，准入没了是 viewer-not-authorized'

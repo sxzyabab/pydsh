@@ -1,9 +1,9 @@
 '缺字体提示与它的详情面板'
 from __future__ import annotations
-from pywebbridge.元素 import button,div,span,text
-from ...ui_基础界面组件 import 组件
-from ...ui_侧边栏_右侧 import 页签变了
-from .存储 import 办公存储变了
+lazy from pywebbridge.元素 import button,div,span,text
+lazy from ...ui_基础界面组件 import 组件
+lazy from ...ui_侧边栏_右侧 import 页签变了
+lazy from .存储 import 办公存储变了
 
 __all__=['字体提示','字体提示条','新建字体提示条','字体动作','新建字体动作']
 

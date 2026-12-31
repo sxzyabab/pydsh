@@ -1,14 +1,14 @@
 '整份进程权限目录。斜杠弹出与权限切换按钮共用这一份'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from .异常 import 权限预设错误
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .异常 import 权限预设错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...交互.权限预设 import 权限目录
 
 __all__=[
-    '目录变了','目录失效了','权限预设条目','权限目录快照','读权限目录','读条目列','权限预设目录',
+    '目录变了','目录失效了','权限预设条目','权限目录快照','读条目列','权限预设目录',
 ]
 
 目录变了='permission-presets/directory/changed'#目录换了一份，界面醒来重读
@@ -36,22 +36,6 @@ class 权限目录快照:
             if 项.标识==标识:
                 return 项
         return None
-
-
-def 读权限目录(原始目录:权限目录,默认预设:str)->权限目录快照:
-    '宿主目录归一成只读快照。原始目录是权限目录对象'
-    条目列=[]
-    for 项 in 原始目录.选项:
-        条目列.append(权限预设条目(
-            标识=项.值,
-            名称=项.名称,
-            说明=项.说明,
-        ))
-    return 权限目录快照(
-        选项=tuple(条目列),
-        默认选项=(),
-        默认预设=默认预设,
-    )
 
 
 def 读条目列(原始目录:dict,字段名:str)->tuple:
@@ -106,7 +90,20 @@ class 权限预设目录:
         if 自身.已拆除 is True:
             return
         try:
-            快照=读权限目录(自身.上下文.permissionPresets.目录(),自身.上下文.permissionPresets.默认预设)
+            原始目录=自身.上下文.permissionPresets.目录()
+            默认预设=自身.上下文.permissionPresets.默认预设
+            条目列=[]
+            for 项 in 原始目录.选项:
+                条目列.append(权限预设条目(
+                    标识=项.值,
+                    名称=项.名称,
+                    说明=项.说明,
+                ))
+            快照=权限目录快照(
+                选项=tuple(条目列),
+                默认选项=(),
+                默认预设=默认预设,
+            )
         except Exception as 错误:#宿主拒绝时手上不能留旧选项
             自身.加载失败=str(错误)
             自身.设(None)

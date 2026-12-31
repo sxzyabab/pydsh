@@ -1,14 +1,14 @@
 'mcp 服务器管理器：按配置与插件登记两类来源维护一组 mcp 客户端实例，并提供状态、重启与探测'
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from . import 异常,条目,实例
-from .异常 import mcp管理器错误
-from .条目 import 规范化条目,校验条目表,服务器条目
-from .实例 import 挂载实例
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from . import 异常,条目,实例
+lazy from .异常 import mcp管理器错误
+lazy from .条目 import 条目工具,服务器条目
+lazy from .实例 import 挂载实例
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -73,8 +73,8 @@ class mcp服务器管理器(服务):
         自身._已停止=False
         自身._锁=threading.RLock()#串行化重建与重启
         服务器表=(配置值['servers'] if 配置值 is not None and 'servers' in 配置值 else {})
-        自身._配置服务器={名:规范化条目(名,条目) for 名,条目 in 服务器表.items()}
-        校验条目表(自身._全部条目())
+        自身._配置服务器={名:条目工具.规范化条目(名,条目) for 名,条目 in 服务器表.items()}
+        条目工具.校验条目表(自身._全部条目())
         def 登记关闭()->可调用:
             '卸下时停掉全部实例'
             def 清理():
@@ -114,7 +114,7 @@ class mcp服务器管理器(服务):
 
     def 登记(自身,名:str,条目:dict)->可调用:
         '为一个插件的生命周期登记一台服务器，返回幂等拆除器'
-        已规范化=规范化条目(名,dict(条目,enabled=True))
+        已规范化=条目工具.规范化条目(名,dict(条目,enabled=True))
         状态={'有效':True}
         def 生效()->可调用:
             '登记进表并在拆除时移除'
@@ -122,7 +122,7 @@ class mcp服务器管理器(服务):
                 raise mcp管理器错误('mcp-manager：管理器已经停止')
             if 名 in 自身._配置服务器 or 名 in 自身._登记表:
                 raise mcp管理器错误(f'mcp-manager：服务器「{名}」已经配置或登记')
-            校验条目表({**自身._全部条目(),名:已规范化})
+            条目工具.校验条目表({**自身._全部条目(),名:已规范化})
             自身._登记表[名]=已规范化
             自身._条目变化(f'registration of "{名}"')
             def 拆除():

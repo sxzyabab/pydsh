@@ -1,23 +1,23 @@
 '轨迹视图插件：会话轨迹目标、定义与视图页签'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from . import (
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import (
     异常,
     支撑,
     节点定义,
     表格,
     视图,
 )
-from .异常 import 轨迹错误
-from .支撑 import 约定
-from .节点定义.助手定义 import 助手定义
-from .节点定义.压缩定义 import 压缩定义
-from .节点定义.工具定义 import 工具定义
-from .节点定义.消息定义 import 消息定义
-from .节点定义.请求头定义 import 请求头定义
-from .视图.轨迹视图 import 轨迹视图
-from .视图.轨迹视图辅助 import 实际时长存储
+lazy from .异常 import 轨迹错误
+lazy from .支撑 import 约定
+lazy from .节点定义.助手定义 import 助手定义
+lazy from .节点定义.压缩定义 import 压缩定义
+lazy from .节点定义.工具定义 import 工具定义
+lazy from .节点定义.消息定义 import 消息定义
+lazy from .节点定义.请求头定义 import 请求头定义
+lazy from .视图.轨迹视图 import 轨迹视图
+lazy from .视图.轨迹视图辅助 import 实际时长存储
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

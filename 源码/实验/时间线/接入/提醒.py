@@ -1,13 +1,13 @@
 '主智能体太久没更新任务时提醒。P0 变更先合并再送一条通知'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-import json
-from ....工具.线程调度 import 线程调度器
-from ....模型后端.llm import 消息工具
-from ..协作.委派 import 委派工具
-from ..策略.策略 import 语言文本,策略工具
-from ..任务.优先级 import 任务优先级工具
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import json
+lazy from ....工具.线程调度 import 线程调度器
+lazy from ....模型后端.llm import 消息工具
+lazy from ..协作.委派 import 委派工具
+lazy from ..策略.策略 import 语言文本,策略工具
+lazy from ..任务.优先级 import 任务优先级工具
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.工具 import 工具执行

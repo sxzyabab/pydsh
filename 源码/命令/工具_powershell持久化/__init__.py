@@ -1,10 +1,10 @@
 '''面向模型的 pwsh 工具。本构建没有登记 shell 后端，每次调用当场返回禁用提示，不启动进程。
 '''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated
-from pydantic import BaseModel,ConfigDict,Field,field_validator
-from ...内核.工具 import 线上键
-from .异常 import 持久命令错误
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated
+lazy from pydantic import BaseModel,ConfigDict,Field,field_validator
+lazy from ...内核.工具 import 线上键
+lazy from .异常 import 持久命令错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ...内核.工具 import 工具执行

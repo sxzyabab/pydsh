@@ -1,4 +1,4 @@
-from . import (
+lazy from . import (
     槽位,
     控制器,
     对话框,
@@ -9,7 +9,7 @@ from . import (
     样式_反馈对话框,
     装配,
 )
-from .装配 import 消息反馈界面插件
+lazy from .装配 import 消息反馈界面插件
 
 __all__=[
     '槽位','控制器','对话框','表面','反馈动作','反馈对话框',

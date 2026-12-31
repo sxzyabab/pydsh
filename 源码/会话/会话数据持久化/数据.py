@@ -1,45 +1,64 @@
 '持久化会话的存档服务：事件留在内存，经已挂载后端写盘。上游 data.ts 与 index.ts 合并进本文件，读侧就地实现。'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from dataclasses import dataclass as 数据类
-from threading import Condition as 条件变量
-from ...依赖.cordis import 服务
-from ...基础设施.通用工具 import 当前毫秒
-from ...内核.会话 import 会话,会话错误,轮次修复工具,会话分叉错误,会话格式版本,会话事件
-from ...模型后端.llm import 调用配置工具
-from ..会话持久化 import 会话持久化未找到错误,持久化错误
-from .异常 import 存档只读错误,存档日志损坏错误,存档服务不可用错误
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from dataclasses import dataclass as 数据类
+lazy from threading import Condition as 条件变量
+lazy from ...依赖.cordis import 服务
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from ...内核.会话 import 会话,会话错误,轮次修复工具,会话分叉错误,会话格式版本,会话事件
+lazy from ...模型后端.llm import 调用配置工具
+lazy from ..会话持久化 import 会话持久化未找到错误,持久化错误
+lazy from .异常 import 存档只读错误,存档日志损坏错误,存档服务不可用错误
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..会话投影 import 投影定义
 
 __all__=[
-    '构造会话头','状态折叠','顺序队列',
+    '会话数据持久化工具','状态折叠','顺序队列',
     '只读持久存档','只读转发视图','可写持久存档',
-    '校验日志','持久化存档插件',
+    '持久化存档插件',
 ]
 
 
-def 构造会话头(标识:str,附带字段:dict|None)->dict:
-    '按当代格式合成新头。未给创建时间就用当前毫秒，其余字段只从调用方给的附带字段原样继承'
-    附带字段={} if 附带字段 is None else 附带字段
-    创建时刻=当前毫秒()
-    if 'createdAt' in 附带字段:
-        创建时刻=附带字段['createdAt']
-    已播种=False
-    if 'isSeeded' in 附带字段:
-        已播种=附带字段['isSeeded']
-    会话头={
-        'version':会话格式版本,
-        'id':标识,
-        'createdAt':创建时刻,
-        'isSeeded':已播种,
-    }
-    #只继承调用方给了的字段；没给的不写进头，读取方按字段缺席处理
-    for 键名 in ('cwd','parentSession','origin','delegationDepth','agentPreset'):
-        if 键名 in 附带字段:
-            会话头[键名]=附带字段[键名]
-    return 会话头
+class 会话数据持久化工具:
+    '围绕存档会话头合成与日志校验的操作'
+
+    @staticmethod
+    def 构造会话头(标识:str,附带字段:dict|None)->dict:
+        '按当代格式合成新头。未给创建时间就用当前毫秒，其余字段只从调用方给的附带字段原样继承'
+        附带字段={} if 附带字段 is None else 附带字段
+        创建时刻=当前毫秒()
+        if 'createdAt' in 附带字段:
+            创建时刻=附带字段['createdAt']
+        已播种=False
+        if 'isSeeded' in 附带字段:
+            已播种=附带字段['isSeeded']
+        会话头={
+            'version':会话格式版本,
+            'id':标识,
+            'createdAt':创建时刻,
+            'isSeeded':已播种,
+        }
+        #只继承调用方给了的字段；没给的不写进头，读取方按字段缺席处理
+        for 键名 in ('cwd','parentSession','origin','delegationDepth','agentPreset'):
+            if 键名 in 附带字段:
+                会话头[键名]=附带字段[键名]
+        return 会话头
+
+    @staticmethod
+    def 校验日志(标识:str,会话头:dict,种子:list|None,继承事件数:int|None,事件状态:str,投影列表:list)->dict:
+        '''按会话构造时的同一套不变量校验一份日志，交回已校验的头、继承切口与事件列表。
+
+        内核会话没有对外的独立日志校验入口，这里借它的构造与恢复两条入口做同一件事：信封、序号连续性、
+        消息形、表面重放与继承切口一次过。构造会按自己的约定往尾部补结束标记，日志校验不该补，
+        所以只交回送到手上的那一段。快照模式脱离校验借用值，其余模式就地采纳移交值
+        '''
+        条数=0 if 种子 is None else len(种子)
+        if 事件状态=='snapshot':
+            已校验会话=会话.创建(标识,种子,会话头,继承事件数,投影列表)
+        else:
+            已校验会话=会话.从恢复(标识,种子,会话头,继承事件数,事件状态,投影列表)
+        return {'header':已校验会话.header,'inheritedEventCount':已校验会话.inheritedEventCount,'events':已校验会话.日志[:条数]}
 
 
 @数据类
@@ -174,7 +193,7 @@ class 只读持久存档:
         种子.append(会话事件.从原始({'type':'session/end-seed','seq':边界+1,'time':事件列表[边界].时间戳,'data':{'inherited':True}}))
         子选项={'seed':种子+list(轮次修复工具.打开轮次关闭器(种子,{'kind':'forked'})),'inheritedEventCount':边界+1}
         子选项['parentSource']={'sessionId':自身.会话头['id'],'endSeq':终止序号}
-        return 服务实例.创建存档(构造会话头(子标识,附带字段),子选项)
+        return 服务实例.创建存档(会话数据持久化工具.构造会话头(子标识,附带字段),子选项)
 
     def 追加事件(自身,事件列表:list):
         '把已校验的事件接进内存日志；只读实例拒绝'
@@ -276,21 +295,6 @@ class 可写持久存档(只读持久存档):
     可写=True
 
 
-def 校验日志(标识:str,会话头:dict,种子:list|None,继承事件数:int|None,事件状态:str,投影列表:list)->dict:
-    '''按会话构造时的同一套不变量校验一份日志，交回已校验的头、继承切口与事件列表。
-
-    内核会话没有对外的独立日志校验入口，这里借它的构造与恢复两条入口做同一件事：信封、序号连续性、
-    消息形、表面重放与继承切口一次过。构造会按自己的约定往尾部补结束标记，日志校验不该补，
-    所以只交回送到手上的那一段。快照模式脱离校验借用值，其余模式就地采纳移交值
-    '''
-    条数=0 if 种子 is None else len(种子)
-    if 事件状态=='snapshot':
-        已校验会话=会话.创建(标识,种子,会话头,继承事件数,投影列表)
-    else:
-        已校验会话=会话.从恢复(标识,种子,会话头,继承事件数,事件状态,投影列表)
-    return {'header':已校验会话.header,'inheritedEventCount':已校验会话.inheritedEventCount,'events':已校验会话.日志[:条数]}
-
-
 class 持久化存档插件(服务):
     '不注入持久化后端，打开时再解析。'
     可选依赖=['sessions']#没有会话存储就没有解释器
@@ -316,7 +320,7 @@ class 持久化存档插件(服务):
         不合法的子会话在写盘之前失败。第二参数随第一参数的类型变义：给标识时是附带字段，给完整头时是创建选项
         '''
         if isinstance(会话头或标识,str):
-            会话头=构造会话头(会话头或标识,附带字段或选项)
+            会话头=会话数据持久化工具.构造会话头(会话头或标识,附带字段或选项)
             创建选项={} if 选项 is None else 选项
         else:
             会话头=会话头或标识
@@ -324,7 +328,7 @@ class 持久化存档插件(服务):
         投影列表=自身.获取投影列表()
         种子=创建选项['seed'] if 'seed' in 创建选项 else None
         继承事件数=创建选项['inheritedEventCount'] if 'inheritedEventCount' in 创建选项 else None
-        日志=校验日志(会话头['id'],会话头,种子,继承事件数,'snapshot',投影列表)
+        日志=会话数据持久化工具.校验日志(会话头['id'],会话头,种子,继承事件数,'snapshot',投影列表)
         if 'parentSource' in 创建选项 and 创建选项['parentSource'] is not None:
             事件列表=日志['events']
             切口=日志['inheritedEventCount']
@@ -332,7 +336,7 @@ class 持久化存档插件(服务):
             已标=切口<len(事件列表) and 事件列表[切口].类型=='session/end-seed' and 'inherited' in 事件列表[切口].数据 and 事件列表[切口].数据['inherited'] is True
             if 日志['header']['isSeeded'] and not 已标:
                 事件列表.append(会话事件.从原始({'type':'session/end-seed','seq':len(事件列表),'time':当前毫秒(),'data':{'inherited':True}}))
-            日志=校验日志(会话头['id'],日志['header'],事件列表,切口,'shared-frozen',投影列表)
+            日志=会话数据持久化工具.校验日志(会话头['id'],日志['header'],事件列表,切口,'shared-frozen',投影列表)
         持久化=自身.上下文.获取服务('sessionPersistence')
         if 持久化 is None:
             return 可写持久存档(日志,自身.上下文)
@@ -368,7 +372,7 @@ class 持久化存档插件(服务):
             已读事件=[会话事件.从原始(记录) for 记录 in 切片结果['events']]
             关闭器=list(轮次修复工具.中断轮次关闭器(已读事件))
             事件列表=已读事件+关闭器
-            日志=校验日志(标识,调用配置工具.结构化克隆(句柄.header),事件列表,句柄.inheritedEventCount,切片结果['eventState'],自身.获取投影列表())
+            日志=会话数据持久化工具.校验日志(标识,调用配置工具.结构化克隆(句柄.header),事件列表,句柄.inheritedEventCount,切片结果['eventState'],自身.获取投影列表())
             if len(关闭器)>0:
                 [事件.转字典() for 事件 in 关闭器] >> 句柄
             return 可写持久存档(日志,自身.上下文,{'handle':句柄,'storedCount':len(事件列表)})
@@ -397,7 +401,7 @@ class 持久化存档插件(服务):
         已读事件=[会话事件.从原始(记录) for 记录 in 切片结果['events']]
         事件列表=已读事件+list(轮次修复工具.中断轮次关闭器(已读事件))
         try:
-            日志=校验日志(标识,调用配置工具.结构化克隆(句柄.header),事件列表,句柄.inheritedEventCount,切片结果['eventState'],自身.获取投影列表())
+            日志=会话数据持久化工具.校验日志(标识,调用配置工具.结构化克隆(句柄.header),事件列表,句柄.inheritedEventCount,切片结果['eventState'],自身.获取投影列表())
         except (会话错误,ValueError,TypeError,KeyError,IndexError,AttributeError) as 错误:
             raise 存档日志损坏错误(f'会话数据持久化：会话 {标识!r} 的已存日志未通过校验：{错误}') from 错误
         return 只读持久存档(日志,自身.上下文,{'persistedEventCount':len(已读事件)})

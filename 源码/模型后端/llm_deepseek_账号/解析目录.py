@@ -1,10 +1,10 @@
 '账号目录：版本门、本构建的模型知识，以及部署覆盖。版本门决定列出的模型给不给，覆盖是部署叠到本构建模型上的字段'
 from __future__ import annotations
-import re#语义化版本
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ..llm_deepseek import 解析适配器选项#覆盖与目录校验
-from .列举 import 不可用模型能力,客户端要求无法读取,无客户端要求,需最低客户端版本
+lazy import re#语义化版本
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..llm_deepseek import 适配器选项工具#覆盖与目录校验
+lazy from .列举 import 不可用模型能力,客户端要求无法读取,无客户端要求,需最低客户端版本
 if 仅类型检查:
     from .列举 import 列举条目,能力事实
 
@@ -153,7 +153,7 @@ class 账号目录解析器:
         for 模型 in 自身.支持:
             支持表[模型['id']]=模型
         if 自身.列出 is None:#还没有成功的列出
-            解析结果=解析适配器选项(
+            解析结果=适配器选项工具.解析适配器选项(
                 {'models':[自身.叠上覆盖(模型) for 模型 in 自身.支持]})['models']
             return 账号目录结果(
                 tuple(解析结果),tuple(解析结果),(),tuple(自身.问题),tuple(自身.覆盖错误))#提供与解析是同一份
@@ -185,7 +185,7 @@ class 账号目录解析器:
         for 模型 in 自身.支持:
             if 模型['id'] not in 提供标识:
                 其余.append(自身.叠上覆盖(模型))#仍参与请求解析
-        解析结果=解析适配器选项({'models':提供+其余})['models']
+        解析结果=适配器选项工具.解析适配器选项({'models':提供+其余})['models']
         return 账号目录结果(
             tuple(解析结果[:len(提供)]),tuple(解析结果),tuple(拒绝),
             tuple(自身.问题),tuple(自身.覆盖错误))#提供的是解析结果的前缀
@@ -214,7 +214,7 @@ class 账号目录解析器:
             return 模型
         候选=目录叠加工具.叠一层字段(模型,覆盖)
         try:#跨字段规则
-            解析适配器选项({'models':[候选]})#用图片能力占位之外的真实候选
+            适配器选项工具.解析适配器选项({'models':[候选]})#用图片能力占位之外的真实候选
         except Exception as 错误:
             自身.覆盖错误.append(
                 'modelOverrides.'+模型['id']+' does not apply ('+str(错误)+')')

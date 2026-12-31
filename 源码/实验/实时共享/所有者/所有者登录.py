@@ -1,15 +1,15 @@
 '所有者在即将分享的这一页上登录。页面不留凭据'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-import threading
-from ....基础设施.通用工具 import 当前毫秒
-import urllib.error
-import urllib.request
-from datetime import datetime
-from urllib.parse import urlsplit
-from .所有者路由 import 所有者路由
-from .所有者身份 import 读所有者身份
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy import threading
+lazy from ....基础设施.通用工具 import 当前毫秒
+lazy import urllib.error
+lazy import urllib.request
+lazy from datetime import datetime
+lazy from urllib.parse import urlsplit
+lazy from .所有者路由 import 所有者路由
+lazy from .所有者身份 import 读所有者身份
 __all__=['所有者登录码类型','所有者登录确认类型','读所有者登录失败','读所有者登录码','宿主所有者登录','开始所有者登录']
 
 所有者登录码类型='liveshare-auth-code'

@@ -1,14 +1,14 @@
 '登记腾讯会议 CLI 账号与上游入口技能'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from pydantic import BaseModel,ConfigDict,Field
-from ...连接器.命令行账号 import 账号登记,命令行描述
-from ...连接器.上游技能 import 上游技能登记
-from .目录 import 程序名,解析可执行
-from .账号 import 绑定执行
-from .展示 import 腾讯会议包名,操作表,展示账号,腾讯会议账号
-from .技能 import 入口路径,腾讯会议技能集
-from . import 目录,账号,展示,技能
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ...连接器.命令行账号 import 账号登记,命令行描述
+lazy from ...连接器.上游技能 import 上游技能登记
+lazy from .目录 import 程序名,解析可执行
+lazy from .账号 import 绑定执行
+lazy from .展示 import 腾讯会议包名,操作表,展示账号,腾讯会议账号
+lazy from .技能 import 入口路径,腾讯会议技能集
+lazy from . import 目录,账号,展示,技能
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

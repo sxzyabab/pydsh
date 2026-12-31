@@ -1,12 +1,12 @@
 'Web 应用的命令行解析：把 web 子命令的旗标收成启动载荷，建树交给 启动.harness'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json,re
-from ...启动.命令行 import 命令
-from ...宿主.web服务器 import 是通配主机
-from ...工具.值 import 解析数据类,字段
-from .公开网址 import 网址
-from .异常 import 网页错误
+lazy from collections.abc import Callable as 可调用
+lazy import json,re
+lazy from ...启动.命令行 import 命令
+lazy from ...宿主.web服务器 import 是通配主机
+lazy from ...工具.值 import 解析数据类,字段
+lazy from .公开网址 import 网址
+lazy from .异常 import 网页错误
 
 __all__=['网页启动工具','网页启动载荷','传输安全材料']
 

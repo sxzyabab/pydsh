@@ -1,10 +1,10 @@
 '页面自己说明为什么还没显示共享会话，以及读者能做的事'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div
-from ....客户端.ui_基础界面组件 import 组件
-from ..分享选项 import 获取文案
-from .样式_查看者状态条 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div
+lazy from ....客户端.ui_基础界面组件 import 组件
+lazy from ..分享选项 import 分享选项工具
+lazy from .样式_查看者状态条 import 样式模块,所有样式
 __all__=['查看者状态条']
 
 状态标识='liveshare-viewer-status'
@@ -75,11 +75,11 @@ class 查看者状态条(组件):
             译函数=自身.属性.get('t')
             子节点.append(div({
                 'id':'liveshare-viewer-status-message',
-            },获取文案(译函数,预['message'])))
+            },分享选项工具.获取文案(译函数,预['message'])))
             if 'hint' in 预:
                 子节点.append(div({
                     'id':'liveshare-viewer-status-hint',
-                },获取文案(译函数,预['hint']),样式={
+                },分享选项工具.获取文案(译函数,预['hint']),样式={
                     'opacity':'0.8',
                     'font-size':'12px',
                     'margin-top':'2px',
@@ -89,7 +89,7 @@ class 查看者状态条(组件):
                     'type':'button',
                     'data-liveshare-action':一项['kind'],
                     '被点击时':自身.点击_动作按钮(一项['kind']),
-                },获取文案(译函数,一项['label']),样式={
+                },分享选项工具.获取文案(译函数,一项['label']),样式={
                     'margin-top':'8px',
                     'cursor':'pointer',
                 }))

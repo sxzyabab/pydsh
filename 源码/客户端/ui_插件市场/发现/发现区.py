@@ -1,22 +1,22 @@
 '发现：搜索一个插件索引，打开条目，确认后安装'
 from __future__ import annotations
-from pywebbridge.元素 import div,p,span,ul
-from ...ui_基础界面组件 import 具名图标
-from ...ui_基础界面组件 import 按钮
-from ...ui_基础界面组件 import 胶囊所有样式 as 胶囊样式表
-from ...ui_基础界面组件 import 标签所有样式 as 标签样式表
-from ...ui_基础界面组件 import 按钮所有样式 as 按钮样式表
-from ...ui_基础界面组件 import 状态点标记,状态点所有样式
-from ...ui_基础界面组件 import 输入行,输入样式表
-from ...ui_基础界面组件 import 模态样式表
-from ...ui_基础界面组件 import 组件
-from .发现浏览 import 发现浏览部分,读状态,未筛选,悬停说明
-from .发现筛选 import 发现筛选部分
-from .样式_发现区 import 样式模块,所有样式 as 发现区样式表
-from ..市场.市场存储 import 发现变了,详情变了,索引取失败,索引无效,索引已变
-from ..市场.插件详情区 import 插件详情区
-from .发现详情 import 发现详情部分
-from .发现对话框 import 索引源对话框,安装确认对话框
+lazy from pywebbridge.元素 import div,p,span,ul
+lazy from ...ui_基础界面组件 import 具名图标
+lazy from ...ui_基础界面组件 import 按钮
+lazy from ...ui_基础界面组件 import 胶囊所有样式 as 胶囊样式表
+lazy from ...ui_基础界面组件 import 标签所有样式 as 标签样式表
+lazy from ...ui_基础界面组件 import 按钮所有样式 as 按钮样式表
+lazy from ...ui_基础界面组件 import 状态点标记,状态点所有样式
+lazy from ...ui_基础界面组件 import 输入行,输入样式表
+lazy from ...ui_基础界面组件 import 模态样式表
+lazy from ...ui_基础界面组件 import 组件
+lazy from .发现浏览 import 发现浏览部分,读状态,未筛选,悬停说明
+lazy from .发现筛选 import 发现筛选部分
+lazy from .样式_发现区 import 样式模块,所有样式 as 发现区样式表
+lazy from ..市场.市场存储 import 发现变了,详情变了,索引取失败,索引无效,索引已变
+lazy from ..市场.插件详情区 import 插件详情区
+lazy from .发现详情 import 发现详情部分
+lazy from .发现对话框 import 索引源对话框,安装确认对话框
 
 __all__=['发现区']
 

@@ -1,8 +1,8 @@
 '消息引用的浏览器半边：引用规则、引用原文与用户文本节点'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from . import ui_已引用用户文本
-from .引用规则 import 引用规则
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from . import ui_已引用用户文本
+lazy from .引用规则 import 引用规则
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

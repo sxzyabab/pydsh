@@ -1,10 +1,10 @@
 '存储枢纽：具名后端注册表与已挂载的数据形态。枢纽自己不做 IO'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from collections.abc import Callable as 可调用
-from ...依赖.cordis import 服务
-from . import 异常,后端,注册表
-from .异常 import (
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from collections.abc import Callable as 可调用
+lazy from ...依赖.cordis import 服务
+lazy from . import 异常,后端,注册表
+lazy from .异常 import (
     存储错误,
     形态重复挂载错误,
     形态未挂载错误,
@@ -12,14 +12,19 @@ from .异常 import (
     状态未知错误,
     版本不匹配错误,
 )
-from .注册表 import 后端注册表
-from .后端 import 单元名正则,存储后端,键值单元描述符,键值单元,单元快照
+lazy from .注册表 import 后端注册表
+lazy from .后端 import 单元名正则,存储后端,键值单元描述符,键值单元,单元快照
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
-def 存储后端服务键(名称:str)->str:
-    '一个具名后端插件的生命周期服务键，供域层等注入，避免和注册表抢激活'
-    return f'storage.backend.{名称}'
+class 存储后端键工具:
+    '拼出具名后端插件的生命周期服务键'
+
+    @staticmethod
+    def 存储后端服务键(名称:str)->str:
+        '一个具名后端插件的生命周期服务键，供域层等注入，避免和注册表抢激活'
+        return f'storage.backend.{名称}'
+
 
 class 存储(服务):
     '枢纽。后端在 backend 下注册，形态用 mount 挂上'
@@ -48,6 +53,6 @@ class 存储(服务):
 __all__=[
     '异常','后端','注册表',
     '后端注册表','存储错误','介质格式错误','状态未知错误','版本不匹配错误','单元名正则',
-    '存储后端','键值单元描述符','键值单元','单元快照','存储后端服务键','存储',
+    '存储后端','键值单元描述符','键值单元','单元快照','存储后端键工具','存储',
 ]
 default=存储

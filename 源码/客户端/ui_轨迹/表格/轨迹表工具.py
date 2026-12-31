@@ -1,12 +1,12 @@
 '账本记录的行处理：展平、折叠、检索索引与说明文字'
 from __future__ import annotations
-from dataclasses import dataclass
-from ..支撑.轨迹记录 import (
+lazy from dataclasses import dataclass
+lazy from ..支撑.轨迹记录 import (
     账本记录,账本格,运行态,账本种类名,账本种类类,时长格式,请求行,
 )
-from ..支撑.复制代码 import 压缩中断错误#压缩打断标记
-from ..支撑.轨迹预览 import 轨迹预览#单行预览
-from ..节点定义.代码程序 import 代码程序,编程工具调用名#PTC
+lazy from ..支撑.复制代码 import 压缩中断错误#压缩打断标记
+lazy from ..支撑.轨迹预览 import 轨迹预览#单行预览
+lazy from ..节点定义.代码程序 import 代码程序,编程工具调用名#PTC
 
 __all__=[
     '详情标签项','工具部件','轨迹表规格','记录索引','记录折叠','记录说明',

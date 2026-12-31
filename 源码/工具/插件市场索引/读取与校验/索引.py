@@ -1,16 +1,16 @@
 '市场索引条目解析：声明表、插件元数据与整份索引校验'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-import json
-import re#模块层编译一次
-from ....基础设施.通用工具 import 是否有限数
-from .字段 import 字段读取
-from .类型 import (
+lazy from collections.abc import Callable as 可调用
+lazy import json
+lazy import re#模块层编译一次
+lazy from ....基础设施.通用工具 import 是否有限数
+lazy from .字段 import 字段读取
+lazy from .类型 import (
     市场声明,市场排序键声明,具名声明,排序键值,市场索引元数据,市场插件元数据,
     市场插件,市场索引,
 )
-from ..网址 import 网址规则
-from ..版本 import 版本规则
+lazy from ..网址 import 网址规则
+lazy from ..版本 import 版本规则
 
 __all__=('索引解析',)
 

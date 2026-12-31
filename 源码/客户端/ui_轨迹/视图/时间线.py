@@ -1,9 +1,9 @@
 '时间线投影：把轮次账本摊成时间线上的跨度与轮次边界'
 from __future__ import annotations
-from dataclasses import dataclass
-from ....基础设施.通用工具 import 是否有限数
-from ..支撑.轨迹记录 import 账本格,账本轮次
-from .时间线辅助 import 时间区间
+lazy from dataclasses import dataclass
+lazy from ....基础设施.通用工具 import 是否有限数
+lazy from ..支撑.轨迹记录 import 账本格,账本轮次
+lazy from .时间线辅助 import 时间区间
 
 __all__=[
     '时间线跨度','轮次界','时间线模型','时间线投影',

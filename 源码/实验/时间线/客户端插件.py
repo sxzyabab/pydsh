@@ -1,16 +1,16 @@
 '时间线的浏览器半边：侧栏页签、任务坞、工具卡、插件设置与分钟钟'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...基础设施.通用工具 import 当前毫秒
-from .动作.动作 import 任务请求器
-from .动作.视图 import 视图存储
-from .外观.ui_图标 import 时间线图标
-from .时间.时钟 import 分钟钟
-from .任务.ui_任务卡 import 任务卡
-from .任务.ui_任务坞 import 任务坞
-from .面板.ui_时间线面板 import 时间线面板
-from .面板.ui_时间线设置 import 时间线设置
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...基础设施.通用工具 import 当前毫秒
+lazy from .动作.动作 import 任务请求器
+lazy from .动作.视图 import 视图存储
+lazy from .外观.ui_图标 import 时间线图标
+lazy from .时间.时钟 import 分钟钟
+lazy from .任务.ui_任务卡 import 任务卡
+lazy from .任务.ui_任务坞 import 任务坞
+lazy from .面板.ui_时间线面板 import 时间线面板
+lazy from .面板.ui_时间线设置 import 时间线设置
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

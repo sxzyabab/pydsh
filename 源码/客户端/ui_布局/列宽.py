@@ -1,10 +1,10 @@
 from __future__ import annotations
-import math
+lazy import math
 
 __all__=[
     '侧栏下限','侧栏上限','侧栏默认','侧栏收起宽',
     '窄屏收起','抽屉断点','右栏下限','右栏最大比','右栏默认比',
-    '中栏下限','取整','夹紧宽度',
+    '中栏下限','列宽工具',
 ]
 
 中栏下限=400#右栏还占轨道时，中列保住的宽度
@@ -19,11 +19,15 @@ __all__=[
 右栏默认比=0.45#第一次打开右栏时占帧宽的比例
 
 
-def 取整(数:int|float)->int:
-    '四舍五入，正好一半时向上'
-    return math.floor(数+0.5)
+class 列宽工具:
+    '列宽的取整与夹紧'
 
+    @staticmethod
+    def 取整(数:int|float)->int:
+        '四舍五入，正好一半时向上'
+        return math.floor(数+0.5)
 
-def 夹紧宽度(像素:int|float,下限:int|float,上限:int|float)->int:
-    '先取整，再夹进上下限'
-    return min(上限,max(下限,取整(像素)))
+    @staticmethod
+    def 夹紧宽度(像素:int|float,下限:int|float,上限:int|float)->int:
+        '先取整，再夹进上下限'
+        return min(上限,max(下限,列宽工具.取整(像素)))

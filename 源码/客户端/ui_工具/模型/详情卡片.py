@@ -1,13 +1,13 @@
 '详情卡的总入口。控制类、检视类、目标与日程都在这里汇总'
 from __future__ import annotations
-import re
-from ....工具 import 时间
-from .工具块 import 工具块读取
-from .详情形状 import (
+lazy import re
+lazy from ....工具 import 时间
+lazy from .工具块 import 工具块读取
+lazy from .详情形状 import (
     详情卡,详情字段,详情项,详情状态,详情文本工具,
 )
-from .详情控制 import 控制详情
-from .详情检视 import 检视详情
+lazy from .详情控制 import 控制详情
+lazy from .详情检视 import 检视详情
 
 __all__=['详情卡片解析']
 
@@ -146,11 +146,11 @@ class 详情卡片解析:
     @staticmethod
     def 格式化日期(时刻文本:object,回退:str|None=None)->str:
         '把 ISO 文本格式化成当地日期时间。认不出则原文或回退'
-        毫秒=时间.解析瞬间(时刻文本)
+        毫秒=时间.瞬间工具.解析瞬间(时刻文本)
         if 毫秒 is None:
             return 时刻文本 if 回退 is None else 回退
         try:
-            return 时间.年月日时分秒文本(毫秒)
+            return 时间.时间文本工具.年月日时分秒文本(毫秒)
         except (OverflowError,OSError,ValueError):
             return 时刻文本 if 回退 is None else 回退
 
@@ -236,7 +236,7 @@ class 详情卡片解析:
             状态文=到期状态
         else:
             return None
-        if 时间.解析瞬间(时刻) is None:
+        if 时间.瞬间工具.解析瞬间(时刻) is None:
             return None
         频率=类.计算频率文字(值,值.get('kind'))
         if 频率 is None:

@@ -1,6 +1,6 @@
 '''令牌数量的显示格式。纯函数，不碰页面也不持有状态'''
 from __future__ import annotations
-import math
+lazy import math
 
 __all__=['令牌格式']
 

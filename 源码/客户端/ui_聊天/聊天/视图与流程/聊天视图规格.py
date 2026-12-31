@@ -1,10 +1,10 @@
 '聊天视图的只读形状与读规格。份额只在这里读一次，渲染只读字段'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from urllib.parse import quote
-from .....工具.工作区路径 import 是否绝对工作区路径
-from ...约定.组树 import 组树位置
-from ..行与项.回合轨条目 import 回合轨工具
+lazy from dataclasses import dataclass as 数据类
+lazy from urllib.parse import quote
+lazy from .....工具.工作区路径 import 工作区路径工具
+lazy from ...约定.组树 import 组树位置
+lazy from ..行与项.回合轨条目 import 回合轨工具
 
 __all__=[
     '聊天视图字段读取','输入观察','输入观察读取',
@@ -58,7 +58,7 @@ class 聊天视图字段读取:
                 and not str(基址).startswith('https:')
                 and not str(基址).startswith('dsh-app://app/')):
             return None
-        if not 是否绝对工作区路径(路径):
+        if not 工作区路径工具.是否绝对工作区路径(路径):
             return None
         if 路径.startswith('//') or 路径.startswith('\\\\'):
             return None

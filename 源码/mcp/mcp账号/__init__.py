@@ -1,12 +1,12 @@
 'mcp 连接器的账号：连接方用 ctx.mcpAccounts 登记自己的 OAuth 服务器，插件页经 connectorAccounts 显示'
 from __future__ import annotations
-import uuid
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ...依赖.cordis import 服务
-from . import 异常,展示
-from .异常 import mcp账号错误
-from .展示 import 映射阶段
+lazy import uuid
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...依赖.cordis import 服务
+lazy from . import 异常,展示
+lazy from .异常 import mcp账号错误
+lazy from .展示 import 映射阶段
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 

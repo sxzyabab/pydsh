@@ -1,16 +1,16 @@
 '''消息图标动作：复制、可选的分叉，以及日期时钟'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span,text
-from ....ui_基础界面组件 import 具名图标
-from ....样式工具 import 写剪贴板
-from .....工具.线程调度 import 线程调度器#复制定时走进程内定时堆
-from ....ui_基础界面组件 import 组件
-from ....ui_渲染器 import 页面节点工具
-from .消息铬 import 消息时钟
-from ..钩子.用日历日 import 本地日
-from ..样式_消息图标动作 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span,text
+lazy from ....ui_基础界面组件 import 具名图标
+lazy from ....样式工具 import 剪贴板工具
+lazy from .....工具.线程调度 import 线程调度器#复制定时走进程内定时堆
+lazy from ....ui_基础界面组件 import 组件
+lazy from ....ui_渲染器 import 页面节点工具
+lazy from .消息铬 import 消息时钟
+lazy from ..钩子.用日历日 import 本地日
+lazy from ..样式_消息图标动作 import 样式模块,所有样式
 
 __all__=[
     '消息图标动作','图标动作规格','图标动作规格读取',
@@ -150,7 +150,7 @@ class 消息图标动作(组件):
         if 自身.已复制 or 自身.复制中:
             return
         自身.复制中=True
-        好=写剪贴板(图标动作规格读取.读图标动作规格(自身.属性).文本)
+        好=剪贴板工具.写剪贴板(图标动作规格读取.读图标动作规格(自身.属性).文本)
         自身.复制中=False
         if 好 is False:
             return

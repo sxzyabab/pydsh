@@ -1,12 +1,12 @@
 '''面向模型的 ask_user_question。问句交给用户提问服务，答案再作为普通工具结果送回'''
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查,Annotated,NotRequired,TypedDict
-from dataclasses import dataclass as 数据类
-from json import dumps as 编码
-from ...内核.工具 import 工具执行,工具参数错误,线上键
-from ...工具.值 import 解析数据类,字段
-from ...模型后端.llm import harness错误
-from ..用户提问 import 用户提问错误,提问参数非法,用户取消提问,委托调用方不可提问,提问请求
+lazy from typing import TYPE_CHECKING as 仅类型检查,Annotated,NotRequired,TypedDict
+lazy from dataclasses import dataclass as 数据类
+lazy from json import dumps as 编码
+lazy from ...内核.工具 import 工具执行,工具参数错误,线上键
+lazy from ...工具.值 import 解析数据类,字段
+lazy from ...模型后端.llm import harness错误
+lazy from ..用户提问 import 用户提问错误,提问参数非法,用户取消提问,委托调用方不可提问,提问请求
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
@@ -102,7 +102,7 @@ class 提问载荷工具:
         return 答复结果(tuple(答案列表))
 
 
-def 渲染答案(_题目列表:object,结果值:答复结果)->list:
+def 渲染答案(_问题列表:object,结果值:答复结果)->list:
     '模型看到的是工具结果的 JSON 文本'
     return [{'type':'text','text':编码(结果值.转字典(),ensure_ascii=False)}]
 

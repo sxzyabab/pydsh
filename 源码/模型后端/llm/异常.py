@@ -1,8 +1,8 @@
 '带稳定、可供程序路由的 code 与链式 cause 的 Harness 错误基类'
 from __future__ import annotations
-import re
-from ...依赖.工具 import 聚合错误
-from ...基础设施.通用工具 import 是否整值数,是否正有限数
+lazy import re
+lazy from ...依赖.工具 import 聚合错误
+lazy from ...基础设施.通用工具 import 是否整值数,是否正有限数
 
 __all__=(
     '上下文窗口溢出码','配额耗尽码','账户配额耗尽码','空响应码','非法凭证码','图片卸载必需码',

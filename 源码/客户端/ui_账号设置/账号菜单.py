@@ -1,19 +1,20 @@
 '侧栏账号入口，以及本地决定的退出登录'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import button,div,span,text,元素
-from ..ui_基础界面组件 import 菜单
-from ..ui_基础界面组件 import 吐司
-from ..ui_基础界面组件 import 具名图标
-from ..ui_基础界面组件 import 组件
-from .登记环境 import 账号变了,主题变了,登录失效了,要登录了
-from .登出图标 import 登出图标
-from .登录对话框 import 登录对话框
-from .登出对话框 import 登出对话框
-from .账号头像 import 账号头像
-from .账号须知 import 账号须知卡片,锚名 as 账号锚名
-from .账号菜单动作 import 账号菜单动作
-from .样式_账号菜单 import 样式模块,所有样式
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import button,div,span,text,元素
+lazy from ..ui_基础界面组件 import path,svg
+lazy from ..ui_基础界面组件 import 菜单
+lazy from ..ui_基础界面组件 import 吐司
+lazy from ..ui_基础界面组件 import 具名图标
+lazy from ..ui_基础界面组件 import 组件
+lazy from .登记环境 import 账号变了,主题变了,登录失效了,要登录了
+lazy from .登出图标 import 门路径,箭头路径
+lazy from .登录对话框 import 登录对话框
+lazy from .登出对话框 import 登出对话框
+lazy from .账号头像 import 账号头像工具
+lazy from .账号须知 import 账号须知卡片,锚名 as 账号锚名
+lazy from .账号菜单动作 import 账号菜单动作
+lazy from .样式_账号菜单 import 样式模块,所有样式
 
 __all__=['账号菜单','所有样式']
 
@@ -98,7 +99,7 @@ class 账号菜单(账号菜单动作, 组件):
         属=自身.属性
         宽=属.get('wide') is True
         if 材料.已登录:
-            头像子=(账号头像({
+            头像子=(账号头像工具.账号头像({
                 'avatar':材料.账号.get('avatar'),
                 'avatarFailed':getattr(属['账号操作'],'头像失败',None),
             }),)
@@ -137,7 +138,23 @@ class 账号菜单(账号菜单动作, 组件):
             条目[0]['shortcut']=快捷
         if 已登录:
             条目.append({'id':'signout','label':'退出登录',
-                'icon':登出图标(),'disabled':自身.忙})
+                'icon':span({'aria-hidden':'true'},svg({
+                    'xmlns':'http://www.w3.org/2000/svg',
+                    'width':'13.664',
+                    'height':'13.571',
+                    'viewBox':'0 0 14 14',
+                    'fill':'none',
+                    'aria-hidden':'true',
+                },
+                    path({'d':门路径,'fill':'currentColor'}),
+                    path({'d':箭头路径,'fill':'currentColor'}),
+                    样式={'position':'absolute','left':'1.168px','top':'1.214px'},
+                ),样式={
+                    'width':'16px',
+                    'height':'16px',
+                    'position':'relative',
+                }),
+                'disabled':自身.忙})
         else:
             条目.append({'id':'signin','label':'登录','icon':具名图标.用户16({'size':16})})
         return 条目

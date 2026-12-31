@@ -1,7 +1,7 @@
 '任务生命周期和输出通道。这是协议值，不是字段名清单。另含注册表交来的任务投影'
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from .异常 import 任务错误
+lazy from dataclasses import dataclass as 数据类
+lazy from .异常 import 任务错误
 
 任务状态=frozenset(('running','stopping','completed','killed','failed'))
 任务通道=frozenset(('stdout','stderr','log'))

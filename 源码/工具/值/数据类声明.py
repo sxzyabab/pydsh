@@ -1,15 +1,15 @@
 '解析数据类的字段声明、构造与线上键转换'
 from __future__ import annotations
-import sys
-from collections.abc import Callable as 可调用
-from annotationlib import get_annotations as 获取注解
-from dataclasses import (
+lazy import sys
+lazy from collections.abc import Callable as 可调用
+lazy from annotationlib import get_annotations as 获取注解
+lazy from dataclasses import (
     MISSING as 缺失默认值,
     Field as 字段对象,
     dataclass as 数据类,
     field as 数据字段,
 )
-from .字段要求 import 字段规则,换算类型,可缺席要求,缺席
+lazy from .字段要求 import 字段规则,字段要求工具,可缺席要求,缺席
 
 __all__=['字段','解析数据类']
 
@@ -61,8 +61,10 @@ def 字段(*,键名:str|None=None,默认值:object=缺失默认值,最小值:obj
         return 数据字段(metadata=元数据)
     return 数据字段(default=默认值,metadata=元数据)
 
-def 解析数据类(*,错误:type,相等:bool=True)->可调用:
-    '把字段要求声明在类体里的普通类变成冻结数据类，并生成解析与写出；相等为假时按对象同一性认'
+def 解析数据类(*,错误:type,相等:bool=True,容忍未知键:bool=False)->可调用:
+    '''把字段要求声明在类体里的普通类变成冻结数据类，并生成解析与写出；相等为假时按对象同一性认。
+
+    容忍未知键用于解析外部对端给的载荷：多出来的键被丢掉而不是报错。请求侧保持严格。'''
     def 装饰(目标类:type)->type:
         '收集字段声明、转成数据类并挂上转换入口'
         继承声明=[]
@@ -87,7 +89,7 @@ def 解析数据类(*,错误:type,相等:bool=True)->可调用:
         已用键名=set(声明项.键名 for 声明项 in 继承声明)
         for 属性名,原始类型 in 原始注解.items():
             归属=f'{目标类.__name__}.{属性名}'
-            要求=换算类型(原始类型,归属)
+            要求=字段要求工具.换算类型(原始类型,归属)
             键名=属性名
             有默认=False
             默认值=None
@@ -115,9 +117,10 @@ def 解析数据类(*,错误:type,相等:bool=True)->可调用:
                 if 固定 or 有默认:
                     raise TypeError(f'{归属} 声明了 未出现，不能再给默认值或固定为')
                 if 属性值 is 缺失默认值:
-                    属性值=数据字段(metadata={'解析字段':字段配置()})
+                    属性值=数据字段(metadata={'解析字段':字段配置()},kw_only=True)
                     setattr(目标类,属性名,属性值)
                 属性值.default=缺席
+                属性值.kw_only=True
                 有默认=True
                 默认值=缺席
             if 键名 in 已用键名:
@@ -136,6 +139,22 @@ def 解析数据类(*,错误:type,相等:bool=True)->可调用:
             )
             自有声明.append(声明项)
         全部声明=tuple(继承声明)+tuple(自有声明)
+        已见默认=False
+        for 声明项 in 全部声明:
+            #dataclass 只允许无默认字段排在默认字段之前，越界的这些字段补仅关键字
+            if 声明项.固定:
+                continue
+            if 声明项.有默认:
+                已见默认=True
+                continue
+            if not 已见默认:
+                continue
+            字段项=目标类.__dict__.get(声明项.属性名)
+            if 字段项 is None:
+                字段项=数据字段(metadata={'解析字段':字段配置()},kw_only=True)
+                setattr(目标类,声明项.属性名,字段项)
+            elif 字段项.kw_only is not True:#未声明时是 MISSING 哨兵，不能用真值判断
+                字段项.kw_only=True
         原后处理=目标类.__dict__.get('__post_init__')
         继承后处理=None
         if 原后处理 is None:
@@ -166,9 +185,10 @@ def 解析数据类(*,错误:type,相等:bool=True)->可调用:
                 '从线上字典解析并校验成实例，未知键和非法字段都抛出 错误'
                 if not isinstance(原始,dict):
                     raise 错误('需要对象')
-                for 键 in 原始:
-                    if 键 not in 已用键名:
-                        raise 错误(f'未知键 "{键}"')
+                if not 容忍未知键:
+                    for 键 in 原始:
+                        if 键 not in 已用键名:
+                            raise 错误(f'未知键 "{键}"')
                 参数={}
                 for 声明项 in 全部声明:
                     if 声明项.固定:

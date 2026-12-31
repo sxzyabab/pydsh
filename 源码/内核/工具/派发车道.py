@@ -4,16 +4,16 @@
 （待开始件、落定槽、派发完成）都是不可变值，车道线程是唯一改动车道状态的线程。
 '''
 from __future__ import annotations
-import queue
-import threading
-from collections import deque
-from collections.abc import Callable as 可调用
-from concurrent.futures import Future,ThreadPoolExecutor
-from contextvars import copy_context as 复制上下文
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from .执行 import 并发模式
-from .执行管线 import 调用状态,准备站,派发站,最终化站,收尾站
+lazy import queue
+lazy import threading
+lazy from collections import deque
+lazy from collections.abc import Callable as 可调用
+lazy from concurrent.futures import Future,ThreadPoolExecutor
+lazy from contextvars import copy_context as 复制上下文
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from .执行 import 并发模式
+lazy from .执行管线 import 调用状态,准备站,派发站,最终化站,收尾站
 if 仅类型检查:
     from .工具运行时 import 工具运行时
 

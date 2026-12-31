@@ -1,7 +1,7 @@
 '适配器边界的凭证断言：接受一条已提供密钥，或因其无法使用而拒绝'
 from __future__ import annotations
-from ..异常 import 非法凭证码,语言模型错误
-from ..契约.密钥 import 密钥工具
+lazy from ..异常 import 非法凭证码,语言模型错误
+lazy from ..契约.密钥 import 密钥工具
 
 __all__=('密钥断言工具',)#公开面
 

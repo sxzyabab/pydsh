@@ -1,9 +1,9 @@
 '设置对话框上两处只读浮层的共用件：面板几何与整棵浮层描述'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,h2
-from ..ui_基础界面组件 import 描边图标集
-from .样式_预设浮层 import 样式模块,所有样式 as 浮层样式表
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,h2
+lazy from ..ui_基础界面组件 import 描边图标集
+lazy from .样式_预设浮层 import 样式模块,所有样式 as 浮层样式表
 
 __all__=[
     '样式模块标识','样式模块','浮层样式表','查看器面板类','帮助面板类',

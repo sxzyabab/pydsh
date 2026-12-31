@@ -5,30 +5,33 @@ body status headers method url signal json setHeader getHeader writeHead end des
 write on off once。网页服务器对外方法用中文。
 '''
 from __future__ import annotations
-import errno,re
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from typing import TYPE_CHECKING as 仅类型检查
-from ipaddress import ip_address as 地址解析,IPv4Address as 四版地址,IPv6Address as 六版地址
-from os.path import abspath as 绝对路径
-from ssl import SSLContext as 安全上下文类,PROTOCOL_TLS_SERVER as 服务端协议
-from threading import Event as 事件门闩,Lock as 锁,Thread as 线程
-from pywebbridge.桥接服务 import 桥接服务器
-from pywebbridge.桥接协议 import 增强ws连接
-from flask import Response as 瓶响应
-from werkzeug.serving import make_server as 制作服务器
-from ...依赖.cordis import 服务
-from ...基础设施.通用工具 import 重载运算符
-from .异常 import 网页服务器错误,拒绝非字面地址
-from .配置 import 网页服务器配置,传输安全材料
-from . import 异常
+lazy import errno,re
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ipaddress import ip_address as 地址解析,IPv4Address as 四版地址,IPv6Address as 六版地址
+lazy from os.path import abspath as 绝对路径
+lazy from ssl import SSLContext as 安全上下文类,PROTOCOL_TLS_SERVER as 服务端协议
+lazy from threading import Event as 事件门闩,Lock as 锁,Thread as 线程
+lazy from pywebbridge.桥接服务 import 桥接服务器
+lazy from pywebbridge.桥接协议 import 增强ws连接
+lazy from flask import Response as 瓶响应
+lazy from werkzeug.serving import make_server as 制作服务器
+lazy from ...依赖.cordis import 服务
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from .异常 import 网页服务器错误,网页服务器错误工具
+lazy from .配置 import 网页服务器配置,传输安全材料
+lazy from . import (
+    异常,
+    配置,
+)
 if 仅类型检查:
     from ...依赖.cordis import 上下文
 
 __all__=[
     '异常',
     '网页服务器配置','网页服务器','桥接响应',
-    '是通配主机','是回环主机','规范化绑定地址','绑定网址主机',
+    '是通配主机','绑定地址工具',
 ]
 
 地址占用码=errno.EADDRINUSE
@@ -40,22 +43,6 @@ class 桥接响应:
         自身.body=正文
         自身.status=状态
         自身.headers={} if 头 is None else dict(头)
-
-def _转瓶响应(结果:object)->object:
-    '把桥接应答或状态字典交给 Flask'
-    if isinstance(结果,桥接响应):
-        正文=结果.body
-        状态=结果.status
-        头=结果.headers
-    elif isinstance(结果,dict) and 'status' in 结果:
-        正文=结果.get('body')
-        状态=结果.get('status',200)
-        头=结果.get('headers') or {}
-    else:
-        return 结果
-    if isinstance(正文,str):
-        正文=正文.encode('utf-8')
-    return 瓶响应(b'' if 正文 is None else 正文,status=状态,headers=头)
 
 class 请求适配:
     'Flask 请求上供获取处理函数用的几个字段'
@@ -101,94 +88,100 @@ class 响应收集:
         '丢掉正文'
         自身._段=[]
 
-def 地址种类(主机:object)->int:
-    '4、6 或 0。区号只出现在 IPv6 上'
-    if not isinstance(主机,str) or 主机=='':
-        return 0
-    裸=主机
-    #区号必须非空、不含 %，而且主机里要有冒号
-    if '%' in 主机:
-        裸,区号=主机.split('%',1)
-        if 区号=='' or '%' in 区号 or ':' not in 裸:
+class 绑定地址工具:
+    '绑定主机字面量的种类、解析与区号处理'
+    @staticmethod
+    def 地址种类(主机:object)->int:
+        '4、6 或 0。区号只出现在 IPv6 上'
+        if not isinstance(主机,str) or 主机=='':
             return 0
-    try:
-        地址=地址解析(裸)
-    except ValueError:
-        return 0
-    if isinstance(地址,四版地址):
-        return 4
-    return 6
+        裸=主机
+        #区号必须非空、不含 %，而且主机里要有冒号
+        if '%' in 主机:
+            裸,区号=主机.split('%',1)
+            if 区号=='' or '%' in 区号 or ':' not in 裸:
+                return 0
+        try:
+            地址=地址解析(裸)
+        except ValueError:
+            return 0
+        if isinstance(地址,四版地址):
+            return 4
+        return 6
 
-def 解析地址字面量(主机:object)->四版地址|六版地址|None:
-    '具体 IP。点分尾巴按地址自己的低 32 位，IPv4 映射收成 IPv4。区号先拿掉'
-    if 地址种类(主机)==0:
-        return None
-    区号位置=主机.find('%')
-    裸=主机 if 区号位置<0 else 主机[:区号位置]
-    #点分尾巴改成两段十六进制，避免被当成 IPv4 映射地址
-    匹配=re.match(r'^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$',裸)
-    if 匹配 is not None:
-        高=(int(匹配.group(2))<<8)|int(匹配.group(3))
-        低=(int(匹配.group(4))<<8)|int(匹配.group(5))
-        裸=匹配.group(1)+format(高,'x')+':'+format(低,'x')
-    try:
-        地址=地址解析(裸)
-    except ValueError:
-        return None
-    if isinstance(地址,六版地址) and 地址.ipv4_mapped is not None:
-        return 地址.ipv4_mapped
-    return 地址
+    @staticmethod
+    def 解析地址字面量(主机:object)->四版地址|六版地址|None:
+        '具体 IP。点分尾巴按地址自己的低 32 位，IPv4 映射收成 IPv4。区号先拿掉'
+        if 绑定地址工具.地址种类(主机)==0:
+            return None
+        区号位置=主机.find('%')
+        裸=主机 if 区号位置<0 else 主机[:区号位置]
+        #点分尾巴改成两段十六进制，避免被当成 IPv4 映射地址
+        匹配=re.match(r'^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$',裸)
+        if 匹配 is not None:
+            高=(int(匹配.group(2))<<8)|int(匹配.group(3))
+            低=(int(匹配.group(4))<<8)|int(匹配.group(5))
+            裸=匹配.group(1)+format(高,'x')+':'+format(低,'x')
+        try:
+            地址=地址解析(裸)
+        except ValueError:
+            return None
+        if isinstance(地址,六版地址) and 地址.ipv4_mapped is not None:
+            return 地址.ipv4_mapped
+        return 地址
 
-def 是通配地址(地址:四版地址|六版地址)->bool:
-    '只有全零地址才算通配，0/8 里的其它地址不是'
-    return bool(地址.is_unspecified)
+    @staticmethod
+    def 是回环主机(主机:object)->bool:
+        '127/8、::1，以及它们的映射写法和区号写法'
+        地址=绑定地址工具.解析地址字面量(主机)
+        if 地址 is None:
+            return False
+        return bool(地址.is_loopback)
+
+    @staticmethod
+    def 规范化绑定地址(主机:object)->str:
+        'IPv4 和映射地址写成点分四段，其余写成压缩 IPv6。区号不出现'
+        地址=绑定地址工具.解析地址字面量(主机)
+        if 地址 is None:
+            网页服务器错误工具.拒绝非字面地址(主机)
+        return str(地址)
+
+    @staticmethod
+    def 绑定网址主机(主机:str)->str|None:
+        '回环用规范文本。其它地址保留原文。IPv6 加方括号。非回环区号写不进网址'
+        区号位置=主机.find('%')
+        裸=主机 if 区号位置<0 else 主机[:区号位置]
+        #非回环地址的区号无法写进网址
+        if (not 绑定地址工具.是回环主机(裸)) and 区号位置>=0:
+            return None
+        if 绑定地址工具.是回环主机(裸):
+            文本=绑定地址工具.规范化绑定地址(裸)
+        else:
+            文本=主机
+        if 绑定地址工具.地址种类(文本)==6:
+            return '['+文本+']'
+        return 文本
+
+class 传输材料工具:
+    '读取 TLS 证书与私钥文件'
+    @staticmethod
+    def 读取传输材料(字段:str,路径:str)->str:
+        '读一份 PEM。读不到或空文件都失败，避免听上一个完不成握手的端口'
+        try:
+            with open(路径,'r',encoding='utf-8') as 文件:
+                内容=文件.read()
+        except OSError:
+            raise 网页服务器错误(f'网页服务器读不到 TLS 材料：{字段}')
+        if 内容.strip()=='':
+            raise 网页服务器错误(f'网页服务器的 TLS 材料是空的：{字段}')
+        return 内容
 
 def 是通配主机(主机:object)->bool:
     'IPv4 全零、IPv6 全零，以及 IPv4 全零的映射写法'
-    地址=解析地址字面量(主机)
+    地址=绑定地址工具.解析地址字面量(主机)
     if 地址 is None:
         return False
-    return 是通配地址(地址)
-
-def 是回环主机(主机:object)->bool:
-    '127/8、::1，以及它们的映射写法和区号写法'
-    地址=解析地址字面量(主机)
-    if 地址 is None:
-        return False
-    return bool(地址.is_loopback)
-
-def 规范化绑定地址(主机:object)->str:
-    'IPv4 和映射地址写成点分四段，其余写成压缩 IPv6。区号不出现'
-    地址=解析地址字面量(主机)
-    if 地址 is None:
-        拒绝非字面地址(主机)
-    return str(地址)
-
-def 绑定网址主机(主机:str)->str|None:
-    '回环用规范文本。其它地址保留原文。IPv6 加方括号。非回环区号写不进网址'
-    区号位置=主机.find('%')
-    裸=主机 if 区号位置<0 else 主机[:区号位置]
-    #非回环地址的区号无法写进网址
-    if (not 是回环主机(裸)) and 区号位置>=0:
-        return None
-    if 是回环主机(裸):
-        文本=规范化绑定地址(裸)
-    else:
-        文本=主机
-    if 地址种类(文本)==6:
-        return '['+文本+']'
-    return 文本
-
-def 读取传输材料(字段:str,路径:str)->str:
-    '读一份 PEM。读不到或空文件都失败，避免听上一个完不成握手的端口'
-    try:
-        with open(路径,'r',encoding='utf-8') as 文件:
-            内容=文件.read()
-    except OSError:
-        raise 网页服务器错误(f'网页服务器读不到 TLS 材料：{字段}')
-    if 内容.strip()=='':
-        raise 网页服务器错误(f'网页服务器的 TLS 材料是空的：{字段}')
-    return 内容
+    return bool(地址.is_unspecified)
 
 @数据类(frozen=True)
 class 网页路由:
@@ -348,7 +341,7 @@ class 网页服务器(服务):
 
     def 获取源(自身)->str:
         '本机客户端访问这个监听器的根网址'
-        主机=绑定网址主机(自身.配置主机)
+        主机=绑定地址工具.绑定网址主机(自身.配置主机)
         if 主机 is None:
             raise 网页服务器错误(f'网页服务器：绑定地址 {自身.配置主机!r} 带有接口区域，写不进网址')
         if 自身.监听端口 is None:
@@ -443,7 +436,20 @@ class 网页服务器(服务):
             from flask import request as 瓶请求
             请求=请求适配(瓶请求)
             if 路由.获取 is not None:
-                return _转瓶响应(路由.获取(请求))
+                结果=路由.获取(请求)
+                if isinstance(结果,桥接响应):
+                    正文=结果.body
+                    状态=结果.status
+                    头=结果.headers
+                elif isinstance(结果,dict) and 'status' in 结果:
+                    正文=结果.get('body')
+                    状态=结果.get('status',200)
+                    头=结果.get('headers') or {}
+                else:
+                    return 结果
+                if isinstance(正文,str):
+                    正文=正文.encode('utf-8')
+                return 瓶响应(b'' if 正文 is None else 正文,status=状态,headers=头)
             写出=响应收集()
             路由.处理(请求,写出)
             正文=b''.join(写出._段)
@@ -499,8 +505,8 @@ class 网页服务器(服务):
         if 自身.传输安全 is not None:
             证书路径=绝对路径(自身.传输安全.证书文件)
             密钥路径=绝对路径(自身.传输安全.密钥文件)
-            读取传输材料('certFile',证书路径)
-            读取传输材料('keyFile',密钥路径)
+            传输材料工具.读取传输材料('certFile',证书路径)
+            传输材料工具.读取传输材料('keyFile',密钥路径)
             安全上下文=安全上下文类(服务端协议)
             try:
                 安全上下文.load_cert_chain(certfile=证书路径,keyfile=密钥路径)

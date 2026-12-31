@@ -1,6 +1,6 @@
 '每个远程端点为什么可以替分享查看者调用。默认拒绝，reader- 由策略决定'
 from __future__ import annotations
-import json
+lazy import json
 __all__=['查看者端点分类','查看者转发事件','列出读者策略端点','断言相同查看者动作']
 
 def _登记端点分类(分类表:dict,分类:str,名字表:tuple):

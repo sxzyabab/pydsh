@@ -1,17 +1,17 @@
 '一个被关注会话的面板状态。检查一次只跑一个，进行中再来的请求共用一次追加'
 from __future__ import annotations
-import threading
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ....工具.线程调度 import 线程调度器
-from ....内核.会话 import 插件记录工具
-from ....工具.超时 import 超时原因
-from ....沙盒.沙盒策略 import 政策解析请求
-from .git import 判断有分支,检查检出,创建目录内git
-from .本地差异 import 统计本地变更
-from .解析 import 拆分上游分支,排列远端顺序
-from .工作树 import 判断位于其下,工作树记录
-from ....文件系统.文件系统 import 解析选项
+lazy import threading
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ....工具.线程调度 import 线程调度器
+lazy from ....内核.会话 import 插件记录工具
+lazy from ....工具.超时 import 超时原因
+lazy from ....沙盒.沙盒策略 import 政策解析请求
+lazy from .git import 判断有分支,检查检出,创建目录内git
+lazy from .本地差异 import 统计本地变更
+lazy from .解析 import 拆分上游分支,排列远端顺序
+lazy from .工作树 import 判断位于其下,工作树记录
+lazy from ....文件系统.文件系统 import 解析选项
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from ....内核.会话 import 会话,会话事件

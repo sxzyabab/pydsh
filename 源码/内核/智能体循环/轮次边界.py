@@ -1,7 +1,7 @@
 '轮次边界投影：从事件折叠出当前打开的回合与最后一步'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-from ...会话.会话投影 import 投影定义
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ...会话.会话投影 import 投影定义
 if 仅类型检查:
     from ..会话 import 会话事件
 

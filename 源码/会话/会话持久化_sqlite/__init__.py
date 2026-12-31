@@ -1,18 +1,18 @@
 'SQLite 会话持久化服务：把协调器接上段存储，写路径与租约全部复用本地实现'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import os
-from ..会话持久化 import 会话持久化,持久化协调器,会话快照
-from ..会话持久化 import 持久化错误,会话持久化未找到错误,会话已存在错误,会话删除不支持错误
-from ..会话持久化 import 会话持久化修订
-from ..会话持久化_jsonl import 会话写租约
-from ..会话持久化_jsonl import 产物路径工具
-from ..会话持久化_jsonl import jsonl写者登记#写者登记与物理介质无关
-from .配置 import sqlite持久化配置,包名
-from .编解码 import 物化创建头
-from .存储 import sqlite存储
-from .句柄 import sqlite会话句柄
-from . import 配置,编解码,存储,句柄,帧
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os
+lazy from ..会话持久化 import 会话持久化,持久化协调器,会话快照
+lazy from ..会话持久化 import 持久化错误,会话持久化未找到错误,会话已存在错误,会话删除不支持错误
+lazy from ..会话持久化 import 修订工具
+lazy from ..会话持久化_jsonl import 会话写租约
+lazy from ..会话持久化_jsonl import 产物路径工具
+lazy from ..会话持久化_jsonl import jsonl写者登记#写者登记与物理介质无关
+lazy from .配置 import sqlite持久化配置,包名
+lazy from .编解码 import 物化创建头
+lazy from .存储 import sqlite存储
+lazy from .句柄 import sqlite会话句柄
+lazy from . import 配置,编解码,存储,句柄,帧
 if 仅类型检查:
     from ...依赖.cordis import 上下文
     from ..会话持久化_jsonl import 会话写租约
@@ -55,7 +55,7 @@ class sqlite会话持久化(会话持久化):
             def readStoredRevision(自身,标识:str,信号:object=None)->object:
                 '读修订串'
                 修订=持有._存储.修订(标识)
-                return None if 修订 is None else 会话持久化修订(修订)
+                return None if 修订 is None else 修订工具.会话持久化修订(修订)
 
             def appendBatch(自身,会话头:dict,批次:list,已物化:bool,继承事件数:int,信号:object=None):
                 '追加一批。未落盘的第一次写入就是创建'

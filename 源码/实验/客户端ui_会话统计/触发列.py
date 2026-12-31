@@ -1,11 +1,11 @@
 '统计表的触发与执行列：来源标签、图片丸、工具丸'
 from __future__ import annotations
-import re
-from pywebbridge.元素 import button,div,img,span,td
-from .格式 import 格式字符,格式词数
-from .用量 import 是数
-from .样式_统计 import 样式模块
-from .表格件 import 数量小字,拦住,色调类名
+lazy import re
+lazy from pywebbridge.元素 import button,div,img,span,td
+lazy from .格式 import 格式字符,格式词数
+lazy from .用量 import 是数
+lazy from .样式_统计 import 样式模块
+lazy from .表格件 import 数量小字,拦住,色调类名
 
 __all__=[
     '触发标签','触发正文','图片名','放图片丸','放触发','回答预览',

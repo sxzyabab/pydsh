@@ -1,7 +1,7 @@
 '时间线图标。字形是三条横线和三个圆点'
 from __future__ import annotations
-from pywebbridge.元素.SVG import circle,path,svg
-from ..样式_时间线 import 样式模块
+lazy from pywebbridge.元素.SVG import circle,path,svg
+lazy from ..样式_时间线 import 样式模块
 
 __all__=['时间线图标','样式模块']
 

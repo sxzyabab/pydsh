@@ -1,21 +1,21 @@
 '宿主工作区远程拥有者：显式命令与重连安全状态'
 from __future__ import annotations
-import os,sys
-from typing import TYPE_CHECKING as 仅类型检查
-import ntpath as 窗口路径
-import posixpath as 正斜杠路径
-from ....工具.原生命令 import 运行原生命令
-from pydantic import BaseModel,ConfigDict,Field
-from ....依赖.cordis import 服务
-from ....api.远程访问 import 访问资源
-from .命令 import 工作区命令
-from .提要 import (
-    工作区提要,投影工作区,工作区基线,
+lazy import os,sys
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import ntpath as 窗口路径
+lazy import posixpath as 正斜杠路径
+lazy from ....工具.原生命令 import 原生命令工具
+lazy from pydantic import BaseModel,ConfigDict,Field
+lazy from ....依赖.cordis import 服务
+lazy from ....api.远程访问 import 访问资源
+lazy from .命令 import 工作区命令
+lazy from .提要 import (
+    工作区提要,工作区投影工具,工作区基线,
     基线帧,更新帧,移除帧,顺序帧,归档帧,钉住帧,替换帧,
 )
-from .目录选择器 import 目录选择器控制器
-from .默认目录 import 校验文档目录
-from .默认工作区 import 默认工作区目录名
+lazy from .目录选择器 import 目录选择器控制器
+lazy from .默认目录 import 文档目录工具
+lazy from .默认工作区 import 默认工作区目录名
 if 仅类型检查:
     from ....依赖.cordis import 上下文
 
@@ -39,7 +39,7 @@ class 工作区控制器(服务):
         super().__init__(上下文,'workspaceController')
         自身.配置=配置值
         if 自身.配置.文档目录 is not None:
-            校验文档目录(自身.配置.文档目录)#覆盖值在启动时就要完全限定
+            文档目录工具.校验文档目录(自身.配置.文档目录)#覆盖值在启动时就要完全限定
         自身.命令=工作区命令(上下文)
         自身.提要=工作区提要(上下文)
         上下文.启动插件(目录选择器控制器)#后端没接上时不回答挑选动词
@@ -60,18 +60,18 @@ class 工作区控制器(服务):
             #没有部署覆盖时向操作系统要文档目录
             if 目录 is None:
                 if 平台=='darwin':
-                    输出=运行原生命令('osascript',[
+                    输出=原生命令工具.运行原生命令('osascript',[
                         '-e','POSIX path of (path to documents folder from user domain without folder creation)',
                     ],None)
                 elif 平台=='win32':
-                    输出=运行原生命令('powershell.exe',[
+                    输出=原生命令工具.运行原生命令('powershell.exe',[
                         '-NoLogo','-NoProfile','-NonInteractive','-Command',
                         '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); '
                         +'[Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments, '
                         +'[Environment+SpecialFolderOption]::DoNotVerify)',
                     ],None)
                 elif 平台=='linux':
-                    输出=运行原生命令('xdg-user-dir',['DOCUMENTS'],None)
+                    输出=原生命令工具.运行原生命令('xdg-user-dir',['DOCUMENTS'],None)
                 else:
                     raise RuntimeError('系统文档目录在 '+平台+' 上不可用')
                 目录=输出['stdout']
@@ -80,13 +80,13 @@ class 工作区控制器(服务):
                 家=路径模块.normpath(os.path.expanduser('~'))
                 if 目录=='' or (平台=='linux' and 路径模块.normpath(目录)==家):#关掉或回到家目录
                     raise RuntimeError('系统文档目录不可用')
-            目录=校验文档目录(目录,平台)
+            目录=文档目录工具.校验文档目录(目录,平台)
             return 路径模块.join(目录,'deepseek-harness',默认工作区目录名)
 
         工作区=自身.ctx.workspaceRegistry.初始化默认(解析默认目录)
         if 工作区 is None:#这次不具备首次使用条件
             return None
-        return {'workspace':投影工作区(工作区).转字典()}
+        return {'workspace':工作区投影工具.投影工作区(工作区).转字典()}
 
     def 重命名工作区(自身,请求:dict)->dict:
         '把工作区改成不重复的非空白标题'

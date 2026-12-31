@@ -1,14 +1,14 @@
 '回合里一张 schedule_create 卡片'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from pywebbridge.元素 import button,div,pre,span,元素
-from ...ui_基础界面组件 import 按钮
-from ...ui_基础界面组件 import 组件
-from .日程创建模型 import 日程创建卡模型
-from .日程格式 import 日程记录
-from ..任务.任务管理图标 import 时钟图标
-from ..选择器.目录源 import 目录变了
-from ..样式_日程创建卡 import 样式模块,所有样式
+lazy from collections.abc import Callable as 可调用
+lazy from pywebbridge.元素 import button,div,pre,span,元素
+lazy from ...ui_基础界面组件 import 按钮
+lazy from ...ui_基础界面组件 import 组件
+lazy from .日程创建模型 import 日程创建卡模型
+lazy from .日程格式 import 日程记录
+lazy from ..任务.任务管理图标 import 时钟图标
+lazy from ..选择器.目录源 import 目录变了
+lazy from ..样式_日程创建卡 import 样式模块,所有样式
 
 __all__=['日程创建卡','样式模块','所有样式']
 

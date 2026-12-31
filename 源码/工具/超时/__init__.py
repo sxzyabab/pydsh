@@ -1,19 +1,18 @@
 '''进程内的超时句柄。截止只记到点，空闲看门狗只在等待迭代器下一步时计空闲'''
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass as 数据类
-from time import monotonic as 单调时钟
-import concurrent.futures
-from ...基础设施.通用工具 import 是否正有限数
-from ..线程调度 import 线程调度器
-from . import 异常
-from .异常 import 超时原因,超时错误,超时参数非法,超时状态不允许
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass as 数据类
+lazy from time import monotonic as 单调时钟
+lazy import concurrent.futures
+lazy from ...基础设施.通用工具 import 是否正有限数
+lazy from ..线程调度 import 线程调度器
+lazy from . import 异常
+lazy from .异常 import 超时原因,超时错误,超时参数非法,超时状态不允许
 
 __all__=[
     '定时器延迟上限毫秒',
     '超时原因','超时错误','超时参数非法','超时状态不允许',
     '超时取值工具','到点句柄','空闲看门狗句柄',
-    '夹取超时','取超时',
 ]
 
 定时器延迟上限毫秒=2147483647#有符号 32 位整数最大值。平台会把超过它的定时延迟钳位，本包以毫秒计超时，上限沿用这个值
@@ -205,7 +204,4 @@ class 超时取值工具:
         if 标签 is None or 原因.标签==标签:
             return 原因
         return None
-
-夹取超时=超时取值工具.夹取超时
-取超时=超时取值工具.取超时原因
 

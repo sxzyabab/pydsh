@@ -1,9 +1,9 @@
 from __future__ import annotations
-from pywebbridge.元素 import div
-from ...ui_基础界面组件 import 组件
-from ..聊天设置 import 转录视图模式表
-from ..呈现策略 import 折叠时机表
-from .偏好行 import 偏好行
+lazy from pywebbridge.元素 import div
+lazy from ...ui_基础界面组件 import 组件
+lazy from ..聊天设置 import 转录视图模式表
+lazy from ..呈现策略 import 折叠时机表
+lazy from .偏好行 import 偏好行
 
 __all__=['转录视图行']
 

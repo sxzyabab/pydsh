@@ -1,13 +1,13 @@
 '''审阅视图的形状与逐项读取。读取混入 审阅标签。'''
 from __future__ import annotations
-from dataclasses import dataclass as 数据类
-from pywebbridge.元素 import span
-from .异常 import 文件产出错误
-from .改动 import (
+lazy from dataclasses import dataclass as 数据类
+lazy from pywebbridge.元素 import span
+lazy from .异常 import 文件产出错误
+lazy from .改动 import (
     已改文件条目,已改文件网址,改动对比网址,改动摘要网址,解析改动审阅地址,读改动摘要,
 )
-from .审阅存储 import 读审阅桶,审阅桶,审阅状态
-from .样式_审阅标签 import 样式模块
+lazy from .审阅存储 import 读审阅桶,审阅桶,审阅状态
+lazy from .样式_审阅标签 import 样式模块
 
 __all__=[
     '审阅标签读取','审阅视图','分组','计算审阅计数',

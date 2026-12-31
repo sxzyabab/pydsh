@@ -1,14 +1,14 @@
 '有界输出尾与私有溢出文件，供进程提供方共用'
 from __future__ import annotations
-import atexit,os,tempfile
-from collections import deque as 双端队列
-from dataclasses import dataclass as 数据类
-from threading import Lock as 互斥锁
-from secrets import token_hex
-from ...基础设施.通用工具 import 重载运算符
-from ..子进程.类型 import 一次读取,一路收集
+lazy import atexit,os,tempfile
+lazy from collections import deque as 双端队列
+lazy from dataclasses import dataclass as 数据类
+lazy from threading import Lock as 互斥锁
+lazy from secrets import token_hex
+lazy from ...基础设施.通用工具 import 重载运算符
+lazy from ..子进程.类型 import 一次读取,一路收集
 
-__all__=('准备受管进程绑定','输出收集器')
+__all__=('受管进程绑定工具','输出收集器')
 
 溢出计数=0
 默认溢出目录=None
@@ -38,13 +38,17 @@ class 受管进程绑定:
     '启动前准备好的溢出目录'
     溢出目录:str
 
-def 准备受管进程绑定(内部:dict|None=None)->受管进程绑定:
-    '在启动受管原生进程前准备可失败的输出存储'
-    if 内部 is None:
-        内部={}
-    if 'spillDir' in 内部 and 内部['spillDir'] is not None:
-        return 受管进程绑定(内部['spillDir'])
-    return 受管进程绑定(私有溢出目录())
+class 受管进程绑定工具:
+    '启动受管原生进程前准备溢出目录'
+
+    @staticmethod
+    def 准备受管进程绑定(内部:dict|None=None)->受管进程绑定:
+        '在启动受管原生进程前准备可失败的输出存储'
+        if 内部 is None:
+            内部={}
+        if 'spillDir' in 内部 and 内部['spillDir'] is not None:
+            return 受管进程绑定(内部['spillDir'])
+        return 受管进程绑定(私有溢出目录())
 
 class 输出收集器:
     '用有界内存尾收集一路流；有溢出上限时第一次溢出就创建溢出文件'

@@ -1,10 +1,10 @@
 '时间线的比例区间、提示文字与两件小控件'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from dataclasses import dataclass
-from pywebbridge.元素 import button,div,span
-from ..支撑.轨迹记录 import 时长格式,轨迹时长工具,账本格,助手指标
-from .样式_轨迹时间线 import 样式模块
+lazy from collections.abc import Callable as 可调用
+lazy from dataclasses import dataclass
+lazy from pywebbridge.元素 import button,div,span
+lazy from ..支撑.轨迹记录 import 时长格式,轨迹时长工具,账本格,助手指标
+lazy from .样式_轨迹时间线 import 样式模块
 
 __all__=[
     '时间区间','时间线区间工具','时间线明细','时间线提示','车道标签','更早历史按钮',

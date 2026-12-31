@@ -1,8 +1,8 @@
 '预览的读取面：分页、整文件、以及渲染器自己的加载'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ..文档.资源组 import 资源组
-from ..状态.存储 import 文本存储
+lazy from collections.abc import Callable as 可调用
+lazy from ..文档.资源组 import 资源组
+lazy from ..状态.存储 import 文本存储
 
 __all__=['文本面']
 

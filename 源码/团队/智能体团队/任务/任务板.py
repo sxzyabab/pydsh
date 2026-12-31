@@ -1,14 +1,14 @@
 '共享 Team 任务板的命令、授权与派生视图'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from typing import TYPE_CHECKING as 仅类型检查
-from ..异常 import 团队目标不存在,团队参数非法,团队状态不允许,团队未启用,团队身份不足
-from .任务图 import 断言任务图候选
-from .任务视图 import 任务就绪,投影任务视图
-from .任务 import 团队任务
-from ..投影.谱系 import 解析成员,成员名
-from ..支撑.类型 import 团队标识,团队任务标识
-from ..支撑.校验 import 必填文本,写入范围
+lazy from collections.abc import Callable as 可调用
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy from ..异常 import 团队目标不存在,团队参数非法,团队状态不允许,团队未启用,团队身份不足
+lazy from .任务图 import 任务图工具
+lazy from .任务视图 import 任务视图工具
+lazy from .任务 import 团队任务
+lazy from ..投影.谱系 import 解析成员,谱系工具
+lazy from ..支撑.类型 import 团队标识工具
+lazy from ..支撑.校验 import 入参校验工具,写入范围
 if 仅类型检查:
     from ....依赖.cordis import 上下文
     from .任务 import 创建任务请求,更新任务请求,团队任务视图
@@ -22,7 +22,7 @@ __all__=['团队任务板']
 
 def _任务载荷(领队:object,任务:团队任务)->dict:
     '一条 team/task 事件的当前版本载荷'
-    return {'version':2,'teamId':团队标识(领队.id),'task':任务.转字典()}
+    return {'version':2,'teamId':团队标识工具.团队标识(领队.id),'task':任务.转字典()}
 
 
 class 团队任务板:
@@ -62,7 +62,7 @@ class 团队任务板:
                     活动数+=1
             if 活动数>=自身._最大任务数:
                 raise 团队状态不允许(f'已达任务上限 {自身._最大任务数}')
-            标识=团队任务标识(f'task-{状态["nextTaskNumber"]}')
+            标识=团队标识工具.团队任务标识(f'task-{状态["nextTaskNumber"]}')
             已有=False
             for 任务 in 状态['tasks']:
                 if 任务.标识==标识:
@@ -73,15 +73,15 @@ class 团队任务板:
             #新任务修订为 1、pending、无主，依赖和写范围先规范化
             任务=团队任务(
                 标识,1,
-                必填文本(请求.标题,'subject',标题长度上限),
-                必填文本(请求.详情,'description',详情长度上限),
+                入参校验工具.必填文本(请求.标题,'subject',标题长度上限),
+                入参校验工具.必填文本(请求.详情,'description',详情长度上限),
                 'pending',
                 tuple(自身._依赖(请求.阻塞,状态)),
                 tuple(自身._规范化写范围(请求.写范围)),
             )
             自身._断言任务图(状态,任务)
             自身._日志.追加并刷新(领队,'team/task',_任务载荷(领队,任务),任务.标识)
-            return 投影任务视图(状态,任务)
+            return 任务视图工具.投影任务视图(状态,任务)
 
         return 自身._日志.事务(领队.id,操作)
 
@@ -95,7 +95,7 @@ class 团队任务板:
                 break
         if 命中 is None:
             raise 团队目标不存在(f'团队任务 {标识!r} 不存在')
-        return 投影任务视图(状态,命中)
+        return 任务视图工具.投影任务视图(状态,命中)
 
     def 列表(自身,领队:object)->list:
         '按数字创建顺序列出当前未删除任务'
@@ -103,7 +103,7 @@ class 团队任务板:
         结果=[]
         for 任务 in 状态['tasks']:
             if not 任务.是删除():
-                结果.append(投影任务视图(状态,任务))
+                结果.append(任务视图工具.投影任务视图(状态,任务))
         return 结果
 
     def 更新(自身,调用方:object,领队:object,请求:更新任务请求)->团队任务视图:
@@ -131,7 +131,7 @@ class 团队任务板:
             任务=下一.改(修订=当前.修订+1)
             自身._断言任务图(状态,任务)
             自身._日志.追加并刷新(领队,'team/task',_任务载荷(领队,任务),任务.标识)
-            return 投影任务视图(状态,任务)
+            return 任务视图工具.投影任务视图(状态,任务)
 
         return 自身._日志.事务(领队.id,操作)
 
@@ -192,9 +192,9 @@ class 团队任务板:
         '编辑标题、详情或写范围'
         变化={}
         if 请求.标题 is not None:
-            变化['标题']=必填文本(请求.标题,'subject',标题长度上限)
+            变化['标题']=入参校验工具.必填文本(请求.标题,'subject',标题长度上限)
         if 请求.详情 is not None:
-            变化['详情']=必填文本(请求.详情,'description',详情长度上限)
+            变化['详情']=入参校验工具.必填文本(请求.详情,'description',详情长度上限)
         if 请求.写范围 is not None:
             变化['写范围']=tuple(自身._规范化写范围(请求.写范围))
         if len(变化)==0:
@@ -205,9 +205,9 @@ class 团队任务板:
         '认领一条就绪的 pending 任务'
         if 当前.所有者标识 is not None and 当前.所有者标识!=调用方.id:
             raise 团队状态不允许(f'团队任务 {当前.标识!r} 已被其他成员持有')
-        if 当前.状态!='pending' or not 任务就绪(状态,当前):
+        if 当前.状态!='pending' or not 任务视图工具.任务就绪(状态,当前):
             raise 团队状态不允许(f'团队任务 {当前.标识!r} 尚未就绪，不能认领')
-        名字=成员名(自身.ctx,调用方)
+        名字=谱系工具.成员名(自身.ctx,调用方)
         下一=当前.去所有者().改(状态='in_progress',所有者标识=调用方.id)
         if 名字!=调用方.id:
             下一=下一.改(所有者名=名字)
@@ -221,7 +221,7 @@ class 团队任务板:
             raise 团队状态不允许('只有待办或进行中的任务可以改派')
         if 请求.所有者 is None:
             return 当前.去所有者().改(状态='pending')
-        if not 任务就绪(状态,当前):
+        if not 任务视图工具.任务就绪(状态,当前):
             raise 团队状态不允许(f'团队任务 {当前.标识!r} 尚未就绪')
         受派=解析成员(自身.ctx,授权.领队,请求.所有者)
         下一=当前.去所有者().改(状态='in_progress',所有者标识=受派.标识)
@@ -243,7 +243,7 @@ class 团队任务板:
         见过的阻塞=set()
         结果=[]
         for 标识 in 值列表:
-            标识=团队任务标识(标识)
+            标识=团队标识工具.团队任务标识(标识)
             if 标识==自身标识:
                 raise 团队参数非法('任务不能阻塞自己')
             if 标识 in 见过的阻塞:
@@ -270,7 +270,7 @@ class 团队任务板:
 
     def _断言任务图(自身,状态:dict,候选:团队任务):
         '校验完整活动任务图；非法图直接以参数非法抛出'
-        断言任务图候选(状态['tasks'],候选)
+        任务图工具.断言任务图候选(状态['tasks'],候选)
 
 
 class 授权检查:

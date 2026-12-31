@@ -1,9 +1,10 @@
 '私有 shell 生命周期文件；普通输出从不授权终端回收'
 from __future__ import annotations
-from typing import TYPE_CHECKING as 仅类型检查
-import os,re,tempfile#路径、状态解析与临时目录
-from dataclasses import dataclass as 数据类
-from ..子进程.类型 import 进程环境
+lazy from typing import TYPE_CHECKING as 仅类型检查
+lazy import os,re#路径与状态解析
+lazy from dataclasses import dataclass as 数据类
+lazy from ..子进程.类型 import 进程环境
+lazy from ...存储.临时目录 import 临时目录工具
 if 仅类型检查:
     from ..子进程 import 终端启动规格
 
@@ -88,7 +89,7 @@ def 准备命令活动(规格:终端启动规格,环境:进程环境,平台:str)
     壳名=os.path.basename(参数表[0])
     if 壳名!='bash' and 壳名!='zsh':
         return None
-    目录=tempfile.mkdtemp(prefix='dsh-shell-')
+    目录=临时目录工具.开临时目录('shell')
     状态=单引号(os.path.join(目录,'state'))
     守卫=单引号(os.path.join(目录,'guards'))
     try:

@@ -1,9 +1,9 @@
 '工具结果的归整：无损快照、失败消息与失败结果'
 from __future__ import annotations
-from ...模型后端.llm import 异常工具, harness错误 as 框架错误
-from ...工具.值 import 快照json值,解析数据类,字段
-from .异常 import 工具错误,工具输出错误
-from .执行 import 工具结果
+lazy from ...模型后端.llm import 异常工具, harness错误 as 框架错误
+lazy from ...工具.值 import json值工具,解析数据类,字段
+lazy from .异常 import 工具错误,工具输出错误
+lazy from .执行 import 工具结果
 
 __all__=[
     '错误身份','结果归整工具',
@@ -59,7 +59,7 @@ class 结果归整工具:
     def 快照投影(工具名:str,投影器:str,候选:object)->object:
         '在后续耐久结果物化之前快照一次投影器结果'
         try:
-            return 快照json值(候选)
+            return json值工具.快照json值(候选)
         except ValueError:
             raise 工具输出错误(工具名,['output.'+投影器+' 返回了非无损 JSON'])
 
@@ -67,7 +67,7 @@ class 结果归整工具:
     def 快照工具值(工具名:str,候选:object)->object:
         '把一次函数体或策略值快照进规范非法输出失败类'
         try:
-            return 快照json值(候选)
+            return json值工具.快照json值(候选)
         except ValueError:
             raise 工具输出错误(工具名,['value 不是无损 JSON'])
 

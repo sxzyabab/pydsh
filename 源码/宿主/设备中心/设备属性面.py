@@ -1,38 +1,32 @@
 '设备中心的属性登记与订阅面：目录属性、生命周期快照与逐行观察'
 from __future__ import annotations
-from collections.abc import Callable as 可调用
-from ...工具.值 import 是否json值
-from .异常 import 设备中心错误,设备身份非法错误,设备重复登记错误
-from .登出 import 不可传,公开详情检查
-from .行 import 行投影
-from .类型 import (
+lazy from collections.abc import Callable as 可调用
+lazy from ...工具.值 import json值工具
+lazy from .异常 import 设备中心错误,设备身份非法错误,设备重复登记错误
+lazy from .登出 import 不可传,详情工具
+lazy from .行 import 行工具
+lazy from .类型 import (
     属性登记柄,目录快照事件,对等绑定记录,设备观察快照,目录观察快照,
 )
 
-__all__=['设备属性面','属性快照','复制值']
+__all__=['设备属性面','属性工具']
 
-def 属性快照(取值:object)->object:
-    '属性值必须是能原样传出去的 JSON，且不能含 __proto__ 键'
-    if 是否json值(取值) is not True:
-        return 不可传
-    检查=公开详情检查(取值)
-    if 检查 is 不可传:
-        return 不可传
-    return 检查
-
-def 复制值(取值:object)->object:
-    '按 JSON 结构复制一份。属性值不共享给调用方'
-    if isinstance(取值,dict):
-        结果={}
-        for 键名,一项 in 取值.items():
-            结果[键名]=复制值(一项)
-        return 结果
-    if isinstance(取值,list):
-        结果=[]
-        for 一项 in 取值:
-            结果.append(复制值(一项))
-        return 结果
-    return 取值
+class 属性工具:
+    '目录属性值的快照与复制'
+    @staticmethod
+    def 复制值(取值:object)->object:
+        '按 JSON 结构复制一份。属性值不共享给调用方'
+        if isinstance(取值,dict):
+            结果={}
+            for 键名,一项 in 取值.items():
+                结果[键名]=属性工具.复制值(一项)
+            return 结果
+        if isinstance(取值,list):
+            结果=[]
+            for 一项 in 取值:
+                结果.append(属性工具.复制值(一项))
+            return 结果
+        return 取值
 
 class 属性主人:
     '一条目录属性当前的写入方与合并规则'
@@ -76,7 +70,14 @@ class 设备属性面:
 
         def 设值(标识:str,取值:object):
             '给已有设备写一个属性值'
-            快照=属性快照(取值)
+            if json值工具.是否json值(取值) is not True:
+                快照=不可传
+            else:
+                检查=详情工具.公开详情检查(取值)
+                if 检查 is 不可传:
+                    快照=不可传
+                else:
+                    快照=检查
             if 快照 is 不可传:
                 raise 设备身份非法错误(
                     '设备属性需要无损 JSON，且不能含 __proto__ 键','DEVICE_HUB_INVALID_ATTRIBUTE')
@@ -109,7 +110,7 @@ class 设备属性面:
             绑定表.append(对等绑定记录(对等.标识,绑定项.行.身份.标识))
         设备=[]
         for 目录行 in 自身.行表.values():
-            设备.append(行投影(目录行))
+            设备.append(行工具.行投影(目录行))
         return 自身.观察台.观察(自身.上下文,监听,目录快照事件('snapshot',tuple(设备),tuple(绑定表)))
 
     def 观察设备(自身,标识:str,监听:可调用)->可调用:
@@ -122,5 +123,5 @@ class 设备属性面:
         自身._断言可用()
         设备=[]
         for 目录行 in 自身.行表.values():
-            设备.append(行投影(目录行))
+            设备.append(行工具.行投影(目录行))
         return 自身.观察台.观察目录(自身.上下文,监听,目录观察快照('snapshot',tuple(设备)))

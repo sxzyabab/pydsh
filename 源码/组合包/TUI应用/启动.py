@@ -2,9 +2,9 @@
 from __future__ import annotations
 import os,subprocess,sys
 from dataclasses import dataclass as 数据类
-from ...工具.主目录路径 import 解析主目录
+from ...工具.主目录路径 import 主目录路径工具
 from ...启动.app启动 import 加载分层环境
-from ..嵌入式 import 建树,模型选项
+from ..嵌入式 import 嵌入树,模型选项
 from .应用.应用 import 应用
 from .应用.应用会话面 import 应用会话面
 from .平台.终端 import 终端
@@ -75,7 +75,7 @@ class 启动器:
         终端().探测()
         启动器.进度('加载环境')
         加载分层环境('pydsh')
-        主目录=解析主目录()
+        主目录=主目录路径工具.解析主目录()
         目录=os.getcwd() if 参数.工作根 is None else 参数.工作根
         树=None
         登记拆除=None
@@ -89,7 +89,8 @@ class 启动器:
                 '收集器只留条数'
                 收下的条目.extend(结果)
 
-            树=建树(主目录,目录,收集=收集)
+            树=嵌入树(主目录,目录,收集=收集)
+            树.开始()
             启动器.进度(f'树已建好，{len(收下的条目)} 条插件')
             模型=树.取服务('agentDefaultModel')
             if 模型 is None:
